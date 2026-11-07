@@ -1,0 +1,34 @@
+name: Android update
+
+# On every push to main: send the JavaScript changes as an over-the-air update to the
+# installed preview APKs, but only if an APK with the same native fingerprint exists.
+# This workflow never builds. New APKs are built only on explicit request
+# (android-build.yml).
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+
+  get_android_build:
+    name: Check for existing Android build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: preview
+
+  publish_android_update:
+    name: Publish Android update
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      branch: preview
+      platform: android
