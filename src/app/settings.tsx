@@ -1,7 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
+import { ListGroup, ListRow, Screen, Text } from '@/components/ui';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
-import { colors, radius } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const { t, preference, setPreference } = useLanguage();
@@ -12,59 +14,36 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-      <Text style={styles.section}>{t('settings.language')}</Text>
-      <View accessibilityRole="radiogroup" style={styles.group}>
-        {choices.map((choice, index) => {
-          const selected = preference === choice.value;
-          return (
-            <Pressable
-              key={choice.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              onPress={() => setPreference(choice.value)}
-              style={({ pressed }) => [styles.row, index > 0 && styles.rowDivider, pressed && styles.pressed]}
-            >
-              <View style={styles.rowText}>
-                <Text style={styles.label}>{choice.label}</Text>
-                {choice.hint ? <Text style={styles.hint}>{choice.hint}</Text> : null}
-              </View>
-              <View style={[styles.radio, selected && styles.radioSelected]}>
-                {selected ? <View style={styles.radioDot} /> : null}
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
+    <Screen>
+      <Text variant="eyebrow">{t('settings.language')}</Text>
+      <ListGroup accessibilityRole="radiogroup">
+        {choices.map((choice) => (
+          <ListRow
+            key={choice.value}
+            title={choice.label}
+            description={choice.hint}
+            accessory="radio"
+            selected={preference === choice.value}
+            onPress={() => setPreference(choice.value)}
+          />
+        ))}
+      </ListGroup>
+
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.developer')}
+      </Text>
+      <ListGroup>
+        <ListRow
+          title={t('settings.catalog')}
+          description={t('settings.catalogHint')}
+          accessory="chevron"
+          onPress={() => router.push('/dev/catalog')}
+        />
+      </ListGroup>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10 },
-  section: { fontSize: 14, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
-  group: {
-    borderRadius: radius.medium,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 18, paddingVertical: 12 },
-  rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  rowText: { flex: 1, gap: 2 },
-  label: { fontSize: 17, color: colors.text },
-  hint: { fontSize: 13, color: colors.muted },
-  radio: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioSelected: { borderColor: colors.green },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.green },
-  pressed: { opacity: 0.7 },
+  section: { marginTop: spacing.l },
 });

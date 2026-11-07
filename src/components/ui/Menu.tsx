@@ -1,0 +1,100 @@
+import { Ellipsis, type LucideIcon } from 'lucide-react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { colors, radius, shadow, spacing } from '@/theme';
+
+import { IconButton } from './IconButton';
+import { Text } from './Text';
+
+export type MenuAction = {
+  label: string;
+  icon?: LucideIcon;
+  onPress: () => void;
+  destructive?: boolean;
+};
+
+type Props = {
+  /** Accessible name of the trigger button, e.g. "More actions". */
+  label: string;
+  closeLabel: string;
+  actions: MenuAction[];
+};
+
+/** A "⋯" button that opens a small menu below itself. Works the same on iOS, Android and web. */
+export function Menu({ label, closeLabel, actions }: Props) {
+  const trigger = useRef<ComponentRef<typeof View>>(null);
+  const { width } = useWindowDimensions();
+  const [position, setPosition] = useState<{ top: number; left?: number; right?: number } | null>(null);
+
+  function open() {
+    trigger.current?.measureInWindow((x, y, w, h) => {
+      const top = y + h + 4;
+      // Open towards the side with room, so a trigger near the left edge doesn't push the menu off screen
+      setPosition(
+        x + w / 2 < width / 2 ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
+      );
+    });
+  }
+
+  function close() {
+    setPosition(null);
+  }
+
+  function run(action: MenuAction) {
+    close();
+    // iOS drops an Alert presented while a Modal is still closing, so wait for the fade-out
+    setTimeout(action.onPress, Platform.OS === 'ios' ? 300 : 0);
+  }
+
+  return (
+    <>
+      <IconButton ref={trigger} icon={Ellipsis} label={label} onPress={open} />
+
+      <Modal visible={position !== null} transparent animationType="fade" onRequestClose={close}>
+        <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={StyleSheet.absoluteFill} />
+        {position ? (
+          <View accessibilityRole="menu" style={[styles.menu, position]}>
+            {actions.map((action, index) => (
+              <MenuItem key={action.label} action={action} divider={index > 0} onPress={() => run(action)} />
+            ))}
+          </View>
+        ) : null}
+      </Modal>
+    </>
+  );
+}
+
+function MenuItem({ action, divider, onPress }: { action: MenuAction; divider: boolean; onPress: () => void }) {
+  const Icon = action.icon;
+  const color = action.destructive ? colors.accent : colors.text;
+
+  return (
+    <Pressable
+      accessibilityRole="menuitem"
+      onPress={onPress}
+      style={({ pressed }) => [styles.item, divider && styles.divider, pressed && styles.itemPressed]}
+    >
+      {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
+      <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
+        {action.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  menu: {
+    position: 'absolute',
+    minWidth: 200,
+    borderRadius: radius.medium,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    ...shadow.raised,
+  },
+  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.m, paddingHorizontal: 18 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  itemPressed: { backgroundColor: colors.background },
+});

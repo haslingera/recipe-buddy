@@ -63,4 +63,12 @@ Rule: only build the current phase, don't get ahead of it.
 
 ## Design
 
-Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors live in `src/theme.ts`. Icons come from `lucide-react-native` (round strokes, fits direction A); don't mix in other icon sets.
+Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors, fonts, text styles, spacing and radii live in `src/theme.ts`. Icons come from `lucide-react-native` (round strokes, fits direction A); don't mix in other icon sets.
+
+Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
+
+### UI kit and catalog
+
+- Screens are built from the UI kit in `src/components/ui/` (generic building blocks) and `src/components/recipe/` (recipe-specific pieces). Screens hold almost no styles of their own; text always goes through `Text` with a `variant`.
+- The catalog at `/dev/catalog` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
+- A new or changed building block goes into the kit and the catalog first, then into the screen. Before a new screen, show a mockup and wait for an OK.
