@@ -43,6 +43,12 @@
           ]
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "124b033f-883f-48d7-97e4-a7ead509eea4"
+      }
+    },
+    "owner": "ahaslinger"
   }
 }
