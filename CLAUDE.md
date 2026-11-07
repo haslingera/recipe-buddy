@@ -1,0 +1,60 @@
+@AGENTS.md
+
+# RecipeBuddy
+
+A personal recipe collection. Recipes come in via a link, a photo, or are written by hand. The app stores the complete recipe so the original is no longer needed (only a note on where it came from). Cooking happens right in the app.
+
+Platforms: iOS, Android and web from one codebase. All three are tested.
+
+## Documentation language
+
+Everything on GitHub is written in English: commit messages, branch names, pull request titles and descriptions, issues, code comments, and docs such as this file. Only the in-app texts are bilingual (see below).
+
+## App languages
+
+German and English. The default is the device language; it can be fixed in the settings (stored via `expo-sqlite/localStorage`).
+
+- Every visible text goes through `t()` from `useLanguage()` (`src/i18n/`). Never hard-code UI text in components.
+- Add new texts in both languages in `src/i18n/translations.ts`. English is tied to German through the `Translations` type, so a missing key fails the typecheck.
+- Format numbers and times with the helpers in `src/lib/format.ts`, which respect the active language.
+
+## Tech stack
+
+- Expo (SDK 58) with TypeScript, Expo Router (routes in `src/app/`)
+- Local data: `expo-sqlite` (also on web, see `metro.config.js` for WASM and the COOP/COEP headers)
+- IDs: UUIDs via `expo-crypto`
+- Later: Supabase (auth, sync, sharing), import through an Edge Function
+
+## Data model
+
+One recipe (`src/types/recipe.ts`), one table `recipes` (`src/db/`):
+
+- `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)
+- `ingredients[]`: `{ amount, unit, name, group? }`, structured so that scaling servings works later
+- `steps[]`: `{ text }`
+- `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`
+- `createdAt`, `updatedAt` (ISO strings) on every record, so sync can be added later without a rebuild
+
+Lists (`ingredients`, `steps`, `tags`) are JSON columns in the row. Schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`).
+
+## Phases
+
+1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage
+2. Cooking mode: step by step, large type, screen stays on, tick off ingredients
+3. Import from a link: schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
+4. Import from a photo: camera or gallery, vision model, the same review screen
+5. Comfort: search, tags, scaling servings, images, shopping list
+6. Account and sync
+7. Sharing with partner and friends
+
+Rule: only build the current phase, don't get ahead of it.
+
+## Workflow
+
+- Work happens on branches with pull requests against `main`, including from cloud sessions on the phone.
+- Every pull request gets a web preview through EAS Hosting (`.eas/workflows/pr-preview.yml`); the link is posted as a PR comment. `main` is published as the production web version (`.eas/workflows/deploy.yml`).
+- Before every commit: `npx tsc --noEmit` and `npm run lint`.
+
+## Design
+
+Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors live in `src/theme.ts`.

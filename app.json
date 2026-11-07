@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "koch-app",
-    "slug": "koch-app",
+    "name": "RecipeBuddy",
+    "slug": "recipe-buddy",
+    "scheme": "recipebuddy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,7 +20,35 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "output": "static"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "de",
+            "en"
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "124b033f-883f-48d7-97e4-a7ead509eea4"
+      }
+    },
+    "owner": "ahaslinger"
   }
 }
