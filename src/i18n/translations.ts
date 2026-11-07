@@ -107,6 +107,8 @@ const de = {
   common: {
     cancel: 'Abbrechen',
     close: 'Schließen',
+    back: 'Zurück',
+    backTo: 'Zurück zu %{title}',
   },
 };
 
@@ -221,6 +223,8 @@ const en: Translations = {
   common: {
     cancel: 'Cancel',
     close: 'Close',
+    back: 'Back',
+    backTo: 'Back to %{title}',
   },
 };
 

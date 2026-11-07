@@ -47,7 +47,8 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
     <Pressable
       {...insetFocusRing}
       accessibilityRole={radio ? 'radio' : 'button'}
-      accessibilityState={radio ? { checked: selected, disabled } : { disabled }}
+      // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
+      aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}

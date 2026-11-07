@@ -1,11 +1,13 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { HeaderBackButton } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
+import { Platform, StyleSheet } from 'react-native';
 
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
-import { colors, fontFiles, fonts } from '@/theme';
+import { colors, fontFiles, fonts, radius } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
@@ -39,6 +41,22 @@ function AppStack() {
         headerBackTitleStyle: { fontFamily: fonts.body },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
+        // On the web the library's back button is labelled in English ("…, back"), so it gets a translated
+        // label here. iOS and Android keep their native back button, which the system labels.
+        headerLeft:
+          Platform.OS === 'web'
+            ? ({ canGoBack, label, href, tintColor }) =>
+                canGoBack ? (
+                  <HeaderBackButton
+                    href={href}
+                    label={label}
+                    tintColor={tintColor}
+                    accessibilityLabel={label ? t('common.backTo', { title: label }) : t('common.back')}
+                    onPress={router.back}
+                    style={styles.backButton}
+                  />
+                ) : null
+            : undefined,
       }}
     >
       <Stack.Screen name="index" options={{ title: t('list.title') }} />
@@ -51,3 +69,8 @@ function AppStack() {
     </Stack>
   );
 }
+
+const styles = StyleSheet.create({
+  // Round, so the keyboard focus ring is round like on the other icon buttons
+  backButton: { borderRadius: radius.pill },
+});
