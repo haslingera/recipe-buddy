@@ -1,0 +1,13 @@
+name: Android build
+
+# Manual only: builds a new installable preview APK. Run it only when the owner
+# explicitly asks for a new Android build:
+#   npx eas-cli@latest workflow:run .eas/workflows/android-build.yml
+
+jobs:
+  build_android:
+    name: Build Android APK
+    type: build
+    params:
+      platform: android
+      profile: preview
