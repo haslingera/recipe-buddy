@@ -62,4 +62,4 @@ Rule: only build the current phase, don't get ahead of it.
 
 ## Design
 
-Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors live in `src/theme.ts`.
+Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors live in `src/theme.ts`. Icons come from `lucide-react-native` (round strokes, fits direction A); don't mix in other icon sets.

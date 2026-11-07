@@ -1,4 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -61,8 +62,8 @@ export default function RecipeDetailScreen() {
               label={t('detail.more')}
               closeLabel={t('common.close')}
               actions={[
-                { label: t('detail.edit'), onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
-                { label: t('detail.delete'), onPress: remove, destructive: true },
+                { label: t('detail.edit'), icon: Pencil, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
+                { label: t('detail.delete'), icon: Trash2, onPress: remove, destructive: true },
               ]}
             />
           ),
