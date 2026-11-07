@@ -66,6 +66,9 @@ export const spacing = {
   xxl: 32,
 };
 
+/** Height of every input and button, so they line up wherever they sit next to or below each other. */
+export const controlHeight = 48;
+
 export const radius = {
   small: 12,
   medium: 20,

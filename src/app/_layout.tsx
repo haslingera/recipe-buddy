@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { colors, fontFiles, fonts } from '@/theme';
@@ -18,6 +19,7 @@ export default function RootLayout() {
     <LanguageProvider>
       <DatabaseProvider>
         <StatusBar style="dark" />
+        <WebStyles />
         <AppStack />
       </DatabaseProvider>
     </LanguageProvider>

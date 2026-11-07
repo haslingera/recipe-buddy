@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
 import { Text } from './Text';
 
@@ -28,7 +28,7 @@ export function TextField({ label, multiline, containerStyle, style, ...props }:
 const styles = StyleSheet.create({
   field: { gap: 6 },
   input: {
-    minHeight: 48,
+    minHeight: controlHeight,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: radius.small,

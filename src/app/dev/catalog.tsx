@@ -85,10 +85,9 @@ export default function CatalogScreen() {
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
-        <Specimen name='IconButton variant="plain" · "outline" · tone="muted"'>
+        <Specimen name='IconButton · tone="muted"'>
           <View style={styles.row}>
             <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} />
-            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} variant="outline" />
             <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" />
           </View>
         </Specimen>
@@ -184,6 +183,17 @@ export default function CatalogScreen() {
           <Card>
             <EmptyState icon={ChefHat} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.focus')}>
+        <Specimen name=":focus-visible (WebStyles)">
+          <Text variant="hint">{t('catalog.focusHint')}</Text>
+          <Button label={t('form.save')} onPress={noop} />
+          <TextField accessibilityLabel={t('form.title')} placeholder={t('form.titlePlaceholder')} />
+          <ListGroup>
+            <ListRow title={t('settings.catalog')} accessory="chevron" onPress={noop} />
+          </ListGroup>
         </Specimen>
       </Section>
 
