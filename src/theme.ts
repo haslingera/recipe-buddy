@@ -1,4 +1,4 @@
-// Farben aus Design-Richtung A (warm). Für Richtung B nur hier tauschen.
+// Colors from design direction A (warm, earthy). Change them here only.
 export const colors = {
   background: '#F5EDE0',
   surface: '#FBF6EC',

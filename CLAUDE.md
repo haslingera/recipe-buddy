@@ -2,55 +2,59 @@
 
 # RecipeBuddy
 
-Persönliche Rezeptsammlung. Rezepte kommen per Link, per Foto oder werden selbst geschrieben. Die App speichert das komplette Rezept, damit das Original nicht mehr gebraucht wird (nur eine Notiz zur Herkunft). Nachkochen passiert direkt in der App.
+A personal recipe collection. Recipes come in via a link, a photo, or are written by hand. The app stores the complete recipe so the original is no longer needed (only a note on where it came from). Cooking happens right in the app.
 
-Plattformen: iOS, Android und Web aus einer Codebasis. Getestet wird auf allen dreien.
+Platforms: iOS, Android and web from one codebase. All three are tested.
 
-## Sprachen
+## Documentation language
 
-Deutsch und Englisch. Standard ist die Sprache des Geräts, in den Einstellungen lässt sie sich festlegen (gespeichert über `expo-sqlite/localStorage`).
+Everything on GitHub is written in English: commit messages, branch names, pull request titles and descriptions, issues, code comments, and docs such as this file. Only the in-app texts are bilingual (see below).
 
-- Alle sichtbaren Texte laufen über `t()` aus `useLanguage()` (`src/i18n/`). Keine Texte direkt in Komponenten schreiben.
-- Neue Texte immer in beiden Sprachen in `src/i18n/translations.ts` anlegen. Englisch ist über den Typ `Translations` an Deutsch gekoppelt, fehlende Schlüssel fallen im Typecheck auf.
-- Zahlen und Zeiten über die Helfer in `src/lib/format.ts` formatieren, die die aktive Sprache berücksichtigen.
+## App languages
 
-## Arbeitsweise
+German and English. The default is the device language; it can be fixed in the settings (stored via `expo-sqlite/localStorage`).
 
-- Gearbeitet wird auf Branches mit Pull Requests gegen `main`, auch aus Cloud-Sitzungen vom Handy.
-- Jeder Pull Request bekommt automatisch eine Web-Vorschau über EAS Hosting (`.eas/workflows/pr-preview.yml`), der Link landet als Kommentar im PR. `main` wird als Produktions-Web-Version veröffentlicht (`.eas/workflows/deploy.yml`).
-- Vor jedem Commit: `npx tsc --noEmit` und `npm run lint`.
+- Every visible text goes through `t()` from `useLanguage()` (`src/i18n/`). Never hard-code UI text in components.
+- Add new texts in both languages in `src/i18n/translations.ts`. English is tied to German through the `Translations` type, so a missing key fails the typecheck.
+- Format numbers and times with the helpers in `src/lib/format.ts`, which respect the active language.
 
-## Tech-Stack
+## Tech stack
 
-- Expo (SDK 58) mit TypeScript, Expo Router (Routen in `src/app/`)
-- Lokale Daten: `expo-sqlite` (auch im Web, siehe `metro.config.js` für WASM und COOP/COEP-Header)
-- IDs: UUIDs über `expo-crypto`
-- Später: Supabase (Auth, Sync, Teilen), Import über eine Edge Function
+- Expo (SDK 58) with TypeScript, Expo Router (routes in `src/app/`)
+- Local data: `expo-sqlite` (also on web, see `metro.config.js` for WASM and the COOP/COEP headers)
+- IDs: UUIDs via `expo-crypto`
+- Later: Supabase (auth, sync, sharing), import through an Edge Function
 
-## Datenmodell
+## Data model
 
-Ein Rezept (`src/types/recipe.ts`), eine Tabelle `recipes` (`src/db/`):
+One recipe (`src/types/recipe.ts`), one table `recipes` (`src/db/`):
 
-- `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (Minuten)
-- `ingredients[]`: `{ amount, unit, name, group? }`, strukturiert, damit Portionen umrechnen später klappt
+- `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)
+- `ingredients[]`: `{ amount, unit, name, group? }`, structured so that scaling servings works later
 - `steps[]`: `{ text }`
 - `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`
-- `createdAt`, `updatedAt` (ISO-Strings) auf jedem Datensatz, damit Sync später ein Zusatz ist und kein Umbau
+- `createdAt`, `updatedAt` (ISO strings) on every record, so sync can be added later without a rebuild
 
-Listen (`ingredients`, `steps`, `tags`) liegen als JSON-Spalten in der Zeile. Schemaänderungen nur über neue Migrationen in `src/db/migrations.ts` (`PRAGMA user_version`).
+Lists (`ingredients`, `steps`, `tags`) are JSON columns in the row. Schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`).
 
-## Phasen
+## Phases
 
-1. **Grundgerüst** (aktuell): Übersicht, Plus-Button mit Auswahl (Link, Foto, selbst schreiben), manuelles Formular, Rezeptdetail, lokale Speicherung
-2. Kochmodus: Schritt für Schritt, große Schrift, Bildschirm bleibt an, Zutaten abhaken
-3. Import per Link: schema.org/Recipe (JSON-LD), LLM als Fallback, immer erst ein Entwurf zum Prüfen
-4. Import per Foto: Kamera oder Galerie, Vision-Modell, derselbe Prüf-Screen
-5. Komfort: Suche, Tags, Portionen umrechnen, Bilder, Einkaufsliste
-6. Konto und Sync
-7. Teilen mit Freundin und Freunden
+1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage
+2. Cooking mode: step by step, large type, screen stays on, tick off ingredients
+3. Import from a link: schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
+4. Import from a photo: camera or gallery, vision model, the same review screen
+5. Comfort: search, tags, scaling servings, images, shopping list
+6. Account and sync
+7. Sharing with partner and friends
 
-Regel: Nur die aktuelle Phase bauen, nichts vorwegnehmen.
+Rule: only build the current phase, don't get ahead of it.
+
+## Workflow
+
+- Work happens on branches with pull requests against `main`, including from cloud sessions on the phone.
+- Every pull request gets a web preview through EAS Hosting (`.eas/workflows/pr-preview.yml`); the link is posted as a PR comment. `main` is published as the production web version (`.eas/workflows/deploy.yml`).
+- Before every commit: `npx tsc --noEmit` and `npm run lint`.
 
 ## Design
 
-Entwürfe: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. Entschieden ist **Richtung A**: rund, erdig, gemütlich (Fraunces für Überschriften, DM Sans für Text, Terrakotta, Senfgelb, Olivgrün auf Creme). Richtung B wird nicht weiterverfolgt. Farben liegen zentral in `src/theme.ts`.
+Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors live in `src/theme.ts`.

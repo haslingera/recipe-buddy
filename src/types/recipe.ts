@@ -14,9 +14,9 @@ export type Recipe = {
   title: string;
   description: string | null;
   servings: number | null;
-  /** Minuten */
+  /** Minutes */
   prepTime: number | null;
-  /** Minuten */
+  /** Minutes */
   cookTime: number | null;
   ingredients: Ingredient[];
   steps: Step[];
