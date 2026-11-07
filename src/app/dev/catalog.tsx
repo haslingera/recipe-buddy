@@ -85,10 +85,9 @@ export default function CatalogScreen() {
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
-        <Specimen name='IconButton variant="plain" · "outline" · tone="muted"'>
+        <Specimen name='IconButton · tone="muted"'>
           <View style={styles.row}>
             <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} />
-            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} variant="outline" />
             <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" />
           </View>
         </Specimen>
