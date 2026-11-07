@@ -8,7 +8,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ahaslinger.recipebuddy"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +18,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ahaslinger.recipebuddy"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -41,6 +43,12 @@
         "projectId": "124b033f-883f-48d7-97e4-a7ead509eea4"
       }
     },
-    "owner": "ahaslinger"
+    "owner": "ahaslinger",
+    "updates": {
+      "url": "https://u.expo.dev/124b033f-883f-48d7-97e4-a7ead509eea4"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }

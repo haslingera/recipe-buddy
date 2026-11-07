@@ -58,6 +58,7 @@ Rule: only build the current phase, don't get ahead of it.
 
 - Work happens on branches with pull requests against `main`, including from cloud sessions on the phone.
 - Every pull request gets a web preview through EAS Hosting (`.eas/workflows/pr-preview.yml`); the link is posted as a PR comment. `main` is published as the production web version (`.eas/workflows/deploy.yml`).
+- Android test app: every push to `main` runs `.eas/workflows/android-preview.yml`. If the native side changed (Expo fingerprint), it builds a new installable APK (`preview` profile in `eas.json`); otherwise it sends an over-the-air update on the `preview` channel to the APKs already installed. The free plan has 15 Android builds a month, so avoid needless native changes (new native libraries, app.json plugin changes).
 - Before every commit: `npx tsc --noEmit` and `npm run lint`.
 
 ## Design
