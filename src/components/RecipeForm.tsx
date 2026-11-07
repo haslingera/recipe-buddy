@@ -1,7 +1,7 @@
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,6 +28,7 @@ type Props = {
 
 export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const { t, language } = useLanguage();
+  const headerHeight = useHeaderHeight();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [servings, setServings] = useState(initial?.servings?.toString() ?? '');
@@ -81,7 +82,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
+    <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
