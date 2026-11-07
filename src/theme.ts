@@ -1,17 +1,88 @@
-// Colors from design direction A (warm, earthy). Change them here only.
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import type { TextStyle, ViewStyle } from 'react-native';
+
+// Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
+// The component catalog (/dev/catalog) shows all of it.
+
 export const colors = {
   background: '#F5EDE0',
   surface: '#FBF6EC',
+  track: '#E9DCC6',
   text: '#2A1D16',
   muted: '#6B5645',
   border: '#E4D5BE',
+  borderStrong: '#CDB99B',
   accent: '#B23F25',
   onAccent: '#F5EDE0',
   green: '#3E5A3B',
+  mustard: '#E3A93C',
+  peach: '#EBC3A8',
+};
+
+/** Loaded once in the root layout. The keys are the names used as fontFamily. */
+export const fontFiles = {
+  Fraunces_600SemiBold,
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_600SemiBold,
+};
+
+// Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
+export const fonts = {
+  display: 'Fraunces_600SemiBold',
+  body: 'DMSans_400Regular',
+  bodyMedium: 'DMSans_500Medium',
+  bodySemiBold: 'DMSans_600SemiBold',
+} satisfies Record<string, keyof typeof fontFiles>;
+
+export const textStyles = {
+  title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.5, color: colors.text },
+  heading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  cardTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text },
+  eyebrow: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1.7,
+    textTransform: 'uppercase',
+    color: colors.muted,
+  },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
+  bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
+  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
+  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
+} satisfies Record<string, TextStyle>;
+
+export type TextVariant = keyof typeof textStyles;
+
+export const spacing = {
+  xs: 4,
+  s: 8,
+  m: 12,
+  l: 16,
+  xl: 24,
+  xxl: 32,
 };
 
 export const radius = {
   small: 12,
   medium: 20,
   large: 28,
+  pill: 999,
 };
+
+export const shadow = {
+  raised: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+} satisfies Record<string, ViewStyle>;
+
+/** Opacity of anything tappable while pressed, and of disabled controls. */
+export const pressedOpacity = 0.7;
+export const disabledOpacity = 0.5;

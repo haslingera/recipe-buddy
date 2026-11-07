@@ -1,0 +1,99 @@
+import { ChevronRight, type LucideIcon } from 'lucide-react-native';
+import { Children, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { colors, disabledOpacity, pressedOpacity, radius, spacing } from '@/theme';
+
+import { Radio } from './Radio';
+import { Text } from './Text';
+
+type GroupProps = {
+  children: ReactNode;
+  /** Set to "radiogroup" when the rows are a single choice. */
+  accessibilityRole?: 'radiogroup';
+};
+
+/** A framed block of ListRows with dividers between them. */
+export function ListGroup({ children, accessibilityRole }: GroupProps) {
+  return (
+    <View accessibilityRole={accessibilityRole} style={styles.group}>
+      {Children.toArray(children).map((child, index) => (
+        <View key={index} style={index > 0 && styles.divider}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+type RowProps = {
+  title: string;
+  description?: string;
+  icon?: LucideIcon;
+  onPress?: () => void;
+  /** chevron: opens something. radio: one choice of several (use with selected). */
+  accessory?: 'chevron' | 'radio' | 'none';
+  selected?: boolean;
+  /** Short note on the right, e.g. "Coming soon". */
+  badge?: string;
+  disabled?: boolean;
+};
+
+export function ListRow({ title, description, icon: Icon, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
+  const radio = accessory === 'radio';
+
+  return (
+    <Pressable
+      accessibilityRole={radio ? 'radio' : 'button'}
+      accessibilityState={radio ? { checked: selected, disabled } : { disabled }}
+      disabled={disabled || !onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
+    >
+      {Icon ? (
+        <View style={styles.icon}>
+          <Icon size={22} color={colors.accent} strokeWidth={2} />
+        </View>
+      ) : null}
+      <View style={styles.text}>
+        <Text style={styles.title}>{title}</Text>
+        {description ? <Text variant="hint">{description}</Text> : null}
+      </View>
+      {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
+      {radio ? <Radio selected={selected} /> : null}
+      {accessory === 'chevron' && !disabled ? <ChevronRight size={22} color={colors.accent} strokeWidth={2.2} /> : null}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  group: {
+    borderRadius: radius.medium,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.m,
+    minHeight: 60,
+    paddingHorizontal: 18,
+    paddingVertical: spacing.m,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: { flex: 1, gap: 2 },
+  title: { fontSize: 17, lineHeight: 22 },
+  badge: { fontSize: 13 },
+  pressed: { opacity: pressedOpacity },
+  disabled: { opacity: disabledOpacity + 0.1 },
+});

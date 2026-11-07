@@ -1,14 +1,19 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
-import { colors } from '@/theme';
+import { colors, fontFiles, fonts } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
 
 export default function RootLayout() {
+  // Loaded at runtime (not embedded via the config plugin), so the native build stays unchanged
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <LanguageProvider>
       <DatabaseProvider>
@@ -28,6 +33,8 @@ function AppStack() {
         headerTransparent: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
+        headerBackTitleStyle: { fontFamily: fonts.body },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}
@@ -35,6 +42,7 @@ function AppStack() {
       <Stack.Screen name="index" options={{ title: t('list.title') }} />
       <Stack.Screen name="add" options={{ title: t('add.title') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="dev/catalog" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle') }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle') }} />

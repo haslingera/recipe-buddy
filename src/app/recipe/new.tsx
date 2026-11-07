@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { RecipeForm } from '@/components/RecipeForm';
+import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 

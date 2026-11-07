@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { RecipeForm } from '@/components/RecipeForm';
+import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import type { Recipe } from '@/types/recipe';
