@@ -11,6 +11,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 
+import { useLanguage } from '@/i18n';
 import { formatAmount, parseAmount, parseCount } from '@/lib/format';
 import { colors, radius } from '@/theme';
 import type { RecipeInput } from '@/types/recipe';
@@ -26,6 +27,7 @@ type Props = {
 };
 
 export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
+  const { t, language } = useLanguage();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [servings, setServings] = useState(initial?.servings?.toString() ?? '');
@@ -33,7 +35,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [ingredients, setIngredients] = useState<IngredientDraft[]>(
     initial?.ingredients.length
-      ? initial.ingredients.map((i) => ({ amount: formatAmount(i.amount), unit: i.unit, name: i.name }))
+      ? initial.ingredients.map((i) => ({ amount: formatAmount(i.amount, language), unit: i.unit, name: i.name }))
       : [emptyIngredient],
   );
   const [steps, setSteps] = useState<string[]>(initial?.steps.length ? initial.steps.map((s) => s.text) : ['']);
@@ -51,7 +53,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
 
   async function submit() {
     if (!title.trim()) {
-      setError('Bitte gib dem Rezept einen Titel.');
+      setError(t('form.titleMissing'));
       return;
     }
     setError(null);
@@ -73,7 +75,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         tags: initial?.tags ?? [],
       });
     } catch {
-      setError('Speichern hat nicht geklappt. Bitte versuch es nochmal.');
+      setError(t('form.saveFailed'));
       setSaving(false);
     }
   }
@@ -85,83 +87,83 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <Field label="Titel" value={title} onChangeText={setTitle} placeholder="z. B. Shakshuka" />
+        <Field label={t('form.title')} value={title} onChangeText={setTitle} placeholder={t('form.titlePlaceholder')} />
         <Field
-          label="Beschreibung"
+          label={t('form.description')}
           value={description}
           onChangeText={setDescription}
-          placeholder="Optional"
+          placeholder={t('form.optional')}
           multiline
         />
 
         <View style={styles.row}>
-          <Field label="Portionen" value={servings} onChangeText={setServings} keyboardType="number-pad" small />
-          <Field label="Vorbereitung (Min)" value={prepTime} onChangeText={setPrepTime} keyboardType="number-pad" small />
-          <Field label="Kochzeit (Min)" value={cookTime} onChangeText={setCookTime} keyboardType="number-pad" small />
+          <Field label={t('form.servings')} value={servings} onChangeText={setServings} keyboardType="number-pad" small />
+          <Field label={t('form.prepTime')} value={prepTime} onChangeText={setPrepTime} keyboardType="number-pad" small />
+          <Field label={t('form.cookTime')} value={cookTime} onChangeText={setCookTime} keyboardType="number-pad" small />
         </View>
 
-        <Text style={styles.section}>Zutaten</Text>
+        <Text style={styles.section}>{t('form.ingredients')}</Text>
         {ingredients.map((ingredient, index) => (
           <View key={index} style={styles.ingredientRow}>
             <TextInput
-              accessibilityLabel={`Menge Zutat ${index + 1}`}
+              accessibilityLabel={t('form.amountLabel', { number: index + 1 })}
               value={ingredient.amount}
               onChangeText={(v) => updateIngredient(index, 'amount', v)}
-              placeholder="Menge"
+              placeholder={t('form.amount')}
               placeholderTextColor={colors.muted}
               keyboardType="decimal-pad"
               style={[styles.input, styles.amountInput]}
             />
             <TextInput
-              accessibilityLabel={`Einheit Zutat ${index + 1}`}
+              accessibilityLabel={t('form.unitLabel', { number: index + 1 })}
               value={ingredient.unit}
               onChangeText={(v) => updateIngredient(index, 'unit', v)}
-              placeholder="Einheit"
+              placeholder={t('form.unit')}
               placeholderTextColor={colors.muted}
               style={[styles.input, styles.unitInput]}
             />
             <TextInput
-              accessibilityLabel={`Zutat ${index + 1}`}
+              accessibilityLabel={t('form.ingredientLabel', { number: index + 1 })}
               value={ingredient.name}
               onChangeText={(v) => updateIngredient(index, 'name', v)}
-              placeholder="Zutat"
+              placeholder={t('form.ingredient')}
               placeholderTextColor={colors.muted}
               style={[styles.input, styles.flex]}
             />
             <RemoveButton
-              label={`Zutat ${index + 1} entfernen`}
+              label={t('form.removeIngredient', { number: index + 1 })}
               onPress={() => setIngredients((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : [emptyIngredient]))}
             />
           </View>
         ))}
-        <AddButton label="Zutat hinzufügen" onPress={() => setIngredients((list) => [...list, emptyIngredient])} />
+        <AddButton label={t('form.addIngredient')} onPress={() => setIngredients((list) => [...list, emptyIngredient])} />
 
-        <Text style={styles.section}>Zubereitung</Text>
+        <Text style={styles.section}>{t('form.steps')}</Text>
         {steps.map((step, index) => (
           <View key={index} style={styles.stepRow}>
             <Text style={styles.stepNumber}>{index + 1}</Text>
             <TextInput
-              accessibilityLabel={`Schritt ${index + 1}`}
+              accessibilityLabel={t('form.stepLabel', { number: index + 1 })}
               value={step}
               onChangeText={(v) => updateStep(index, v)}
-              placeholder="Was ist zu tun?"
+              placeholder={t('form.stepPlaceholder')}
               placeholderTextColor={colors.muted}
               multiline
               style={[styles.input, styles.multiline, styles.flex]}
             />
             <RemoveButton
-              label={`Schritt ${index + 1} entfernen`}
+              label={t('form.removeStep', { number: index + 1 })}
               onPress={() => setSteps((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : ['']))}
             />
           </View>
         ))}
-        <AddButton label="Schritt hinzufügen" onPress={() => setSteps((list) => [...list, ''])} />
+        <AddButton label={t('form.addStep')} onPress={() => setSteps((list) => [...list, ''])} />
 
         <Field
-          label="Woher ist das Rezept?"
+          label={t('form.source')}
           value={sourceNote}
           onChangeText={setSourceNote}
-          placeholder="z. B. Omas Kochbuch, chefkoch.de"
+          placeholder={t('form.sourcePlaceholder')}
         />
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -172,7 +174,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
           onPress={submit}
           style={({ pressed }) => [styles.submit, (pressed || saving) && styles.pressed]}
         >
-          <Text style={styles.submitText}>{saving ? 'Speichert …' : submitLabel}</Text>
+          <Text style={styles.submitText}>{saving ? t('form.saving') : submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -196,7 +198,12 @@ function Field({ label, small, multiline, style, ...props }: TextInputProps & { 
 
 function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+    >
       <Text style={styles.addButtonText}>+ {label}</Text>
     </Pressable>
   );

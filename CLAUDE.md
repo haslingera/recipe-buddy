@@ -5,7 +5,20 @@
 Persönliche Rezeptsammlung. Rezepte kommen per Link, per Foto oder werden selbst geschrieben. Die App speichert das komplette Rezept, damit das Original nicht mehr gebraucht wird (nur eine Notiz zur Herkunft). Nachkochen passiert direkt in der App.
 
 Plattformen: iOS, Android und Web aus einer Codebasis. Getestet wird auf allen dreien.
-Sprache der App: Deutsch.
+
+## Sprachen
+
+Deutsch und Englisch. Standard ist die Sprache des Geräts, in den Einstellungen lässt sie sich festlegen (gespeichert über `expo-sqlite/localStorage`).
+
+- Alle sichtbaren Texte laufen über `t()` aus `useLanguage()` (`src/i18n/`). Keine Texte direkt in Komponenten schreiben.
+- Neue Texte immer in beiden Sprachen in `src/i18n/translations.ts` anlegen. Englisch ist über den Typ `Translations` an Deutsch gekoppelt, fehlende Schlüssel fallen im Typecheck auf.
+- Zahlen und Zeiten über die Helfer in `src/lib/format.ts` formatieren, die die aktive Sprache berücksichtigen.
+
+## Arbeitsweise
+
+- Gearbeitet wird auf Branches mit Pull Requests gegen `main`, auch aus Cloud-Sitzungen vom Handy.
+- Jeder Pull Request bekommt automatisch eine Web-Vorschau über EAS Hosting (`.eas/workflows/pr-preview.yml`), der Link landet als Kommentar im PR. `main` wird als Produktions-Web-Version veröffentlicht (`.eas/workflows/deploy.yml`).
+- Vor jedem Commit: `npx tsc --noEmit` und `npm run lint`.
 
 ## Tech-Stack
 
@@ -40,4 +53,4 @@ Regel: Nur die aktuelle Phase bauen, nichts vorwegnehmen.
 
 ## Design
 
-Entwürfe: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk (Richtung A warm und rund, Richtung B schwarz-weiß und eckig, noch nicht entschieden). Farben liegen zentral in `src/theme.ts`.
+Entwürfe: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. Entschieden ist **Richtung A**: rund, erdig, gemütlich (Fraunces für Überschriften, DM Sans für Text, Terrakotta, Senfgelb, Olivgrün auf Creme). Richtung B wird nicht weiterverfolgt. Farben liegen zentral in `src/theme.ts`.

@@ -1,15 +1,17 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { listRecipes } from '@/db/recipes';
+import { useLanguage } from '@/i18n';
 import { formatMinutes, totalTime } from '@/lib/format';
 import { colors, radius } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
   const db = useSQLiteContext();
+  const { t } = useLanguage();
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
 
   useFocusEffect(
@@ -20,6 +22,20 @@ export default function RecipeListScreen() {
 
   return (
     <View style={styles.screen}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/settings')}
+              hitSlop={8}
+              style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.headerButtonText}>{t('settings.title')}</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <FlatList
         data={recipes ?? []}
         keyExtractor={(recipe) => recipe.id}
@@ -29,15 +45,15 @@ export default function RecipeListScreen() {
         ListEmptyComponent={
           recipes ? (
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Noch keine Rezepte</Text>
-              <Text style={styles.emptyText}>Tippe auf das Plus, um dein erstes Rezept hinzuzufügen.</Text>
+              <Text style={styles.emptyTitle}>{t('list.emptyTitle')}</Text>
+              <Text style={styles.emptyText}>{t('list.emptyText')}</Text>
             </View>
           ) : undefined
         }
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Rezept hinzufügen"
+        accessibilityLabel={t('list.add')}
         onPress={() => router.push('/add')}
         style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
       >
@@ -48,8 +64,9 @@ export default function RecipeListScreen() {
 }
 
 function RecipeCard({ recipe }: { recipe: Recipe }) {
+  const { t } = useLanguage();
   const time = totalTime(recipe.prepTime, recipe.cookTime);
-  const meta = [time !== null ? formatMinutes(time) : null, recipe.sourceNote].filter(Boolean).join(' · ');
+  const meta = [time !== null ? formatMinutes(time, t) : null, recipe.sourceNote].filter(Boolean).join(' · ');
 
   return (
     <Pressable
@@ -79,6 +96,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: 'center' },
+  headerButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  headerButtonText: { fontSize: 16, fontWeight: '600', color: colors.accent },
   fab: {
     position: 'absolute',
     right: 24,

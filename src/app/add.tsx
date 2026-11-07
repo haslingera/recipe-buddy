@@ -1,39 +1,31 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useLanguage } from '@/i18n';
 import { colors, radius } from '@/theme';
 
 type Option = {
-  title: string;
-  description: string;
+  key: 'link' | 'photo' | 'write';
   onPress?: () => void;
 };
 
 const options: Option[] = [
-  {
-    title: 'Link einfügen',
-    description: 'Rezept von einer Website übernehmen',
-  },
-  {
-    title: 'Foto',
-    description: 'Rezept aus einem Kochbuch abfotografieren',
-  },
-  {
-    title: 'Selbst schreiben',
-    description: 'Eigenes Rezept eintippen',
-    onPress: () => router.replace('/recipe/new'),
-  },
+  { key: 'link' },
+  { key: 'photo' },
+  { key: 'write', onPress: () => router.replace('/recipe/new') },
 ];
 
 export default function AddRecipeScreen() {
+  const { t } = useLanguage();
+
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-      <Text style={styles.intro}>Wie möchtest du das Rezept hinzufügen?</Text>
+      <Text style={styles.intro}>{t('add.intro')}</Text>
       {options.map((option) => {
         const disabled = !option.onPress;
         return (
           <Pressable
-            key={option.title}
+            key={option.key}
             accessibilityRole="button"
             accessibilityState={{ disabled }}
             disabled={disabled}
@@ -41,10 +33,10 @@ export default function AddRecipeScreen() {
             style={({ pressed }) => [styles.option, disabled && styles.disabled, pressed && styles.pressed]}
           >
             <View style={styles.optionText}>
-              <Text style={styles.optionTitle}>{option.title}</Text>
-              <Text style={styles.optionDescription}>{option.description}</Text>
+              <Text style={styles.optionTitle}>{t(`add.${option.key}Title`)}</Text>
+              <Text style={styles.optionDescription}>{t(`add.${option.key}Description`)}</Text>
             </View>
-            {disabled ? <Text style={styles.soon}>Kommt bald</Text> : <Text style={styles.chevron}>›</Text>}
+            {disabled ? <Text style={styles.soon}>{t('add.soon')}</Text> : <Text style={styles.chevron}>›</Text>}
           </Pressable>
         );
       })}

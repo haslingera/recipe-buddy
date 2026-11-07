@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { deleteRecipe, getRecipe } from '@/db/recipes';
+import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatAmount, formatMinutes } from '@/lib/format';
 import { colors, radius } from '@/theme';
@@ -12,6 +13,7 @@ import type { Recipe } from '@/types/recipe';
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
+  const { t, language } = useLanguage();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
 
   useFocusEffect(
@@ -22,11 +24,12 @@ export default function RecipeDetailScreen() {
 
   async function remove() {
     if (!recipe) return;
-    const confirmed = await confirmDestructive(
-      'Rezept löschen?',
-      `„${recipe.title}“ wird endgültig gelöscht.`,
-      'Löschen',
-    );
+    const confirmed = await confirmDestructive({
+      title: t('detail.deleteConfirmTitle'),
+      message: t('detail.deleteConfirmMessage', { title: recipe.title }),
+      actionLabel: t('detail.deleteConfirmAction'),
+      cancelLabel: t('common.cancel'),
+    });
     if (!confirmed) return;
     await deleteRecipe(db, recipe.id);
     router.back();
@@ -36,15 +39,15 @@ export default function RecipeDetailScreen() {
   if (recipe === null) {
     return (
       <View style={styles.missing}>
-        <Text style={styles.body}>Dieses Rezept gibt es nicht mehr.</Text>
+        <Text style={styles.body}>{t('detail.missing')}</Text>
       </View>
     );
   }
 
   const chips = [
-    recipe.servings ? `${recipe.servings} Portionen` : null,
-    recipe.prepTime ? `Vorbereitung ${formatMinutes(recipe.prepTime)}` : null,
-    recipe.cookTime ? `Kochen ${formatMinutes(recipe.cookTime)}` : null,
+    recipe.servings ? t('detail.servings', { count: recipe.servings }) : null,
+    recipe.prepTime ? t('detail.prepTime', { time: formatMinutes(recipe.prepTime, t) }) : null,
+    recipe.cookTime ? t('detail.cookTime', { time: formatMinutes(recipe.cookTime, t) }) : null,
   ].filter((chip): chip is string => chip !== null);
 
   return (
@@ -54,7 +57,7 @@ export default function RecipeDetailScreen() {
           headerRight: () => (
             <Link href={`/recipe/edit/${recipe.id}`} asChild>
               <Pressable accessibilityRole="button" hitSlop={8} style={styles.headerButton}>
-                <Text style={styles.headerButtonText}>Bearbeiten</Text>
+                <Text style={styles.headerButtonText}>{t('detail.edit')}</Text>
               </Pressable>
             </Link>
           ),
@@ -62,7 +65,7 @@ export default function RecipeDetailScreen() {
       />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <Text style={styles.title}>{recipe.title}</Text>
-        {recipe.sourceNote ? <Text style={styles.source}>Quelle: {recipe.sourceNote}</Text> : null}
+        {recipe.sourceNote ? <Text style={styles.source}>{t('detail.source', { source: recipe.sourceNote })}</Text> : null}
 
         {chips.length ? (
           <View style={styles.chips}>
@@ -78,11 +81,11 @@ export default function RecipeDetailScreen() {
 
         {recipe.ingredients.length ? (
           <View style={styles.block}>
-            <Text style={styles.section}>Zutaten</Text>
+            <Text style={styles.section}>{t('detail.ingredients')}</Text>
             {recipe.ingredients.map((ingredient, index) => (
               <View key={index} style={styles.ingredient}>
                 <Text style={styles.ingredientAmount}>
-                  {[formatAmount(ingredient.amount), ingredient.unit].filter(Boolean).join(' ')}
+                  {[formatAmount(ingredient.amount, language), ingredient.unit].filter(Boolean).join(' ')}
                 </Text>
                 <Text style={styles.ingredientName}>{ingredient.name}</Text>
               </View>
@@ -92,7 +95,7 @@ export default function RecipeDetailScreen() {
 
         {recipe.steps.length ? (
           <View style={styles.block}>
-            <Text style={styles.section}>Zubereitung</Text>
+            <Text style={styles.section}>{t('detail.steps')}</Text>
             {recipe.steps.map((step, index) => (
               <View key={index} style={styles.step}>
                 <Text style={styles.stepNumber}>{index + 1}</Text>
@@ -107,7 +110,7 @@ export default function RecipeDetailScreen() {
           onPress={remove}
           style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
         >
-          <Text style={styles.deleteText}>Rezept löschen</Text>
+          <Text style={styles.deleteText}>{t('detail.delete')}</Text>
         </Pressable>
       </ScrollView>
     </>
