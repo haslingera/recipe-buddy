@@ -187,6 +187,17 @@ export default function CatalogScreen() {
         </Specimen>
       </Section>
 
+      <Section title={t('catalog.focus')}>
+        <Specimen name=":focus-visible (WebStyles)">
+          <Text variant="hint">{t('catalog.focusHint')}</Text>
+          <Button label={t('form.save')} onPress={noop} />
+          <TextField accessibilityLabel={t('form.title')} placeholder={t('form.titlePlaceholder')} />
+          <ListGroup>
+            <ListRow title={t('settings.catalog')} accessory="chevron" onPress={noop} />
+          </ListGroup>
+        </Specimen>
+      </Section>
+
       <Section title={t('catalog.dialog')}>
         <Specimen name="confirmDestructive()">
           <Text variant="hint">{t('catalog.dialogHint')}</Text>

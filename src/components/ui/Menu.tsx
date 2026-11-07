@@ -4,6 +4,7 @@ import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } fro
 
 import { colors, radius, shadow, spacing } from '@/theme';
 
+import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
@@ -71,6 +72,7 @@ function MenuItem({ action, divider, onPress }: { action: MenuAction; divider: b
 
   return (
     <Pressable
+      {...insetFocusRing}
       accessibilityRole="menuitem"
       onPress={onPress}
       style={({ pressed }) => [styles.item, divider && styles.divider, pressed && styles.itemPressed]}

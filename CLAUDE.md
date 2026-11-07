@@ -71,4 +71,5 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 
 - Screens are built from the UI kit in `src/components/ui/` (generic building blocks) and `src/components/recipe/` (recipe-specific pieces). Screens hold almost no styles of their own; text always goes through `Text` with a `variant`.
 - The catalog at `/dev/catalog` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
+- Keyboard focus on the web is an accent ring defined in `src/components/WebStyles.web.tsx`. Pressables inside a clipping frame (list rows, menu items) spread `insetFocusRing` so the ring is drawn inside them.
 - A new or changed building block goes into the kit and the catalog first, then into the screen. Before a new screen, show a mockup and wait for an OK.

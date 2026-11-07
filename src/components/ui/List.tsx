@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, disabledOpacity, pressedOpacity, radius, spacing } from '@/theme';
 
+import { insetFocusRing } from './focusRing';
 import { Radio } from './Radio';
 import { Text } from './Text';
 
@@ -44,6 +45,7 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
 
   return (
     <Pressable
+      {...insetFocusRing}
       accessibilityRole={radio ? 'radio' : 'button'}
       accessibilityState={radio ? { checked: selected, disabled } : { disabled }}
       disabled={disabled || !onPress}
