@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "koch-app",
-    "slug": "koch-app",
+    "name": "RecipeBuddy",
+    "slug": "recipe-buddy",
+    "scheme": "recipebuddy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,6 +21,18 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite"
+    ]
   }
 }
