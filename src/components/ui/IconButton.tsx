@@ -32,7 +32,8 @@ export function IconButton({ icon: Icon, label, onPress, variant = 'plain', tone
 }
 
 const styles = StyleSheet.create({
-  base: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // Round even without a frame, so the keyboard focus ring is round too
+  base: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   outline: {
     width: 48,
     height: 48,

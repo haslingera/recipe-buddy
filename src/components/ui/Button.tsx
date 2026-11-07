@@ -59,7 +59,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
   },
-  text: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: spacing.xs },
+  // Rounded like the other buttons, so the keyboard focus ring is too
+  text: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: spacing.xs, borderRadius: radius.pill },
   label: { fontFamily: fonts.bodySemiBold },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   secondaryLabel: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 21 },

@@ -1,15 +1,21 @@
-import { colors } from '@/theme';
+import { colors, radius } from '@/theme';
+
+const ring = { width: 2.5, offset: 3, insetOffset: -5 };
+
+// Inset rings sit in frames with radius.medium and a 1.5px border (ListGroup, Menu). The browser shrinks
+// an outline's curve by its offset, so giving the row the frame's inner radius makes the ring concentric.
+const frameInnerRadius = radius.medium - 1.5;
 
 // :focus-visible marks keyboard focus only; mouse and touch focus stay unmarked.
 // The gap between control and ring shows the cream background, so red controls get a red, cream, red edge.
 const css = `
 :focus-visible {
-  outline: 2.5px solid ${colors.accent};
-  outline-offset: 3px;
+  outline: ${ring.width}px solid ${colors.accent};
+  outline-offset: ${ring.offset}px;
 }
 [data-focus-ring="inset"]:focus-visible {
-  outline-offset: -5px;
-  border-radius: 16px;
+  outline-offset: ${ring.insetOffset}px;
+  border-radius: ${frameInnerRadius}px;
 }
 input:focus-visible,
 textarea:focus-visible {
