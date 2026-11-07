@@ -1,18 +1,17 @@
 import { Stack } from 'expo-router';
-import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 
-import { migrateDb } from '@/db/migrations';
+import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { colors } from '@/theme';
 
 export default function RootLayout() {
   return (
     <LanguageProvider>
-      <SQLiteProvider databaseName="recipebuddy.db" onInit={migrateDb}>
+      <DatabaseProvider>
         <StatusBar style="dark" />
         <AppStack />
-      </SQLiteProvider>
+      </DatabaseProvider>
     </LanguageProvider>
   );
 }

@@ -1,19 +1,18 @@
 import { router } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
 
 import { RecipeForm } from '@/components/RecipeForm';
-import { createRecipe } from '@/db/recipes';
+import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 
 export default function NewRecipeScreen() {
-  const db = useSQLiteContext();
+  const repository = useRecipeRepository();
   const { t } = useLanguage();
 
   return (
     <RecipeForm
       submitLabel={t('form.save')}
       onSubmit={async (input) => {
-        const id = await createRecipe(db, input);
+        const id = await repository.create(input);
         router.replace(`/recipe/${id}`);
       }}
     />

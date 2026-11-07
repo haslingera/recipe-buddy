@@ -1,9 +1,8 @@
 import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { deleteRecipe, getRecipe } from '@/db/recipes';
+import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatAmount, formatMinutes } from '@/lib/format';
@@ -12,15 +11,16 @@ import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const db = useSQLiteContext();
+  const repository = useRecipeRepository();
   const { t, language } = useLanguage();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
 
-  useFocusEffect(
-    useCallback(() => {
-      getRecipe(db, id).then(setRecipe);
-    }, [db, id]),
-  );
+  const load = useCallback(() => {
+    repository.get(id).then(setRecipe);
+  }, [repository, id]);
+
+  useFocusEffect(load);
+  useEffect(() => repository.subscribe(load), [repository, load]);
 
   async function remove() {
     if (!recipe) return;
@@ -31,7 +31,7 @@ export default function RecipeDetailScreen() {
       cancelLabel: t('common.cancel'),
     });
     if (!confirmed) return;
-    await deleteRecipe(db, recipe.id);
+    await repository.remove(recipe.id);
     router.back();
   }
 

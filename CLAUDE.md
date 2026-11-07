@@ -21,13 +21,18 @@ German and English. The default is the device language; it can be fixed in the s
 ## Tech stack
 
 - Expo (SDK 58) with TypeScript, Expo Router (routes in `src/app/`)
-- Local data: `expo-sqlite` (also on web, see `metro.config.js` for WASM and the COOP/COEP headers)
+- Local data: `expo-sqlite` on iOS and Android, IndexedDB via Dexie on the web (SQLite's browser storage locks the database to a single tab)
 - IDs: UUIDs via `expo-crypto`
 - Later: Supabase (auth, sync, sharing), import through an Edge Function
 
 ## Data model
 
-One recipe (`src/types/recipe.ts`), one table `recipes` (`src/db/`):
+One recipe (`src/types/recipe.ts`). Screens only talk to `useRecipeRepository()` from `src/db` (interface in `src/db/repository.ts`), never to a database directly. Two implementations sit behind it:
+
+- `src/db/index.tsx`: SQLite for iOS and Android (`recipes.ts`, `migrations.ts`)
+- `src/db/index.web.tsx`: IndexedDB for the web; other open tabs are notified of changes via `BroadcastChannel`
+
+Any change to the data model must be made in both implementations. Fields of a recipe:
 
 - `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)
 - `ingredients[]`: `{ amount, unit, name, group? }`, structured so that scaling servings works later
@@ -35,7 +40,7 @@ One recipe (`src/types/recipe.ts`), one table `recipes` (`src/db/`):
 - `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`
 - `createdAt`, `updatedAt` (ISO strings) on every record, so sync can be added later without a rebuild
 
-Lists (`ingredients`, `steps`, `tags`) are JSON columns in the row. Schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`).
+In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`). In IndexedDB, recipes are stored as whole objects; index changes need a new `version()` in `index.web.tsx`.
 
 ## Phases
 
