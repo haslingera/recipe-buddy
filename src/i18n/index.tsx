@@ -1,4 +1,4 @@
-import 'expo-sqlite/localStorage/install';
+import './storage';
 
 import { useLocales } from 'expo-localization';
 import { I18n, type TranslateOptions } from 'i18n-js';

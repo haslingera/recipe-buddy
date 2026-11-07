@@ -1,24 +1,24 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { listRecipes } from '@/db/recipes';
+import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { formatMinutes, totalTime } from '@/lib/format';
 import { colors, radius } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
-  const db = useSQLiteContext();
+  const repository = useRecipeRepository();
   const { t } = useLanguage();
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      listRecipes(db).then(setRecipes);
-    }, [db]),
-  );
+  const load = useCallback(() => {
+    repository.list().then(setRecipes);
+  }, [repository]);
+
+  useFocusEffect(load);
+  useEffect(() => repository.subscribe(load), [repository, load]);
 
   return (
     <View style={styles.screen}>
