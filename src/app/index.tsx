@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RecipeCard } from '@/components/recipe/RecipeCard';
-import { EmptyState, Fab, IconButton } from '@/components/ui';
+import { EmptyState, Fab, HeaderActions, IconButton } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { colors, spacing } from '@/theme';
@@ -27,7 +27,9 @@ export default function RecipeListScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={() => router.push('/settings')} />
+            <HeaderActions>
+              <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={() => router.push('/settings')} />
+            </HeaderActions>
           ),
         }}
       />
