@@ -57,7 +57,10 @@ export function Menu({ label, closeLabel, actions }: Props) {
         {position ? (
           <View accessibilityRole="menu" style={[styles.menu, position]}>
             {actions.map((action, index) => (
-              <MenuItem key={action.label} action={action} divider={index > 0} onPress={() => run(action)} />
+              // The divider sits on a wrapper so the item's rounded focus ring doesn't bend it
+              <View key={action.label} style={index > 0 && styles.divider}>
+                <MenuItem action={action} onPress={() => run(action)} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -66,7 +69,7 @@ export function Menu({ label, closeLabel, actions }: Props) {
   );
 }
 
-function MenuItem({ action, divider, onPress }: { action: MenuAction; divider: boolean; onPress: () => void }) {
+function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void }) {
   const Icon = action.icon;
   const color = action.destructive ? colors.accent : colors.text;
 
@@ -75,7 +78,7 @@ function MenuItem({ action, divider, onPress }: { action: MenuAction; divider: b
       {...insetFocusRing}
       accessibilityRole="menuitem"
       onPress={onPress}
-      style={({ pressed }) => [styles.item, divider && styles.divider, pressed && styles.itemPressed]}
+      style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
     >
       {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
       <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
