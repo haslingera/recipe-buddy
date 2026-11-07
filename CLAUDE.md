@@ -63,7 +63,7 @@ Rule: only build the current phase, don't get ahead of it.
 
 ## Design
 
-Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors, fonts, text styles, spacing and radii live in `src/theme.ts`. Icons come from `lucide-react-native` (round strokes, fits direction A); don't mix in other icon sets.
+Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Fraunces for headings, DM Sans for body text, terracotta, mustard and olive green on cream). Direction B is not pursued. Colors, fonts, text styles, spacing, radii and the shared `controlHeight` of inputs and buttons live in `src/theme.ts`. Icons come from `lucide-react-native` (round strokes, fits direction A); don't mix in other icon sets.
 
 Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
 

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, disabledOpacity, fonts, pressedOpacity, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, pressedOpacity, radius, spacing } from '@/theme';
 
 import { Text } from './Text';
 
@@ -46,21 +46,26 @@ const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.s },
   primary: {
     alignSelf: 'stretch',
-    height: 56,
+    minHeight: controlHeight,
     paddingHorizontal: spacing.xl,
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
   },
   secondary: {
     alignSelf: 'flex-start',
-    minHeight: 48,
+    minHeight: controlHeight,
     paddingHorizontal: 20,
     borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
   },
-  // Rounded like the other buttons, so the keyboard focus ring is too
-  text: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: spacing.xs, borderRadius: radius.pill },
+  // A secondary button without the frame, so both have the same shape (and focus ring)
+  text: {
+    alignSelf: 'flex-start',
+    minHeight: controlHeight,
+    paddingHorizontal: 20,
+    borderRadius: radius.pill,
+  },
   label: { fontFamily: fonts.bodySemiBold },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   secondaryLabel: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 21 },

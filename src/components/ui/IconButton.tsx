@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 
-import { colors, pressedOpacity, radius } from '@/theme';
+import { colors, controlHeight, pressedOpacity, radius } from '@/theme';
 
 type Props = {
   icon: LucideIcon;
@@ -35,8 +35,8 @@ const styles = StyleSheet.create({
   // Round even without a frame, so the keyboard focus ring is round too
   base: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   outline: {
-    width: 48,
-    height: 48,
+    width: controlHeight,
+    height: controlHeight,
     borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.text,
