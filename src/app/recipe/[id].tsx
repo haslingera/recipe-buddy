@@ -1,7 +1,9 @@
-import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ActionMenu } from '@/components/ActionMenu';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -32,7 +34,8 @@ export default function RecipeDetailScreen() {
     });
     if (!confirmed) return;
     await repository.remove(recipe.id);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }
 
   if (recipe === undefined) return null;
@@ -55,11 +58,14 @@ export default function RecipeDetailScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Link href={`/recipe/edit/${recipe.id}`} asChild>
-              <Pressable accessibilityRole="button" hitSlop={8} style={styles.headerButton}>
-                <Text style={styles.headerButtonText}>{t('detail.edit')}</Text>
-              </Pressable>
-            </Link>
+            <ActionMenu
+              label={t('detail.more')}
+              closeLabel={t('common.close')}
+              actions={[
+                { label: t('detail.edit'), icon: Pencil, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
+                { label: t('detail.delete'), icon: Trash2, onPress: remove, destructive: true },
+              ]}
+            />
           ),
         }}
       />
@@ -104,14 +110,6 @@ export default function RecipeDetailScreen() {
             ))}
           </View>
         ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={remove}
-          style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
-        >
-          <Text style={styles.deleteText}>{t('detail.delete')}</Text>
-        </Pressable>
       </ScrollView>
     </>
   );
@@ -162,9 +160,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   stepText: { flex: 1, paddingTop: 2 },
-  headerButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  headerButtonText: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  delete: { marginTop: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  pressed: { opacity: 0.7 },
 });

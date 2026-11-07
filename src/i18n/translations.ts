@@ -50,6 +50,7 @@ const de = {
   },
   detail: {
     edit: 'Bearbeiten',
+    more: 'Weitere Aktionen',
     source: 'Quelle: %{source}',
     servings: '%{count} Portionen',
     prepTime: 'Vorbereitung %{time}',
@@ -75,6 +76,7 @@ const de = {
   },
   common: {
     cancel: 'Abbrechen',
+    close: 'Schließen',
   },
 };
 
@@ -132,6 +134,7 @@ const en: Translations = {
   },
   detail: {
     edit: 'Edit',
+    more: 'More actions',
     source: 'Source: %{source}',
     servings: '%{count} servings',
     prepTime: 'Prep %{time}',
@@ -157,6 +160,7 @@ const en: Translations = {
   },
   common: {
     cancel: 'Cancel',
+    close: 'Close',
   },
 };
 
