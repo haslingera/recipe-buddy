@@ -1,3 +1,4 @@
+import { Ellipsis, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -5,6 +6,7 @@ import { colors, radius } from '@/theme';
 
 export type MenuAction = {
   label: string;
+  icon?: LucideIcon;
   onPress: () => void;
   destructive?: boolean;
 };
@@ -48,27 +50,28 @@ export function ActionMenu({ label, closeLabel, actions }: Props) {
         hitSlop={8}
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
       >
-        <View style={styles.dots}>
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-          <View style={styles.dot} />
-        </View>
+        <Ellipsis size={24} color={colors.text} strokeWidth={2.2} />
       </Pressable>
 
       <Modal visible={position !== null} transparent animationType="fade" onRequestClose={close}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={StyleSheet.absoluteFill} />
         {position ? (
           <View accessibilityRole="menu" style={[styles.menu, position]}>
-            {actions.map((action, index) => (
-              <Pressable
-                key={action.label}
-                accessibilityRole="menuitem"
-                onPress={() => run(action)}
-                style={({ pressed }) => [styles.item, index > 0 && styles.itemDivider, pressed && styles.itemPressed]}
-              >
-                <Text style={[styles.itemText, action.destructive && styles.destructive]}>{action.label}</Text>
-              </Pressable>
-            ))}
+            {actions.map((action, index) => {
+              const Icon = action.icon;
+              const color = action.destructive ? colors.accent : colors.text;
+              return (
+                <Pressable
+                  key={action.label}
+                  accessibilityRole="menuitem"
+                  onPress={() => run(action)}
+                  style={({ pressed }) => [styles.item, index > 0 && styles.itemDivider, pressed && styles.itemPressed]}
+                >
+                  {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
+                  <Text style={[styles.itemText, action.destructive && styles.destructive]}>{action.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
       </Modal>
@@ -78,8 +81,6 @@ export function ActionMenu({ label, closeLabel, actions }: Props) {
 
 const styles = StyleSheet.create({
   trigger: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dots: { flexDirection: 'row', gap: 4 },
-  dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.text },
   pressed: { opacity: 0.6 },
   menu: {
     position: 'absolute',
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  item: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 18 },
+  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18 },
   itemDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   itemPressed: { backgroundColor: colors.background },
   itemText: { fontSize: 16, color: colors.text },
