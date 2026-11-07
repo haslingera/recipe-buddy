@@ -1,13 +1,14 @@
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
-import { HeaderBackButton } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, StyleSheet } from 'react-native';
+import { ArrowLeft } from 'lucide-react-native';
+import { Platform } from 'react-native';
 
+import { HeaderActions, IconButton } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
-import { colors, fontFiles, fonts, radius } from '@/theme';
+import { colors, fontFiles, fonts } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
@@ -41,20 +42,19 @@ function AppStack() {
         headerBackTitleStyle: { fontFamily: fonts.body },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
-        // On the web the library's back button is labelled in English ("…, back"), so it gets a translated
-        // label here. iOS and Android keep their native back button, which the system labels.
+        // On the web the library's back button is a PNG arrow labelled in English ("…, back") with its own
+        // spacing, so it is replaced by our icon button. iOS and Android keep their native back button.
         headerLeft:
           Platform.OS === 'web'
-            ? ({ canGoBack, label, href, tintColor }) =>
+            ? ({ canGoBack, label }) =>
                 canGoBack ? (
-                  <HeaderBackButton
-                    href={href}
-                    label={label}
-                    tintColor={tintColor}
-                    accessibilityLabel={label ? t('common.backTo', { title: label }) : t('common.back')}
-                    onPress={router.back}
-                    style={styles.backButton}
-                  />
+                  <HeaderActions side="left">
+                    <IconButton
+                      icon={ArrowLeft}
+                      label={label ? t('common.backTo', { title: label }) : t('common.back')}
+                      onPress={router.back}
+                    />
+                  </HeaderActions>
                 ) : null
             : undefined,
       }}
@@ -69,8 +69,3 @@ function AppStack() {
     </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  // Round, so the keyboard focus ring is round like on the other icon buttons
-  backButton: { borderRadius: radius.pill },
-});
