@@ -5,6 +5,7 @@ export { Card } from './Card';
 export { Chip, type ChipTone } from './Chip';
 export { EmptyState } from './EmptyState';
 export { Fab } from './Fab';
+export { HeaderActions } from './HeaderActions';
 export { IconButton } from './IconButton';
 export { ListGroup, ListRow } from './List';
 export { Menu, type MenuAction } from './Menu';

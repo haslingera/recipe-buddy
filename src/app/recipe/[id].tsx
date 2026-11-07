@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Chip, EmptyState, Menu, Screen, Text, type ChipTone } from '@/components/ui';
+import { Chip, EmptyState, HeaderActions, Menu, Screen, Text, type ChipTone } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -54,14 +54,16 @@ export default function RecipeDetailScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Menu
-              label={t('detail.more')}
-              closeLabel={t('common.close')}
-              actions={[
-                { label: t('detail.edit'), icon: Pencil, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
-                { label: t('detail.delete'), icon: Trash2, onPress: remove, destructive: true },
-              ]}
-            />
+            <HeaderActions>
+              <Menu
+                label={t('detail.more')}
+                closeLabel={t('common.close')}
+                actions={[
+                  { label: t('detail.edit'), icon: Pencil, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
+                  { label: t('detail.delete'), icon: Trash2, onPress: remove, destructive: true },
+                ]}
+              />
+            </HeaderActions>
           ),
         }}
       />
