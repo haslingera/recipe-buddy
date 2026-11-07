@@ -5,6 +5,9 @@ import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { colors } from '@/theme';
 
+// Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
+export const unstable_settings = { anchor: 'index' };
+
 export default function RootLayout() {
   return (
     <LanguageProvider>
