@@ -1,10 +1,10 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { ChefHat, Plus, SlidersHorizontal } from 'lucide-react-native';
+import { Plus, SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RecipeCard } from '@/components/recipe/RecipeCard';
-import { EmptyState, Fab, HeaderActions, IconButton } from '@/components/ui';
+import { EmptyState, Fab, HeaderActions, IconButton, PotIllustration } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { colors, spacing } from '@/theme';
@@ -44,7 +44,7 @@ export default function RecipeListScreen() {
         ListEmptyComponent={
           recipes ? (
             <EmptyState
-              icon={ChefHat}
+              illustration={<PotIllustration />}
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: Plus, onPress: addRecipe }}

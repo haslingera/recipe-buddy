@@ -15,6 +15,7 @@ import {
   ListGroup,
   ListRow,
   Menu,
+  PotIllustration,
   Screen,
   StepNumber,
   Text,
@@ -184,10 +185,10 @@ export default function CatalogScreen() {
             <EmptyState icon={ChefHat} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         </Specimen>
-        <Specimen name="EmptyState action">
+        <Specimen name="EmptyState illustration + action">
           <Card>
             <EmptyState
-              icon={ChefHat}
+              illustration={<PotIllustration />}
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: Plus, onPress: noop }}
