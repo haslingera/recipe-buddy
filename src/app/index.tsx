@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RecipeCard } from '@/components/recipe/RecipeCard';
-import { Card, EmptyState, Fab, HeaderActions, IconButton } from '@/components/ui';
+import { EmptyState, Fab, HeaderActions, IconButton } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { colors, spacing } from '@/theme';
@@ -43,14 +43,12 @@ export default function RecipeListScreen() {
         renderItem={({ item }) => <RecipeCard recipe={item} onPress={() => router.push(`/recipe/${item.id}`)} />}
         ListEmptyComponent={
           recipes ? (
-            <Card>
-              <EmptyState
-                icon={ChefHat}
-                title={t('list.emptyTitle')}
-                text={t('list.emptyText')}
-                action={{ label: t('list.add'), icon: Plus, onPress: addRecipe }}
-              />
-            </Card>
+            <EmptyState
+              icon={ChefHat}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: Plus, onPress: addRecipe }}
+            />
           ) : undefined
         }
       />
