@@ -6,6 +6,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
+import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
 export type MenuAction = {
@@ -76,9 +77,10 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
   return (
     <Pressable
       {...insetFocusRing}
+      {...instantPress}
       accessibilityRole="menuitem"
       onPress={onPress}
-      style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
+      style={(state) => [styles.item, itemStates[interaction(state) ?? 'idle']]}
     >
       {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
       <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
@@ -101,5 +103,10 @@ const styles = StyleSheet.create({
   },
   item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.m, paddingHorizontal: 18 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  itemPressed: { backgroundColor: colors.background },
+});
+
+const itemStates = StyleSheet.create({
+  idle: {},
+  hovered: { backgroundColor: colors.hoverFill },
+  pressed: { backgroundColor: colors.pressedFill },
 });

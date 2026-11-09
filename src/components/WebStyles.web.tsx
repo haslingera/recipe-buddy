@@ -17,6 +17,10 @@ const css = `
   outline-offset: ${ring.insetOffset}px;
   border-radius: ${frameInnerRadius}px;
 }
+input:hover,
+textarea:hover {
+  border-color: ${colors.borderStrong} !important;
+}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
@@ -25,7 +29,7 @@ textarea:focus-visible {
 }
 `;
 
-/** Global CSS for the web (focus ring). React hoists the style tag into the head. */
+/** Global CSS for the web (focus ring, hover of inputs). React hoists the style tag into the head. */
 export function WebStyles() {
   return (
     <style href="recipe-buddy-web-styles" precedence="default">
