@@ -2,9 +2,10 @@ import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, disabledOpacity, pressedOpacity, radius, spacing } from '@/theme';
+import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
+import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
 import { Text } from './Text';
 
@@ -46,12 +47,13 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
   return (
     <Pressable
       {...insetFocusRing}
+      {...instantPress}
       accessibilityRole={radio ? 'radio' : 'button'}
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
       aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
+      style={(state) => [styles.row, states[interaction(state) ?? 'idle'], disabled && styles.disabled]}
     >
       {Icon ? (
         <View style={styles.icon}>
@@ -97,6 +99,11 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 2 },
   title: { fontSize: 17, lineHeight: 22 },
   badge: { fontSize: 13 },
-  pressed: { opacity: pressedOpacity },
   disabled: { opacity: disabledOpacity + 0.1 },
+});
+
+const states = StyleSheet.create({
+  idle: {},
+  hovered: { backgroundColor: colors.hoverFill },
+  pressed: { backgroundColor: colors.pressedFill },
 });

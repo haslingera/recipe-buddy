@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, pressedOpacity, radius, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
+
+import { instantPress, interaction } from './interaction';
 
 type Props = {
   children: ReactNode;
@@ -16,9 +18,10 @@ export function Card({ children, onPress, accessibilityRole = 'button', style }:
 
   return (
     <Pressable
+      {...instantPress}
       accessibilityRole={accessibilityRole}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}
+      style={(state) => [styles.card, style, interaction(state) && styles.active]}
     >
       {children}
     </Pressable>
@@ -34,5 +37,6 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: spacing.xs,
   },
-  pressed: { opacity: pressedOpacity },
+  // Hovered and pressed: the frame darkens
+  active: { borderColor: colors.borderStrong },
 });

@@ -1,8 +1,9 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, pressedOpacity, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
+import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'text';
@@ -22,16 +23,20 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
 
   return (
     <Pressable
+      {...instantPress}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        styles[variant],
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-        style,
-      ]}
+      style={(state) => {
+        const current = interaction(state);
+        return [
+          styles.base,
+          styles[variant],
+          current && styles[`${variant}${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          disabled && styles.disabled,
+          style,
+        ];
+      }}
     >
       {Icon ? <Icon size={variant === 'text' ? 18 : 20} color={color} strokeWidth={2.2} /> : null}
       <Text style={[styles.label, styles[`${variant}Label`]]} color={color}>
@@ -69,6 +74,11 @@ const styles = StyleSheet.create({
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   secondaryLabel: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 21 },
   textLabel: { fontSize: 15, lineHeight: 20 },
-  pressed: { opacity: pressedOpacity },
+  primaryHovered: { backgroundColor: colors.accentHover },
+  primaryPressed: { backgroundColor: colors.accentPressed },
+  secondaryHovered: { backgroundColor: colors.hoverFill, borderColor: colors.muted },
+  secondaryPressed: { backgroundColor: colors.pressedFill, borderColor: colors.muted },
+  textHovered: { backgroundColor: colors.accentHoverFill },
+  textPressed: { backgroundColor: colors.accentPressedFill },
   disabled: { opacity: disabledOpacity },
 });

@@ -18,6 +18,14 @@ export const colors = {
   green: '#3E5A3B',
   mustard: '#E3A93C',
   peach: '#EBC3A8',
+  // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
+  accentHover: '#9E3720',
+  accentPressed: '#88301C',
+  // Translucent fills, so they work on both background and surface
+  hoverFill: 'rgba(42, 29, 22, 0.06)',
+  pressedFill: 'rgba(42, 29, 22, 0.12)',
+  accentHoverFill: 'rgba(178, 63, 37, 0.08)',
+  accentPressedFill: 'rgba(178, 63, 37, 0.16)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
@@ -86,6 +94,5 @@ export const shadow = {
   },
 } satisfies Record<string, ViewStyle>;
 
-/** Opacity of anything tappable while pressed, and of disabled controls. */
-export const pressedOpacity = 0.7;
+/** Opacity of disabled controls. */
 export const disabledOpacity = 0.5;

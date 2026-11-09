@@ -1,7 +1,9 @@
 import { Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, pressedOpacity, radius, shadow } from '@/theme';
+import { colors, radius, shadow } from '@/theme';
+
+import { instantPress, interaction } from './interaction';
 
 type Props = {
   label: string;
@@ -14,10 +16,11 @@ type Props = {
 export function Fab({ label, onPress, style }: Props) {
   return (
     <Pressable
+      {...instantPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, style, pressed && styles.pressed]}
+      style={(state) => [styles.fab, style, states[interaction(state) ?? 'idle']]}
     >
       <Plus size={30} color={colors.onAccent} strokeWidth={2.4} />
     </Pressable>
@@ -37,5 +40,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow.raised,
   },
-  pressed: { opacity: pressedOpacity },
+});
+
+const states = StyleSheet.create({
+  idle: {},
+  hovered: { backgroundColor: colors.accentHover },
+  pressed: { backgroundColor: colors.accentPressed },
 });
