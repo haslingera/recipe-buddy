@@ -1,10 +1,10 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { ChefHat, SlidersHorizontal } from 'lucide-react-native';
+import { Plus, SlidersHorizontal } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RecipeCard } from '@/components/recipe/RecipeCard';
-import { EmptyState, Fab, HeaderActions, IconButton } from '@/components/ui';
+import { EmptyState, Fab, HeaderActions, IconButton, PotIllustration } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { colors, spacing } from '@/theme';
@@ -21,6 +21,8 @@ export default function RecipeListScreen() {
 
   useFocusEffect(load);
   useEffect(() => repository.subscribe(load), [repository, load]);
+
+  const addRecipe = () => router.push('/add');
 
   return (
     <View style={styles.screen}>
@@ -40,10 +42,18 @@ export default function RecipeListScreen() {
         contentContainerStyle={styles.list}
         renderItem={({ item }) => <RecipeCard recipe={item} onPress={() => router.push(`/recipe/${item.id}`)} />}
         ListEmptyComponent={
-          recipes ? <EmptyState icon={ChefHat} title={t('list.emptyTitle')} text={t('list.emptyText')} /> : undefined
+          recipes ? (
+            <EmptyState
+              illustration={<PotIllustration />}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: Plus, onPress: addRecipe }}
+            />
+          ) : undefined
         }
       />
-      <Fab label={t('list.add')} onPress={() => router.push('/add')} />
+      {/* While the list is empty, the button in the empty state takes over */}
+      {recipes?.length ? <Fab label={t('list.add')} onPress={addRecipe} /> : null}
     </View>
   );
 }

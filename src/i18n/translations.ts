@@ -2,7 +2,7 @@ const de = {
   list: {
     title: 'Meine Rezepte',
     emptyTitle: 'Noch keine Rezepte',
-    emptyText: 'Tippe auf das Plus, um dein erstes Rezept hinzuzufügen.',
+    emptyText: 'Füge dein erstes Rezept per Link oder Foto hinzu oder schreib es selbst.',
     add: 'Rezept hinzufügen',
   },
   add: {
@@ -118,7 +118,7 @@ const en: Translations = {
   list: {
     title: 'My recipes',
     emptyTitle: 'No recipes yet',
-    emptyText: 'Tap the plus to add your first recipe.',
+    emptyText: 'Add your first recipe from a link or a photo, or write it yourself.',
     add: 'Add recipe',
   },
   add: {

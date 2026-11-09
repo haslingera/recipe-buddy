@@ -9,6 +9,7 @@ export { HeaderActions } from './HeaderActions';
 export { IconButton } from './IconButton';
 export { ListGroup, ListRow } from './List';
 export { Menu, type MenuAction } from './Menu';
+export { PotIllustration } from './PotIllustration';
 export { Radio } from './Radio';
 export { Screen } from './Screen';
 export { StepNumber } from './StepNumber';
