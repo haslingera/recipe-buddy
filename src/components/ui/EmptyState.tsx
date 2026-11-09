@@ -3,16 +3,19 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
+import { Button } from './Button';
 import { Text } from './Text';
 
 type Props = {
   icon?: LucideIcon;
   title: string;
   text?: string;
+  /** A button that leads straight to filling the gap. */
+  action?: { label: string; icon?: LucideIcon; onPress: () => void };
 };
 
 /** Shown in place of content that isn't there (yet). */
-export function EmptyState({ icon: Icon, title, text }: Props) {
+export function EmptyState({ icon: Icon, title, text, action }: Props) {
   return (
     <View style={styles.empty}>
       {Icon ? (
@@ -28,6 +31,7 @@ export function EmptyState({ icon: Icon, title, text }: Props) {
           {text}
         </Text>
       ) : null}
+      {action ? <Button label={action.label} icon={action.icon} onPress={action.onPress} style={styles.action} /> : null}
     </View>
   );
 }
@@ -45,4 +49,5 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: 'center' },
   text: { fontSize: 15, lineHeight: 21 },
+  action: { alignSelf: 'center', marginTop: spacing.m },
 });

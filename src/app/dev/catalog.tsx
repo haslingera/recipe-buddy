@@ -184,6 +184,16 @@ export default function CatalogScreen() {
             <EmptyState icon={ChefHat} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         </Specimen>
+        <Specimen name="EmptyState action">
+          <Card>
+            <EmptyState
+              icon={ChefHat}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: Plus, onPress: noop }}
+            />
+          </Card>
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.focus')}>
