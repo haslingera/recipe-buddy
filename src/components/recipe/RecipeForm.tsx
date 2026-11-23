@@ -26,6 +26,8 @@ type Props = {
   onSubmit: (input: RecipeInput) => Promise<void>;
 };
 
+type Extra = 'description' | 'source';
+
 export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const { t } = useLanguage();
   const headerHeight = useHeaderHeight();
@@ -39,9 +41,23 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
   // Description and source stay out of the way until asked for; a recipe that has them shows them
-  const [showDescription, setShowDescription] = useState(Boolean(initial?.description));
-  const [showSource, setShowSource] = useState(Boolean(initial?.sourceNote));
-  const [revealed, setRevealed] = useState<'description' | 'source' | null>(null);
+  // In the order they were asked for, so a field never jumps above one the user opened before it
+  const [shown, setShown] = useState<Extra[]>([
+    ...(initial?.description ? (['description'] as const) : []),
+    ...(initial?.sourceNote ? (['source'] as const) : []),
+  ]);
+  const showDescription = shown.includes('description');
+  const showSource = shown.includes('source');
+  const [revealed, setRevealed] = useState<Extra | null>(null);
+
+  function reveal(kind: Extra) {
+    setShown((list) => (list.includes(kind) ? list : [...list, kind]));
+    setRevealed(kind);
+  }
+
+  function hide(kind: Extra) {
+    setShown((list) => list.filter((item) => item !== kind));
+  }
   // Recipes saved before ingredients had an id get one here, and units typed as text become keys where they are known
   const [ingredients, setIngredients] = useState<Ingredient[]>(() =>
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
@@ -233,51 +249,45 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
 
   const extras = (
     <>
-      {showDescription ? (
-        <TextField
-          label={t('form.description')}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          maxLines={5}
-          autoFocus={revealed === 'description'}
-          onBlur={(event) => {
-            // Left empty: back to the button, unless the click is on a button (the page would move before it lands)
-            if (!description.trim() && !focusMovesToButton(event)) setShowDescription(false);
-          }}
-        />
-      ) : null}
-      {showSource ? (
-        <TextField
-          label={t('form.source')}
-          value={sourceNote}
-          onChangeText={setSourceNote}
-          placeholder={t('form.sourcePlaceholder')}
-          autoFocus={revealed === 'source'}
-          onBlur={(event) => {
-            if (!sourceNote.trim() && !focusMovesToButton(event)) setShowSource(false);
-          }}
-        />
-      ) : null}
+      {shown.map((kind) =>
+        kind === 'description' ? (
+          <TextField
+            key="description"
+            label={t('form.description')}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            maxLines={5}
+            autoFocus={revealed === 'description'}
+            onBlur={(event) => {
+              // Left empty: back to the button, unless the click is on a button (the page would move before it lands)
+              if (!description.trim() && !focusMovesToButton(event)) hide('description');
+            }}
+          />
+        ) : (
+          <TextField
+            key="source"
+            label={t('form.source')}
+            value={sourceNote}
+            onChangeText={setSourceNote}
+            placeholder={t('form.sourcePlaceholder')}
+            autoFocus={revealed === 'source'}
+            onBlur={(event) => {
+              if (!sourceNote.trim() && !focusMovesToButton(event)) hide('source');
+            }}
+          />
+        ),
+      )}
       {!showDescription || !showSource ? (
         <View style={twoColumns ? styles.addInline : undefined}>
           {!showDescription ? (
-            <AddButton
-              label={t('form.addDescription')}
-              onPress={() => {
-                setShowDescription(true);
-                setRevealed('description');
-              }}
-            />
+            <AddButton label={t('form.addDescription')} onPress={() => reveal('description')} />
           ) : null}
           {!showSource ? (
             <AddButton
               flush={!twoColumns || showDescription}
               label={t('form.addSource')}
-              onPress={() => {
-                setShowSource(true);
-                setRevealed('source');
-              }}
+              onPress={() => reveal('source')}
             />
           ) : null}
         </View>
