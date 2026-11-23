@@ -1,10 +1,10 @@
 import * as Crypto from 'expo-crypto';
 import { X } from 'lucide-react-native';
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { Fragment, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, IconButton, Text, TextField, type TextFieldRef } from '@/components/ui';
-import { hasTouch } from '@/components/ui/interaction';
+import { AddButton, ChoiceChips, Divider, IconButton, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { focusMovesToButton, hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import { formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
@@ -86,7 +86,9 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
     setSession((value) => value + 1);
   }
 
-  function blur() {
+  function blur(event: unknown) {
+    // Pressing a button (Add ingredient, Save) takes the line in itself; closing it here would move the page first
+    if (focusMovesToButton(event)) return;
     // Touching a unit chip blurs the field on the web; the chip puts the focus back
     if (chipTouched.current) {
       chipTouched.current = false;
@@ -133,24 +135,24 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
 
   return (
     <View>
-      {ingredients.map((item) => (
-        <IngredientRow
-          key={item.id}
-          amount={formatQuantity(item, language)}
-          name={item.name}
-          label={t('form.editIngredient', { name: item.name })}
-          onPress={() => setSheetId(item.id)}
-          size="small"
-          trailing={
-            <IconButton
-              icon={X}
-              tone="muted"
-              size="small"
-              label={t('form.removeIngredient', { name: item.name })}
-              onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-            />
-          }
-        />
+      {ingredients.map((item, index) => (
+        <Fragment key={item.id}>
+          {index > 0 ? <Divider tight /> : null}
+          <IngredientRow
+            amount={formatQuantity(item, language)}
+            name={item.name}
+            label={t('form.editIngredient', { name: item.name })}
+            onPress={() => setSheetId(item.id)}
+            trailing={
+              <IconButton
+                icon={X}
+                tone="muted"
+                label={t('form.removeIngredient', { name: item.name })}
+                onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+              />
+            }
+          />
+        </Fragment>
       ))}
 
       {open ? (
