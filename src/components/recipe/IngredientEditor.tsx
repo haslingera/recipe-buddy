@@ -141,14 +141,18 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
           label={t('form.editIngredient', { name: item.name })}
           onPress={() => setSheetId(item.id)}
           size="small"
+          // A mouse gets a remove icon on the row you point at; with a finger the sheet has the Remove button
+          revealTrailing
           trailing={
-            <IconButton
-              icon={X}
-              tone="muted"
-              size="small"
-              label={t('form.removeIngredient', { name: item.name })}
-              onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-            />
+            hasTouch ? undefined : (
+              <IconButton
+                icon={X}
+                tone="muted"
+                size="small"
+                label={t('form.removeIngredient', { name: item.name })}
+                onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+              />
+            )
           }
         />
       ))}
@@ -179,7 +183,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
             <Text variant="hint">
               <Text variant="hint" color={colors.accent} style={styles.recognized}>
                 {formatAmount(parsed.amount, language)}
-                {parsed.unit ? ` · ${unitLabel(parsed.unit, language)}` : ''}
+                {parsed.unit ? ` · ${unitLabel(parsed.unit, language, parsed.amount)}` : ''}
               </Text>
               {parsed.name ? ` · ${parsed.name}` : ''}
             </Text>
@@ -210,6 +214,10 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         <IngredientSheet
           ingredient={sheetItem}
           onClose={() => setSheetId(null)}
+          onRemove={() => {
+            onChange(ingredients.filter((item) => item.id !== sheetItem.id));
+            setSheetId(null);
+          }}
           onSave={(changes) => {
             onChange(ingredients.map((item) => (item.id === sheetItem.id ? { ...item, ...changes } : item)));
             setSheetId(null);

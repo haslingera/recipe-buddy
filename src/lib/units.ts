@@ -7,6 +7,8 @@ import type { Language } from '@/i18n';
 type UnitDefinition = {
   key: string;
   label: Record<Language, string>;
+  /** The label for amounts above one, where it differs ("clove" and "cloves"). Abbreviations and "Stück" don't. */
+  plural?: Partial<Record<Language, string>>;
   /** Lower case, without a trailing dot. The label of each language is always recognized too. */
   aliases: string[];
   /** Offered as a suggestion while typing. The rest only shows in the quantity editor. */
@@ -30,24 +32,24 @@ const units: UnitDefinition[] = [
     aliases: ['tl', 'teelöffel', 'teel', 'teaspoon', 'teaspoons'],
     common: true,
   },
-  { key: 'pinch', label: { de: 'Prise', en: 'pinch' }, aliases: ['prise', 'prisen', 'pinches'], common: true },
+  { key: 'pinch', label: { de: 'Prise', en: 'pinch' }, plural: { de: 'Prisen', en: 'pinches' }, aliases: ['prise', 'prisen', 'pinches'], common: true },
   {
     key: 'piece',
-    label: { de: 'Stück', en: 'piece' },
+    label: { de: 'Stück', en: 'piece' }, plural: { en: 'pieces' },
     aliases: ['stück', 'stk', 'st', 'pc', 'pcs', 'pieces'],
     common: true,
   },
-  { key: 'bunch', label: { de: 'Bund', en: 'bunch' }, aliases: ['bund', 'bünde', 'bunches'], common: true },
-  { key: 'can', label: { de: 'Dose', en: 'can' }, aliases: ['dose', 'dosen', 'cans', 'tin', 'tins'], common: true },
-  { key: 'clove', label: { de: 'Zehe', en: 'clove' }, aliases: ['zehe', 'zehen', 'cloves'], common: true },
-  { key: 'slice', label: { de: 'Scheibe', en: 'slice' }, aliases: ['scheibe', 'scheiben', 'slices'], common: true },
-  { key: 'handful', label: { de: 'Handvoll', en: 'handful' }, aliases: ['handvoll', 'handfuls'] },
+  { key: 'bunch', label: { de: 'Bund', en: 'bunch' }, plural: { en: 'bunches' }, aliases: ['bund', 'bünde', 'bunches'], common: true },
+  { key: 'can', label: { de: 'Dose', en: 'can' }, plural: { de: 'Dosen', en: 'cans' }, aliases: ['dose', 'dosen', 'cans', 'tin', 'tins'], common: true },
+  { key: 'clove', label: { de: 'Zehe', en: 'clove' }, plural: { de: 'Zehen', en: 'cloves' }, aliases: ['zehe', 'zehen', 'cloves'], common: true },
+  { key: 'slice', label: { de: 'Scheibe', en: 'slice' }, plural: { de: 'Scheiben', en: 'slices' }, aliases: ['scheibe', 'scheiben', 'slices'], common: true },
+  { key: 'handful', label: { de: 'Handvoll', en: 'handful' }, plural: { en: 'handfuls' }, aliases: ['handvoll', 'handfuls'] },
   {
     key: 'pack',
-    label: { de: 'Packung', en: 'pack' },
+    label: { de: 'Packung', en: 'pack' }, plural: { de: 'Packungen', en: 'packs' },
     aliases: ['packung', 'packungen', 'päckchen', 'packs', 'package', 'packet'],
   },
-  { key: 'cup', label: { de: 'cup', en: 'cup' }, aliases: ['cups', 'tasse', 'tassen'] },
+  { key: 'cup', label: { de: 'cup', en: 'cup' }, plural: { de: 'cups', en: 'cups' }, aliases: ['cups', 'tasse', 'tassen'] },
   { key: 'oz', label: { de: 'oz', en: 'oz' }, aliases: ['ounce', 'ounces'] },
   { key: 'lb', label: { de: 'lb', en: 'lb' }, aliases: ['lbs', 'pound', 'pounds'] },
 ];
@@ -56,7 +58,7 @@ const lookup = new Map<string, UnitDefinition>();
 for (const unit of units) {
   lookup.set(unit.key, unit);
   for (const alias of unit.aliases) lookup.set(alias, unit);
-  for (const label of Object.values(unit.label)) lookup.set(label.toLowerCase(), unit);
+  for (const label of [...Object.values(unit.label), ...Object.values(unit.plural ?? {})]) lookup.set(label.toLowerCase(), unit);
 }
 
 function normalize(text: string): string {
@@ -73,10 +75,15 @@ export function normalizeUnit(text: string): string {
   return findUnitKey(text) ?? text.trim();
 }
 
-/** The unit as shown in the given language. Unknown units come back as stored. */
-export function unitLabel(unit: string, language: Language): string {
+/**
+ * The unit as shown in the given language, in the plural for an amount above one ("3 cloves", "2 Dosen"). One or
+ * less, or no amount, stays singular. Unknown units come back as stored.
+ */
+export function unitLabel(unit: string, language: Language, amount: number | null = null): string {
   const key = findUnitKey(unit);
-  return key ? lookup.get(key)!.label[language] : unit;
+  if (!key) return unit;
+  const definition = lookup.get(key)!;
+  return (amount !== null && amount > 1 ? definition.plural?.[language] : undefined) ?? definition.label[language];
 }
 
 export type UnitOption = { key: string; label: string };

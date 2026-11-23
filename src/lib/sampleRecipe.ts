@@ -50,7 +50,7 @@ const samples: Record<Language, Sample> = {
       [2, 'tbsp', 'Olivenöl'],
       [1, '', 'Zwiebel'],
       [2, '', 'rote Paprika'],
-      [3, 'clove', 'Knoblauchzehen'],
+      [3, 'clove', 'Knoblauch'],
       [1, 'tsp', 'geräuchertes Paprikapulver'],
       [1, 'tsp', 'Kreuzkümmel'],
       [2, 'can', 'gehackte Tomaten'],

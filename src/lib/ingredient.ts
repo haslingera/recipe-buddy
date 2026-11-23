@@ -65,10 +65,10 @@ export function unitBeingTyped(line: string): { amountText: string; prefix: stri
 
 /** The typed form of an ingredient again, for editing a row: "2 EL Olivenöl". */
 export function formatIngredientLine({ amount, unit, name }: IngredientParts, language: Language): string {
-  return [formatAmount(amount, language), unitLabel(unit, language), name].filter(Boolean).join(' ');
+  return [formatAmount(amount, language), unitLabel(unit, language, amount), name].filter(Boolean).join(' ');
 }
 
 /** "400 g", "2 EL" or "4": the quantity part of an ingredient, empty if there is none. */
 export function formatQuantity({ amount, unit }: Pick<IngredientParts, 'amount' | 'unit'>, language: Language): string {
-  return [formatAmount(amount, language), unitLabel(unit, language)].filter(Boolean).join(' ');
+  return [formatAmount(amount, language), unitLabel(unit, language, amount)].filter(Boolean).join(' ');
 }

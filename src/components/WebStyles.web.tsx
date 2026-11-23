@@ -25,6 +25,17 @@ textarea {
   scrollbar-width: thin;
   scrollbar-color: ${colors.borderStrong} transparent;
 }
+/* hoverReveal: shown while the row is hovered or holds the focus. Without a mouse it is always shown. */
+@media (hover: hover) {
+  [data-reveal-target="true"] {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  [data-reveal-row="true"]:hover [data-reveal-target="true"],
+  [data-reveal-row="true"]:focus-within [data-reveal-target="true"] {
+    opacity: 1;
+  }
+}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
