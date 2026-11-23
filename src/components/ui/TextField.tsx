@@ -1,24 +1,73 @@
-import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
+import { colors, controlHeight, fonts, radius } from '@/theme';
 
 import { Text } from './Text';
+
+type Input = ComponentRef<typeof TextInput>;
+
+const lineHeight = 22;
+const border = 1.5;
+// Vertical padding that makes one line exactly controlHeight tall, so a single line sits centered
+const verticalPadding = (controlHeight - 2 * border - lineHeight) / 2;
 
 type Props = TextInputProps & {
   /** Shown above the field. Without it, pass accessibilityLabel instead. */
   label?: string;
   containerStyle?: StyleProp<ViewStyle>;
+  /** Multiline only: the field is at least this many lines tall (default 1) and grows as you type. */
+  minLines?: number;
+  /** Multiline only: the field stops growing here and scrolls. */
+  maxLines?: number;
+  ref?: Ref<Input>;
 };
 
-export function TextField({ label, multiline, containerStyle, style, ...props }: Props) {
+function heightFor(lines: number) {
+  return lines * lineHeight + 2 * (verticalPadding + border);
+}
+
+export function TextField({ label, multiline, minLines = 1, maxLines, containerStyle, style, ref, onLayout, ...props }: Props) {
+  const input = useRef<Input>(null);
+  const [width, setWidth] = useState(0);
+
+  const setRefs = useCallback(
+    (node: Input | null) => {
+      input.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  // iOS and Android grow a multiline field with its text by themselves. A web textarea doesn't, so it is measured:
+  // shrink it, then set it to the height of its content. The max height in the style makes it scroll beyond that.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || !multiline) return;
+    const element = input.current as unknown as HTMLTextAreaElement | null;
+    if (!element?.style) return;
+    element.style.height = 'auto';
+    element.style.height = `${element.scrollHeight + 2 * border}px`;
+  }, [multiline, props.value, width]);
+
   return (
     <View style={[styles.field, containerStyle]}>
       {label ? <Text variant="label">{label}</Text> : null}
       <TextInput
+        ref={setRefs}
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         multiline={multiline}
-        style={[styles.input, multiline && styles.multiline, style]}
+        onLayout={(event) => {
+          setWidth(event.nativeEvent.layout.width);
+          onLayout?.(event);
+        }}
+        style={[
+          styles.input,
+          multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
+          multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+          style,
+        ]}
         {...props}
       />
     </View>
@@ -30,14 +79,14 @@ const styles = StyleSheet.create({
   input: {
     minHeight: controlHeight,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: verticalPadding,
     borderRadius: radius.small,
-    borderWidth: 1.5,
+    borderWidth: border,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     fontFamily: fonts.body,
     fontSize: 16,
+    lineHeight,
     color: colors.text,
   },
-  multiline: { minHeight: 80, paddingTop: spacing.m - 1, textAlignVertical: 'top' },
 });

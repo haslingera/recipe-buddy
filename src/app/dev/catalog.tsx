@@ -2,16 +2,22 @@ import { Camera, ChefHat, Link, PenLine, Plus, SlidersHorizontal, Trash2, Pencil
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
+import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { StepField } from '@/components/recipe/StepField';
+import { UnitChips } from '@/components/recipe/UnitChips';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
+  AddRow,
   Button,
   type ButtonVariant,
   Card,
   Chip,
+  Disclosure,
   EmptyState,
   Fab,
+  FormSection,
   IconButton,
   ListGroup,
   ListRow,
@@ -19,11 +25,14 @@ import {
   PotIllustration,
   Screen,
   StepNumber,
+  Stepper,
   Text,
   TextField,
 } from '@/components/ui';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
+import { suggestUnits } from '@/lib/units';
+import type { Ingredient } from '@/types/recipe';
 import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 const noop = () => {};
@@ -138,6 +147,9 @@ export default function CatalogScreen() {
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
         </Specimen>
+        <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
+          <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder')} multiline maxLines={5} />
+        </Specimen>
         <Specimen name='Text variant="error"'>
           <Text variant="error">{t('form.titleMissing')}</Text>
         </Specimen>
@@ -151,6 +163,10 @@ export default function CatalogScreen() {
           <StepRow number={1} text={t('catalog.sampleStep')} />
           <StepNumber number={12} />
         </Specimen>
+      </Section>
+
+      <Section title={t('catalog.forms')}>
+        <FormCatalog />
       </Section>
 
       <Section title={t('catalog.menu')}>
@@ -221,6 +237,56 @@ export default function CatalogScreen() {
 }
 
 const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
+
+/** The building blocks of the recipe form, with live state so they can be tried. */
+function FormCatalog() {
+  const { t, language } = useLanguage();
+  const [servings, setServings] = useState<number | null>(2);
+  const [step, setStep] = useState('');
+  const [unit, setUnit] = useState('tbsp');
+  const [ingredients, setIngredients] = useState<Ingredient[]>([
+    { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
+  ]);
+
+  return (
+    <>
+      <Specimen name="Stepper">
+        <Stepper
+          value={servings}
+          onChange={setServings}
+          label={t('form.servings')}
+          decreaseLabel={t('form.servingsDecrease')}
+          increaseLabel={t('form.servingsIncrease')}
+        />
+      </Specimen>
+      <Specimen name="FormSection hint">
+        <FormSection title={t('form.steps')} hint={t('form.optionalHint')}>
+          <StepField
+            number={1}
+            value={step}
+            onChangeText={setStep}
+            onRemove={() => setStep('')}
+            placeholder={t('form.stepPlaceholder')}
+            label={t('form.stepLabel', { number: 1 })}
+            removeLabel={t('form.removeStep', { number: 1 })}
+          />
+          <AddRow label={t('form.addStep')} onPress={noop} />
+        </FormSection>
+      </Specimen>
+      <Specimen name="Disclosure">
+        <Disclosure title={t('form.details')} description={t('form.detailsHint')} hint={t('form.optionalHint')}>
+          <TextField label={t('form.source')} placeholder={t('form.sourcePlaceholder')} />
+        </Disclosure>
+      </Specimen>
+      <Specimen name="UnitChips noneLabel selected">
+        <UnitChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />
+      </Specimen>
+      <Specimen name="IngredientEditor">
+        <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
+      </Specimen>
+    </>
+  );
+}
 
 /** One Button whose props can be switched, to see every combination. */
 function ButtonPlayground() {

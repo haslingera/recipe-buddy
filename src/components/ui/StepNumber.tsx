@@ -15,11 +15,14 @@ export function StepNumber({ number }: { number: number }) {
   );
 }
 
+/** Diameter of the circle, so things in the same column (like a "+" below it) can line up. */
+StepNumber.size = 28;
+
 const styles = StyleSheet.create({
   circle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: StepNumber.size,
+    height: StepNumber.size,
+    borderRadius: StepNumber.size / 2,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',

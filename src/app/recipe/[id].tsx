@@ -9,7 +9,8 @@ import { Chip, EmptyState, HeaderActions, Menu, Screen, Text, type ChipTone } fr
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatAmount, formatMinutes } from '@/lib/format';
+import { formatMinutes } from '@/lib/format';
+import { formatQuantity } from '@/lib/ingredient';
 import { spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -91,7 +92,7 @@ export default function RecipeDetailScreen() {
             {recipe.ingredients.map((ingredient, index) => (
               <IngredientRow
                 key={index}
-                amount={[formatAmount(ingredient.amount, language), ingredient.unit].filter(Boolean).join(' ')}
+                amount={formatQuantity(ingredient, language)}
                 name={ingredient.name}
               />
             ))}

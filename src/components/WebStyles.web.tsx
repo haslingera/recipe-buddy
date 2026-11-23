@@ -21,6 +21,10 @@ input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
 }
+textarea {
+  scrollbar-width: thin;
+  scrollbar-color: ${colors.borderStrong} transparent;
+}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
