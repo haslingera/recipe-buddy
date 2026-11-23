@@ -295,7 +295,6 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
               if (node) stepInputs.current.set(step.key, node);
               else stepInputs.current.delete(step.key);
             }}
-            number={index + 1}
             value={step.text}
             onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
             onRemove={() => setSteps((list) => list.filter((item) => item.key !== step.key))}

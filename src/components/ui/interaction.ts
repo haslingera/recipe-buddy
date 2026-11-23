@@ -53,12 +53,12 @@ export const noAutofill =
     : {};
 
 /**
- * Makes clear what a button at the end of a row belongs to: while the `trailing` part is hovered, the `row` shows as
- * a whole (a pill fill, or the field in its hover state). Spread `row(...)` onto the row and `trailing` onto the
- * part at its end. Becomes data-* attributes on the web (see WebStyles); nothing elsewhere. dataSet is a React
- * Native Web prop missing from the React Native types, hence the cast.
+ * Lets a row react to the mouse as a whole, however it is split into parts. A part's own hover state flickers when the
+ * pointer moves from one part to the next (a frame passes with none of them hovered), so the row itself shows it, in
+ * CSS (see WebStyles): `pill` fills the row, `field` gives the text field in it its hover border. Becomes a
+ * data-* attribute on the web; nothing elsewhere. dataSet is a React Native Web prop missing from the React Native
+ * types, hence the cast.
  */
 export const hoverGroup = {
   row: (kind: 'pill' | 'field') => (Platform.OS === 'web' ? ({ dataSet: { hoverRow: kind } } as object) : {}),
-  trailing: Platform.OS === 'web' ? ({ dataSet: { hoverTrailing: 'true' } } as object) : {},
 };

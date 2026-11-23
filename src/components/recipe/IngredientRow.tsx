@@ -37,21 +37,21 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
   return (
     <View {...hoverGroup.row('pill')} style={[styles.row, onPress && [styles.buttonRow, { minHeight: controlMetrics(size).height }]]}>
       {onPress ? (
-        <Tappable label={label ?? name} onPress={onPress} size={size} style={styles.button}>
+        <Tappable label={label ?? name} onPress={onPress} size={size} hoverFill={false} style={styles.button}>
           {content}
         </Tappable>
       ) : (
         content
       )}
-      {trailing ? <View {...hoverGroup.trailing}>{trailing}</View> : null}
+      {trailing}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  // A button row is a pill, pulled back so its text lines up with the content's left edge. The pill is what shows
-  // as a whole while the remove icon at its end is hovered.
+  // A button row is a pill, pulled back so its text lines up with the content's left edge. The pill shows the hover
+  // as a whole, whichever part of the row is pointed at.
   buttonRow: { marginStart: -Tappable.inset, borderRadius: radius.pill },
   button: { flex: 1 },
   content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: spacing.m },

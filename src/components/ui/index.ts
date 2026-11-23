@@ -18,7 +18,6 @@ export { Radio } from './Radio';
 export { Screen } from './Screen';
 export { Sheet } from './Sheet';
 export { type ControlSize } from './size';
-export { StepNumber } from './StepNumber';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { Tappable } from './Tappable';

@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, fonts, radius } from '@/theme';
+import { colors, controlHeight, fonts, radius, textStyles } from '@/theme';
 
 import { keyOf, noAutofill } from './interaction';
 import { Text } from './Text';
@@ -11,6 +11,7 @@ export type TextFieldRef = ComponentRef<typeof TextInput>;
 type Input = TextFieldRef;
 
 const lineHeight = 22;
+const labelGap = 6;
 const border = 1.5;
 // Vertical padding that makes one line exactly controlHeight tall, so a single line sits centered
 const verticalPadding = (controlHeight - 2 * border - lineHeight) / 2;
@@ -118,8 +119,11 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
   );
 }
 
+/** How far below the top of a field with a label the input starts, so something beside it can line up with it. */
+TextField.labelOffset = textStyles.label.lineHeight + labelGap;
+
 const styles = StyleSheet.create({
-  field: { gap: 6 },
+  field: { gap: labelGap },
   withSuffix: { paddingEnd: 52 },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },

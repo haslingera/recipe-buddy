@@ -26,7 +26,6 @@ import {
   PotIllustration,
   Screen,
   Sheet,
-  StepNumber,
   Stepper,
   Tappable,
   Text,
@@ -195,9 +194,8 @@ export default function ComponentsScreen() {
             trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
           />
         </Specimen>
-        <Specimen name="StepRow · StepNumber">
-          <StepRow number={1} text={t('catalog.sampleStep')} />
-          <StepNumber number={12} />
+        <Specimen name="StepRow">
+          <StepRow label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
         </Specimen>
       </Section>
 
@@ -300,7 +298,6 @@ function FormCatalog() {
       <Specimen name="FormSection · StepField · AddButton">
         <FormSection title={t('form.steps')}>
           <StepField
-            number={1}
             value={step}
             onChangeText={setStep}
             onRemove={() => setStep('')}

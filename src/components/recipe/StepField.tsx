@@ -2,16 +2,16 @@ import { X } from 'lucide-react-native';
 import type { Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, StepNumber, TextField, type TextFieldRef } from '@/components/ui';
+import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
 import { controlHeight, spacing } from '@/theme';
 
 type Props = {
-  number: number;
   value: string;
   onChangeText: (text: string) => void;
   onRemove: () => void;
   placeholder: string;
+  /** "Step 1": shown above the field like any other label. */
   label: string;
   removeLabel: string;
   autoFocus?: boolean;
@@ -22,17 +22,13 @@ type Props = {
   ref?: Ref<TextFieldRef>;
 };
 
-/** One step in the form: its number, a text field that grows with the text, and a remove button. */
-export function StepField({ number, value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
+/** One step in the form: a field with its label ("Step 1") above, that grows with the text, and a remove button beside it. */
+export function StepField({ value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
   return (
     <View {...hoverGroup.row('field')} style={styles.row}>
-      {/* The number is centered on the first line of the field, however tall the field gets */}
-      <View style={styles.number}>
-        <StepNumber number={number} />
-      </View>
       <TextField
         ref={ref}
-        accessibilityLabel={label}
+        label={label}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -46,7 +42,7 @@ export function StepField({ number, value, onChangeText, onRemove, placeholder, 
         onBlur={onBlur}
         containerStyle={styles.field}
       />
-      <View {...hoverGroup.trailing} style={styles.remove}>
+      <View style={styles.remove}>
         <IconButton icon={X} tone="muted" label={removeLabel} onPress={onRemove} />
       </View>
     </View>
@@ -55,7 +51,7 @@ export function StepField({ number, value, onChangeText, onRemove, placeholder, 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
-  number: { marginTop: (controlHeight - StepNumber.size) / 2 },
   field: { flex: 1 },
-  remove: { marginTop: (controlHeight - IconButton.size) / 2 },
+  // Centered on the first line of the input, below the label
+  remove: { marginTop: TextField.labelOffset + (controlHeight - IconButton.size) / 2 },
 });

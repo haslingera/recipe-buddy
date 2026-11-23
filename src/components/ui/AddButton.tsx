@@ -4,22 +4,23 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
-import { StepNumber } from './StepNumber';
 import { Text } from './Text';
 
 type Props = {
   label: string;
   onPress: () => void;
   /**
-   * Pulls the button left so its circle sits on the content's left edge, in line with the headings and the numbers
-   * of the list above it. Leave it out for a second button next to the first.
+   * Pulls the button left so its circle sits on the content's left edge, in line with the headings above it.
+   * Leave it out for a second button next to the first.
    */
   flush?: boolean;
 };
 
-const inset = (controlHeight - StepNumber.size) / 2;
+// The circle sits in the round end of the pill with the same margin all around
+const badgeSize = 28;
+const inset = (controlHeight - badgeSize) / 2;
 
-/** "+ Add …" at the end of a list: a plus in a circle as big as a StepNumber, and a label. */
+/** "+ Add …" at the end of a list: a plus in a circle, and a label. */
 export function AddButton({ label, onPress, flush = true }: Props) {
   return (
     <Pressable
@@ -52,9 +53,9 @@ const styles = StyleSheet.create({
   },
   flush: { marginStart: -inset },
   badge: {
-    width: StepNumber.size,
-    height: StepNumber.size,
-    borderRadius: StepNumber.size / 2,
+    width: badgeSize,
+    height: badgeSize,
+    borderRadius: badgeSize / 2,
     backgroundColor: colors.accentPressedFill,
     alignItems: 'center',
     justifyContent: 'center',

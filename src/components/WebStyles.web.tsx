@@ -31,13 +31,12 @@ textarea:focus-visible {
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
-/* hoverGroup: while the button at the end of a row is hovered, the row shows as a whole, so it is clear what the
-   button belongs to */
+/* hoverGroup: the row as a whole shows the hover, so it doesn't flicker between its parts */
 @media (hover: hover) {
-  [data-hover-row="pill"]:has([data-hover-trailing="true"]:hover) {
+  [data-hover-row="pill"]:hover {
     background-color: ${colors.hoverFill};
   }
-  [data-hover-row="field"]:has([data-hover-trailing="true"]:hover) textarea {
+  [data-hover-row="field"]:hover textarea {
     border-color: ${colors.borderStrong} !important;
   }
 }
