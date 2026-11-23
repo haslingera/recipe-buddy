@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius } from '@/theme';
 
+import { insetFocusRing } from './focusRing';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
 
@@ -21,9 +22,10 @@ type Props = {
   ref?: Ref<TextFieldRef>;
 };
 
-// The buttons sit inside the frame; the frame is one control height tall
+// The frame is one control height tall; its three parts fill it edge to edge
 const border = 1.5;
-const buttonSize = controlHeight - 2 * border - 4;
+const innerHeight = controlHeight - 2 * border;
+const segmentWidth = 44;
 const frameProps = Platform.OS === 'web' ? ({ dataSet: { stepper: 'true' } } as object) : {};
 
 /**
@@ -86,12 +88,12 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
 function StepButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon; label: string; disabled: boolean; onPress: () => void }) {
   return (
     <Pressable
+      {...insetFocusRing}
       {...instantPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={4}
       style={(state) => [styles.button, states[interaction(state) ?? 'idle'], disabled && styles.disabled]}
     >
       <Icon size={20} color={colors.text} strokeWidth={2.2} />
@@ -104,16 +106,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: controlHeight,
-    paddingHorizontal: 2,
+    // The buttons are plain segments; the frame clips their hover fill to its rounded corners
+    overflow: 'hidden',
     borderRadius: radius.small,
     borderWidth: border,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  button: { width: buttonSize, height: buttonSize, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  button: { width: segmentWidth, height: innerHeight, alignItems: 'center', justifyContent: 'center' },
   input: {
-    width: 44,
-    height: buttonSize,
+    width: segmentWidth,
+    height: innerHeight,
     textAlign: 'center',
     fontFamily: fonts.bodySemiBold,
     fontSize: 17,

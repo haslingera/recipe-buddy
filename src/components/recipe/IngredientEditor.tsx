@@ -1,8 +1,9 @@
 import * as Crypto from 'expo-crypto';
+import { X } from 'lucide-react-native';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, ChoiceChips, IconButton, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
@@ -140,6 +141,15 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
           label={t('form.editIngredient', { name: item.name })}
           onPress={() => setSheetId(item.id)}
           size="small"
+          trailing={
+            <IconButton
+              icon={X}
+              tone="muted"
+              size="small"
+              label={t('form.removeIngredient', { name: item.name })}
+              onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+            />
+          }
         />
       ))}
 
@@ -200,10 +210,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         <IngredientSheet
           ingredient={sheetItem}
           onClose={() => setSheetId(null)}
-          onRemove={() => {
-            onChange(ingredients.filter((item) => item.id !== sheetItem.id));
-            setSheetId(null);
-          }}
           onSave={(changes) => {
             onChange(ingredients.map((item) => (item.id === sheetItem.id ? { ...item, ...changes } : item)));
             setSheetId(null);

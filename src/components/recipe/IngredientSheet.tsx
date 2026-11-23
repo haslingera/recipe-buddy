@@ -1,4 +1,3 @@
-import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -11,8 +10,6 @@ import type { Ingredient } from '@/types/recipe';
 type Props = {
   ingredient: Ingredient;
   onSave: (changes: Pick<Ingredient, 'name' | 'amount' | 'unit'>) => void;
-  /** Takes the ingredient out of the recipe. */
-  onRemove: () => void;
   onClose: () => void;
 };
 
@@ -20,7 +17,7 @@ type Props = {
 const OTHER = '__other__';
 
 /** Edits one ingredient: name, amount and unit. A unit that is not in the list can be typed under "Other". */
-export function IngredientSheet({ ingredient, onSave, onRemove, onClose }: Props) {
+export function IngredientSheet({ ingredient, onSave, onClose }: Props) {
   const { t, language } = useLanguage();
   const initialUnit = normalizeUnit(ingredient.unit);
   const ownUnit = Boolean(initialUnit) && !findUnitKey(initialUnit);
@@ -76,14 +73,10 @@ export function IngredientSheet({ ingredient, onSave, onRemove, onClose }: Props
         />
       ) : null}
       <Button label={t('form.done')} onPress={save} />
-      <View style={styles.remove}>
-        <Button variant="text" icon={Trash2} label={t('form.removeIngredientAction')} onPress={onRemove} />
-      </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   units: { gap: 6 },
-  remove: { alignItems: 'center' },
 });
