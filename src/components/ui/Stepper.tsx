@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
-import { instantPress, interaction, keyOf } from './interaction';
+import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
 
 type Props = {
@@ -45,6 +45,7 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
     <View style={styles.row}>
       <StepButton icon={Minus} label={decreaseLabel} disabled={value !== null && value <= min} onPress={() => step(-1)} />
       <TextInput
+        {...noAutofill}
         ref={ref}
         accessibilityLabel={label}
         value={typed ?? (value === null ? '' : String(value))}

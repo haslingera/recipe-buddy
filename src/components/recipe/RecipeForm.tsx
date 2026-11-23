@@ -160,8 +160,9 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         latestSubmit.current();
       }
     }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    // Capture phase: a web text input stops key events before they bubble up, so the bubbling phase never sees them
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
   const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -207,7 +208,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         ref={prepInput}
         value={prepTime}
         onChangeText={setPrepTime}
-        keyboardType="number-pad"
+        numeric
+        maxLength={4}
         returnKeyType="next"
         onEnter={() => cookInput.current?.focus()}
         containerStyle={twoColumns ? styles.time : styles.flex}
@@ -218,7 +220,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         ref={cookInput}
         value={cookTime}
         onChangeText={setCookTime}
-        keyboardType="number-pad"
+        numeric
+        maxLength={4}
         returnKeyType="next"
         onEnter={() => ingredientEditor.current?.startAdding()}
         containerStyle={twoColumns ? styles.time : styles.flex}

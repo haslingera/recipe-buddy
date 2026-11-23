@@ -3,7 +3,7 @@ import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputPr
 
 import { colors, controlHeight, fonts, radius } from '@/theme';
 
-import { keyOf } from './interaction';
+import { keyOf, noAutofill } from './interaction';
 import { Text } from './Text';
 
 /** What a ref to a TextField gives, e.g. to focus it. */
@@ -25,6 +25,8 @@ type Props = TextInputProps & {
   minLines?: number;
   /** Multiline only: the field stops growing here and scrolls. */
   maxLines?: number;
+  /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
+  numeric?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
   onEnter?: () => void;
   ref?: Ref<Input>;
@@ -34,7 +36,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, multiline, minLines = 1, maxLines, onEnter, containerStyle, style, ref, onLayout, onKeyPress, ...props }: Props) {
+export function TextField({ label, hint, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
 
@@ -80,23 +82,27 @@ export function TextField({ label, hint, multiline, minLines = 1, maxLines, onEn
           multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
           style,
         ]}
+        {...noAutofill}
         {...props}
-        {...(onEnter
-          ? Platform.OS === 'web'
-            ? {
-                // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here
-                onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                  // Cmd/Ctrl+Enter is for saving the form, not for this field
-                  const { key, shift, mod } = keyOf(event);
-                  if (key === 'Enter' && !shift && !mod) {
-                    event.preventDefault();
-                    onEnter();
-                  }
-                  onKeyPress?.(event);
-                },
-              }
-            : { submitBehavior: 'submit' as const, onSubmitEditing: onEnter, onKeyPress }
-          : { onKeyPress })}
+        onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
+        {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
+        {...(Platform.OS === 'web'
+          ? {
+              // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
+              // that can't be part of a number is stopped before it is inserted, not taken out afterwards
+              onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
+                // Cmd/Ctrl+Enter is for saving the form, not for this field
+                const { key, shift, mod } = keyOf(event);
+                if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
+                  event.preventDefault();
+                } else if (onEnter && key === 'Enter' && !shift && !mod) {
+                  event.preventDefault();
+                  onEnter();
+                }
+                onKeyPress?.(event);
+              },
+            }
+          : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
       />
     </View>
   );

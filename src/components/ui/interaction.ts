@@ -36,3 +36,18 @@ export function keyOf(event: { nativeEvent: object }) {
   const { key, shiftKey, metaKey, ctrlKey } = event.nativeEvent as { key: string; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean };
   return { key, shift: Boolean(shiftKey), mod: Boolean(metaKey || ctrlKey) };
 }
+
+/**
+ * Spread onto a text input. Tells password managers (Dashlane, 1Password, LastPass, Bitwarden, Proton Pass) to leave
+ * the field alone, which they otherwise offer to fill when a label or name looks like part of a form they know,
+ * such as "Title". `autocomplete="off"` alone isn't respected by them, hence one attribute per manager. Becomes
+ * data-* attributes on the web; nothing elsewhere. dataSet is a React Native Web prop missing from the React
+ * Native types, hence the cast.
+ */
+export const noAutofill =
+  Platform.OS === 'web'
+    ? ({
+        autoComplete: 'off',
+        dataSet: { formType: 'other', '1pIgnore': 'true', lpignore: 'true', bwignore: 'true', protonpassIgnore: 'true' },
+      } as object)
+    : {};
