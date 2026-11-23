@@ -9,8 +9,9 @@ import { Chip, EmptyState, HeaderActions, Menu, Screen, Text, type ChipTone } fr
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatAmount, formatMinutes } from '@/lib/format';
-import { spacing } from '@/theme';
+import { formatMinutes } from '@/lib/format';
+import { formatQuantity } from '@/lib/ingredient';
+import { pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
@@ -91,7 +92,7 @@ export default function RecipeDetailScreen() {
             {recipe.ingredients.map((ingredient, index) => (
               <IngredientRow
                 key={index}
-                amount={[formatAmount(ingredient.amount, language), ingredient.unit].filter(Boolean).join(' ')}
+                amount={formatQuantity(ingredient, language)}
                 name={ingredient.name}
               />
             ))}
@@ -104,7 +105,7 @@ export default function RecipeDetailScreen() {
               {t('detail.steps')}
             </Text>
             {recipe.steps.map((step, index) => (
-              <StepRow key={index} number={index + 1} text={step.text} />
+              <StepRow key={index} label={t('detail.step', { number: index + 1 })} text={step.text} />
             ))}
           </View>
         ) : null}
@@ -114,7 +115,7 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: spacing.l },
+  content: { padding: pagePadding, gap: spacing.l },
   header: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   section: { marginBottom: spacing.xs },

@@ -21,11 +21,58 @@ input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
 }
+/* One scrollbar style for the whole app: thin, with a warm thumb and no track.
+   Chrome and Safari get the ::-webkit-scrollbar rules, which also replace the system's overlay scrollbar on a Mac.
+   The standard properties are only for Firefox: where both are set, Chrome follows them and can keep the system bar. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: ${colors.borderStrong};
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: ${colors.borderStrong} transparent;
+  }
+}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
+}
+/* hoverGroup: the row as a whole shows the hover, so it doesn't flicker between its parts */
+@media (hover: hover) {
+  [data-hover-row="pill"]:hover {
+    background-color: ${colors.hoverFill};
+  }
+  [data-hover-row="field"]:hover textarea {
+    border-color: ${colors.borderStrong} !important;
+  }
+}
+/* A stepper is one frame with a field inside: the frame shows hover and focus, the field inside none of its own */
+[data-stepper="true"]:hover {
+  border-color: ${colors.borderStrong};
+}
+[data-stepper="true"]:has(input:focus-visible) {
+  border-color: ${colors.accent};
+  box-shadow: 0 0 0 4px ${colors.accent}33;
+}
+[data-stepper="true"] input,
+[data-stepper="true"] input:hover,
+[data-stepper="true"] input:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 `;
 

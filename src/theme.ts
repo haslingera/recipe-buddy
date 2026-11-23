@@ -3,7 +3,7 @@ import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 // Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
-// The component catalog (/dev/catalog) shows all of it.
+// The component catalog (/dev/components) shows all of it.
 
 export const colors = {
   background: '#F5EDE0',
@@ -22,10 +22,11 @@ export const colors = {
   accentHover: '#9E3720',
   accentPressed: '#88301C',
   // Translucent fills, so they work on both background and surface
-  hoverFill: 'rgba(42, 29, 22, 0.06)',
-  pressedFill: 'rgba(42, 29, 22, 0.12)',
-  accentHoverFill: 'rgba(178, 63, 37, 0.08)',
-  accentPressedFill: 'rgba(178, 63, 37, 0.16)',
+  // Hover is a darker beige, pressed a darker one still. Nothing gets lighter.
+  hoverFill: '#F1E8D6',
+  pressedFill: '#EADFCB',
+  // A translucent accent wash, for the circle of an add button
+  accentWash: 'rgba(178, 63, 37, 0.16)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
@@ -73,6 +74,9 @@ export const spacing = {
   xl: 24,
   xxl: 32,
 };
+
+/** Space at the sides of every page, and the line the header icon, headings and fields line up on. */
+export const pagePadding = 20;
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;

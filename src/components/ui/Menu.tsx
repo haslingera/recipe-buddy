@@ -6,6 +6,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
+import { fillStyle } from './surface';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
@@ -80,7 +81,7 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
       {...instantPress}
       accessibilityRole="menuitem"
       onPress={onPress}
-      style={(state) => [styles.item, itemStates[interaction(state) ?? 'idle']]}
+      style={(state) => [styles.item, fillStyle(interaction(state))]}
     >
       {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
       <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
@@ -105,8 +106,3 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
 });
 
-const itemStates = StyleSheet.create({
-  idle: {},
-  hovered: { backgroundColor: colors.hoverFill },
-  pressed: { backgroundColor: colors.pressedFill },
-});

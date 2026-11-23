@@ -1,32 +1,70 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
-import { colors, fonts, spacing } from '@/theme';
+import { Tappable, Text, type ControlSize } from '@/components/ui';
+import { hoverGroup } from '@/components/ui/interaction';
+import { SurfaceContext } from '@/components/ui/surface';
+import { controlMetrics } from '@/components/ui/size';
+import { colors, fonts, radius, spacing } from '@/theme';
 
-/** One ingredient in the recipe: name on the left, amount and unit on the right. */
-export function IngredientRow({ amount, name }: { amount: string; name: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.name}>{name}</Text>
+type Props = {
+  /** The quantity, e.g. "400 g". Empty if the ingredient has none. */
+  amount: string;
+  name: string;
+  /** Makes the whole row a button, e.g. to edit the ingredient. */
+  onPress?: () => void;
+  /** Accessible name of that button. */
+  label?: string;
+  /** Something at the end of the row, outside the button, e.g. a remove button. */
+  trailing?: ReactNode;
+  /** The height of a button row. Use small with a small trailing IconButton for a dense list. */
+  size?: ControlSize;
+};
+
+
+/** One ingredient: the quantity in accent color, then the name, both on the left. */
+export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default' }: Props) {
+  const metrics = controlMetrics(size);
+  // An icon button at the end has empty space around its icon. The row reaches out by that much, so the icon itself
+  // ends on the content's right edge, in line with the fields.
+  const endHang = onPress && trailing ? (metrics.height - metrics.icon) / 2 : 0;
+  const content = (
+    <View style={styles.content}>
       {amount ? (
-        <Text color={colors.muted} style={styles.amount}>
+        <Text color={colors.accent} style={styles.amount}>
           {amount}
         </Text>
       ) : null}
+      <Text style={styles.name}>{name}</Text>
+    </View>
+  );
+
+  return (
+    <View
+      // Only a row that is a button shows a hover; reading a recipe is not interactive
+      {...(onPress ? hoverGroup.row('pill') : {})}
+      style={[styles.row, onPress && [styles.buttonRow, { minHeight: metrics.height, marginEnd: -endHang }]]}
+    >
+      {onPress ? (
+        <Tappable label={label ?? name} onPress={onPress} size={size} hoverFill={false} style={styles.button}>
+          {content}
+        </Tappable>
+      ) : (
+        content
+      )}
+      {/* The row is filled while it is hovered, so what is at its end needs the darker fill to show its own hover */}
+      {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.m,
-    minHeight: 52,
-    paddingVertical: spacing.s,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  // A button row is a pill, pulled back so its text lines up with the content's left edge. The pill shows the hover
+  // as a whole, whichever part of the row is pointed at.
+  buttonRow: { marginStart: -Tappable.inset, borderRadius: radius.pill },
+  button: { flex: 1 },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: spacing.m },
+  amount: { fontFamily: fonts.bodySemiBold },
   name: { flex: 1 },
-  amount: { fontFamily: fonts.bodyMedium, fontSize: 15, textAlign: 'right' },
 });

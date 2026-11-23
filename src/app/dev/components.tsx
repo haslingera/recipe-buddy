@@ -1,29 +1,41 @@
 import { Camera, ChefHat, Link, PenLine, Plus, SlidersHorizontal, Trash2, Pencil, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { StepField } from '@/components/recipe/StepField';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
+  AddButton,
   Button,
   type ButtonVariant,
+  type ControlSize,
   Card,
   Chip,
+  ChoiceChips,
+  Divider,
   EmptyState,
   Fab,
+  FormSection,
   IconButton,
   ListGroup,
   ListRow,
   Menu,
   PotIllustration,
   Screen,
-  StepNumber,
+  Sheet,
+  Stepper,
+  Tappable,
   Text,
   TextField,
+  Toggle,
 } from '@/components/ui';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
+import { suggestUnits } from '@/lib/units';
+import type { Ingredient } from '@/types/recipe';
 import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 const noop = () => {};
@@ -33,7 +45,7 @@ const noop = () => {};
  * so it can be checked in every pull request preview and on the phone.
  * The captions are component names from the code and stay untranslated on purpose.
  */
-export default function CatalogScreen() {
+export default function ComponentsScreen() {
   const { t, language, setPreference } = useLanguage();
 
   return (
@@ -73,13 +85,18 @@ export default function CatalogScreen() {
 
       <Section title={t('catalog.buttons')}>
         <ButtonPlayground />
+        <Specimen name="Button hint">
+          <Button label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
-        <Specimen name='IconButton · tone="muted"'>
+        <Specimen name='IconButton · tone="muted" · size="small"'>
           <View style={styles.row}>
             <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} />
             <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" />
+            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} size="small" />
+            <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" size="small" />
           </View>
         </Specimen>
         <Specimen name="Fab">
@@ -138,6 +155,12 @@ export default function CatalogScreen() {
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
         </Specimen>
+        <Specimen name="TextField label hint suffix numeric">
+          <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} suffix={t('form.minutes')} numeric maxLength={4} />
+        </Specimen>
+        <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
+          <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder')} multiline maxLines={5} />
+        </Specimen>
         <Specimen name='Text variant="error"'>
           <Text variant="error">{t('form.titleMissing')}</Text>
         </Specimen>
@@ -147,10 +170,37 @@ export default function CatalogScreen() {
         <Specimen name="IngredientRow">
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>
-        <Specimen name="StepRow · StepNumber">
-          <StepRow number={1} text={t('catalog.sampleStep')} />
-          <StepNumber number={12} />
+        <Specimen name="IngredientRow onPress trailing">
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onPress={noop}
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
+          />
         </Specimen>
+        <Specimen name='IngredientRow size="small" (a dense list)'>
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onPress={noop}
+            size="small"
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+          />
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onPress={noop}
+            size="small"
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+          />
+        </Specimen>
+        <Specimen name="StepRow">
+          <StepRow label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.forms')}>
+        <FormCatalog />
       </Section>
 
       <Section title={t('catalog.menu')}>
@@ -221,15 +271,83 @@ export default function CatalogScreen() {
 }
 
 const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
+const controlSizes: ControlSize[] = ['default', 'small'];
+
+/** The building blocks of the recipe form, with live state so they can be tried. */
+function FormCatalog() {
+  const { t, language } = useLanguage();
+  const [servings, setServings] = useState<number | null>(2);
+  const [step, setStep] = useState('');
+  const [unit, setUnit] = useState('tbsp');
+  const [sheet, setSheet] = useState(false);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([
+    { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
+  ]);
+
+  return (
+    <>
+      <Specimen name="Stepper">
+        <Stepper
+          value={servings}
+          onChange={setServings}
+          label={t('form.servings')}
+          decreaseLabel={t('form.servingsDecrease')}
+          increaseLabel={t('form.servingsIncrease')}
+        />
+      </Specimen>
+      <Specimen name="FormSection · StepField · AddButton">
+        <FormSection title={t('form.steps')}>
+          <StepField
+            value={step}
+            onChangeText={setStep}
+            onRemove={() => setStep('')}
+            placeholder={t('form.stepPlaceholder')}
+            label={t('form.stepLabel', { number: 1 })}
+            removeLabel={t('form.removeStep', { number: 1 })}
+            onSubmit={noop}
+          />
+          <AddButton label={t('form.addStep')} onPress={noop} />
+        </FormSection>
+      </Specimen>
+      <Specimen name="ChoiceChips noneLabel selected">
+        <ChoiceChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />
+      </Specimen>
+      <Specimen name="Divider">
+        <Divider />
+      </Specimen>
+      <Specimen name="Tappable">
+        <Tappable label={t('catalog.sampleIngredient')} onPress={noop}>
+          <Text>{t('catalog.sampleIngredient')}</Text>
+        </Tappable>
+      </Specimen>
+      <Specimen name="Sheet">
+        <Button variant="secondary" label={t('catalog.openSheet')} onPress={() => setSheet(true)} />
+        {sheet ? (
+          <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
+            <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
+            <Text>{t('catalog.sampleStep')}</Text>
+            <Button label={t('form.done')} onPress={() => setSheet(false)} />
+          </Sheet>
+        ) : null}
+      </Specimen>
+      <Specimen name="IngredientEditor">
+        <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
+      </Specimen>
+    </>
+  );
+}
 
 /** One Button whose props can be switched, to see every combination. */
 function ButtonPlayground() {
   const { t } = useLanguage();
   const [variant, setVariant] = useState<ButtonVariant>('primary');
+  const [size, setSize] = useState<ControlSize>('default');
   const [withIcon, setWithIcon] = useState(true);
   const [disabled, setDisabled] = useState(false);
 
-  const name = [`Button variant="${variant}"`, withIcon && 'icon', disabled && 'disabled'].filter(Boolean).join(' ');
+  const name = [`Button variant="${variant}"`, size === 'small' && 'size="small"', withIcon && 'icon', disabled && 'disabled']
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Specimen name={t('catalog.playground')}>
@@ -237,11 +355,16 @@ function ButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <Button variant={variant} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
+        <Button variant={variant} size={size} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {buttonVariants.map((value) => (
           <ListRow key={value} title={value} accessory="radio" selected={variant === value} onPress={() => setVariant(value)} />
+        ))}
+      </ListGroup>
+      <ListGroup accessibilityRole="radiogroup">
+        {controlSizes.map((value) => (
+          <ListRow key={value} title={value} accessory="radio" selected={size === value} onPress={() => setSize(value)} />
         ))}
       </ListGroup>
       <Card style={styles.toggles}>
@@ -249,24 +372,6 @@ function ButtonPlayground() {
         <Toggle label={t('catalog.disabled')} value={disabled} onChange={setDisabled} />
       </Card>
     </Specimen>
-  );
-}
-
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <View style={styles.toggle}>
-      <Text>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.accent }}
-        thumbColor={colors.surface}
-        ios_backgroundColor={colors.borderStrong}
-        // Web only (React Native Web defaults to teal)
-        {...{ activeThumbColor: colors.surface }}
-      />
-    </View>
   );
 }
 
@@ -307,6 +412,5 @@ const styles = StyleSheet.create({
   },
   playground: { gap: spacing.m },
   toggles: { gap: spacing.m },
-  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   inlineFab: { position: 'relative', right: 0, bottom: 0 },
 });

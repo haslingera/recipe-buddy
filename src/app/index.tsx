@@ -7,7 +7,7 @@ import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { EmptyState, Fab, HeaderActions, IconButton, PotIllustration } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { colors, spacing } from '@/theme';
+import { colors, pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -60,5 +60,5 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { padding: spacing.l, gap: spacing.m, paddingBottom: 120 },
+  list: { padding: pagePadding, gap: spacing.m, paddingBottom: 120 },
 });

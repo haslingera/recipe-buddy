@@ -35,8 +35,8 @@ One recipe (`src/types/recipe.ts`). Screens only talk to `useRecipeRepository()`
 Any change to the data model must be made in both implementations. Fields of a recipe:
 
 - `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)
-- `ingredients[]`: `{ amount, unit, name, group? }`, structured so that scaling servings works later
-- `steps[]`: `{ text }`
+- `ingredients[]`: `{ id, amount, unit, name, group? }`, structured so that scaling servings works later. `id` is stable within the recipe; `unit` is a key from `src/lib/units.ts` for a known unit (shown in the active language and in the plural for an amount above one, never converted) or the text as typed
+- `steps[]`: `{ text, ingredients? }`. `ingredients` links a step to the ingredients it uses (`{ ingredientId, amount? }`, amount = the part used in this step, missing = all of it), so cooking mode can show what to take for each step. Not filled in by the form yet
 - `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`
 - `createdAt`, `updatedAt` (ISO strings) on every record, so sync can be added later without a rebuild
 
@@ -44,11 +44,11 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 
 ## Phases
 
-1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage, and the motion foundation in the UI kit (animations, haptics, image component with fade-in, transitions)
+1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage, a cover photo per recipe (camera or gallery, fixed 4:3 ratio), and the motion foundation in the UI kit (animations, haptics, image component with fade-in, transitions)
 2. Cooking mode: step by step, large type, screen stays on, tick off ingredients
 3. Import from a link: schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo: camera or gallery, vision model, the same review screen
-5. Comfort: search, tags, scaling servings, images, shopping list
+5. Comfort: search, tags, scaling servings, shopping list, optional metric/imperial view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
 6. Account and sync
 7. Sharing with partner and friends
 
@@ -71,8 +71,21 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 
 ### UI kit and catalog
 
+**Always build UI from the kit. This is a hard rule.**
+
+1. Before writing any UI, look at `src/components/ui/index.ts` and the catalog (`/dev/components`). Use what exists, as it is.
+2. Never recreate a component that exists (a button, a text field, a chip, a row) and never restyle one locally. If an existing component almost fits, add a prop to it.
+3. If nothing fits, add the component to the kit and to the catalog first (in all its variants and states, with its texts in both languages), then use it.
+4. Raw `Pressable`, `TextInput`, `Text`, `Modal`, `Switch` and the `Touchable*` components from `react-native` may only be used inside `src/components/ui/`. ESLint enforces this (`eslint.config.js`), so `npm run lint` fails otherwise.
+5. No color, font, radius or spacing literals outside `src/theme.ts` and the kit.
+6. A pull request description lists the components it added or changed.
+
 - Screens are built from the UI kit in `src/components/ui/` (generic building blocks) and `src/components/recipe/` (recipe-specific pieces). Screens hold almost no styles of their own; text always goes through `Text` with a `variant`.
-- The catalog at `/dev/catalog` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
-- Buttons in `headerLeft` / `headerRight` go inside `HeaderActions`, which gives the header the content's 16px side padding on the web. On the web the back button is our `IconButton` (set in `src/app/_layout.tsx`); iOS and Android keep their native one.
+- The component catalog at `/dev/components` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
+- `Button`, `IconButton` and `Tappable` come in two sizes: default (`controlHeight`, 48px) and `small` for dense lists (36px on every device, with a larger invisible touch area on phones, see `controlMetrics`); controls never look different on mobile and desktop. An `IconButton` is always as tall as a `Button` of the same size.
+- Hover is a darker beige (`hoverFill`), pressed a darker one still (`pressedFill`); nothing gets lighter. Never hard-code a hover color; use `fillStyle` (or `useFills()`) from `src/components/ui/surface.ts`. A control at the end of a row that is filled while hovered (`SurfaceContext` "filled", set by `IngredientRow` for its trailing part) takes the pressed fill for its own hover, or it would not show.
+- Buttons in `headerLeft` / `headerRight` go inside `HeaderActions`, which gives the header the content's side padding (`pagePadding`, 20px) on the web. On the web the back button is our `IconButton` (set in `src/app/_layout.tsx`), on every screen except the list; a page opened directly has nothing to go back to, so it leads to the list. iOS and Android keep their native one.
 - Keyboard focus on the web is an accent ring defined in `src/components/WebStyles.web.tsx`. Pressables inside a clipping frame (list rows, menu items) spread `insetFocusRing` so the ring is drawn inside them.
+- `Screen` limits its content to a centered column (720px by default, `maxWidth` to change it) so nothing stretches across a wide window. The recipe form has a band on top (title, servings, prep and cook time; description and source are added with buttons); from 900px window width the ingredients and the preparation sit side by side below it, with their headings on one line. Everything sits on one left edge: the header icon, headings, labels and the circle of `AddButton`. Steps are labelled "Step 1", "Step 2" (no number circles); the label sits above the field with the same gap as every other label, the remove icon beside the field. There are no divider lines between list rows (ingredients), only between the major blocks of a form (`Divider`).
+- In the form, Enter moves on: title, servings (arrow keys change the number), prep, cook, then the ingredient line opens. In the ingredients and steps Enter adds the next entry; Enter on an empty line means the list is done and moves on (ingredients to the first step, steps to the Save button); Shift+Enter starts a new line in a step (web); Cmd/Ctrl+Enter saves. An ingredient row is one button that opens a sheet to edit it; its remove icon sits at the end of the row. Text inputs opt out of password managers (`noAutofill` in the kit, one attribute per manager); a field that should be offered for autofill, like a login in phase 6, has to opt back in. `TextField numeric` takes digits only. Unit chips only show on touch devices (`hasTouch`). Ingredients are typed as one line ("2 tbsp olive oil"); `parseIngredientLine` in `src/lib/ingredient.ts` takes the unit only from the table of known units and only after an amount, everything else stays in the name.
 - A new or changed building block goes into the kit and the catalog first, then into the screen. Before a new screen, show a mockup and wait for an OK.
