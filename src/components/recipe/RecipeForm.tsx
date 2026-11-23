@@ -1,10 +1,9 @@
 import * as Crypto from 'expo-crypto';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
@@ -50,6 +49,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     (initial?.steps ?? []).map((step) => ({ key: Crypto.randomUUID(), text: step.text, ingredients: step.ingredients })),
   );
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
+  const [stepFocused, setStepFocused] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ingredientEditor = useRef<IngredientEditorHandle>(null);
@@ -75,6 +75,20 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     const key = Crypto.randomUUID();
     setNewStepKey(key);
     setSteps((list) => [...list, { key, text: '' }]);
+  }
+
+  /** Enter in a step: a new step right after it, unless the next one is empty already. */
+  function addStepAfter(key: string) {
+    const index = steps.findIndex((step) => step.key === key);
+    if (index < 0 || !steps[index].text.trim()) return;
+    const next = steps[index + 1];
+    if (next && !next.text.trim()) {
+      stepInputs.current.get(next.key)?.focus();
+      return;
+    }
+    const newKey = Crypto.randomUUID();
+    setNewStepKey(newKey);
+    setSteps((list) => [...list.slice(0, index + 1), { key: newKey, text: '' }, ...list.slice(index + 1)]);
   }
 
   async function submit() {
@@ -126,6 +140,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       containerStyle={styles.flex}
     />
   );
+
+  // Enter adds a step on every platform; Shift+Enter for a line break only exists with a keyboard on the web
+  const stepHint =
+    Platform.OS === 'web'
+      ? `${t('form.orPressKey', { key: t('form.keyEnter') })} · ${t('form.shiftEnterNewLine')}`
+      : t('form.orPressKey', { key: t('form.keyReturn') });
 
   const stepper = (
     <Stepper
@@ -183,10 +203,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       {!showDescription || !showSource ? (
         <View style={twoColumns ? styles.addInline : undefined}>
           {!showDescription ? (
-            <Button
-              variant="text"
-              flush
-              icon={Plus}
+            <AddButton
               label={t('form.addDescription')}
               onPress={() => {
                 setShowDescription(true);
@@ -195,10 +212,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
             />
           ) : null}
           {!showSource ? (
-            <Button
-              variant="text"
+            <AddButton
               flush={!twoColumns || showDescription}
-              icon={Plus}
               label={t('form.addSource')}
               onPress={() => {
                 setShowSource(true);
@@ -235,9 +250,15 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
             label={t('form.stepLabel', { number: index + 1 })}
             removeLabel={t('form.removeStep', { number: index + 1 })}
             autoFocus={step.key === newStepKey}
+            onSubmit={() => addStepAfter(step.key)}
+            onFocus={() => setStepFocused(true)}
+            onBlur={() => setStepFocused(false)}
           />
         ))}
-        <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={addStep} />
+        <View style={styles.addRow}>
+          <AddButton label={t('form.addStep')} onPress={addStep} />
+          {stepFocused ? <Text variant="hint">{stepHint}</Text> : null}
+        </View>
       </View>
     </FormSection>
   );
@@ -311,6 +332,7 @@ const styles = StyleSheet.create({
   servings: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   times: { flexDirection: 'row', gap: spacing.m },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s },
   steps: { gap: spacing.s },
-  footerWide: { alignSelf: 'flex-end', width: 280, gap: spacing.s },
+  footerWide: { alignSelf: 'flex-start', width: 280, gap: spacing.s },
 });

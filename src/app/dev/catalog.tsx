@@ -8,6 +8,7 @@ import { StepField } from '@/components/recipe/StepField';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
+  AddButton,
   Button,
   type ButtonVariant,
   Card,
@@ -164,6 +165,15 @@ export default function CatalogScreen() {
         <Specimen name="IngredientRow">
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>
+        <Specimen name="IngredientRow onAmountPress onNamePress trailing">
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onAmountPress={noop}
+            onNamePress={noop}
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
+          />
+        </Specimen>
         <Specimen name="StepRow · StepNumber">
           <StepRow number={1} text={t('catalog.sampleStep')} />
           <StepNumber number={12} />
@@ -265,7 +275,7 @@ function FormCatalog() {
           increaseLabel={t('form.servingsIncrease')}
         />
       </Specimen>
-      <Specimen name='FormSection · StepField · Button variant="text" flush'>
+      <Specimen name="FormSection · StepField · AddButton">
         <FormSection title={t('form.steps')}>
           <StepField
             number={1}
@@ -275,8 +285,9 @@ function FormCatalog() {
             placeholder={t('form.stepPlaceholder')}
             label={t('form.stepLabel', { number: 1 })}
             removeLabel={t('form.removeStep', { number: 1 })}
+            onSubmit={noop}
           />
-          <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={noop} />
+          <AddButton label={t('form.addStep')} onPress={noop} />
         </FormSection>
       </Specimen>
       <Specimen name="ChoiceChips noneLabel selected">

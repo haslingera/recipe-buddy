@@ -1,9 +1,10 @@
 import * as Crypto from 'expo-crypto';
-import { Plus, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Button, Chip, ChoiceChips, IconButton, Tappable, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, ChoiceChips, IconButton, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
@@ -11,6 +12,7 @@ import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
 import { colors, fonts, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
+import { IngredientRow } from './IngredientRow';
 import { QuantityEditor } from './QuantityEditor';
 
 export type IngredientEditorHandle = {
@@ -120,6 +122,8 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
   const quantityItem = ingredients.find((item) => item.id === quantityId);
   const typing = unitBeingTyped(draft);
+  // Chips help only with a finger, and only while a unit is still being typed, not once it is complete
+  const suggestions = typing && !findUnitKey(typing.prefix) ? suggestUnits(language, typing.prefix) : [];
   const parsed = parseIngredientLine(draft, ownUnitsOf(ingredients));
   const enterKey = Platform.OS === 'web' ? t('form.keyEnter') : t('form.keyNext');
 
@@ -138,20 +142,23 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
           onSubmitEditing={submit}
           onBlur={blur}
         />
-        {typing ? (
+        {hasTouch && suggestions.length > 0 ? (
           <ChoiceChips
-            options={suggestUnits(language, typing.prefix)}
+            options={suggestions}
             onSelect={pickUnit}
             onTouchStart={() => {
               chipTouched.current = true;
             }}
           />
-        ) : parsed.name ? (
-          <View style={styles.preview}>
-            {parsed.amount !== null ? <Chip label={formatAmount(parsed.amount, language)} tone="peach" /> : null}
-            {parsed.unit ? <Chip label={unitLabel(parsed.unit, language)} tone="peach" /> : null}
-            <Text variant="hint">{parsed.name}</Text>
-          </View>
+        ) : null}
+        {parsed.amount !== null ? (
+          <Text variant="hint">
+            <Text variant="hint" color={colors.accent} style={styles.recognized}>
+              {formatAmount(parsed.amount, language)}
+              {parsed.unit ? ` · ${unitLabel(parsed.unit, language)}` : ''}
+            </Text>
+            {parsed.name ? ` · ${parsed.name}` : ''}
+          </Text>
         ) : null}
       </View>
     );
@@ -163,36 +170,30 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
         open && editingId === item.id ? (
           lineInput(item)
         ) : (
-          <View key={item.id} style={styles.row}>
-            <View style={styles.rowContent}>
-              {formatQuantity(item, language) ? (
-                <Tappable label={t('form.editQuantity', { name: item.name })} onPress={() => setQuantityId(item.id)} style={styles.segment}>
-                  <Text color={colors.accent} style={styles.quantityText}>
-                    {formatQuantity(item, language)}
-                  </Text>
-                </Tappable>
-              ) : null}
-              <Tappable label={t('form.editIngredient', { name: item.name })} onPress={() => startEditing(item)} style={[styles.segment, styles.name]}>
-                <Text>{item.name}</Text>
-              </Tappable>
-            </View>
-            <IconButton
-              icon={X}
-              tone="muted"
-              label={t('form.removeIngredient', { name: item.name })}
-              onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-            />
-          </View>
+          <IngredientRow
+            key={item.id}
+            amount={formatQuantity(item, language)}
+            amountLabel={t('form.editQuantity', { name: item.name })}
+            onAmountPress={() => setQuantityId(item.id)}
+            name={item.name}
+            nameLabel={t('form.editIngredient', { name: item.name })}
+            onNamePress={() => startEditing(item)}
+            trailing={
+              <IconButton
+                icon={X}
+                tone="muted"
+                label={t('form.removeIngredient', { name: item.name })}
+                onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+              />
+            }
+          />
         ),
       )}
 
       {open && !editingId ? lineInput() : null}
       {/* Always there: what is typed above counts as written, and this adds it and opens the next line */}
       <View style={styles.add}>
-        <Button
-          variant="text"
-          flush
-          icon={Plus}
+        <AddButton
           label={t('form.addIngredient')}
           onPress={() => {
             if (open && draftRef.current.trim()) {
@@ -224,19 +225,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
 const styles = StyleSheet.create({
   list: { gap: spacing.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  // The tappable parts have a little padding for their hover fill, pulled back so the text lines up with the rest
-  rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', marginStart: -spacing.s },
-  segment: { paddingHorizontal: spacing.s },
-  quantityText: { fontFamily: fonts.bodySemiBold },
-  name: { flex: 1 },
   line: { gap: spacing.s, marginTop: spacing.xs },
   add: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  preview: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
+  recognized: { fontFamily: fonts.bodySemiBold },
 });

@@ -1,5 +1,6 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/catalog.tsx).
+export { AddButton } from './AddButton';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Chip, type ChipTone } from './Chip';

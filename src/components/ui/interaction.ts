@@ -21,3 +21,9 @@ export const instantPress =
   Platform.OS === 'web' && typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches
     ? ({ delayPressIn: 0 } as object)
     : {};
+
+/**
+ * Whether the main way of pointing is a finger: always on iOS and Android, and on the web when the device says so.
+ * Things that only help with a finger, like unit chips above the keyboard, show only then.
+ */
+export const hasTouch = Platform.OS !== 'web' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);

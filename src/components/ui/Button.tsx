@@ -1,10 +1,9 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
-import { StepNumber } from './StepNumber';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'text';
@@ -16,18 +15,11 @@ type Props = {
   variant?: ButtonVariant;
   icon?: LucideIcon;
   disabled?: boolean;
-  /**
-   * Text buttons only. Pulls the button left so the icon's circle sits on the content's left edge, in line with the
-   * headings and the numbers of the list above it. Use it on the first button of a line.
-   */
-  flush?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, flush, style }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, style }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
-  // A text button with an icon shows the icon in a circle as big as a StepNumber
-  const badged = variant === 'text' && Icon !== undefined;
 
   return (
     <Pressable
@@ -42,21 +34,11 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
           styles[variant],
           current && styles[`${variant}${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
           disabled && styles.disabled,
-          badged && styles.badged,
-          badged && flush && styles.flush,
           style,
         ];
       }}
     >
-      {Icon ? (
-        badged ? (
-          <View style={styles.badge}>
-            <Icon size={iconSize} color={color} strokeWidth={2.2} />
-          </View>
-        ) : (
-          <Icon size={variant === 'primary' ? 20 : iconSize} color={color} strokeWidth={2.2} />
-        )
-      ) : null}
+      {Icon ? <Icon size={variant === 'primary' ? 20 : 18} color={color} strokeWidth={2.2} /> : null}
       <Text style={[styles.label, styles[`${variant}Label`]]} color={color}>
         {label}
       </Text>
@@ -66,8 +48,6 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
 
 const outlineWidth = 1.5;
 const sidePadding = 20;
-const iconSize = 18;
-const badgeInset = (controlHeight - StepNumber.size) / 2;
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.s },
@@ -93,17 +73,6 @@ const styles = StyleSheet.create({
     minHeight: controlHeight,
     paddingHorizontal: sidePadding,
     borderRadius: radius.pill,
-  },
-  // The badge sits in the round end of the pill with the same margin all around
-  badged: { paddingStart: badgeInset },
-  flush: { marginStart: -badgeInset },
-  badge: {
-    width: StepNumber.size,
-    height: StepNumber.size,
-    borderRadius: StepNumber.size / 2,
-    backgroundColor: colors.accentPressedFill,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   label: { fontFamily: fonts.bodySemiBold },
   primaryLabel: { fontSize: 17, lineHeight: 22 },

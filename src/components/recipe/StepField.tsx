@@ -14,13 +14,17 @@ type Props = {
   label: string;
   removeLabel: string;
   autoFocus?: boolean;
+  /** Enter in the field. Shift+Enter still starts a new line. */
+  onSubmit: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   ref?: Ref<TextFieldRef>;
 };
 
 const removeSize = 44;
 
 /** One step in the form: its number, a text field that grows with the text, and a remove button. */
-export function StepField({ number, value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, ref }: Props) {
+export function StepField({ number, value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
   return (
     <View style={styles.row}>
       {/* The number is centered on the first line of the field, however tall the field gets */}
@@ -36,6 +40,11 @@ export function StepField({ number, value, onChangeText, onRemove, placeholder, 
         multiline
         maxLines={5}
         autoFocus={autoFocus}
+        // Enter ends the step; Shift+Enter (web) makes a new line inside it
+        onEnter={onSubmit}
+        returnKeyType="next"
+        onFocus={onFocus}
+        onBlur={onBlur}
         containerStyle={styles.field}
       />
       <View style={styles.remove}>

@@ -24,6 +24,8 @@ type Props = TextInputProps & {
   minLines?: number;
   /** Multiline only: the field stops growing here and scrolls. */
   maxLines?: number;
+  /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
+  onEnter?: () => void;
   ref?: Ref<Input>;
 };
 
@@ -31,7 +33,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, multiline, minLines = 1, maxLines, containerStyle, style, ref, onLayout, ...props }: Props) {
+export function TextField({ label, hint, multiline, minLines = 1, maxLines, onEnter, containerStyle, style, ref, onLayout, onKeyPress, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
 
@@ -78,6 +80,21 @@ export function TextField({ label, hint, multiline, minLines = 1, maxLines, cont
           style,
         ]}
         {...props}
+        {...(onEnter
+          ? Platform.OS === 'web'
+            ? {
+                // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here
+                onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
+                  const key = event.nativeEvent as { key: string; shiftKey?: boolean };
+                  if (key.key === 'Enter' && !key.shiftKey) {
+                    event.preventDefault();
+                    onEnter();
+                  }
+                  onKeyPress?.(event);
+                },
+              }
+            : { submitBehavior: 'submit' as const, onSubmitEditing: onEnter, onKeyPress }
+          : { onKeyPress })}
       />
     </View>
   );
