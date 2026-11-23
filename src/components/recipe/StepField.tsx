@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
+import { controlMetrics } from '@/components/ui/size';
 import { controlHeight, spacing } from '@/theme';
 
 type Props = {
@@ -43,15 +44,18 @@ export function StepField({ value, onChangeText, onRemove, placeholder, label, r
         containerStyle={styles.field}
       />
       <View style={styles.remove}>
-        <IconButton icon={X} tone="muted" label={removeLabel} onPress={onRemove} />
+        <IconButton icon={X} tone="muted" size="small" label={removeLabel} onPress={onRemove} />
       </View>
     </View>
   );
 }
 
+const small = controlMetrics('small');
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
   field: { flex: 1 },
-  // Centered on the first line of the input, below the label
-  remove: { marginTop: TextField.labelOffset + (controlHeight - IconButton.size) / 2 },
+  // Centered on the first line of the input, below the label; reaching out by the empty space around the icon, so the
+  // icon itself ends on the content's right edge, in line with the other fields
+  remove: { marginTop: TextField.labelOffset + (controlHeight - small.height) / 2, marginEnd: -(small.height - small.icon) / 2 },
 });

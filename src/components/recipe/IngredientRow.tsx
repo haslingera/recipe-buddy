@@ -24,6 +24,10 @@ type Props = {
 
 /** One ingredient: the quantity in accent color, then the name, both on the left. */
 export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default' }: Props) {
+  const metrics = controlMetrics(size);
+  // An icon button at the end has empty space around its icon. The row reaches out by that much, so the icon itself
+  // ends on the content's right edge, in line with the fields.
+  const endHang = onPress && trailing ? (metrics.height - metrics.icon) / 2 : 0;
   const content = (
     <View style={styles.content}>
       {amount ? (
@@ -36,7 +40,10 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
   );
 
   return (
-    <View {...hoverGroup.row('pill')} style={[styles.row, onPress && [styles.buttonRow, { minHeight: controlMetrics(size).height }]]}>
+    <View
+      {...hoverGroup.row('pill')}
+      style={[styles.row, onPress && [styles.buttonRow, { minHeight: metrics.height, marginEnd: -endHang }]]}
+    >
       {onPress ? (
         <Tappable label={label ?? name} onPress={onPress} size={size} hoverFill={false} style={styles.button}>
           {content}
