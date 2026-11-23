@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AddButton, Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
@@ -50,7 +50,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     (initial?.steps ?? []).map((step) => ({ key: Crypto.randomUUID(), text: step.text, ingredients: step.ingredients })),
   );
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
-  const [stepFocused, setStepFocused] = useState(false);
+  const [focusedStep, setFocusedStep] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ingredientEditor = useRef<IngredientEditorHandle>(null);
@@ -59,6 +59,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const servingsInput = useRef<TextFieldRef>(null);
   const prepInput = useRef<TextFieldRef>(null);
   const cookInput = useRef<TextFieldRef>(null);
+  const saveButton = useRef<ComponentRef<typeof View>>(null);
 
   function changeIngredients(next: Ingredient[]) {
     setIngredients(next);
@@ -82,10 +83,21 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     setSteps((list) => [...list, { key, text: '' }]);
   }
 
-  /** Enter in a step: a new step right after it, unless the next one is empty already. */
+  /** Enter on an empty line of the ingredients: on to the steps, starting the first one if there is none yet. */
+  function goToSteps() {
+    if (steps.length === 0) addStep();
+    else stepInputs.current.get(steps[0].key)?.focus();
+  }
+
+  /** Enter in a step: a new step right after it. In an empty step it means the steps are done: on to Save. */
   function addStepAfter(key: string) {
     const index = steps.findIndex((step) => step.key === key);
-    if (index < 0 || !steps[index].text.trim()) return;
+    if (index < 0) return;
+    if (!steps[index].text.trim()) {
+      setSteps((list) => list.filter((step) => step.key !== key));
+      saveButton.current?.focus();
+      return;
+    }
     const next = steps[index + 1];
     if (next && !next.text.trim()) {
       stepInputs.current.get(next.key)?.focus();
@@ -171,6 +183,9 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     Platform.OS === 'web'
       ? `${t('form.orPressKey', { key: t('form.keyEnter') })} · ${t('form.shiftEnterNewLine')}`
       : t('form.orPressKey', { key: t('form.keyReturn') });
+
+  const focusedStepEmpty = !steps.find((step) => step.key === focusedStep)?.text.trim();
+  const stepDoneHint = t('form.stepsDoneHint', { key: Platform.OS === 'web' ? t('form.keyEnter') : t('form.keyReturn') });
 
   const stepper = (
     <Stepper
@@ -261,7 +276,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
 
   const ingredientsSection = (
     <FormSection title={t('form.ingredients')}>
-      <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} />
+      <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
     </FormSection>
   );
 
@@ -284,13 +299,13 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
             removeLabel={t('form.removeStep', { number: index + 1 })}
             autoFocus={step.key === newStepKey}
             onSubmit={() => addStepAfter(step.key)}
-            onFocus={() => setStepFocused(true)}
-            onBlur={() => setStepFocused(false)}
+            onFocus={() => setFocusedStep(step.key)}
+            onBlur={() => setFocusedStep((current) => (current === step.key ? null : current))}
           />
         ))}
         <View style={styles.addRow}>
           <AddButton label={t('form.addStep')} onPress={addStep} />
-          {stepFocused ? <Text variant="hint">{stepHint}</Text> : null}
+          {focusedStep ? <Text variant="hint">{focusedStepEmpty ? stepDoneHint : stepHint}</Text> : null}
         </View>
       </View>
     </FormSection>
@@ -300,6 +315,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     <View style={twoColumns ? styles.footerWide : undefined}>
       {error ? <Text variant="error">{error}</Text> : null}
       <Button
+        ref={saveButton}
         label={saving ? t('form.saving') : submitLabel}
         hint={Platform.OS === 'web' && !hasTouch ? (isMac ? '⌘ Enter' : 'Ctrl+Enter') : undefined}
         onPress={submit}

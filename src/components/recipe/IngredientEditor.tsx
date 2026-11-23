@@ -25,6 +25,8 @@ export type IngredientEditorHandle = {
 type Props = {
   ingredients: Ingredient[];
   onChange: (ingredients: Ingredient[]) => void;
+  /** Enter on an empty line: the ingredients are done, move on. */
+  onDone?: () => void;
   ref?: Ref<IngredientEditorHandle>;
 };
 
@@ -37,7 +39,7 @@ function ownUnitsOf(list: Ingredient[]): string[] {
  * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
  * recognized while typing. A row is one button that opens a sheet to change its name, amount or unit.
  */
-export function IngredientEditor({ ingredients, onChange, ref }: Props) {
+export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [sheetId, setSheetId] = useState<string | null>(null);
@@ -73,8 +75,11 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
   function submit() {
     const next = withDraft();
-    // An empty line stays as it is, so Enter never takes the cursor somewhere else
-    if (!next) return;
+    // Enter on an empty line says the list is done
+    if (!next) {
+      onDone?.();
+      return;
+    }
     onChange(next);
     // Stay open for the next ingredient. The new session remounts the field, which takes the focus.
     setDraft('');
@@ -192,7 +197,11 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
             startAdding();
           }}
         />
-        {open ? <Text variant="hint">{t('form.orPressKey', { key: enterKey })}</Text> : null}
+        {open ? (
+          <Text variant="hint">
+            {draft.trim() ? t('form.orPressKey', { key: enterKey }) : t('form.ingredientsDoneHint', { key: enterKey })}
+          </Text>
+        ) : null}
       </View>
 
       {sheetItem ? (

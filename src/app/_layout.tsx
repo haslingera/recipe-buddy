@@ -43,23 +43,30 @@ function AppStack() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
         // On the web the library's back button is a PNG arrow labelled in English ("…, back") with its own
-        // spacing, so it is replaced by our icon button. iOS and Android keep their native back button.
+        // spacing, so it is replaced by our icon button. It is always there (except on the list itself): a page
+        // opened directly has nothing to go back to, so the button leads to the list. iOS and Android keep their
+        // native back button.
         headerLeft:
           Platform.OS === 'web'
-            ? ({ canGoBack, label }) =>
-                canGoBack ? (
-                  <HeaderActions side="left">
-                    <IconButton
-                      icon={ArrowLeft}
-                      label={label ? t('common.backTo', { title: label }) : t('common.back')}
-                      onPress={router.back}
-                    />
-                  </HeaderActions>
-                ) : null
+            ? ({ canGoBack, label }) => (
+                <HeaderActions side="left">
+                  <IconButton
+                    icon={ArrowLeft}
+                    label={
+                      canGoBack
+                        ? label
+                          ? t('common.backTo', { title: label })
+                          : t('common.back')
+                        : t('common.backTo', { title: t('list.title') })
+                    }
+                    onPress={canGoBack ? router.back : () => router.replace('/')}
+                  />
+                </HeaderActions>
+              )
             : undefined,
       }}
     >
-      <Stack.Screen name="index" options={{ title: t('list.title') }} />
+      <Stack.Screen name="index" options={{ title: t('list.title'), headerLeft: () => null }} />
       <Stack.Screen name="add" options={{ title: t('add.title') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
       <Stack.Screen name="dev/catalog" options={{ title: t('catalog.title') }} />

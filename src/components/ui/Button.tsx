@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import type { ComponentRef, Ref } from 'react';
+import { Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
@@ -18,14 +19,17 @@ type Props = {
   /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
   hint?: string;
   style?: StyleProp<ViewStyle>;
+  /** To move the focus to the button, e.g. after the last field of a form. */
+  ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, style }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
 
   return (
     <Pressable
       {...instantPress}
+      ref={ref}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
