@@ -205,6 +205,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       <TextField
         label={t('form.prepTime')}
         hint={t('form.optionalHint')}
+        suffix={t('form.minutes')}
         ref={prepInput}
         value={prepTime}
         onChangeText={setPrepTime}
@@ -217,6 +218,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       <TextField
         label={t('form.cookTime')}
         hint={t('form.optionalHint')}
+        suffix={t('form.minutes')}
         ref={cookInput}
         value={cookTime}
         onChangeText={setCookTime}
@@ -387,7 +389,8 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xxl },
   column: { flex: 1, minWidth: 0 },
   servings: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
-  times: { flexDirection: 'row', gap: spacing.m },
+  // Labels can wrap on a narrow screen; aligned to the bottom, the two fields stay on one line
+  times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.m },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s },
   steps: { gap: spacing.s },

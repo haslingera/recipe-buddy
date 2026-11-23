@@ -45,7 +45,7 @@ const noop = () => {};
  * so it can be checked in every pull request preview and on the phone.
  * The captions are component names from the code and stay untranslated on purpose.
  */
-export default function CatalogScreen() {
+export default function ComponentsScreen() {
   const { t, language, setPreference } = useLanguage();
 
   return (
@@ -153,8 +153,8 @@ export default function CatalogScreen() {
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
         </Specimen>
-        <Specimen name="TextField label hint numeric">
-          <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} numeric maxLength={4} />
+        <Specimen name="TextField label hint suffix numeric">
+          <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} suffix={t('form.minutes')} numeric maxLength={4} />
         </Specimen>
         <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
           <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder')} multiline maxLines={5} />

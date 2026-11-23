@@ -73,7 +73,7 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 
 **Always build UI from the kit. This is a hard rule.**
 
-1. Before writing any UI, look at `src/components/ui/index.ts` and the catalog (`/dev/catalog`). Use what exists, as it is.
+1. Before writing any UI, look at `src/components/ui/index.ts` and the catalog (`/dev/components`). Use what exists, as it is.
 2. Never recreate a component that exists (a button, a text field, a chip, a row) and never restyle one locally. If an existing component almost fits, add a prop to it.
 3. If nothing fits, add the component to the kit and to the catalog first (in all its variants and states, with its texts in both languages), then use it.
 4. Raw `Pressable`, `TextInput`, `Text`, `Modal`, `Switch` and the `Touchable*` components from `react-native` may only be used inside `src/components/ui/`. ESLint enforces this (`eslint.config.js`), so `npm run lint` fails otherwise.
@@ -81,7 +81,7 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 6. A pull request description lists the components it added or changed.
 
 - Screens are built from the UI kit in `src/components/ui/` (generic building blocks) and `src/components/recipe/` (recipe-specific pieces). Screens hold almost no styles of their own; text always goes through `Text` with a `variant`.
-- The catalog at `/dev/catalog` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
+- The component catalog at `/dev/components` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
 - Buttons in `headerLeft` / `headerRight` go inside `HeaderActions`, which gives the header the content's 16px side padding on the web. On the web the back button is our `IconButton` (set in `src/app/_layout.tsx`), on every screen except the list; a page opened directly has nothing to go back to, so it leads to the list. iOS and Android keep their native one.
 - Keyboard focus on the web is an accent ring defined in `src/components/WebStyles.web.tsx`. Pressables inside a clipping frame (list rows, menu items) spread `insetFocusRing` so the ring is drawn inside them.
 - `Screen` limits its content to a centered column (720px by default, `maxWidth` to change it) so nothing stretches across a wide window. The recipe form has a band on top (title, servings, prep and cook time; description and source are added with buttons); from 900px window width the ingredients and the preparation sit side by side below it, with their headings on one line. Everything sits on one left edge: the header icon, headings, number circles and the circle of `AddButton`. There are no divider lines between list rows (ingredients), only between the major blocks of a form (`Divider`).

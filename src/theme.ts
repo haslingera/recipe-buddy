@@ -3,7 +3,7 @@ import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 // Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
-// The component catalog (/dev/catalog) shows all of it.
+// The component catalog (/dev/components) shows all of it.
 
 export const colors = {
   background: '#F5EDE0',

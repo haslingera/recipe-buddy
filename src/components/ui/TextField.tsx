@@ -25,6 +25,8 @@ type Props = TextInputProps & {
   minLines?: number;
   /** Multiline only: the field stops growing here and scrolls. */
   maxLines?: number;
+  /** A unit at the right end inside the field, e.g. "min". Single-line fields only. */
+  suffix?: string;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
@@ -36,7 +38,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
 
@@ -67,49 +69,59 @@ export function TextField({ label, hint, multiline, minLines = 1, maxLines, nume
           {hint ? <Text variant="hint">{hint}</Text> : null}
         </View>
       ) : null}
-      <TextInput
-        ref={setRefs}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        multiline={multiline}
-        onLayout={(event) => {
-          setWidth(event.nativeEvent.layout.width);
-          onLayout?.(event);
-        }}
-        style={[
-          styles.input,
-          multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
-          multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
-          style,
-        ]}
-        {...noAutofill}
-        {...props}
-        onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
-        {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
-        {...(Platform.OS === 'web'
-          ? {
-              // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
-              // that can't be part of a number is stopped before it is inserted, not taken out afterwards
-              onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                // Cmd/Ctrl+Enter is for saving the form, not for this field
-                const { key, shift, mod } = keyOf(event);
-                if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
-                  event.preventDefault();
-                } else if (onEnter && key === 'Enter' && !shift && !mod) {
-                  event.preventDefault();
-                  onEnter();
-                }
-                onKeyPress?.(event);
-              },
-            }
-          : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
-      />
+      <View>
+        <TextInput
+          ref={setRefs}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.muted}
+          multiline={multiline}
+          onLayout={(event) => {
+            setWidth(event.nativeEvent.layout.width);
+            onLayout?.(event);
+          }}
+          style={[
+            styles.input,
+            multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
+            multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+            suffix ? styles.withSuffix : null,
+            style,
+          ]}
+          {...noAutofill}
+          {...props}
+          onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
+          {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
+          {...(Platform.OS === 'web'
+            ? {
+                // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
+                // that can't be part of a number is stopped before it is inserted, not taken out afterwards
+                onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
+                  // Cmd/Ctrl+Enter is for saving the form, not for this field
+                  const { key, shift, mod } = keyOf(event);
+                  if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
+                    event.preventDefault();
+                  } else if (onEnter && key === 'Enter' && !shift && !mod) {
+                    event.preventDefault();
+                    onEnter();
+                  }
+                  onKeyPress?.(event);
+                },
+              }
+            : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
+        />
+        {suffix ? (
+          <View pointerEvents="none" style={styles.suffix}>
+            <Text variant="hint">{suffix}</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
+  withSuffix: { paddingEnd: 52 },
+  suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   input: {
     minHeight: controlHeight,

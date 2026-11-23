@@ -22,7 +22,7 @@ module.exports = defineConfig([
               name: 'react-native',
               importNames: kitOnly,
               message:
-                'Use the UI kit (src/components/ui, shown in /dev/catalog) instead of raw React Native components. If nothing fits, add the component to the kit and the catalog first. See CLAUDE.md.',
+                'Use the UI kit (src/components/ui, shown in /dev/components) instead of raw React Native components. If nothing fits, add the component to the kit and the catalog first. See CLAUDE.md.',
             },
           ],
         },

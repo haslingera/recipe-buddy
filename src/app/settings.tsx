@@ -40,7 +40,7 @@ export default function SettingsScreen() {
           title={t('settings.catalog')}
           description={t('settings.catalogHint')}
           accessory="chevron"
-          onPress={() => router.push('/dev/catalog')}
+          onPress={() => router.push('/dev/components')}
         />
         <ListRow
           title={t('settings.sample')}
