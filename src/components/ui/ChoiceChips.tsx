@@ -1,23 +1,25 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
-import { instantPress, interaction } from '@/components/ui/interaction';
 import { colors, radius, spacing } from '@/theme';
-import type { UnitOption } from '@/lib/units';
+
+import { instantPress, interaction } from './interaction';
+import { Text } from './Text';
+
+export type ChoiceOption = { key: string; label: string };
 
 type Props = {
-  options: UnitOption[];
-  /** Key of the chosen unit. Use '' for "no unit". */
+  options: ChoiceOption[];
+  /** Key of the chosen option. Leave out when the chips are suggestions rather than a choice. */
   selected?: string;
   onSelect: (key: string) => void;
-  /** Shown first and selects "no unit", e.g. "none". */
+  /** Adds a first chip that selects the empty key, e.g. "none". */
   noneLabel?: string;
   /** Called as soon as a chip is touched, before the press completes. Lets a text field keep its focus. */
   onTouchStart?: () => void;
 };
 
-/** Units to pick from, as a row of pills that wraps. */
-export function UnitChips({ options, selected, onSelect, noneLabel, onTouchStart }: Props) {
+/** Options to pick from, as a row of pills that wraps. */
+export function ChoiceChips({ options, selected, onSelect, noneLabel, onTouchStart }: Props) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
 
   return (

@@ -5,7 +5,9 @@ import { colors, controlHeight, fonts, radius } from '@/theme';
 
 import { Text } from './Text';
 
-type Input = ComponentRef<typeof TextInput>;
+/** What a ref to a TextField gives, e.g. to focus it. */
+export type TextFieldRef = ComponentRef<typeof TextInput>;
+type Input = TextFieldRef;
 
 const lineHeight = 22;
 const border = 1.5;

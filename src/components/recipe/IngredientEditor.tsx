@@ -1,10 +1,9 @@
 import * as Crypto from 'expo-crypto';
-import { X } from 'lucide-react-native';
-import { useImperativeHandle, useLayoutEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Plus, X } from 'lucide-react-native';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { AddRow, Chip, IconButton, Text, TextField } from '@/components/ui';
-import { instantPress } from '@/components/ui/interaction';
+import { Button, Chip, ChoiceChips, IconButton, Tappable, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
@@ -13,7 +12,6 @@ import { colors, fonts, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
 import { QuantityEditor } from './QuantityEditor';
-import { UnitChips } from './UnitChips';
 
 export type IngredientEditorHandle = {
   /** Takes in a line that is still being typed and returns the final list. Call before saving. */
@@ -37,7 +35,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
   const [quantityId, setQuantityId] = useState<string | null>(null);
   const [draft, setDraftState] = useState('');
   const [session, setSession] = useState(0);
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const input = useRef<TextFieldRef>(null);
 
   // Handlers can run after the state they were created with is stale (a blur right after Return), so they read these
   const draftRef = useRef('');
@@ -135,7 +133,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
           onBlur={blur}
         />
         {typing ? (
-          <UnitChips
+          <ChoiceChips
             options={suggestUnits(language, typing.prefix)}
             onSelect={pickUnit}
             onTouchStart={() => {
@@ -160,28 +158,18 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
           lineInput(item)
         ) : (
           <View key={item.id} style={styles.row}>
-            {formatQuantity(item, language) ? (
-              <Pressable
-                {...instantPress}
-                accessibilityRole="button"
-                accessibilityLabel={t('form.editQuantity', { name: item.name })}
-                onPress={() => setQuantityId(item.id)}
-                style={styles.quantity}
-              >
-                <Text color={colors.accent} style={styles.quantityText}>
-                  {formatQuantity(item, language)}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              {...instantPress}
-              accessibilityRole="button"
-              accessibilityLabel={t('form.editIngredient', { name: item.name })}
-              onPress={() => startEditing(item)}
-              style={styles.name}
-            >
-              <Text>{item.name}</Text>
-            </Pressable>
+            <View style={styles.rowContent}>
+              {formatQuantity(item, language) ? (
+                <Tappable label={t('form.editQuantity', { name: item.name })} onPress={() => setQuantityId(item.id)} style={styles.segment}>
+                  <Text color={colors.accent} style={styles.quantityText}>
+                    {formatQuantity(item, language)}
+                  </Text>
+                </Tappable>
+              ) : null}
+              <Tappable label={t('form.editIngredient', { name: item.name })} onPress={() => startEditing(item)} style={[styles.segment, styles.name]}>
+                <Text>{item.name}</Text>
+              </Tappable>
+            </View>
             <IconButton
               icon={X}
               tone="muted"
@@ -194,7 +182,10 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
       {open && !editingId ? lineInput() : null}
       {!open ? (
-        <AddRow
+        <Button
+          variant="text"
+          flush
+          icon={Plus}
           label={t('form.addIngredient')}
           onPress={() => {
             setOpen(true);
@@ -228,9 +219,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  quantity: { minHeight: 44, justifyContent: 'center', paddingEnd: spacing.m },
+  // The tappable parts have a little padding for their hover fill, pulled back so the text lines up with the rest
+  rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', marginStart: -spacing.s },
+  segment: { paddingHorizontal: spacing.s },
   quantityText: { fontFamily: fonts.bodySemiBold },
-  name: { flex: 1, minHeight: 44, justifyContent: 'center' },
+  name: { flex: 1 },
   line: { gap: spacing.s, marginTop: spacing.xs },
   preview: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
 });

@@ -71,10 +71,19 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 
 ### UI kit and catalog
 
+**Always build UI from the kit. This is a hard rule.**
+
+1. Before writing any UI, look at `src/components/ui/index.ts` and the catalog (`/dev/catalog`). Use what exists, as it is.
+2. Never recreate a component that exists (a button, a text field, a chip, a row) and never restyle one locally. If an existing component almost fits, add a prop to it.
+3. If nothing fits, add the component to the kit and to the catalog first (in all its variants and states, with its texts in both languages), then use it.
+4. Raw `Pressable`, `TextInput`, `Text`, `Modal`, `Switch` and the `Touchable*` components from `react-native` may only be used inside `src/components/ui/`. ESLint enforces this (`eslint.config.js`), so `npm run lint` fails otherwise.
+5. No color, font, radius or spacing literals outside `src/theme.ts` and the kit.
+6. A pull request description lists the components it added or changed.
+
 - Screens are built from the UI kit in `src/components/ui/` (generic building blocks) and `src/components/recipe/` (recipe-specific pieces). Screens hold almost no styles of their own; text always goes through `Text` with a `variant`.
 - The catalog at `/dev/catalog` (Settings › Components) shows every component in all its variants and states. It is how the owner reviews UI in PR previews.
 - Buttons in `headerLeft` / `headerRight` go inside `HeaderActions`, which gives the header the content's 16px side padding on the web. On the web the back button is our `IconButton` (set in `src/app/_layout.tsx`); iOS and Android keep their native one.
 - Keyboard focus on the web is an accent ring defined in `src/components/WebStyles.web.tsx`. Pressables inside a clipping frame (list rows, menu items) spread `insetFocusRing` so the ring is drawn inside them.
-- `Screen` limits its content to a centered column (720px by default, `maxWidth` to change it) so nothing stretches across a wide window. The recipe form goes to two columns from 800px window width.
+- `Screen` limits its content to a centered column (720px by default, `maxWidth` to change it) so nothing stretches across a wide window. The recipe form has a band with title, servings and details on top; from 900px window width the ingredients and the method sit side by side below it, with their headings on one line.
 - Ingredients are typed as one line ("2 tbsp olive oil"); `parseIngredientLine` in `src/lib/ingredient.ts` takes the unit only from the table of known units and only after an amount, everything else stays in the name.
 - A new or changed building block goes into the kit and the catalog first, then into the screen. Before a new screen, show a mockup and wait for an OK.

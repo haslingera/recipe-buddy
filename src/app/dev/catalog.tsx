@@ -1,20 +1,20 @@
 import { Camera, ChefHat, Link, PenLine, Plus, SlidersHorizontal, Trash2, Pencil, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepField } from '@/components/recipe/StepField';
-import { UnitChips } from '@/components/recipe/UnitChips';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
-  AddRow,
   Button,
   type ButtonVariant,
   Card,
   Chip,
+  ChoiceChips,
   Disclosure,
+  Divider,
   EmptyState,
   Fab,
   FormSection,
@@ -24,10 +24,13 @@ import {
   Menu,
   PotIllustration,
   Screen,
+  Sheet,
   StepNumber,
   Stepper,
+  Tappable,
   Text,
   TextField,
+  Toggle,
 } from '@/components/ui';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -244,6 +247,7 @@ function FormCatalog() {
   const [servings, setServings] = useState<number | null>(2);
   const [step, setStep] = useState('');
   const [unit, setUnit] = useState('tbsp');
+  const [sheet, setSheet] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([
     { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
   ]);
@@ -259,8 +263,8 @@ function FormCatalog() {
           increaseLabel={t('form.servingsIncrease')}
         />
       </Specimen>
-      <Specimen name="FormSection hint">
-        <FormSection title={t('form.steps')} hint={t('form.optionalHint')}>
+      <Specimen name='FormSection · StepField · Button variant="text" flush'>
+        <FormSection title={t('form.steps')}>
           <StepField
             number={1}
             value={step}
@@ -270,7 +274,7 @@ function FormCatalog() {
             label={t('form.stepLabel', { number: 1 })}
             removeLabel={t('form.removeStep', { number: 1 })}
           />
-          <AddRow label={t('form.addStep')} onPress={noop} />
+          <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={noop} />
         </FormSection>
       </Specimen>
       <Specimen name="Disclosure">
@@ -278,8 +282,26 @@ function FormCatalog() {
           <TextField label={t('form.source')} placeholder={t('form.sourcePlaceholder')} />
         </Disclosure>
       </Specimen>
-      <Specimen name="UnitChips noneLabel selected">
-        <UnitChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />
+      <Specimen name="ChoiceChips noneLabel selected">
+        <ChoiceChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />
+      </Specimen>
+      <Specimen name="Divider">
+        <Divider />
+      </Specimen>
+      <Specimen name="Tappable">
+        <Tappable label={t('catalog.sampleIngredient')} onPress={noop}>
+          <Text>{t('catalog.sampleIngredient')}</Text>
+        </Tappable>
+      </Specimen>
+      <Specimen name="Sheet">
+        <Button variant="secondary" label={t('catalog.openSheet')} onPress={() => setSheet(true)} />
+        {sheet ? (
+          <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
+            <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
+            <Text>{t('catalog.sampleStep')}</Text>
+            <Button label={t('form.done')} onPress={() => setSheet(false)} />
+          </Sheet>
+        ) : null}
       </Specimen>
       <Specimen name="IngredientEditor">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
@@ -315,24 +337,6 @@ function ButtonPlayground() {
         <Toggle label={t('catalog.disabled')} value={disabled} onChange={setDisabled} />
       </Card>
     </Specimen>
-  );
-}
-
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <View style={styles.toggle}>
-      <Text>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.accent }}
-        thumbColor={colors.surface}
-        ios_backgroundColor={colors.borderStrong}
-        // Web only (React Native Web defaults to teal)
-        {...{ activeThumbColor: colors.surface }}
-      />
-    </View>
   );
 }
 
@@ -373,6 +377,5 @@ const styles = StyleSheet.create({
   },
   playground: { gap: spacing.m },
   toggles: { gap: spacing.m },
-  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   inlineFab: { position: 'relative', right: 0, bottom: 0 },
 });

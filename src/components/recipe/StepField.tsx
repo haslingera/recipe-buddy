@@ -1,8 +1,8 @@
 import { X } from 'lucide-react-native';
-import type { ComponentRef, Ref } from 'react';
-import { StyleSheet, View, type TextInput } from 'react-native';
+import type { Ref } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { IconButton, StepNumber, TextField } from '@/components/ui';
+import { IconButton, StepNumber, TextField, type TextFieldRef } from '@/components/ui';
 import { controlHeight, spacing } from '@/theme';
 
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
   label: string;
   removeLabel: string;
   autoFocus?: boolean;
-  ref?: Ref<ComponentRef<typeof TextInput>>;
+  ref?: Ref<TextFieldRef>;
 };
 
 const removeSize = 44;

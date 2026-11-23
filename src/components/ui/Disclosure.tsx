@@ -10,7 +10,7 @@ import { Text } from './Text';
 
 type Props = {
   title: string;
-  /** What is inside, shown while it is closed. */
+  /** What is inside. Shown open and closed, so the header never changes size. */
   description?: string;
   /** A quiet note on the right, e.g. "optional". */
   hint?: string;
@@ -35,7 +35,7 @@ export function Disclosure({ title, description, hint, children, defaultExpanded
       >
         <View style={styles.text}>
           <Text variant="bodyStrong">{title}</Text>
-          {description && !expanded ? <Text variant="hint">{description}</Text> : null}
+          {description ? <Text variant="hint">{description}</Text> : null}
         </View>
         {hint ? <Text variant="hint">{hint}</Text> : null}
         <Chevron size={22} color={colors.accent} strokeWidth={2.2} />
@@ -55,7 +55,12 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: 60, paddingHorizontal: 18, paddingVertical: spacing.m },
   text: { flex: 1, gap: 2 },
-  content: { gap: spacing.l, paddingHorizontal: 18, paddingBottom: 18 },
+  content: {
+    gap: spacing.l,
+    padding: 18,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
 });
 
 const states = StyleSheet.create({

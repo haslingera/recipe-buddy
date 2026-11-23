@@ -1,9 +1,10 @@
 import * as Crypto from 'expo-crypto';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useRef, useState, type ReactNode } from 'react';
+import { Plus } from 'lucide-react-native';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddRow, Button, Disclosure, FormSection, Screen, Stepper, Text, TextField } from '@/components/ui';
+import { Button, Disclosure, Divider, FormSection, Screen, Stepper, Text, TextField } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
@@ -16,9 +17,8 @@ import { StepField } from './StepField';
 type StepDraft = { key: string; text: string; ingredients?: StepIngredient[] };
 
 const defaultServings = 2;
-// From this window width on, the form is two columns: the basics on the left, the long lists on the right
-const twoColumnsFrom = 800;
-const leftColumnWidth = 300;
+// From this window width on, the lists sit side by side below the basics: ingredients left, method right
+const twoColumnsFrom = 900;
 
 type Props = {
   initial?: RecipeInput;
@@ -106,7 +106,14 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   }
 
   const titleField = (
-    <TextField label={t('form.title')} value={title} onChangeText={setTitle} placeholder={t('form.titlePlaceholder')} autoFocus={!initial} />
+    <TextField
+      label={t('form.title')}
+      value={title}
+      onChangeText={setTitle}
+      placeholder={t('form.titlePlaceholder')}
+      autoFocus={!initial}
+      containerStyle={styles.flex}
+    />
   );
 
   const servingsRow = (
@@ -125,13 +132,13 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   );
 
   const ingredientsSection = (
-    <FormSection title={t('form.ingredients')} hint={t('form.optionalHint')}>
+    <FormSection title={t('form.ingredients')}>
       <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} />
     </FormSection>
   );
 
   const stepsSection = (
-    <FormSection title={t('form.steps')} hint={t('form.optionalHint')}>
+    <FormSection title={t('form.steps')}>
       <View style={styles.steps}>
         {steps.map((step, index) => (
           <StepField
@@ -146,7 +153,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
             autoFocus={step.key === newStepKey}
           />
         ))}
-        <AddRow label={t('form.addStep')} onPress={addStep} />
+        <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={addStep} />
       </View>
     </FormSection>
   );
@@ -175,36 +182,43 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   );
 
   const footer = (
-    <>
+    <View style={twoColumns ? styles.footerWide : undefined}>
       {error ? <Text variant="error">{error}</Text> : null}
       <Button label={saving ? t('form.saving') : submitLabel} onPress={submit} disabled={saving} />
-    </>
+    </View>
   );
 
   return (
     // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      <Screen maxWidth={twoColumns ? 880 : 560} contentContainerStyle={styles.content}>
+      <Screen maxWidth={twoColumns ? 960 : 560} contentContainerStyle={styles.content}>
         {twoColumns ? (
-          <View style={styles.columns}>
-            <Column style={styles.left}>
+          <>
+            <View style={styles.basics}>
+              <View style={styles.band}>
+                {titleField}
+                {servingsRow}
+              </View>
+              {details}
+            </View>
+            <Divider />
+            <View style={styles.columns}>
+              <View style={styles.column}>{ingredientsSection}</View>
+              <View style={styles.column}>{stepsSection}</View>
+            </View>
+            {footer}
+          </>
+        ) : (
+          <>
+            <View style={styles.basics}>
               {titleField}
               {servingsRow}
               {details}
-              {footer}
-            </Column>
-            <Column style={styles.right}>
-              {ingredientsSection}
-              {stepsSection}
-            </Column>
-          </View>
-        ) : (
-          <>
-            {titleField}
-            {servingsRow}
+            </View>
+            <Divider />
             {ingredientsSection}
+            <Divider />
             {stepsSection}
-            {details}
             {footer}
           </>
         )}
@@ -213,18 +227,16 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   );
 }
 
-function Column({ children, style }: { children: ReactNode; style: object }) {
-  return <View style={[styles.column, style]}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.xl },
+  basics: { gap: spacing.l },
+  // The stepper is as tall as the title field, so aligned to the bottom they sit on one line
+  band: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xl },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xxl },
-  column: { gap: spacing.xl },
-  left: { width: leftColumnWidth },
-  right: { flex: 1 },
+  column: { flex: 1, minWidth: 0 },
   servings: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   times: { flexDirection: 'row', gap: spacing.m },
   steps: { gap: spacing.s },
+  footerWide: { alignSelf: 'flex-end', width: 280, gap: spacing.s },
 });

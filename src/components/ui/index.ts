@@ -1,10 +1,11 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/catalog.tsx).
-export { AddRow } from './AddRow';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Chip, type ChipTone } from './Chip';
+export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 export { Disclosure } from './Disclosure';
+export { Divider } from './Divider';
 export { EmptyState } from './EmptyState';
 export { Fab } from './Fab';
 export { FormSection } from './FormSection';
@@ -15,7 +16,10 @@ export { Menu, type MenuAction } from './Menu';
 export { PotIllustration } from './PotIllustration';
 export { Radio } from './Radio';
 export { Screen } from './Screen';
+export { Sheet } from './Sheet';
 export { StepNumber } from './StepNumber';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
-export { TextField } from './TextField';
+export { Tappable } from './Tappable';
+export { TextField, type TextFieldRef } from './TextField';
+export { Toggle } from './Toggle';

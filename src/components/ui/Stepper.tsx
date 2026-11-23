@@ -2,7 +2,7 @@ import { Minus, Plus, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { colors, disabledOpacity, fonts, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
 
@@ -17,7 +17,7 @@ type Props = {
   max?: number;
 };
 
-const buttonSize = 40;
+const buttonSize = controlHeight;
 
 /** A whole number with − and + buttons. The number in the middle is a field too, so it can be typed. */
 export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, min = 1, max = 99 }: Props) {
