@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Tappable, Text } from '@/components/ui';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, controlHeight, fonts, spacing } from '@/theme';
 
 type Props = {
   /** The quantity, e.g. "400 g". Empty if the ingredient has none. */
@@ -16,8 +16,6 @@ type Props = {
   trailing?: ReactNode;
 };
 
-// The row's hover fill reaches a little beyond the text; the row is pulled back so the text lines up
-const padding = spacing.s - 2;
 
 /** One ingredient: the quantity in accent color, then the name, both on the left. */
 export function IngredientRow({ amount, name, onPress, label, trailing }: Props) {
@@ -33,7 +31,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing }: Props)
   );
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, onPress && styles.buttonRow]}>
       {onPress ? (
         <Tappable label={label ?? name} onPress={onPress} style={styles.button}>
           {content}
@@ -48,8 +46,10 @@ export function IngredientRow({ amount, name, onPress, label, trailing }: Props)
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  button: { flex: 1, paddingHorizontal: padding, marginStart: -padding },
-  content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: padding * 2 },
+  // A button row is one control height tall; pulled back so its text lines up with the content's left edge
+  buttonRow: { minHeight: controlHeight },
+  button: { flex: 1, marginStart: -Tappable.inset },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: spacing.m },
   amount: { fontFamily: fonts.bodySemiBold },
   name: { flex: 1 },
 });
