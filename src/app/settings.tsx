@@ -2,11 +2,14 @@ import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
 import { ListGroup, ListRow, Screen, Text } from '@/components/ui';
+import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
+import { sampleRecipe } from '@/lib/sampleRecipe';
 import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
-  const { t, preference, setPreference } = useLanguage();
+  const { t, language, preference, setPreference } = useLanguage();
+  const repository = useRecipeRepository();
 
   const choices: { value: LanguagePreference; label: string; hint?: string }[] = [
     { value: 'system', label: t('settings.system'), hint: t('settings.systemHint') },
@@ -38,6 +41,15 @@ export default function SettingsScreen() {
           description={t('settings.catalogHint')}
           accessory="chevron"
           onPress={() => router.push('/dev/catalog')}
+        />
+        <ListRow
+          title={t('settings.sample')}
+          description={t('settings.sampleHint')}
+          accessory="chevron"
+          onPress={async () => {
+            const id = await repository.create(sampleRecipe(language));
+            router.push(`/recipe/${id}`);
+          }}
         />
       </ListGroup>
     </Screen>

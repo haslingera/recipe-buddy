@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { StepNumber, Text } from '@/components/ui';
 import { spacing } from '@/theme';
 
-/** One step of the method with its number. */
+/** One step of the preparation with its number. */
 export function StepRow({ number, text }: { number: number; text: string }) {
   return (
     <View style={styles.row}>
