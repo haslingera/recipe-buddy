@@ -2,8 +2,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
+import { fillStyle, fillsFor } from './surface';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
+
+// This sits on a cream surface, where a lighter hover would not show
+const raised = fillsFor('raised');
 
 export type ChoiceOption = { key: string; label: string };
 
@@ -34,7 +38,7 @@ export function ChoiceChips({ options, selected, onSelect, noneLabel, onTouchSta
             aria-pressed={selected === undefined ? undefined : isSelected}
             onPressIn={onTouchStart}
             onPress={() => onSelect(option.key)}
-            style={(state) => [styles.chip, isSelected ? styles.selected : states[interaction(state) ?? 'idle']]}
+            style={(state) => [styles.chip, isSelected ? styles.selected : fillStyle(interaction(state), raised)]}
           >
             <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={styles.label}>
               {option.label}
@@ -61,8 +65,3 @@ const styles = StyleSheet.create({
   label: { fontSize: 14 },
 });
 
-const states = StyleSheet.create({
-  idle: {},
-  hovered: { backgroundColor: colors.hoverFill },
-  pressed: { backgroundColor: colors.pressedFill },
-});

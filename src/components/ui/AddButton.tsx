@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
+import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
 
 type Props = {
@@ -22,12 +23,14 @@ const inset = (controlHeight - badgeSize) / 2;
 
 /** "+ Add …" at the end of a list: a plus in a circle, and a label. */
 export function AddButton({ label, onPress, flush = true }: Props) {
+  const fills = useFills();
+
   return (
     <Pressable
       {...instantPress}
       accessibilityRole="button"
       onPress={onPress}
-      style={(state) => [styles.button, flush && styles.flush, states[interaction(state) ?? 'idle']]}
+      style={(state) => [styles.button, flush && styles.flush, fillStyle(interaction(state), fills)]}
     >
       <View style={styles.badge}>
         <Plus size={18} color={colors.accent} strokeWidth={2.2} />
@@ -56,15 +59,10 @@ const styles = StyleSheet.create({
     width: badgeSize,
     height: badgeSize,
     borderRadius: badgeSize / 2,
-    backgroundColor: colors.accentPressedFill,
+    backgroundColor: colors.accentWash,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20 },
 });
 
-const states = StyleSheet.create({
-  idle: {},
-  hovered: { backgroundColor: colors.accentHoverFill },
-  pressed: { backgroundColor: colors.accentPressedFill },
-});

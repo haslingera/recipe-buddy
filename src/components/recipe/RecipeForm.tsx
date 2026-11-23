@@ -288,25 +288,29 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const stepsSection = (
     <FormSection title={t('form.steps')}>
       <View style={styles.steps}>
-        {steps.map((step, index) => (
-          <StepField
-            key={step.key}
-            ref={(node) => {
-              if (node) stepInputs.current.set(step.key, node);
-              else stepInputs.current.delete(step.key);
-            }}
-            value={step.text}
-            onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
-            onRemove={() => setSteps((list) => list.filter((item) => item.key !== step.key))}
-            placeholder={t('form.stepPlaceholder')}
-            label={t('form.stepLabel', { number: index + 1 })}
-            removeLabel={t('form.removeStep', { number: index + 1 })}
-            autoFocus={step.key === newStepKey}
-            onSubmit={() => addStepAfter(step.key)}
-            onFocus={() => setFocusedStep(step.key)}
-            onBlur={() => setFocusedStep((current) => (current === step.key ? null : current))}
-          />
-        ))}
+        {steps.length > 0 ? (
+          <View style={styles.stepList}>
+            {steps.map((step, index) => (
+              <StepField
+                key={step.key}
+                ref={(node) => {
+                  if (node) stepInputs.current.set(step.key, node);
+                  else stepInputs.current.delete(step.key);
+                }}
+                value={step.text}
+                onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
+                onRemove={() => setSteps((list) => list.filter((item) => item.key !== step.key))}
+                placeholder={t('form.stepPlaceholder')}
+                label={t('form.stepLabel', { number: index + 1 })}
+                removeLabel={t('form.removeStep', { number: index + 1 })}
+                autoFocus={step.key === newStepKey}
+                onSubmit={() => addStepAfter(step.key)}
+                onFocus={() => setFocusedStep(step.key)}
+                onBlur={() => setFocusedStep((current) => (current === step.key ? null : current))}
+              />
+            ))}
+          </View>
+        ) : null}
         <View style={styles.addRow}>
           <AddButton label={t('form.addStep')} onPress={addStep} />
           {focusedStep ? <Text variant="hint">{focusedStepEmpty ? stepDoneHint : stepHint}</Text> : null}
@@ -393,5 +397,7 @@ const styles = StyleSheet.create({
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s },
   steps: { gap: spacing.s },
+  // The steps are a list of fields, further apart than the add button below them
+  stepList: { gap: spacing.l },
   footerWide: { alignSelf: 'flex-start', width: 280, gap: spacing.s },
 });

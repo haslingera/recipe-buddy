@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Tappable, Text, type ControlSize } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
+import { SurfaceContext } from '@/components/ui/surface';
 import { controlMetrics } from '@/components/ui/size';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -43,7 +44,8 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
       ) : (
         content
       )}
-      {trailing}
+      {/* The row is lit while it is hovered, so what is at its end hovers on that, like on a raised surface */}
+      {trailing ? <SurfaceContext.Provider value="raised">{trailing}</SurfaceContext.Provider> : null}
     </View>
   );
 }

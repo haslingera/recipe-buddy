@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
+import { fillStyle, useFills } from './surface';
 import { controlMetrics, type ControlSize } from './size';
 
 type Props = {
@@ -25,6 +26,7 @@ type Props = {
  */
 export function Tappable({ children, onPress, label, size = 'default', hoverFill = true, style }: Props) {
   const { height } = controlMetrics(size);
+  const fills = useFills();
 
   return (
     <Pressable
@@ -34,7 +36,7 @@ export function Tappable({ children, onPress, label, size = 'default', hoverFill
       onPress={onPress}
       style={(state) => {
         const current = interaction(state);
-        return [styles.base, { minHeight: height }, style, current === 'hovered' && !hoverFill ? null : states[current ?? 'idle']];
+        return [styles.base, { minHeight: height }, style, current === 'hovered' && !hoverFill ? null : fillStyle(current, fills)];
       }}
     >
       {children}
@@ -50,8 +52,3 @@ const styles = StyleSheet.create({
   base: { justifyContent: 'center', paddingHorizontal: inset, borderRadius: radius.pill },
 });
 
-const states = StyleSheet.create({
-  idle: {},
-  hovered: { backgroundColor: colors.hoverFill },
-  pressed: { backgroundColor: colors.pressedFill },
-});

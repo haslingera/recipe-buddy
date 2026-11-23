@@ -6,6 +6,7 @@ import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '
 
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
+import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'text';
@@ -29,6 +30,7 @@ type Props = {
 export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, size = 'default', style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
+  const fills = useFills();
   const small = size === 'small';
 
   return (
@@ -43,7 +45,9 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
         return [
           styles.base,
           styles[variant],
-          current && styles[`${variant}${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          current && variant === 'primary' && styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          current && variant !== 'primary' && fillStyle(current, fills),
+          current && variant === 'secondary' && styles.secondaryActive,
           small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
           disabled && styles.disabled,
@@ -109,9 +113,7 @@ const styles = StyleSheet.create({
   textLabel: { fontSize: 15, lineHeight: 20 },
   primaryHovered: { backgroundColor: colors.accentHover },
   primaryPressed: { backgroundColor: colors.accentPressed },
-  secondaryHovered: { backgroundColor: colors.hoverFill, borderColor: colors.muted },
-  secondaryPressed: { backgroundColor: colors.pressedFill, borderColor: colors.muted },
-  textHovered: { backgroundColor: colors.accentHoverFill },
-  textPressed: { backgroundColor: colors.accentPressedFill },
+  // The fill comes from the surface (see fillStyle); the frame of a secondary button darkens too
+  secondaryActive: { borderColor: colors.muted },
   disabled: { opacity: disabledOpacity },
 });

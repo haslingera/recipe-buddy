@@ -5,8 +5,12 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { colors, controlHeight, disabledOpacity, fonts, radius } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
+import { fillStyle, fillsFor } from './surface';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
+
+// This sits on a cream surface, where a lighter hover would not show
+const raised = fillsFor('raised');
 
 type Props = {
   value: number | null;
@@ -24,7 +28,6 @@ type Props = {
 
 // The frame is one control height tall; its three parts fill it edge to edge
 const border = 1.5;
-const innerHeight = controlHeight - 2 * border;
 const segmentWidth = 44;
 const frameProps = Platform.OS === 'web' ? ({ dataSet: { stepper: 'true' } } as object) : {};
 
@@ -94,7 +97,7 @@ function StepButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={(state) => [styles.button, states[interaction(state) ?? 'idle'], disabled && styles.disabled]}
+      style={(state) => [styles.button, fillStyle(interaction(state), raised), disabled && styles.disabled]}
     >
       <Icon size={20} color={colors.text} strokeWidth={2.2} />
     </Pressable>
@@ -113,10 +116,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  button: { width: segmentWidth, height: innerHeight, alignItems: 'center', justifyContent: 'center' },
+  // Stretched to the frame, whatever the screen makes of its 1.5px border, so no sliver of background shows
+  button: { width: segmentWidth, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   input: {
     width: segmentWidth,
-    height: innerHeight,
+    alignSelf: 'stretch',
     textAlign: 'center',
     fontFamily: fonts.bodySemiBold,
     fontSize: 17,
@@ -126,8 +130,3 @@ const styles = StyleSheet.create({
   disabled: { opacity: disabledOpacity },
 });
 
-const states = StyleSheet.create({
-  idle: {},
-  hovered: { backgroundColor: colors.hoverFill },
-  pressed: { backgroundColor: colors.pressedFill },
-});
