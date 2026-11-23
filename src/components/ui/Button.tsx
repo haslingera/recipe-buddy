@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
+import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'text';
@@ -18,13 +19,17 @@ type Props = {
   disabled?: boolean;
   /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
   hint?: string;
+  /** small: for dense lists. See controlMetrics. */
+  size?: ControlSize;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, size = 'default', style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
+  const metrics = controlMetrics(size);
+  const small = size === 'small';
 
   return (
     <Pressable
@@ -39,14 +44,15 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
           styles.base,
           styles[variant],
           current && styles[`${variant}${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
           disabled && styles.disabled,
           style,
         ];
       }}
     >
-      {Icon ? <Icon size={variant === 'primary' ? 20 : 18} color={color} strokeWidth={2.2} /> : null}
-      <Text style={[styles.label, styles[`${variant}Label`]]} color={color}>
+      {Icon ? <Icon size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} strokeWidth={2.2} /> : null}
+      <Text style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]} color={color}>
         {label}
       </Text>
       {hint && variant === 'primary' ? (
@@ -60,6 +66,12 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
 
 const outlineWidth = 1.5;
 const sidePadding = 20;
+
+/** Height and side padding of a small button. The frame of a secondary button takes its width out of the padding. */
+function smallPadding(variant: ButtonVariant, metrics: ReturnType<typeof controlMetrics>) {
+  const side = variant === 'primary' ? 18 : variant === 'secondary' ? metrics.padding - outlineWidth : metrics.padding;
+  return { minHeight: metrics.height, paddingHorizontal: side };
+}
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.s },
@@ -87,6 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   label: { fontFamily: fonts.bodySemiBold },
+  smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   // With a hint, the label goes left and the hint right, so a long label can't run into it
   withHint: { justifyContent: 'space-between' },

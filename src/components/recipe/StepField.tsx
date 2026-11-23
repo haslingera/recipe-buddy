@@ -21,8 +21,6 @@ type Props = {
   ref?: Ref<TextFieldRef>;
 };
 
-const removeSize = 44;
-
 /** One step in the form: its number, a text field that grows with the text, and a remove button. */
 export function StepField({ number, value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
   return (
@@ -58,5 +56,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
   number: { marginTop: (controlHeight - StepNumber.size) / 2 },
   field: { flex: 1 },
-  remove: { marginTop: (controlHeight - removeSize) / 2 },
+  remove: { marginTop: (controlHeight - IconButton.size) / 2 },
 });

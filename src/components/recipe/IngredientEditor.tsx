@@ -140,10 +140,12 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
           name={item.name}
           label={t('form.editIngredient', { name: item.name })}
           onPress={() => setSheetId(item.id)}
+          size="small"
           trailing={
             <IconButton
               icon={X}
               tone="muted"
+              size="small"
               label={t('form.removeIngredient', { name: item.name })}
               onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
             />

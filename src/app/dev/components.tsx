@@ -11,6 +11,7 @@ import {
   AddButton,
   Button,
   type ButtonVariant,
+  type ControlSize,
   Card,
   Chip,
   ChoiceChips,
@@ -91,10 +92,12 @@ export default function ComponentsScreen() {
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
-        <Specimen name='IconButton · tone="muted"'>
+        <Specimen name='IconButton · tone="muted" · size="small"'>
           <View style={styles.row}>
             <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} />
             <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" />
+            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} size="small" />
+            <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" size="small" />
           </View>
         </Specimen>
         <Specimen name="Fab">
@@ -176,6 +179,22 @@ export default function ComponentsScreen() {
             trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
           />
         </Specimen>
+        <Specimen name='IngredientRow size="small" (a dense list)'>
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onPress={noop}
+            size="small"
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+          />
+          <IngredientRow
+            amount={t('catalog.sampleAmount')}
+            name={t('catalog.sampleIngredient')}
+            onPress={noop}
+            size="small"
+            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+          />
+        </Specimen>
         <Specimen name="StepRow · StepNumber">
           <StepRow number={1} text={t('catalog.sampleStep')} />
           <StepNumber number={12} />
@@ -254,6 +273,7 @@ export default function ComponentsScreen() {
 }
 
 const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
+const controlSizes: ControlSize[] = ['default', 'small'];
 
 /** The building blocks of the recipe form, with live state so they can be tried. */
 function FormCatalog() {
@@ -324,10 +344,13 @@ function FormCatalog() {
 function ButtonPlayground() {
   const { t } = useLanguage();
   const [variant, setVariant] = useState<ButtonVariant>('primary');
+  const [size, setSize] = useState<ControlSize>('default');
   const [withIcon, setWithIcon] = useState(true);
   const [disabled, setDisabled] = useState(false);
 
-  const name = [`Button variant="${variant}"`, withIcon && 'icon', disabled && 'disabled'].filter(Boolean).join(' ');
+  const name = [`Button variant="${variant}"`, size === 'small' && 'size="small"', withIcon && 'icon', disabled && 'disabled']
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Specimen name={t('catalog.playground')}>
@@ -335,11 +358,16 @@ function ButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <Button variant={variant} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
+        <Button variant={variant} size={size} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {buttonVariants.map((value) => (
           <ListRow key={value} title={value} accessory="radio" selected={variant === value} onPress={() => setVariant(value)} />
+        ))}
+      </ListGroup>
+      <ListGroup accessibilityRole="radiogroup">
+        {controlSizes.map((value) => (
+          <ListRow key={value} title={value} accessory="radio" selected={size === value} onPress={() => setSize(value)} />
         ))}
       </ListGroup>
       <Card style={styles.toggles}>
