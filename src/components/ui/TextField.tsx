@@ -3,6 +3,7 @@ import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputPr
 
 import { colors, controlHeight, fonts, radius } from '@/theme';
 
+import { keyOf } from './interaction';
 import { Text } from './Text';
 
 /** What a ref to a TextField gives, e.g. to focus it. */
@@ -85,8 +86,9 @@ export function TextField({ label, hint, multiline, minLines = 1, maxLines, onEn
             ? {
                 // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here
                 onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                  const key = event.nativeEvent as { key: string; shiftKey?: boolean };
-                  if (key.key === 'Enter' && !key.shiftKey) {
+                  // Cmd/Ctrl+Enter is for saving the form, not for this field
+                  const { key, shift, mod } = keyOf(event);
+                  if (key === 'Enter' && !shift && !mod) {
                     event.preventDefault();
                     onEnter();
                   }

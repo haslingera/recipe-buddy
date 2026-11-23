@@ -1,9 +1,10 @@
 import * as Crypto from 'expo-crypto';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AddButton, Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
@@ -54,6 +55,10 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [error, setError] = useState<string | null>(null);
   const ingredientEditor = useRef<IngredientEditorHandle>(null);
   const stepInputs = useRef(new Map<string, TextFieldRef>());
+  // Enter moves through the first fields in this order: title, servings, prep, cook, then the ingredients
+  const servingsInput = useRef<TextFieldRef>(null);
+  const prepInput = useRef<TextFieldRef>(null);
+  const cookInput = useRef<TextFieldRef>(null);
 
   function changeIngredients(next: Ingredient[]) {
     setIngredients(next);
@@ -130,6 +135,24 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     }
   }
 
+  // Cmd+Enter (Ctrl+Enter) saves from anywhere in the form. Typed fields keep their own Enter.
+  const latestSubmit = useRef(submit);
+  useLayoutEffect(() => {
+    latestSubmit.current = submit;
+  });
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        latestSubmit.current();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+  const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
   const titleField = (
     <TextField
       label={t('form.title')}
@@ -137,6 +160,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       onChangeText={setTitle}
       placeholder={t('form.titlePlaceholder')}
       autoFocus={!initial}
+      returnKeyType="next"
+      onEnter={() => servingsInput.current?.focus()}
       containerStyle={styles.flex}
     />
   );
@@ -149,6 +174,8 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
 
   const stepper = (
     <Stepper
+      ref={servingsInput}
+      onEnter={() => prepInput.current?.focus()}
       value={servings}
       onChange={setServings}
       label={t('form.servings')}
@@ -162,17 +189,23 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       <TextField
         label={t('form.prepTime')}
         hint={t('form.optionalHint')}
+        ref={prepInput}
         value={prepTime}
         onChangeText={setPrepTime}
         keyboardType="number-pad"
+        returnKeyType="next"
+        onEnter={() => cookInput.current?.focus()}
         containerStyle={twoColumns ? styles.time : styles.flex}
       />
       <TextField
         label={t('form.cookTime')}
         hint={t('form.optionalHint')}
+        ref={cookInput}
         value={cookTime}
         onChangeText={setCookTime}
         keyboardType="number-pad"
+        returnKeyType="next"
+        onEnter={() => ingredientEditor.current?.startAdding()}
         containerStyle={twoColumns ? styles.time : styles.flex}
       />
     </>
@@ -267,6 +300,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     <View style={twoColumns ? styles.footerWide : undefined}>
       {error ? <Text variant="error">{error}</Text> : null}
       <Button label={saving ? t('form.saving') : submitLabel} onPress={submit} disabled={saving} />
+      {Platform.OS === 'web' && !hasTouch ? <Text variant="hint">{t('form.saveShortcut', { keys: isMac ? '⌘ Enter' : 'Ctrl+Enter' })}</Text> : null}
     </View>
   );
 

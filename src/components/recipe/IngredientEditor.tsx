@@ -7,17 +7,19 @@ import { AddButton, ChoiceChips, IconButton, Text, TextField, type TextFieldRef 
 import { hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
-import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
+import { formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
 import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
 import { colors, fonts, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
 import { IngredientRow } from './IngredientRow';
-import { QuantityEditor } from './QuantityEditor';
+import { IngredientSheet } from './IngredientSheet';
 
 export type IngredientEditorHandle = {
   /** Takes in a line that is still being typed and returns the final list. Call before saving. */
   commitPending: () => Ingredient[];
+  /** Opens the line for a new ingredient and puts the cursor in it. */
+  startAdding: () => void;
 };
 
 type Props = {
@@ -32,23 +34,22 @@ function ownUnitsOf(list: Ingredient[]): string[] {
 }
 
 /**
- * The ingredients of a recipe. Each one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
- * recognized while typing, and a row can be tapped to change either. Nothing here needs three separate fields.
+ * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
+ * recognized while typing. A row is one button that opens a sheet to change its name, amount or unit.
  */
 export function IngredientEditor({ ingredients, onChange, ref }: Props) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [quantityId, setQuantityId] = useState<string | null>(null);
+  const [sheetId, setSheetId] = useState<string | null>(null);
   const [draft, setDraftState] = useState('');
   const [session, setSession] = useState(0);
   const input = useRef<TextFieldRef>(null);
 
   // Handlers can run after the state they were created with is stale (a blur right after Return), so they read these
   const draftRef = useRef('');
-  const latest = useRef({ ingredients, editingId });
+  const latest = useRef({ ingredients });
   useLayoutEffect(() => {
-    latest.current = { ingredients, editingId };
+    latest.current = { ingredients };
   });
   const chipTouched = useRef(false);
 
@@ -57,30 +58,25 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
     setDraftState(text);
   }
 
-  /** The list with the current line taken in, or null if the line holds no ingredient. */
+  /** The list with the current line added, or null if the line holds no ingredient. */
   function withDraft(): Ingredient[] | null {
-    const parts = parseIngredientLine(draftRef.current, ownUnitsOf(latest.current.ingredients));
+    const list = latest.current.ingredients;
+    const parts = parseIngredientLine(draftRef.current, ownUnitsOf(list));
     if (!parts.name) return null;
-    const { ingredients: list, editingId: id } = latest.current;
-    if (id) return list.map((item) => (item.id === id ? { ...item, ...parts } : item));
     return [...list, { id: Crypto.randomUUID(), ...parts }];
   }
 
   function close() {
     setOpen(false);
-    setEditingId(null);
     setDraft('');
   }
 
   function submit() {
     const next = withDraft();
-    if (!next) {
-      close();
-      return;
-    }
+    // An empty line stays as it is, so Enter never takes the cursor somewhere else
+    if (!next) return;
     onChange(next);
     // Stay open for the next ingredient. The new session remounts the field, which takes the focus.
-    setEditingId(null);
     setDraft('');
     setSession((value) => value + 1);
   }
@@ -96,9 +92,11 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
     close();
   }
 
-  function startEditing(item: Ingredient) {
-    setEditingId(item.id);
-    setDraft(formatIngredientLine(item, language));
+  function startAdding() {
+    if (open) {
+      input.current?.focus();
+      return;
+    }
     setOpen(true);
     setSession((value) => value + 1);
   }
@@ -111,6 +109,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
       close();
       return next;
     },
+    startAdding,
   }));
 
   function pickUnit(key: string) {
@@ -120,77 +119,67 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
     input.current?.focus();
   }
 
-  const quantityItem = ingredients.find((item) => item.id === quantityId);
+  const sheetItem = ingredients.find((item) => item.id === sheetId);
   const typing = unitBeingTyped(draft);
   // Chips help only with a finger, and only while a unit is still being typed, not once it is complete
   const suggestions = typing && !findUnitKey(typing.prefix) ? suggestUnits(language, typing.prefix) : [];
   const parsed = parseIngredientLine(draft, ownUnitsOf(ingredients));
   const enterKey = Platform.OS === 'web' ? t('form.keyEnter') : t('form.keyNext');
 
-  function lineInput(item?: Ingredient) {
-    return (
-      <View key={item?.id ?? `new-${session}`} style={styles.line}>
-        <TextField
-          ref={input}
-          accessibilityLabel={t('form.ingredientLine')}
-          value={draft}
-          onChangeText={setDraft}
-          placeholder={t('form.ingredientPlaceholder')}
-          autoFocus
-          submitBehavior="submit"
-          returnKeyType="next"
-          onSubmitEditing={submit}
-          onBlur={blur}
-        />
-        {hasTouch && suggestions.length > 0 ? (
-          <ChoiceChips
-            options={suggestions}
-            onSelect={pickUnit}
-            onTouchStart={() => {
-              chipTouched.current = true;
-            }}
-          />
-        ) : null}
-        {parsed.amount !== null ? (
-          <Text variant="hint">
-            <Text variant="hint" color={colors.accent} style={styles.recognized}>
-              {formatAmount(parsed.amount, language)}
-              {parsed.unit ? ` · ${unitLabel(parsed.unit, language)}` : ''}
-            </Text>
-            {parsed.name ? ` · ${parsed.name}` : ''}
-          </Text>
-        ) : null}
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.list}>
-      {ingredients.map((item) =>
-        open && editingId === item.id ? (
-          lineInput(item)
-        ) : (
-          <IngredientRow
-            key={item.id}
-            amount={formatQuantity(item, language)}
-            amountLabel={t('form.editQuantity', { name: item.name })}
-            onAmountPress={() => setQuantityId(item.id)}
-            name={item.name}
-            nameLabel={t('form.editIngredient', { name: item.name })}
-            onNamePress={() => startEditing(item)}
-            trailing={
-              <IconButton
-                icon={X}
-                tone="muted"
-                label={t('form.removeIngredient', { name: item.name })}
-                onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-              />
-            }
-          />
-        ),
-      )}
+    <View>
+      {ingredients.map((item) => (
+        <IngredientRow
+          key={item.id}
+          amount={formatQuantity(item, language)}
+          name={item.name}
+          label={t('form.editIngredient', { name: item.name })}
+          onPress={() => setSheetId(item.id)}
+          trailing={
+            <IconButton
+              icon={X}
+              tone="muted"
+              label={t('form.removeIngredient', { name: item.name })}
+              onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+            />
+          }
+        />
+      ))}
 
-      {open && !editingId ? lineInput() : null}
+      {open ? (
+        <View key={`new-${session}`} style={styles.line}>
+          <TextField
+            ref={input}
+            accessibilityLabel={t('form.ingredientLine')}
+            value={draft}
+            onChangeText={setDraft}
+            placeholder={t('form.ingredientPlaceholder')}
+            autoFocus
+            returnKeyType="next"
+            onEnter={submit}
+            onBlur={blur}
+          />
+          {hasTouch && suggestions.length > 0 ? (
+            <ChoiceChips
+              options={suggestions}
+              onSelect={pickUnit}
+              onTouchStart={() => {
+                chipTouched.current = true;
+              }}
+            />
+          ) : null}
+          {parsed.amount !== null ? (
+            <Text variant="hint">
+              <Text variant="hint" color={colors.accent} style={styles.recognized}>
+                {formatAmount(parsed.amount, language)}
+                {parsed.unit ? ` · ${unitLabel(parsed.unit, language)}` : ''}
+              </Text>
+              {parsed.name ? ` · ${parsed.name}` : ''}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Always there: what is typed above counts as written, and this adds it and opens the next line */}
       <View style={styles.add}>
         <AddButton
@@ -200,22 +189,19 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
               submit();
               return;
             }
-            setOpen(true);
-            setSession((value) => value + 1);
+            startAdding();
           }}
         />
         {open ? <Text variant="hint">{t('form.orPressKey', { key: enterKey })}</Text> : null}
       </View>
 
-      {quantityItem ? (
-        <QuantityEditor
-          name={quantityItem.name}
-          amount={quantityItem.amount}
-          unit={quantityItem.unit}
-          onClose={() => setQuantityId(null)}
-          onSave={(amount, unit) => {
-            onChange(ingredients.map((item) => (item.id === quantityItem.id ? { ...item, amount, unit } : item)));
-            setQuantityId(null);
+      {sheetItem ? (
+        <IngredientSheet
+          ingredient={sheetItem}
+          onClose={() => setSheetId(null)}
+          onSave={(changes) => {
+            onChange(ingredients.map((item) => (item.id === sheetItem.id ? { ...item, ...changes } : item)));
+            setSheetId(null);
           }}
         />
       ) : null}
@@ -223,9 +209,9 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
   );
 }
 
+// Rows touch each other; everything else in the list is one step apart, so a focus ring has room
 const styles = StyleSheet.create({
-  list: { gap: spacing.xs },
-  line: { gap: spacing.s, marginTop: spacing.xs },
-  add: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  line: { gap: spacing.s, marginTop: spacing.s },
+  add: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.s, marginTop: spacing.s },
   recognized: { fontFamily: fonts.bodySemiBold },
 });

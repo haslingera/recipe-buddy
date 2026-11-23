@@ -165,12 +165,11 @@ export default function CatalogScreen() {
         <Specimen name="IngredientRow">
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>
-        <Specimen name="IngredientRow onAmountPress onNamePress trailing">
+        <Specimen name="IngredientRow onPress trailing">
           <IngredientRow
             amount={t('catalog.sampleAmount')}
             name={t('catalog.sampleIngredient')}
-            onAmountPress={noop}
-            onNamePress={noop}
+            onPress={noop}
             trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
           />
         </Specimen>

@@ -27,3 +27,12 @@ export const instantPress =
  * Things that only help with a finger, like unit chips above the keyboard, show only then.
  */
 export const hasTouch = Platform.OS !== 'web' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+
+/**
+ * The key of a key press (web) and which modifiers are held. React Native Web adds the modifiers to the event;
+ * the React Native types don't know them, hence the cast.
+ */
+export function keyOf(event: { nativeEvent: object }) {
+  const { key, shiftKey, metaKey, ctrlKey } = event.nativeEvent as { key: string; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean };
+  return { key, shift: Boolean(shiftKey), mod: Boolean(metaKey || ctrlKey) };
+}
