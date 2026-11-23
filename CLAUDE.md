@@ -44,7 +44,7 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 
 ## Phases
 
-1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage
+1. **Foundation** (current): overview, plus button with a choice (link, photo, write it yourself), manual form, recipe detail, local storage, and the motion foundation in the UI kit (animations, haptics, image component with fade-in, transitions)
 2. Cooking mode: step by step, large type, screen stays on, tick off ingredients
 3. Import from a link: schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo: camera or gallery, vision model, the same review screen
@@ -53,6 +53,8 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 7. Sharing with partner and friends
 
 Rule: only build the current phase, don't get ahead of it.
+
+Polish is not a phase of its own but runs through all of them: motion, imagery and micro-interactions live in the UI kit, so every screen of every phase is built at full visual quality from the start rather than polished afterwards. This counts as quality of the current phase, not as getting ahead.
 
 ## Workflow
 
