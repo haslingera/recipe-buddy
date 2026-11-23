@@ -105,7 +105,7 @@ export default function RecipeDetailScreen() {
               {t('detail.steps')}
             </Text>
             {recipe.steps.map((step, index) => (
-              <StepRow key={index} number={index + 1} text={step.text} />
+              <StepRow key={index} label={t('form.stepLabel', { number: index + 1 })} text={step.text} />
             ))}
           </View>
         ) : null}

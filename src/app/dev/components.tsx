@@ -196,7 +196,7 @@ export default function ComponentsScreen() {
           />
         </Specimen>
         <Specimen name="StepRow · StepNumber">
-          <StepRow number={1} text={t('catalog.sampleStep')} />
+          <StepRow label={t('form.stepLabel', { number: 1 })} text={t('catalog.sampleStep')} />
           <StepNumber number={12} />
         </Specimen>
       </Section>
