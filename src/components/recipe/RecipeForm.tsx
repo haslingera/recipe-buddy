@@ -299,8 +299,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const footer = (
     <View style={twoColumns ? styles.footerWide : undefined}>
       {error ? <Text variant="error">{error}</Text> : null}
-      <Button label={saving ? t('form.saving') : submitLabel} onPress={submit} disabled={saving} />
-      {Platform.OS === 'web' && !hasTouch ? <Text variant="hint">{t('form.saveShortcut', { keys: isMac ? '⌘ Enter' : 'Ctrl+Enter' })}</Text> : null}
+      <Button
+        label={saving ? t('form.saving') : submitLabel}
+        hint={Platform.OS === 'web' && !hasTouch ? (isMac ? '⌘ Enter' : 'Ctrl+Enter') : undefined}
+        onPress={submit}
+        disabled={saving}
+      />
     </View>
   );
 

@@ -15,10 +15,12 @@ type Props = {
   variant?: ButtonVariant;
   icon?: LucideIcon;
   disabled?: boolean;
+  /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
+  hint?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, style }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, style }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
 
   return (
@@ -33,6 +35,7 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
           styles.base,
           styles[variant],
           current && styles[`${variant}${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          hint && variant === 'primary' && styles.withHint,
           disabled && styles.disabled,
           style,
         ];
@@ -42,6 +45,11 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
       <Text style={[styles.label, styles[`${variant}Label`]]} color={color}>
         {label}
       </Text>
+      {hint && variant === 'primary' ? (
+        <Text color={color} style={styles.hint}>
+          {hint}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -76,6 +84,9 @@ const styles = StyleSheet.create({
   },
   label: { fontFamily: fonts.bodySemiBold },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
+  // With a hint, the label goes left and the hint right, so a long label can't run into it
+  withHint: { justifyContent: 'space-between' },
+  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, opacity: 0.7 },
   // secondary and text share one label, so both buttons are the same size
   secondaryLabel: { fontSize: 15, lineHeight: 20 },
   textLabel: { fontSize: 15, lineHeight: 20 },

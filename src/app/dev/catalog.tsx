@@ -85,6 +85,9 @@ export default function CatalogScreen() {
 
       <Section title={t('catalog.buttons')}>
         <ButtonPlayground />
+        <Specimen name="Button hint">
+          <Button label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
