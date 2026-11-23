@@ -59,7 +59,8 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
     const element = input.current as unknown as HTMLTextAreaElement | null;
     if (!element?.style) return;
     element.style.height = 'auto';
-    element.style.height = `${element.scrollHeight + 2 * border}px`;
+    // The border the screen really draws: a 1.5px border is 1px on a normal screen
+    element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
   }, [multiline, props.value, width]);
 
   return (
@@ -76,6 +77,8 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
           multiline={multiline}
+          // A web textarea is two rows tall by default; this makes it start at minLines and grow from there
+          numberOfLines={multiline ? minLines : undefined}
           onLayout={(event) => {
             setWidth(event.nativeEvent.layout.width);
             onLayout?.(event);

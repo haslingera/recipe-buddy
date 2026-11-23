@@ -62,3 +62,15 @@ export const noAutofill =
 export const hoverGroup = {
   row: (kind: 'pill' | 'field') => (Platform.OS === 'web' ? ({ dataSet: { hoverRow: kind } } as object) : {}),
 };
+
+/**
+ * Whether a blur event moves the focus to a button (web). Cleaning up on blur (removing an empty row) moves the
+ * page under the pointer before the click on that button arrives, so the click is lost; a list leaves its cleanup
+ * to the button then. Moving to a text field, or nowhere, is safe.
+ */
+export function focusMovesToButton(event: unknown): boolean {
+  if (Platform.OS !== 'web') return false;
+  const e = event as { relatedTarget?: Element | null; nativeEvent?: { relatedTarget?: Element | null } };
+  const next = e?.relatedTarget ?? e?.nativeEvent?.relatedTarget ?? null;
+  return next !== null && next.tagName !== 'INPUT' && next.tagName !== 'TEXTAREA';
+}

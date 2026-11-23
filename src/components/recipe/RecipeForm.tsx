@@ -3,8 +3,8 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
-import { hasTouch } from '@/components/ui/interaction';
+import { AddButton, Button, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { focusMovesToButton, hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
@@ -239,7 +239,6 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
           value={description}
           onChangeText={setDescription}
           multiline
-          minLines={2}
           maxLines={5}
           autoFocus={revealed === 'description'}
         />
@@ -306,7 +305,13 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
                 autoFocus={step.key === newStepKey}
                 onSubmit={() => addStepAfter(step.key)}
                 onFocus={() => setFocusedStep(step.key)}
-                onBlur={() => setFocusedStep((current) => (current === step.key ? null : current))}
+                onBlur={(event) => {
+                  setFocusedStep((current) => (current === step.key ? null : current));
+                  // Leaving an empty step takes it away, like an empty ingredient line. Not when the focus goes to a
+                  // button: the page would move before its click arrives. Empty steps are dropped when saving anyway.
+                  if (focusMovesToButton(event)) return;
+                  setSteps((list) => list.filter((item) => item.key !== step.key || item.text.trim() !== ''));
+                }}
               />
             ))}
           </View>
@@ -350,7 +355,6 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
               </View>
               {extras}
             </View>
-            <Divider />
             <View style={styles.columns}>
               <View style={styles.column}>{ingredientsSection}</View>
               <View style={styles.column}>{stepsSection}</View>
@@ -370,9 +374,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
               <View style={styles.times}>{timeFields}</View>
               {extras}
             </View>
-            <Divider />
             {ingredientsSection}
-            <Divider />
             {stepsSection}
             {footer}
           </>

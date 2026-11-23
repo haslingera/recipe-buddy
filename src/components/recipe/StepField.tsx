@@ -19,7 +19,7 @@ type Props = {
   /** Enter in the field. Shift+Enter still starts a new line. */
   onSubmit: () => void;
   onFocus?: () => void;
-  onBlur?: () => void;
+  onBlur?: (event: unknown) => void;
   ref?: Ref<TextFieldRef>;
 };
 
@@ -43,18 +43,18 @@ export function StepField({ value, onChangeText, onRemove, placeholder, label, r
         containerStyle={styles.field}
       />
       <View style={styles.remove}>
-        <IconButton icon={X} tone="muted" size="small" label={removeLabel} onPress={onRemove} />
+        <IconButton icon={X} tone="muted" label={removeLabel} onPress={onRemove} />
       </View>
     </View>
   );
 }
 
-const small = controlMetrics('small');
+const button = controlMetrics('default');
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
   field: { flex: 1 },
   // Top aligned with the input, below the label; reaching out by the empty space around the icon, so the icon itself
   // ends on the content's right edge, in line with the other fields
-  remove: { marginTop: TextField.labelOffset, marginEnd: -(small.height - small.icon) / 2 },
+  remove: { marginTop: TextField.labelOffset, marginEnd: -(button.height - button.icon) / 2 },
 });
