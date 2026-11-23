@@ -6,12 +6,9 @@ import { colors, radius, shadow, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
-import { fillStyle, fillsFor } from './surface';
+import { fillStyle } from './surface';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
-
-// This sits on a cream surface, where a lighter hover would not show
-const raised = fillsFor('raised');
 
 export type MenuAction = {
   label: string;
@@ -84,7 +81,7 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
       {...instantPress}
       accessibilityRole="menuitem"
       onPress={onPress}
-      style={(state) => [styles.item, fillStyle(interaction(state), raised)]}
+      style={(state) => [styles.item, fillStyle(interaction(state))]}
     >
       {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
       <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>

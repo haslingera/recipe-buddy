@@ -22,10 +22,8 @@ export const colors = {
   accentHover: '#9E3720',
   accentPressed: '#88301C',
   // Translucent fills, so they work on both background and surface
-  // Hover is a lift: lighter than the page. On a raised (cream) surface a lighter fill would not show, so there it is a
-  // touch darker. Pressed is darker on both. See SurfaceContext.
-  hoverFill: '#FBF6EC',
-  hoverFillRaised: '#F1E8D6',
+  // Hover is a darker beige, pressed a darker one still. Nothing gets lighter.
+  hoverFill: '#F1E8D6',
   pressedFill: '#EADFCB',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(178, 63, 37, 0.16)',

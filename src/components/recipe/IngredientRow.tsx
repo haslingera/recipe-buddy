@@ -41,7 +41,8 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
 
   return (
     <View
-      {...hoverGroup.row('pill')}
+      // Only a row that is a button shows a hover; reading a recipe is not interactive
+      {...(onPress ? hoverGroup.row('pill') : {})}
       style={[styles.row, onPress && [styles.buttonRow, { minHeight: metrics.height, marginEnd: -endHang }]]}
     >
       {onPress ? (
@@ -51,8 +52,8 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
       ) : (
         content
       )}
-      {/* The row is lit while it is hovered, so what is at its end hovers on that, like on a raised surface */}
-      {trailing ? <SurfaceContext.Provider value="raised">{trailing}</SurfaceContext.Provider> : null}
+      {/* The row is filled while it is hovered, so what is at its end needs the darker fill to show its own hover */}
+      {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
     </View>
   );
 }

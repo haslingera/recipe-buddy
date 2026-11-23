@@ -3,8 +3,6 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, useWindowDimensions
 
 import { colors, radius, shadow, spacing } from '@/theme';
 
-import { SurfaceContext } from './surface';
-
 type Props = {
   children: ReactNode;
   onClose: () => void;
@@ -21,9 +19,7 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={[styles.container, sheet ? styles.bottom : styles.center]}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.panel, sheet ? styles.sheet : styles.card]}>
-          <SurfaceContext.Provider value="raised">{children}</SurfaceContext.Provider>
-        </View>
+        <View style={[styles.panel, sheet ? styles.sheet : styles.card]}>{children}</View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -5,13 +5,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
-import { fillStyle, fillsFor, SurfaceContext } from './surface';
+import { fillStyle } from './surface';
 import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
 import { Text } from './Text';
-
-// This sits on a cream surface, where a lighter hover would not show
-const raised = fillsFor('raised');
 
 type GroupProps = {
   children: ReactNode;
@@ -23,13 +20,11 @@ type GroupProps = {
 export function ListGroup({ children, accessibilityRole }: GroupProps) {
   return (
     <View accessibilityRole={accessibilityRole} style={styles.group}>
-      <SurfaceContext.Provider value="raised">
-        {Children.toArray(children).map((child, index) => (
-          <View key={index} style={index > 0 && styles.divider}>
-            {child}
-          </View>
-        ))}
-      </SurfaceContext.Provider>
+      {Children.toArray(children).map((child, index) => (
+        <View key={index} style={index > 0 && styles.divider}>
+          {child}
+        </View>
+      ))}
     </View>
   );
 }
@@ -59,7 +54,7 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
       aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
       onPress={onPress}
-      style={(state) => [styles.row, fillStyle(interaction(state), raised), disabled && styles.disabled]}
+      style={(state) => [styles.row, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
       {Icon ? (
         <View style={styles.icon}>

@@ -5,12 +5,9 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { colors, controlHeight, disabledOpacity, fonts, radius } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
-import { fillStyle, fillsFor } from './surface';
+import { fillStyle } from './surface';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
-
-// This sits on a cream surface, where a lighter hover would not show
-const raised = fillsFor('raised');
 
 type Props = {
   value: number | null;
@@ -97,7 +94,7 @@ function StepButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      style={(state) => [styles.button, fillStyle(interaction(state), raised), disabled && styles.disabled]}
+      style={(state) => [styles.button, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
       <Icon size={20} color={colors.text} strokeWidth={2.2} />
     </Pressable>

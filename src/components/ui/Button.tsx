@@ -40,6 +40,7 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
+      hitSlop={metrics.hitSlop}
       style={(state) => {
         const current = interaction(state);
         return [

@@ -25,7 +25,7 @@ type Props = {
  * onto the left edge of the screen's content.
  */
 export function Tappable({ children, onPress, label, size = 'default', hoverFill = true, style }: Props) {
-  const { height } = controlMetrics(size);
+  const { height, hitSlop } = controlMetrics(size);
   const fills = useFills();
 
   return (
@@ -34,6 +34,7 @@ export function Tappable({ children, onPress, label, size = 'default', hoverFill
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      hitSlop={hitSlop}
       style={(state) => {
         const current = interaction(state);
         return [styles.base, { minHeight: height }, style, current === 'hovered' && !hoverFill ? null : fillStyle(current, fills)];

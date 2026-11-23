@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { colors, radius, spacing } from '@/theme';
 
 import { instantPress, interaction } from './interaction';
-import { SurfaceContext } from './surface';
 
 type Props = {
   children: ReactNode;
@@ -15,13 +14,7 @@ type Props = {
 };
 
 export function Card({ children, onPress, accessibilityRole = 'button', style }: Props) {
-  if (!onPress) {
-    return (
-      <View style={[styles.card, style]}>
-        <SurfaceContext.Provider value="raised">{children}</SurfaceContext.Provider>
-      </View>
-    );
-  }
+  if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
 
   return (
     <Pressable
@@ -30,7 +23,7 @@ export function Card({ children, onPress, accessibilityRole = 'button', style }:
       onPress={onPress}
       style={(state) => [styles.card, style, interaction(state) && styles.active]}
     >
-      <SurfaceContext.Provider value="raised">{children}</SurfaceContext.Provider>
+      {children}
     </Pressable>
   );
 }
