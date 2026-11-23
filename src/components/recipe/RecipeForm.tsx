@@ -241,6 +241,10 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
           multiline
           maxLines={5}
           autoFocus={revealed === 'description'}
+          onBlur={(event) => {
+            // Left empty: back to the button, unless the click is on a button (the page would move before it lands)
+            if (!description.trim() && !focusMovesToButton(event)) setShowDescription(false);
+          }}
         />
       ) : null}
       {showSource ? (
@@ -250,6 +254,9 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
           onChangeText={setSourceNote}
           placeholder={t('form.sourcePlaceholder')}
           autoFocus={revealed === 'source'}
+          onBlur={(event) => {
+            if (!sourceNote.trim() && !focusMovesToButton(event)) setShowSource(false);
+          }}
         />
       ) : null}
       {!showDescription || !showSource ? (
