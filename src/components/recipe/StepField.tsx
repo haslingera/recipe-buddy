@@ -3,6 +3,7 @@ import type { Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { IconButton, StepNumber, TextField, type TextFieldRef } from '@/components/ui';
+import { hoverGroup } from '@/components/ui/interaction';
 import { controlHeight, spacing } from '@/theme';
 
 type Props = {
@@ -24,7 +25,7 @@ type Props = {
 /** One step in the form: its number, a text field that grows with the text, and a remove button. */
 export function StepField({ number, value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
   return (
-    <View style={styles.row}>
+    <View {...hoverGroup.row('field')} style={styles.row}>
       {/* The number is centered on the first line of the field, however tall the field gets */}
       <View style={styles.number}>
         <StepNumber number={number} />
@@ -45,7 +46,7 @@ export function StepField({ number, value, onChangeText, onRemove, placeholder, 
         onBlur={onBlur}
         containerStyle={styles.field}
       />
-      <View style={styles.remove}>
+      <View {...hoverGroup.trailing} style={styles.remove}>
         <IconButton icon={X} tone="muted" label={removeLabel} onPress={onRemove} />
       </View>
     </View>

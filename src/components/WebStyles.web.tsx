@@ -31,6 +31,16 @@ textarea:focus-visible {
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
+/* hoverGroup: while the button at the end of a row is hovered, the row shows as a whole, so it is clear what the
+   button belongs to */
+@media (hover: hover) {
+  [data-hover-row="pill"]:has([data-hover-trailing="true"]:hover) {
+    background-color: ${colors.hoverFill};
+  }
+  [data-hover-row="field"]:has([data-hover-trailing="true"]:hover) textarea {
+    border-color: ${colors.borderStrong} !important;
+  }
+}
 /* A stepper is one frame with a field inside: the frame shows hover and focus, the field inside none of its own */
 [data-stepper="true"]:hover {
   border-color: ${colors.borderStrong};

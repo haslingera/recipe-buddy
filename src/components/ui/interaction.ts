@@ -51,3 +51,14 @@ export const noAutofill =
         dataSet: { formType: 'other', '1pIgnore': 'true', lpignore: 'true', bwignore: 'true', protonpassIgnore: 'true' },
       } as object)
     : {};
+
+/**
+ * Makes clear what a button at the end of a row belongs to: while the `trailing` part is hovered, the `row` shows as
+ * a whole (a pill fill, or the field in its hover state). Spread `row(...)` onto the row and `trailing` onto the
+ * part at its end. Becomes data-* attributes on the web (see WebStyles); nothing elsewhere. dataSet is a React
+ * Native Web prop missing from the React Native types, hence the cast.
+ */
+export const hoverGroup = {
+  row: (kind: 'pill' | 'field') => (Platform.OS === 'web' ? ({ dataSet: { hoverRow: kind } } as object) : {}),
+  trailing: Platform.OS === 'web' ? ({ dataSet: { hoverTrailing: 'true' } } as object) : {},
+};

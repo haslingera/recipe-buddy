@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Tappable, Text, type ControlSize } from '@/components/ui';
+import { hoverGroup } from '@/components/ui/interaction';
 import { controlMetrics } from '@/components/ui/size';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, radius, spacing } from '@/theme';
 
 type Props = {
   /** The quantity, e.g. "400 g". Empty if the ingredient has none. */
@@ -34,7 +35,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
   );
 
   return (
-    <View style={[styles.row, onPress && { minHeight: controlMetrics(size).height }]}>
+    <View {...hoverGroup.row('pill')} style={[styles.row, onPress && [styles.buttonRow, { minHeight: controlMetrics(size).height }]]}>
       {onPress ? (
         <Tappable label={label ?? name} onPress={onPress} size={size} style={styles.button}>
           {content}
@@ -42,15 +43,17 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
       ) : (
         content
       )}
-      {trailing}
+      {trailing ? <View {...hoverGroup.trailing}>{trailing}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  // The button is pulled back so its text lines up with the content's left edge
-  button: { flex: 1, marginStart: -Tappable.inset },
+  // A button row is a pill, pulled back so its text lines up with the content's left edge. The pill is what shows
+  // as a whole while the remove icon at its end is hovered.
+  buttonRow: { marginStart: -Tappable.inset, borderRadius: radius.pill },
+  button: { flex: 1 },
   content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: spacing.m },
   amount: { fontFamily: fonts.bodySemiBold },
   name: { flex: 1 },
