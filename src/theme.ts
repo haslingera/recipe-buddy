@@ -75,6 +75,9 @@ export const spacing = {
   xxl: 32,
 };
 
+/** Space at the sides of every page, and the line the header icon, headings and fields line up on. */
+export const pagePadding = 20;
+
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
 

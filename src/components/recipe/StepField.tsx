@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
 import { controlMetrics } from '@/components/ui/size';
-import { controlHeight, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 type Props = {
   value: string;
@@ -23,7 +23,7 @@ type Props = {
   ref?: Ref<TextFieldRef>;
 };
 
-/** One step in the form: a field with its label ("Step 1") above, that grows with the text, and a remove button beside it. */
+/** One step in the form: a field with its label ("Step 1") above, that grows with the text and never scrolls, and a remove button beside it. */
 export function StepField({ value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
   return (
     <View {...hoverGroup.row('field')} style={styles.row}>
@@ -34,7 +34,6 @@ export function StepField({ value, onChangeText, onRemove, placeholder, label, r
         onChangeText={onChangeText}
         placeholder={placeholder}
         multiline
-        maxLines={5}
         autoFocus={autoFocus}
         // Enter ends the step; Shift+Enter (web) makes a new line inside it
         onEnter={onSubmit}
@@ -55,7 +54,7 @@ const small = controlMetrics('small');
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
   field: { flex: 1 },
-  // Centered on the first line of the input, below the label; reaching out by the empty space around the icon, so the
-  // icon itself ends on the content's right edge, in line with the other fields
-  remove: { marginTop: TextField.labelOffset + (controlHeight - small.height) / 2, marginEnd: -(small.height - small.icon) / 2 },
+  // Top aligned with the input, below the label; reaching out by the empty space around the icon, so the icon itself
+  // ends on the content's right edge, in line with the other fields
+  remove: { marginTop: TextField.labelOffset, marginEnd: -(small.height - small.icon) / 2 },
 });

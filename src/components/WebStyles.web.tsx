@@ -21,9 +21,21 @@ input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
 }
-textarea {
+/* One scrollbar style for the whole app: thin, with a warm thumb and no track */
+* {
   scrollbar-width: thin;
   scrollbar-color: ${colors.borderStrong} transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: ${colors.borderStrong};
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 input:focus-visible,
 textarea:focus-visible {

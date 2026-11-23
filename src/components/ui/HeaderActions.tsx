@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { spacing } from '@/theme';
+import { pagePadding } from '@/theme';
 
 import { IconButton } from './IconButton';
 
@@ -13,7 +13,7 @@ type Props = {
 
 /**
  * Wraps the buttons in a header slot. On the web the header leaves no space at its edges, so the buttons
- * would sit at the screen edge; this puts the icon of an IconButton on the content's edge (16px), the same line
+ * would sit at the screen edge; this puts the icon of an IconButton on the content's edge (the page padding), the same line
  * as the headings below it. iOS and Android place header buttons themselves.
  */
 export function HeaderActions({ children, side = 'right' }: Props) {
@@ -21,7 +21,7 @@ export function HeaderActions({ children, side = 'right' }: Props) {
 }
 
 // An IconButton has empty space around its icon; the header gives up that much of the 16px
-const inset = Platform.OS === 'web' ? spacing.l - (IconButton.size - IconButton.iconSize) / 2 : 0;
+const inset = Platform.OS === 'web' ? pagePadding - (IconButton.size - IconButton.iconSize) / 2 : 0;
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center' },

@@ -11,7 +11,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatQuantity } from '@/lib/ingredient';
-import { spacing } from '@/theme';
+import { pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
@@ -115,7 +115,7 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: spacing.l },
+  content: { padding: pagePadding, gap: spacing.l },
   header: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   section: { marginBottom: spacing.xs },
