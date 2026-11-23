@@ -2,7 +2,7 @@ import { Minus, Plus, type LucideIcon } from 'lucide-react-native';
 import { useState, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, radius } from '@/theme';
 
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
@@ -21,11 +21,14 @@ type Props = {
   ref?: Ref<TextFieldRef>;
 };
 
-const buttonSize = controlHeight;
+// The buttons sit inside the frame; the frame is one control height tall
+const border = 1.5;
+const buttonSize = controlHeight - 2 * border - 4;
+const frameProps = Platform.OS === 'web' ? ({ dataSet: { stepper: 'true' } } as object) : {};
 
 /**
- * A whole number with − and + buttons. The number in the middle is a field too, so it can be typed, and the arrow
- * keys up and down change it.
+ * A whole number with − and + buttons, in one frame like a text field. The number in the middle is a field too, so
+ * it can be typed, and the arrow keys up and down change it.
  */
 export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, min = 1, max = 99, onEnter, ref }: Props) {
   // What is being typed, while the field has focus. Otherwise the field shows the value itself.
@@ -42,7 +45,7 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
   }
 
   return (
-    <View style={styles.row}>
+    <View {...frameProps} style={styles.frame}>
       <StepButton icon={Minus} label={decreaseLabel} disabled={value !== null && value <= min} onPress={() => step(-1)} />
       <TextInput
         {...noAutofill}
@@ -97,23 +100,20 @@ function StepButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  button: {
-    width: buttonSize,
-    height: buttonSize,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+  frame: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  input: {
-    width: 56,
-    height: buttonSize,
+    height: controlHeight,
+    paddingHorizontal: 2,
     borderRadius: radius.small,
-    borderWidth: 1.5,
+    borderWidth: border,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+  },
+  button: { width: buttonSize, height: buttonSize, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  input: {
+    width: 44,
+    height: buttonSize,
     textAlign: 'center',
     fontFamily: fonts.bodySemiBold,
     fontSize: 17,

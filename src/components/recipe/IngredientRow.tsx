@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Tappable, Text, type ControlSize } from '@/components/ui';
-import { hoverReveal } from '@/components/ui/interaction';
 import { controlMetrics } from '@/components/ui/size';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -16,15 +15,13 @@ type Props = {
   label?: string;
   /** Something at the end of the row, outside the button, e.g. a remove button. */
   trailing?: ReactNode;
-  /** The trailing content shows only while the row is hovered or has the keyboard focus (with a mouse). */
-  revealTrailing?: boolean;
   /** The height of a button row. Use small with a small trailing IconButton for a dense list. */
   size?: ControlSize;
 };
 
 
 /** One ingredient: the quantity in accent color, then the name, both on the left. */
-export function IngredientRow({ amount, name, onPress, label, trailing, revealTrailing, size = 'default' }: Props) {
+export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default' }: Props) {
   const content = (
     <View style={styles.content}>
       {amount ? (
@@ -37,7 +34,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing, revealTr
   );
 
   return (
-    <View {...(revealTrailing ? hoverReveal.row : {})} style={[styles.row, onPress && { minHeight: controlMetrics(size).height }]}>
+    <View style={[styles.row, onPress && { minHeight: controlMetrics(size).height }]}>
       {onPress ? (
         <Tappable label={label ?? name} onPress={onPress} size={size} style={styles.button}>
           {content}
@@ -45,7 +42,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing, revealTr
       ) : (
         content
       )}
-      {trailing ? <View {...(revealTrailing ? hoverReveal.target : {})}>{trailing}</View> : null}
+      {trailing}
     </View>
   );
 }

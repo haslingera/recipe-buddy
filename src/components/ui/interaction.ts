@@ -51,14 +51,3 @@ export const noAutofill =
         dataSet: { formType: 'other', '1pIgnore': 'true', lpignore: 'true', bwignore: 'true', protonpassIgnore: 'true' },
       } as object)
     : {};
-
-/**
- * Show something only while its row is hovered or holds the keyboard focus (web, with a mouse). Spread `row` onto the
- * row and `target` onto what appears. With a finger there is no hover, so the target simply stays visible there; a
- * list that wants it gone on touch leaves it out itself. Becomes data-* attributes on the web (see WebStyles);
- * nothing elsewhere. dataSet is a React Native Web prop missing from the React Native types, hence the cast.
- */
-export const hoverReveal = {
-  row: Platform.OS === 'web' ? ({ dataSet: { revealRow: 'true' } } as object) : {},
-  target: Platform.OS === 'web' ? ({ dataSet: { revealTarget: 'true' } } as object) : {},
-};

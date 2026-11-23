@@ -179,16 +179,6 @@ export default function ComponentsScreen() {
             trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
           />
         </Specimen>
-        <Specimen name='IngredientRow revealTrailing (the icon shows on hover and focus)'>
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            size="small"
-            revealTrailing
-            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
-          />
-        </Specimen>
         <Specimen name='IngredientRow size="small" (a dense list)'>
           <IngredientRow
             amount={t('catalog.sampleAmount')}

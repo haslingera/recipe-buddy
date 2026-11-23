@@ -1,9 +1,8 @@
 import * as Crypto from 'expo-crypto';
-import { X } from 'lucide-react-native';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, IconButton, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, ChoiceChips, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { hasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
@@ -141,19 +140,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
           label={t('form.editIngredient', { name: item.name })}
           onPress={() => setSheetId(item.id)}
           size="small"
-          // A mouse gets a remove icon on the row you point at; with a finger the sheet has the Remove button
-          revealTrailing
-          trailing={
-            hasTouch ? undefined : (
-              <IconButton
-                icon={X}
-                tone="muted"
-                size="small"
-                label={t('form.removeIngredient', { name: item.name })}
-                onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-              />
-            )
-          }
         />
       ))}
 

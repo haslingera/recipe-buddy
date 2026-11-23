@@ -25,22 +25,25 @@ textarea {
   scrollbar-width: thin;
   scrollbar-color: ${colors.borderStrong} transparent;
 }
-/* hoverReveal: shown while the row is hovered or holds the focus. Without a mouse it is always shown. */
-@media (hover: hover) {
-  [data-reveal-target="true"] {
-    opacity: 0;
-    transition: opacity 120ms ease;
-  }
-  [data-reveal-row="true"]:hover [data-reveal-target="true"],
-  [data-reveal-row="true"]:focus-within [data-reveal-target="true"] {
-    opacity: 1;
-  }
-}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
+}
+/* A stepper is one frame with a field inside: the frame shows hover and focus, the field inside none of its own */
+[data-stepper="true"]:hover {
+  border-color: ${colors.borderStrong};
+}
+[data-stepper="true"]:has(input:focus-visible) {
+  border-color: ${colors.accent};
+  box-shadow: 0 0 0 4px ${colors.accent}33;
+}
+[data-stepper="true"] input,
+[data-stepper="true"] input:hover,
+[data-stepper="true"] input:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 `;
 
