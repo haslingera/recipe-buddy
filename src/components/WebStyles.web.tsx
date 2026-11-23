@@ -21,21 +21,29 @@ input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
 }
-/* One scrollbar style for the whole app: thin, with a warm thumb and no track */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: ${colors.borderStrong} transparent;
-}
+/* One scrollbar style for the whole app: thin, with a warm thumb and no track.
+   Chrome and Safari get the ::-webkit-scrollbar rules, which also replace the system's overlay scrollbar on a Mac.
+   The standard properties are only for Firefox: where both are set, Chrome follows them and can keep the system bar. */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background-color: ${colors.borderStrong};
+  border: 3px solid transparent;
+  background-clip: padding-box;
   border-radius: 999px;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: ${colors.borderStrong} transparent;
+  }
 }
 input:focus-visible,
 textarea:focus-visible {
