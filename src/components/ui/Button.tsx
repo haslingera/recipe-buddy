@@ -38,13 +38,16 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
         ];
       }}
     >
-      {Icon ? <Icon size={variant === 'text' ? 18 : 20} color={color} strokeWidth={2.2} /> : null}
+      {Icon ? <Icon size={variant === 'primary' ? 20 : 18} color={color} strokeWidth={2.2} /> : null}
       <Text style={[styles.label, styles[`${variant}Label`]]} color={color}>
         {label}
       </Text>
     </Pressable>
   );
 }
+
+const outlineWidth = 1.5;
+const sidePadding = 20;
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.s },
@@ -58,21 +61,23 @@ const styles = StyleSheet.create({
   secondary: {
     alignSelf: 'flex-start',
     minHeight: controlHeight,
-    paddingHorizontal: 20,
+    // The frame takes its width out of the padding, so it is as big as a text button
+    paddingHorizontal: sidePadding - outlineWidth,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: outlineWidth,
     borderColor: colors.borderStrong,
   },
   // A secondary button without the frame, so both have the same shape (and focus ring)
   text: {
     alignSelf: 'flex-start',
     minHeight: controlHeight,
-    paddingHorizontal: 20,
+    paddingHorizontal: sidePadding,
     borderRadius: radius.pill,
   },
   label: { fontFamily: fonts.bodySemiBold },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
-  secondaryLabel: { fontFamily: fonts.bodyMedium, fontSize: 16, lineHeight: 21 },
+  // secondary and text share one label, so both buttons are the same size
+  secondaryLabel: { fontSize: 15, lineHeight: 20 },
   textLabel: { fontSize: 15, lineHeight: 20 },
   primaryHovered: { backgroundColor: colors.accentHover },
   primaryPressed: { backgroundColor: colors.accentPressed },
