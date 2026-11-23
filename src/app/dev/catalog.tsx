@@ -1,12 +1,13 @@
 import { Camera, ChefHat, Link, PenLine, Plus, SlidersHorizontal, Trash2, Pencil, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   Button,
+  type ButtonVariant,
   Card,
   Chip,
   EmptyState,
@@ -71,18 +72,7 @@ export default function CatalogScreen() {
       </Section>
 
       <Section title={t('catalog.buttons')}>
-        <Specimen name='Button variant="primary"'>
-          <Button label={t('form.save')} onPress={noop} />
-        </Specimen>
-        <Specimen name='Button variant="primary" disabled'>
-          <Button label={t('catalog.disabled')} onPress={noop} disabled />
-        </Specimen>
-        <Specimen name='Button variant="secondary"'>
-          <Button variant="secondary" label={t('common.cancel')} onPress={noop} />
-        </Specimen>
-        <Specimen name='Button variant="text" icon'>
-          <Button variant="text" icon={Plus} label={t('form.addIngredient')} onPress={noop} />
-        </Specimen>
+        <ButtonPlayground />
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
@@ -230,6 +220,56 @@ export default function CatalogScreen() {
   );
 }
 
+const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
+
+/** One Button whose props can be switched, to see every combination. */
+function ButtonPlayground() {
+  const { t } = useLanguage();
+  const [variant, setVariant] = useState<ButtonVariant>('primary');
+  const [withIcon, setWithIcon] = useState(true);
+  const [disabled, setDisabled] = useState(false);
+
+  const name = [`Button variant="${variant}"`, withIcon && 'icon', disabled && 'disabled'].filter(Boolean).join(' ');
+
+  return (
+    <Specimen name={t('catalog.playground')}>
+      <Card style={styles.playground}>
+        <Text variant="hint" style={styles.caption}>
+          {name}
+        </Text>
+        <Button variant={variant} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
+      </Card>
+      <ListGroup accessibilityRole="radiogroup">
+        {buttonVariants.map((value) => (
+          <ListRow key={value} title={value} accessory="radio" selected={variant === value} onPress={() => setVariant(value)} />
+        ))}
+      </ListGroup>
+      <Card style={styles.toggles}>
+        <Toggle label={t('catalog.withIcon')} value={withIcon} onChange={setWithIcon} />
+        <Toggle label={t('catalog.disabled')} value={disabled} onChange={setDisabled} />
+      </Card>
+    </Specimen>
+  );
+}
+
+function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <View style={styles.toggle}>
+      <Text>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.borderStrong, true: colors.accent }}
+        thumbColor={colors.surface}
+        ios_backgroundColor={colors.borderStrong}
+        // Web only (React Native Web defaults to teal)
+        {...{ activeThumbColor: colors.surface }}
+      />
+    </View>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
@@ -265,5 +305,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     marginBottom: spacing.xs,
   },
+  playground: { gap: spacing.m },
+  toggles: { gap: spacing.m },
+  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   inlineFab: { position: 'relative', right: 0, bottom: 0 },
 });
