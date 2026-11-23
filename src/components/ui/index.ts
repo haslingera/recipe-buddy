@@ -4,7 +4,6 @@ export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-export { Disclosure } from './Disclosure';
 export { Divider } from './Divider';
 export { EmptyState } from './EmptyState';
 export { Fab } from './Fab';

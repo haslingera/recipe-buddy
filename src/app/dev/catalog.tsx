@@ -13,7 +13,6 @@ import {
   Card,
   Chip,
   ChoiceChips,
-  Disclosure,
   Divider,
   EmptyState,
   Fab,
@@ -150,6 +149,9 @@ export default function CatalogScreen() {
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
         </Specimen>
+        <Specimen name="TextField label hint">
+          <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} keyboardType="number-pad" />
+        </Specimen>
         <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
           <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder')} multiline maxLines={5} />
         </Specimen>
@@ -276,11 +278,6 @@ function FormCatalog() {
           />
           <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={noop} />
         </FormSection>
-      </Specimen>
-      <Specimen name="Disclosure">
-        <Disclosure title={t('form.details')} description={t('form.detailsHint')} hint={t('form.optionalHint')}>
-          <TextField label={t('form.source')} placeholder={t('form.sourcePlaceholder')} />
-        </Disclosure>
       </Specimen>
       <Specimen name="ChoiceChips noneLabel selected">
         <ChoiceChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />

@@ -17,6 +17,8 @@ const verticalPadding = (controlHeight - 2 * border - lineHeight) / 2;
 type Props = TextInputProps & {
   /** Shown above the field. Without it, pass accessibilityLabel instead. */
   label?: string;
+  /** A quiet note beside the label, e.g. "optional". */
+  hint?: string;
   containerStyle?: StyleProp<ViewStyle>;
   /** Multiline only: the field is at least this many lines tall (default 1) and grows as you type. */
   minLines?: number;
@@ -29,7 +31,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, multiline, minLines = 1, maxLines, containerStyle, style, ref, onLayout, ...props }: Props) {
+export function TextField({ label, hint, multiline, minLines = 1, maxLines, containerStyle, style, ref, onLayout, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
 
@@ -54,7 +56,12 @@ export function TextField({ label, multiline, minLines = 1, maxLines, containerS
 
   return (
     <View style={[styles.field, containerStyle]}>
-      {label ? <Text variant="label">{label}</Text> : null}
+      {label ? (
+        <View style={styles.labelRow}>
+          <Text variant="label">{label}</Text>
+          {hint ? <Text variant="hint">{hint}</Text> : null}
+        </View>
+      ) : null}
       <TextInput
         ref={setRefs}
         accessibilityLabel={label}
@@ -78,6 +85,7 @@ export function TextField({ label, multiline, minLines = 1, maxLines, containerS
 
 const styles = StyleSheet.create({
   field: { gap: 6 },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   input: {
     minHeight: controlHeight,
     paddingHorizontal: 14,

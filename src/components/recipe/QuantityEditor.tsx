@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, ChoiceChips, Sheet, Text, TextField } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { formatAmount, parseAmount } from '@/lib/format';
-import { allUnits, normalizeUnit } from '@/lib/units';
+import { allUnits, findUnitKey, normalizeUnit } from '@/lib/units';
 
 type Props = {
   /** The ingredient's name, as the title. */
@@ -15,11 +15,23 @@ type Props = {
   onClose: () => void;
 };
 
-/** Fixes the amount and unit of one ingredient. */
+// Not a unit, the chip that lets the user type their own
+const OTHER = '__other__';
+
+/** Fixes the amount and unit of one ingredient. A unit that is not in the list can be typed under "Other". */
 export function QuantityEditor({ name, amount, unit, onSave, onClose }: Props) {
   const { t, language } = useLanguage();
+  const initialUnit = normalizeUnit(unit);
+  const ownUnit = Boolean(initialUnit) && !findUnitKey(initialUnit);
   const [amountText, setAmountText] = useState(formatAmount(amount, language));
-  const [chosenUnit, setChosenUnit] = useState(normalizeUnit(unit));
+  const [chosenUnit, setChosenUnit] = useState(ownUnit ? '' : initialUnit);
+  const [other, setOther] = useState(ownUnit);
+  const [otherText, setOtherText] = useState(ownUnit ? initialUnit : '');
+
+  function pick(key: string) {
+    setOther(key === OTHER);
+    if (key !== OTHER) setChosenUnit(key);
+  }
 
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
@@ -29,14 +41,28 @@ export function QuantityEditor({ name, amount, unit, onSave, onClose }: Props) {
         value={amountText}
         onChangeText={setAmountText}
         keyboardType="decimal-pad"
-        autoFocus
+        autoFocus={!ownUnit}
         selectTextOnFocus
       />
       <View style={styles.units}>
         <Text variant="label">{t('form.unit')}</Text>
-        <ChoiceChips options={allUnits(language)} noneLabel={t('form.noUnit')} selected={chosenUnit} onSelect={setChosenUnit} />
+        <ChoiceChips
+          options={[...allUnits(language), { key: OTHER, label: t('form.otherUnit') }]}
+          noneLabel={t('form.noUnit')}
+          selected={other ? OTHER : chosenUnit}
+          onSelect={pick}
+        />
       </View>
-      <Button label={t('form.done')} onPress={() => onSave(parseAmount(amountText), chosenUnit)} />
+      {other ? (
+        <TextField
+          accessibilityLabel={t('form.customUnit')}
+          value={otherText}
+          onChangeText={setOtherText}
+          placeholder={t('form.customUnitPlaceholder')}
+          autoFocus
+        />
+      ) : null}
+      <Button label={t('form.done')} onPress={() => onSave(parseAmount(amountText), other ? normalizeUnit(otherText) : chosenUnit)} />
     </Sheet>
   );
 }

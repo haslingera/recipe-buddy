@@ -1,13 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { Plus, X } from 'lucide-react-native';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button, Chip, ChoiceChips, IconButton, Tappable, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
-import { suggestUnits, unitLabel } from '@/lib/units';
+import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
 import { colors, fonts, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
@@ -23,6 +23,11 @@ type Props = {
   onChange: (ingredients: Ingredient[]) => void;
   ref?: Ref<IngredientEditorHandle>;
 };
+
+/** Units in this recipe that are not in the table of known units: the ones the user made up. */
+function ownUnitsOf(list: Ingredient[]): string[] {
+  return [...new Set(list.map((item) => item.unit).filter((unit) => unit && !findUnitKey(unit)))];
+}
 
 /**
  * The ingredients of a recipe. Each one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
@@ -52,7 +57,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
   /** The list with the current line taken in, or null if the line holds no ingredient. */
   function withDraft(): Ingredient[] | null {
-    const parts = parseIngredientLine(draftRef.current);
+    const parts = parseIngredientLine(draftRef.current, ownUnitsOf(latest.current.ingredients));
     if (!parts.name) return null;
     const { ingredients: list, editingId: id } = latest.current;
     if (id) return list.map((item) => (item.id === id ? { ...item, ...parts } : item));
@@ -115,7 +120,8 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
 
   const quantityItem = ingredients.find((item) => item.id === quantityId);
   const typing = unitBeingTyped(draft);
-  const parsed = parseIngredientLine(draft);
+  const parsed = parseIngredientLine(draft, ownUnitsOf(ingredients));
+  const enterKey = Platform.OS === 'web' ? t('form.keyEnter') : t('form.keyNext');
 
   function lineInput(item?: Ingredient) {
     return (
@@ -128,7 +134,7 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
           placeholder={t('form.ingredientPlaceholder')}
           autoFocus
           submitBehavior="submit"
-          returnKeyType="done"
+          returnKeyType="next"
           onSubmitEditing={submit}
           onBlur={blur}
         />
@@ -181,18 +187,24 @@ export function IngredientEditor({ ingredients, onChange, ref }: Props) {
       )}
 
       {open && !editingId ? lineInput() : null}
-      {!open ? (
+      {/* Always there: what is typed above counts as written, and this adds it and opens the next line */}
+      <View style={styles.add}>
         <Button
           variant="text"
           flush
           icon={Plus}
           label={t('form.addIngredient')}
           onPress={() => {
+            if (open && draftRef.current.trim()) {
+              submit();
+              return;
+            }
             setOpen(true);
             setSession((value) => value + 1);
           }}
         />
-      ) : null}
+        {open ? <Text variant="hint">{t('form.orPressKey', { key: enterKey })}</Text> : null}
+      </View>
 
       {quantityItem ? (
         <QuantityEditor
@@ -225,5 +237,6 @@ const styles = StyleSheet.create({
   quantityText: { fontFamily: fonts.bodySemiBold },
   name: { flex: 1 },
   line: { gap: spacing.s, marginTop: spacing.xs },
+  add: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   preview: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
 });

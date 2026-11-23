@@ -22,10 +22,11 @@ function toNumber(text: string): number {
 
 /**
  * Splits one typed line such as "2 tbsp olive oil" or "400g Tomaten" into amount, unit and name.
- * The unit is only taken from our table of known units, and only after an amount. Anything else stays in the
- * name ("Salz nach Geschmack"), so nothing the user typed is lost.
+ * The unit is only taken from our table of known units (plus `ownUnits`, the units the user typed themselves in
+ * this recipe), and only after an amount. Anything else stays in the name ("Salz nach Geschmack"), so nothing the
+ * user typed is lost.
  */
-export function parseIngredientLine(line: string): IngredientParts {
+export function parseIngredientLine(line: string, ownUnits: string[] = []): IngredientParts {
   const text = line.trim();
   const amountMatch = text.match(leadingAmount);
   if (!amountMatch) return { amount: null, unit: '', name: text };
@@ -36,9 +37,10 @@ export function parseIngredientLine(line: string): IngredientParts {
   let unit = '';
   const word = rest.match(/^[\p{L}]+\.?/u);
   if (word) {
-    const key = findUnitKey(word[0]);
-    if (key) {
-      unit = key;
+    const spelled = word[0].toLowerCase().replace(/\.$/, '');
+    const found = findUnitKey(word[0]) ?? ownUnits.find((own) => own.toLowerCase() === spelled);
+    if (found) {
+      unit = found;
       rest = rest.slice(word[0].length).trim();
     }
   }

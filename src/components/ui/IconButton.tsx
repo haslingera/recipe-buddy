@@ -46,3 +46,7 @@ const states = StyleSheet.create({
   hovered: { backgroundColor: colors.hoverFill },
   pressed: { backgroundColor: colors.pressedFill },
 });
+
+/** Size of the button and of the icon in it, so a header can line the icon up with the content. */
+IconButton.size = size;
+IconButton.iconSize = iconSize;

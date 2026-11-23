@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, Disclosure, Divider, FormSection, Screen, Stepper, Text, TextField } from '@/components/ui';
+import { Button, Divider, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
@@ -17,7 +17,7 @@ import { StepField } from './StepField';
 type StepDraft = { key: string; text: string; ingredients?: StepIngredient[] };
 
 const defaultServings = 2;
-// From this window width on, the lists sit side by side below the basics: ingredients left, method right
+// From this window width on, the basics are one band and the lists sit side by side below it
 const twoColumnsFrom = 900;
 
 type Props = {
@@ -37,6 +37,11 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [servings, setServings] = useState<number | null>(initial ? initial.servings : defaultServings);
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
+  const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
+  // Description and source stay out of the way until asked for; a recipe that has them shows them
+  const [showDescription, setShowDescription] = useState(Boolean(initial?.description));
+  const [showSource, setShowSource] = useState(Boolean(initial?.sourceNote));
+  const [revealed, setRevealed] = useState<'description' | 'source' | null>(null);
   // Recipes saved before ingredients had an id get one here, and units typed as text become keys where they are known
   const [ingredients, setIngredients] = useState<Ingredient[]>(() =>
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
@@ -45,10 +50,10 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     (initial?.steps ?? []).map((step) => ({ key: Crypto.randomUUID(), text: step.text, ingredients: step.ingredients })),
   );
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
-  const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ingredientEditor = useRef<IngredientEditorHandle>(null);
+  const stepInputs = useRef(new Map<string, TextFieldRef>());
 
   function changeIngredients(next: Ingredient[]) {
     setIngredients(next);
@@ -61,6 +66,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   }
 
   function addStep() {
+    // An empty step is already waiting for text, so don't pile up empty ones
+    const last = steps[steps.length - 1];
+    if (last && !last.text.trim()) {
+      stepInputs.current.get(last.key)?.focus();
+      return;
+    }
     const key = Crypto.randomUUID();
     setNewStepKey(key);
     setSteps((list) => [...list, { key, text: '' }]);
@@ -116,19 +127,88 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     />
   );
 
-  const servingsRow = (
-    <View style={styles.servings}>
-      <Text variant="bodyStrong" style={styles.flex}>
-        {t('form.servings')}
-      </Text>
-      <Stepper
-        value={servings}
-        onChange={setServings}
-        label={t('form.servings')}
-        decreaseLabel={t('form.servingsDecrease')}
-        increaseLabel={t('form.servingsIncrease')}
+  const stepper = (
+    <Stepper
+      value={servings}
+      onChange={setServings}
+      label={t('form.servings')}
+      decreaseLabel={t('form.servingsDecrease')}
+      increaseLabel={t('form.servingsIncrease')}
+    />
+  );
+
+  const timeFields = (
+    <>
+      <TextField
+        label={t('form.prepTime')}
+        hint={t('form.optionalHint')}
+        value={prepTime}
+        onChangeText={setPrepTime}
+        keyboardType="number-pad"
+        containerStyle={twoColumns ? styles.time : styles.flex}
       />
-    </View>
+      <TextField
+        label={t('form.cookTime')}
+        hint={t('form.optionalHint')}
+        value={cookTime}
+        onChangeText={setCookTime}
+        keyboardType="number-pad"
+        containerStyle={twoColumns ? styles.time : styles.flex}
+      />
+    </>
+  );
+
+  const extras = (
+    <>
+      {showDescription ? (
+        <TextField
+          label={t('form.description')}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          minLines={2}
+          maxLines={5}
+          autoFocus={revealed === 'description'}
+        />
+      ) : null}
+      {showSource ? (
+        <TextField
+          label={t('form.source')}
+          value={sourceNote}
+          onChangeText={setSourceNote}
+          placeholder={t('form.sourcePlaceholder')}
+          autoFocus={revealed === 'source'}
+        />
+      ) : null}
+      {!showDescription || !showSource ? (
+        <View style={twoColumns ? styles.addInline : undefined}>
+          {!showDescription ? (
+            <Button
+              variant="text"
+              flush
+              icon={Plus}
+              label={t('form.addDescription')}
+              onPress={() => {
+                setShowDescription(true);
+                setRevealed('description');
+              }}
+            />
+          ) : null}
+          {!showSource ? (
+            <Button
+              variant="text"
+              flush={!twoColumns || showDescription}
+              icon={Plus}
+              label={t('form.addSource')}
+              onPress={() => {
+                setShowSource(true);
+                setRevealed('source');
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
+    </>
   );
 
   const ingredientsSection = (
@@ -143,6 +223,10 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         {steps.map((step, index) => (
           <StepField
             key={step.key}
+            ref={(node) => {
+              if (node) stepInputs.current.set(step.key, node);
+              else stepInputs.current.delete(step.key);
+            }}
             number={index + 1}
             value={step.text}
             onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
@@ -156,29 +240,6 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         <Button variant="text" flush icon={Plus} label={t('form.addStep')} onPress={addStep} />
       </View>
     </FormSection>
-  );
-
-  const details = (
-    <Disclosure title={t('form.details')} description={t('form.detailsHint')} hint={t('form.optionalHint')}>
-      <View style={styles.times}>
-        <TextField
-          label={t('form.prepTime')}
-          value={prepTime}
-          onChangeText={setPrepTime}
-          keyboardType="number-pad"
-          containerStyle={styles.flex}
-        />
-        <TextField
-          label={t('form.cookTime')}
-          value={cookTime}
-          onChangeText={setCookTime}
-          keyboardType="number-pad"
-          containerStyle={styles.flex}
-        />
-      </View>
-      <TextField label={t('form.description')} value={description} onChangeText={setDescription} multiline minLines={3} maxLines={6} />
-      <TextField label={t('form.source')} value={sourceNote} onChangeText={setSourceNote} placeholder={t('form.sourcePlaceholder')} />
-    </Disclosure>
   );
 
   const footer = (
@@ -195,11 +256,16 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         {twoColumns ? (
           <>
             <View style={styles.basics}>
+              {/* The stepper is as tall as the fields, so aligned to the bottom they sit on one line */}
               <View style={styles.band}>
                 {titleField}
-                {servingsRow}
+                <View style={styles.servingsColumn}>
+                  <Text variant="label">{t('form.servings')}</Text>
+                  {stepper}
+                </View>
+                {timeFields}
               </View>
-              {details}
+              {extras}
             </View>
             <Divider />
             <View style={styles.columns}>
@@ -212,8 +278,14 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
           <>
             <View style={styles.basics}>
               {titleField}
-              {servingsRow}
-              {details}
+              <View style={styles.servings}>
+                <Text variant="bodyStrong" style={styles.flex}>
+                  {t('form.servings')}
+                </Text>
+                {stepper}
+              </View>
+              <View style={styles.times}>{timeFields}</View>
+              {extras}
             </View>
             <Divider />
             {ingredientsSection}
@@ -231,12 +303,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.xl },
   basics: { gap: spacing.l },
-  // The stepper is as tall as the title field, so aligned to the bottom they sit on one line
   band: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xl },
+  servingsColumn: { gap: 6 },
+  time: { width: 190 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xxl },
   column: { flex: 1, minWidth: 0 },
   servings: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   times: { flexDirection: 'row', gap: spacing.m },
+  addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   steps: { gap: spacing.s },
   footerWide: { alignSelf: 'flex-end', width: 280, gap: spacing.s },
 });
