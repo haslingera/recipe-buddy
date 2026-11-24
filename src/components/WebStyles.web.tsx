@@ -17,6 +17,22 @@ const css = `
   outline-offset: ${ring.insetOffset}px;
   border-radius: ${frameInnerRadius}px;
 }
+/* Only the screen's own ScrollView scrolls. Without this, a phone browser with the keyboard open also scrolls the
+   page itself (the layout is taller than the visible area), which shows a second scrollbar. dvh follows the
+   visible area, so the app shrinks with the browser bar and the keyboard instead of overflowing. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
 input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
