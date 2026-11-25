@@ -156,7 +156,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
       ))}
 
       {open ? (
-        <View key={`new-${session}`} style={styles.line}>
+        <View key={`new-${session}`} style={[styles.line, ingredients.length > 0 && styles.below]}>
           <TextField
             ref={input}
             accessibilityLabel={t('form.ingredientLine')}
@@ -190,7 +190,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
       ) : null}
 
       {/* Always there: what is typed above counts as written, and this adds it and opens the next line */}
-      <View style={styles.add}>
+      <View style={[styles.add, (open || ingredients.length > 0) && styles.below]}>
         <AddButton
           label={t('form.addIngredient')}
           onPress={() => {
@@ -224,7 +224,9 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
 
 // Rows touch each other; everything else in the list is one step apart, so a focus ring has room
 const styles = StyleSheet.create({
-  line: { gap: spacing.s, marginTop: spacing.s },
-  add: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.s, marginTop: spacing.s },
+  // The section already puts one step between its heading and the content, so the first thing needs no margin
+  line: { gap: spacing.s },
+  add: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.s },
+  below: { marginTop: spacing.s },
   recognized: { fontFamily: fonts.bodySemiBold },
 });
