@@ -1,0 +1,121 @@
+// Takes screenshots of every page at every viewport width from an exported web build and writes a contact sheet.
+//
+//   npx expo export -p web && node scripts/gallery/capture.mjs [--out gallery] [--only list,detail]
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, normalize, resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+import { recipes } from './fixtures.mjs';
+import { renderGallery } from './gallery.mjs';
+import { pages, viewports } from './pages.mjs';
+
+const args = process.argv.slice(2);
+const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
+const distDir = resolve(option('dist', 'dist'));
+const outDir = resolve(option('out', 'gallery'));
+const only = option('only', '')?.split(',').filter(Boolean);
+// Very tall pages are cut here so a screenshot stays a reasonable size.
+const MAX_HEIGHT = 12000;
+
+const types = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json',
+};
+
+// A static server with the single-page-app fallback the app is deployed with.
+function serve() {
+  const server = createServer((request, response) => {
+    const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
+    let file = join(distDir, path);
+    if (!file.startsWith(distDir) || !existsSync(file) || statSync(file).isDirectory()) file = join(distDir, 'index.html');
+    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+    createReadStream(file).pipe(response);
+  });
+  return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)));
+}
+
+// IndexedDB with the layout `src/db/index.web.tsx` expects (Dexie version 1 is IndexedDB version 10).
+function seed(records) {
+  return new Promise((done, fail) => {
+    const open = indexedDB.open('recipebuddy', 10);
+    open.onupgradeneeded = () => open.result.createObjectStore('recipes', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const transaction = open.result.transaction('recipes', 'readwrite');
+      records.forEach((record) => transaction.objectStore('recipes').put(record));
+      transaction.oncomplete = () => (open.result.close(), done());
+      transaction.onerror = () => fail(transaction.error);
+    };
+  });
+}
+
+// Scrolling happens inside the page, so a full-page screenshot would not see the rest. Find how much the scrollable
+// areas hide and make the window that tall instead.
+const hiddenHeight = () => {
+  let hidden = 0;
+  for (const element of document.querySelectorAll('*')) {
+    const { overflowY } = getComputedStyle(element);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && element.scrollHeight > element.clientHeight) {
+      hidden = Math.max(hidden, element.scrollHeight - element.clientHeight);
+    }
+  }
+  return hidden;
+};
+
+async function settle(page) {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+}
+
+const server = await serve();
+const baseUrl = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch();
+await rm(outDir, { recursive: true, force: true });
+await mkdir(outDir, { recursive: true });
+
+const shots = [];
+const wanted = (page) => !only?.length || only.includes(page.name);
+
+for (const viewport of viewports) {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    locale: 'en-US',
+    reducedMotion: 'reduce',
+    hasTouch: viewport.width < 900,
+    isMobile: viewport.width < 900,
+  });
+  await context.addInitScript(() => localStorage.setItem('languagePreference', 'en'));
+  const page = await context.newPage();
+  page.on('pageerror', (error) => console.warn(`  [${viewport.name}] page error: ${error.message}`));
+
+  let isSeeded = false;
+  for (const entry of pages.filter(wanted)) {
+    if (entry.seeded && !isSeeded) {
+      await page.goto(baseUrl);
+      await page.evaluate(seed, recipes);
+      isSeeded = true;
+    }
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto(baseUrl + entry.path);
+    await settle(page);
+    const height = Math.min(viewport.height + (await page.evaluate(hiddenHeight)), MAX_HEIGHT);
+    if (height !== viewport.height) {
+      await page.setViewportSize({ width: viewport.width, height });
+      await settle(page);
+    }
+    const file = `${entry.name}.${viewport.name}.png`;
+    await page.screenshot({ path: join(outDir, file), animations: 'disabled' });
+    shots.push({ page: entry.name, viewport: viewport.name, file });
+    console.log(`${file} (${viewport.width}x${height})`);
+  }
+  await context.close();
+}
+
+await browser.close();
+server.close();
+await writeFile(join(outDir, 'index.html'), renderGallery({ pages: pages.filter(wanted), viewports, shots }));
+console.log(`\n${shots.length} screenshots and index.html in ${outDir}`);
