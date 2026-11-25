@@ -1,11 +1,11 @@
 import { FULL_ID } from './fixtures.mjs';
 
+// Three widths on both sides of the 900px breakpoint where the form turns into two columns. Narrower phones and wider
+// windows only add margin or squeeze the same layout, so they are left out.
 export const viewports = [
-  { name: 'mobile-small', label: 'Mobile small', width: 320, height: 568 },
   { name: 'mobile', label: 'Mobile', width: 390, height: 844 },
   { name: 'tablet', label: 'Tablet', width: 768, height: 1024 },
   { name: 'desktop', label: 'Desktop', width: 1280, height: 800 },
-  { name: 'widescreen', label: 'Widescreen', width: 1920, height: 1080 },
 ];
 
 // `seeded: false` pages are shot before the recipes are added to the database.

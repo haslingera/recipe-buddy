@@ -1,6 +1,6 @@
 name: Screenshots
 
-# Renders every page at five window widths into screenshots/ and commits the result to the pull request branch.
+# Renders every page at three window widths into screenshots/ and commits the result to the pull request branch.
 # GitHub's "Files changed" tab then shows before and after for each image that changed (2-up, swipe, onion skin);
 # merging the pull request accepts them as the new look. Only CI renders them, so pixels are stable.
 on:
