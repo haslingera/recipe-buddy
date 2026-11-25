@@ -5,8 +5,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Chip, EmptyState, HeaderActions, Menu, Screen, Text, type ChipTone } from '@/components/ui';
+import { Chip, EmptyState, haptics, HeaderActions, Menu, Photo, Screen, Text, type ChipTone } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
+import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
@@ -26,9 +27,11 @@ export default function RecipeDetailScreen() {
 
   useFocusEffect(load);
   useEffect(() => repository.subscribe(load), [repository, load]);
+  const photo = usePhotoUri(recipe?.imagePath ?? null);
 
   async function remove() {
     if (!recipe) return;
+    haptics.warning();
     const confirmed = await confirmDestructive({
       title: t('detail.deleteConfirmTitle'),
       message: t('detail.deleteConfirmMessage', { title: recipe.title }),
@@ -69,6 +72,7 @@ export default function RecipeDetailScreen() {
         }}
       />
       <Screen contentContainerStyle={styles.content}>
+        {recipe.imagePath ? <Photo rounded source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : null}
         <View style={styles.header}>
           <Text variant="title">{recipe.title}</Text>
           {recipe.sourceNote ? <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text> : null}

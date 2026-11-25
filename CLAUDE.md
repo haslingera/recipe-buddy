@@ -14,6 +14,7 @@ Everything on GitHub is written in English: commit messages, branch names, pull 
 
 German and English. The default is the device language; it can be fixed in the settings (stored via `expo-sqlite/localStorage`).
 
+- The texts the operating system shows itself (the iOS camera and photo permission dialogs) are the exception: they follow the device language, not the setting, and live in `app.json` (English, from the image picker plugin) and `locales/de.json` (German). Everything else in the app goes through `t()`.
 - Every visible text goes through `t()` from `useLanguage()` (`src/i18n/`). Never hard-code UI text in components.
 - Add new texts in both languages in `src/i18n/translations.ts`. English is tied to German through the `Translations` type, so a missing key fails the typecheck.
 - Format numbers and times with the helpers in `src/lib/format.ts`, which respect the active language.
@@ -37,7 +38,7 @@ Any change to the data model must be made in both implementations. Fields of a r
 - `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)
 - `ingredients[]`: `{ id, amount, unit, name, group? }`, structured so that scaling servings works later. `id` is stable within the recipe; `unit` is a key from `src/lib/units.ts` for a known unit (shown in the active language and in the plural for an amount above one, never converted) or the text as typed
 - `steps[]`: `{ text, ingredients? }`. `ingredients` links a step to the ingredients it uses (`{ ingredientId, amount? }`, amount = the part used in this step, missing = all of it), so cooking mode can show what to take for each step. Not filled in by the form yet
-- `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`
+- `imagePath`, `sourceNote`, `sourceUrl`, `tags[]`. `imagePath` is the key of the cover photo (always 4:3): a JPEG file name in the app's documents folder (`photos/`) on iOS and Android (`src/db/photos.ts`), the id of a record in the `images` store (Dexie `version(2)`) on the web. Photos are stored and loaded only through the repository (`savePhoto`, `photoUrl`; `usePhotoUri` in `src/db/usePhotoUri.ts` for screens), and `update` / `remove` delete a photo that is replaced or whose recipe is gone
 - `createdAt`, `updatedAt` (ISO strings) on every record, so sync can be added later without a rebuild
 
 In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`). In IndexedDB, recipes are stored as whole objects; index changes need a new `version()` in `index.web.tsx`.
@@ -53,6 +54,10 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 7. Sharing with partner and friends
 
 Rule: only build the current phase, don't get ahead of it.
+
+Cover photos: `src/lib/photoPicker.ts` (iOS and Android: `expo-image-picker`, whose editor crops to 4:3) and `photoPicker.web.ts` (file picker, or the camera on a phone; centered crop to 4:3 and at most 1600px wide, as JPEG). `CoverPhotoField` (recipe form) builds on the kit's `PhotoField`, `Photo` and `Sheet`; a picked photo is only stored when the recipe is saved. The overview is a grid from 640px window width (2 columns, 3 from 1000px) so a photo never fills a very wide row.
+
+Motion in the UI kit: durations in `motion` (`src/theme.ts`); `Appear` (content rises and fades in once; list cards, sheets) and `useReduceMotion`, which makes animations jump to their end when the device asks for reduced motion; `Photo` fades in through `expo-image`; `haptics` (`src/components/ui/haptics.ts`, nothing on the web) is built into the kit's buttons, chips and steppers, and used when a recipe is saved or about to be deleted. Screen transitions are the native stack's own.
 
 Polish is not a phase of its own but runs through all of them: motion, imagery and micro-interactions live in the UI kit, so every screen of every phase is built at full visual quality from the start rather than polished afterwards. This counts as quality of the current phase, not as getting ahead.
 

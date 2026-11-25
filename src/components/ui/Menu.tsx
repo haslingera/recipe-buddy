@@ -7,6 +7,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
 import { fillStyle } from './surface';
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
@@ -80,7 +81,7 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
       {...insetFocusRing}
       {...instantPress}
       accessibilityRole="menuitem"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={(state) => [styles.item, fillStyle(interaction(state))]}
     >
       {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}

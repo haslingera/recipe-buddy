@@ -3,14 +3,17 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, FormSection, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, Button, FormSection, haptics, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { focusMovesToButton, hasTouch } from '@/components/ui/interaction';
+import { useRecipeRepository } from '@/db';
+import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
 import { spacing } from '@/theme';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
+import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { StepField } from './StepField';
 
@@ -30,6 +33,7 @@ type Extra = 'description' | 'source';
 
 export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const { t } = useLanguage();
+  const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
   const twoColumns = width >= twoColumnsFrom;
@@ -40,6 +44,10 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
+  // The cover photo: untouched, a newly picked one (a file that is only stored when the recipe is saved), or removed
+  const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(null);
+  const storedPhoto = usePhotoUri(initial?.imagePath ?? null);
+  const photoUri = photoChange === 'removed' ? null : photoChange ? photoChange.uri : storedPhoto;
   // Description and source stay out of the way until asked for; a recipe that has them shows them
   // In the order they were asked for, so a field never jumps above one the user opened before it
   const [shown, setShown] = useState<Extra[]>([
@@ -138,6 +146,9 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     setError(null);
     setSaving(true);
     try {
+      let imagePath = initial?.imagePath ?? null;
+      if (photoChange === 'removed') imagePath = null;
+      else if (photoChange) imagePath = await repository.savePhoto(photoChange);
       const kept = finalIngredients.filter((item) => item.name.trim()).map((item) => ({ ...item, name: item.name.trim() }));
       await onSubmit({
         title: title.trim(),
@@ -152,11 +163,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
             text: step.text.trim(),
             ...(step.ingredients?.length ? { ingredients: step.ingredients.filter((link) => kept.some((item) => item.id === link.ingredientId)) } : {}),
           })),
-        imagePath: initial?.imagePath ?? null,
+        imagePath,
         sourceNote: sourceNote.trim() || null,
         sourceUrl: initial?.sourceUrl ?? null,
         tags: initial?.tags ?? [],
       });
+      haptics.success();
     } catch {
       setError(t('form.saveFailed'));
       setSaving(false);
@@ -181,6 +193,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
   const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+  const photoField = (
+    <View style={twoColumns ? styles.photoWide : undefined}>
+      <CoverPhotoField source={photoUri} title={title} onPicked={(uri) => setPhotoChange({ uri })} onRemove={() => setPhotoChange('removed')} />
+    </View>
+  );
 
   const titleField = (
     <TextField
@@ -360,6 +378,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       <Screen maxWidth={twoColumns ? 960 : 560} contentContainerStyle={styles.content}>
         {twoColumns ? (
           <>
+            {photoField}
             <View style={styles.basics}>
               {/* The stepper is as tall as the fields, so aligned to the bottom they sit on one line */}
               <View style={styles.band}>
@@ -381,6 +400,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         ) : (
           <>
             <View style={styles.basics}>
+              {photoField}
               {titleField}
               <View style={styles.servings}>
                 <Text variant="bodyStrong" style={styles.flex}>
@@ -405,6 +425,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.xl },
   basics: { gap: spacing.l },
+  // On a wide window the photo stays a thumbnail on the left edge instead of filling the column
+  photoWide: { width: 280 },
   band: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xl },
   servingsColumn: { gap: 6 },
   time: { width: 190 },

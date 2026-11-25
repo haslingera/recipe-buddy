@@ -9,6 +9,7 @@ import { RecipeCard } from '@/components/recipe/RecipeCard';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   AddButton,
+  Appear,
   Button,
   type ButtonVariant,
   type ControlSize,
@@ -19,10 +20,13 @@ import {
   EmptyState,
   Fab,
   FormSection,
+  haptics,
   IconButton,
   ListGroup,
   ListRow,
   Menu,
+  Photo,
+  PhotoField,
   PotIllustration,
   Screen,
   Sheet,
@@ -37,6 +41,8 @@ import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
 import type { Ingredient } from '@/types/recipe';
 import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
+
+import sampleDish from '../../../assets/samples/dish.jpg';
 
 const noop = () => {};
 
@@ -127,6 +133,30 @@ export default function ComponentsScreen() {
             <Text>{t('catalog.sampleStep')}</Text>
           </Card>
         </Specimen>
+        <Specimen name="Card media={<Photo />}">
+          <Card onPress={noop} media={<Photo source={sampleDish} label={t('detail.photoAlt', { title: t('catalog.sampleTitle') })} />}>
+            <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
+            <Text variant="hint">{t('catalog.sampleSource')}</Text>
+          </Card>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.photos')}>
+        <Text variant="hint">{t('catalog.photoHint')}</Text>
+        <Specimen name="Photo rounded">
+          <Photo rounded source={sampleDish} label={t('detail.photoAlt', { title: t('catalog.sampleTitle') })} />
+        </Specimen>
+        <Specimen name={`Photo source={null} (${t('catalog.photoLoading')})`}>
+          <Photo rounded source={null} label="" />
+        </Specimen>
+        <Specimen name="PhotoField (empty, then with photo)">
+          <PhotoFieldCatalog />
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.motion')}>
+        <Text variant="hint">{t('catalog.motionHint')}</Text>
+        <MotionCatalog />
       </Section>
 
       <Section title={t('catalog.lists')}>
@@ -272,6 +302,51 @@ export default function ComponentsScreen() {
 
 const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
 const controlSizes: ControlSize[] = ['default', 'small'];
+
+/** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
+function PhotoFieldCatalog() {
+  const { t } = useLanguage();
+  const [photo, setPhoto] = useState(false);
+
+  return (
+    <PhotoField
+      source={photo ? sampleDish : null}
+      photoLabel={t('detail.photoAlt', { title: t('catalog.sampleTitle') })}
+      addLabel={t('form.photoAdd')}
+      changeLabel={t('form.photoChange')}
+      removeLabel={t('form.photoRemove')}
+      onPick={() => setPhoto(true)}
+      onRemove={() => setPhoto(false)}
+    />
+  );
+}
+
+/** Animation and haptic feedback, to try. */
+function MotionCatalog() {
+  const { t } = useLanguage();
+  const [round, setRound] = useState(0);
+
+  return (
+    <>
+      <Specimen name="Appear (key changes to replay)">
+        <Appear key={round}>
+          <Card>
+            <Text>{t('catalog.appearSample')}</Text>
+          </Card>
+        </Appear>
+        <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setRound((value) => value + 1)} />
+      </Specimen>
+      <Specimen name="haptics">
+        <Text variant="hint">{t('catalog.hapticsHint')}</Text>
+        <View style={styles.row}>
+          <Button variant="secondary" size="small" label={t('catalog.hapticSelect')} onPress={haptics.select} />
+          <Button variant="secondary" size="small" label={t('catalog.hapticSuccess')} onPress={haptics.success} />
+          <Button variant="secondary" size="small" label={t('catalog.hapticWarning')} onPress={haptics.warning} />
+        </View>
+      </Specimen>
+    </>
+  );
+}
 
 /** The building blocks of the recipe form, with live state so they can be tried. */
 function FormCatalog() {

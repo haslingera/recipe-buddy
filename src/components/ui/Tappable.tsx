@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-nat
 
 import { radius } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { controlMetrics, type ControlSize } from './size';
@@ -33,7 +34,7 @@ export function Tappable({ children, onPress, label, size = 'default', hoverFill
       {...instantPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       hitSlop={hitSlop}
       style={(state) => {
         const current = interaction(state);

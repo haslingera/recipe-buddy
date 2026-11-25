@@ -6,6 +6,7 @@ import { colors, controlHeight, disabledOpacity, fonts, radius } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { fillStyle } from './surface';
+import { haptics } from './haptics';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import type { TextFieldRef } from './TextField';
 
@@ -93,7 +94,10 @@ function StepButton({ icon: Icon, label, disabled, onPress }: { icon: LucideIcon
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
       style={(state) => [styles.button, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
       <Icon size={20} color={colors.text} strokeWidth={2.2} />

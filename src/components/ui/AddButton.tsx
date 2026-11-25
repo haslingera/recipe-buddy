@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
@@ -29,7 +30,7 @@ export function AddButton({ label, onPress, flush = true }: Props) {
     <Pressable
       {...instantPress}
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={(state) => [styles.button, flush && styles.flush, fillStyle(interaction(state), fills)]}
     >
       <View style={styles.badge}>

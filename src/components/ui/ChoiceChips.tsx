@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from '@/theme';
 
 import { fillStyle } from './surface';
+import { haptics } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
@@ -34,7 +35,10 @@ export function ChoiceChips({ options, selected, onSelect, noneLabel, onTouchSta
             accessibilityRole="button"
             aria-pressed={selected === undefined ? undefined : isSelected}
             onPressIn={onTouchStart}
-            onPress={() => onSelect(option.key)}
+            onPress={() => {
+              haptics.select();
+              onSelect(option.key);
+            }}
             style={(state) => [styles.chip, isSelected ? styles.selected : fillStyle(interaction(state))]}
           >
             <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={styles.label}>

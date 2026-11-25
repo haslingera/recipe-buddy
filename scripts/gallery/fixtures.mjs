@@ -24,6 +24,12 @@ function recipe(id, fields, ingredients, steps) {
 
 export const FULL_ID = 'gallery-full';
 
+// Cover photos, as files in assets/samples. The capture script stores them in the database under these ids.
+export const photos = [
+  { id: 'gallery-dish', file: 'dish.jpg' },
+  { id: 'gallery-lamb', file: 'lamb.jpg' },
+];
+
 export const recipes = [
   recipe(
     FULL_ID,
@@ -34,6 +40,7 @@ export const recipes = [
       prepTime: 10,
       cookTime: 25,
       sourceNote: 'Sample recipe',
+      imagePath: 'gallery-dish',
       updatedAt: '2026-01-03T12:00:00.000Z',
     },
     [
@@ -73,6 +80,7 @@ export const recipes = [
       prepTime: 30,
       cookTime: 240,
       sourceNote: 'Grandma, handwritten card',
+      imagePath: 'gallery-lamb',
     },
     [
       [1.5, 'kg', 'lamb shoulder'],
