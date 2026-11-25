@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ahaslinger.recipebuddy"
+      "bundleIdentifier": "com.ahaslinger.recipebuddy",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -57,6 +60,9 @@
     },
     "runtimeVersion": {
       "policy": "fingerprint"
+    },
+    "locales": {
+      "de": "./locales/de.json"
     }
   }
 }

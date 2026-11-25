@@ -14,6 +14,7 @@ Everything on GitHub is written in English: commit messages, branch names, pull 
 
 German and English. The default is the device language; it can be fixed in the settings (stored via `expo-sqlite/localStorage`).
 
+- The texts the operating system shows itself (the iOS camera and photo permission dialogs) are the exception: they follow the device language, not the setting, and live in `app.json` (English, from the image picker plugin) and `locales/de.json` (German). Everything else in the app goes through `t()`.
 - Every visible text goes through `t()` from `useLanguage()` (`src/i18n/`). Never hard-code UI text in components.
 - Add new texts in both languages in `src/i18n/translations.ts`. English is tied to German through the `Translations` type, so a missing key fails the typecheck.
 - Format numbers and times with the helpers in `src/lib/format.ts`, which respect the active language.
