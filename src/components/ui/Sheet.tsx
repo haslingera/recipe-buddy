@@ -3,6 +3,8 @@ import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, useWindowDimensions
 
 import { colors, radius, shadow, spacing } from '@/theme';
 
+import { Appear } from './Appear';
+
 type Props = {
   children: ReactNode;
   onClose: () => void;
@@ -19,7 +21,9 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={[styles.container, sheet ? styles.bottom : styles.center]}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.backdrop} />
-        <View style={[styles.panel, sheet ? styles.sheet : styles.card]}>{children}</View>
+        <Appear distance={sheet ? 64 : 16} style={sheet ? styles.sheetWrap : styles.cardWrap}>
+          <View style={[styles.panel, sheet ? styles.sheet : styles.card]}>{children}</View>
+        </Appear>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -30,6 +34,8 @@ const styles = StyleSheet.create({
   bottom: { justifyContent: 'flex-end' },
   center: { justifyContent: 'center', alignItems: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(42, 29, 22, 0.4)' },
+  sheetWrap: { width: '100%' },
+  cardWrap: { width: '100%', alignItems: 'center' },
   panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...shadow.raised },
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
   card: { width: '100%', maxWidth: 440, borderRadius: radius.large },

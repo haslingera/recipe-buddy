@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-nat
 
 import { colors, radius, shadow } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 
 type Props = {
@@ -19,7 +20,7 @@ export function Fab({ label, onPress, style }: Props) {
       {...instantPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={(state) => [styles.fab, style, states[interaction(state) ?? 'idle']]}
     >
       <Plus size={30} color={colors.onAccent} strokeWidth={2.4} />

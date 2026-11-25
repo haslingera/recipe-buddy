@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { colors, radius, spacing } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 
 type Props = {
@@ -10,20 +11,28 @@ type Props = {
   /** Makes the whole card tappable. */
   onPress?: () => void;
   accessibilityRole?: 'link' | 'button';
+  /** Runs edge to edge across the top of the card, above the content, e.g. a Photo. */
+  media?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, onPress, accessibilityRole = 'button', style }: Props) {
-  if (!onPress) return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, onPress, accessibilityRole = 'button', media, style }: Props) {
+  const content = (
+    <>
+      {media}
+      <View style={styles.body}>{children}</View>
+    </>
+  );
+  if (!onPress) return <View style={[styles.card, style]}>{content}</View>;
 
   return (
     <Pressable
       {...instantPress}
       accessibilityRole={accessibilityRole}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={(state) => [styles.card, style, interaction(state) && styles.active]}
     >
-      {children}
+      {content}
     </Pressable>
   );
 }
@@ -34,9 +43,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1.5,
     borderColor: colors.border,
-    padding: 18,
-    gap: spacing.xs,
+    overflow: 'hidden',
   },
+  body: { padding: 18, gap: spacing.xs },
   // Hovered and pressed: the frame darkens
   active: { borderColor: colors.borderStrong },
 });

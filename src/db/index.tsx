@@ -2,6 +2,7 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useMemo, type ReactNode } from 'react';
 
 import { migrateDb } from './migrations';
+import { photoUrl, removePhoto, savePhoto } from './photos';
 import { createRecipe, deleteRecipe, getRecipe, listRecipes, updateRecipe } from './recipes';
 import type { RecipeRepository } from './repository';
 
@@ -34,13 +35,19 @@ export function useRecipeRepository(): RecipeRepository {
         return id;
       },
       update: async (id, input) => {
+        const before = await getRecipe(db, id);
         await updateRecipe(db, id, input);
+        if (before?.imagePath && before.imagePath !== input.imagePath) removePhoto(before.imagePath);
         notify();
       },
       remove: async (id) => {
+        const before = await getRecipe(db, id);
         await deleteRecipe(db, id);
+        removePhoto(before?.imagePath ?? null);
         notify();
       },
+      savePhoto,
+      photoUrl: async (imagePath) => photoUrl(imagePath),
       subscribe: (listener) => {
         listeners.add(listener);
         return () => {

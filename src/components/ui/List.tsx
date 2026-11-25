@@ -6,6 +6,7 @@ import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { fillStyle } from './surface';
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
 import { Text } from './Text';
@@ -53,7 +54,7 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
       aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={(state) => [styles.row, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
       {Icon ? (

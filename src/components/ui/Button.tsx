@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, useFills } from './surface';
@@ -39,7 +40,7 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
       ref={ref}
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       hitSlop={metrics.hitSlop}
       style={(state) => {
         const current = interaction(state);

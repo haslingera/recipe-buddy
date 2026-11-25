@@ -2,8 +2,9 @@ import type { LucideIcon } from 'lucide-react-native';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 
-import { colors, controlHeight, radius } from '@/theme';
+import { colors, controlHeight, radius, shadow } from '@/theme';
 
+import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { controlMetrics, type ControlSize } from './size';
@@ -17,11 +18,13 @@ type Props = {
   tone?: 'default' | 'muted';
   /** small: for dense lists. As tall as a small Button. */
   size?: ControlSize;
+  /** A raised round button for sitting on top of a photo, where a frameless one would not show. */
+  floating?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
 /** A frameless icon button, e.g. in the header or next to a form row. As tall as a Button of the same size. */
-export function IconButton({ icon: Icon, label, onPress, tone = 'default', size = 'default', ref }: Props) {
+export function IconButton({ icon: Icon, label, onPress, tone = 'default', size = 'default', floating = false, ref }: Props) {
   const metrics = controlMetrics(size);
   const fills = useFills();
 
@@ -31,9 +34,14 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'default', size 
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       hitSlop={6}
-      style={(state) => [styles.button, { width: metrics.height, height: metrics.height }, fillStyle(interaction(state), fills)]}
+      style={(state) => [
+        styles.button,
+        { width: metrics.height, height: metrics.height },
+        floating && styles.floating,
+        fillStyle(interaction(state), fills),
+      ]}
     >
       <Icon size={metrics.icon} color={tone === 'muted' ? colors.muted : colors.text} strokeWidth={2} />
     </Pressable>
@@ -43,6 +51,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'default', size 
 const styles = StyleSheet.create({
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  floating: { backgroundColor: colors.surface, ...shadow.raised },
 });
 
 

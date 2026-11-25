@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
-import { recipes } from './fixtures.mjs';
+import { photos, recipes } from './fixtures.mjs';
 import { renderGallery } from './gallery.mjs';
 import { pages, viewports } from './pages.mjs';
 
@@ -16,6 +16,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const distDir = resolve(option('dist', 'dist'));
 const outDir = resolve(option('out', '.screenshots-local'));
+const photosDir = resolve('assets/samples');
 const only = option('only', '')?.split(',').filter(Boolean);
 // Very tall pages are cut here so a screenshot stays a reasonable size.
 const MAX_HEIGHT = 12000;
@@ -30,6 +31,12 @@ const types = {
 function serve() {
   const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
+    // The cover photos of the fixtures
+    if (path.startsWith('/__photos/')) {
+      response.writeHead(200, { 'content-type': 'image/jpeg' });
+      createReadStream(join(photosDir, path.slice('/__photos/'.length))).pipe(response);
+      return;
+    }
     let file = join(distDir, path);
     if (!file.startsWith(distDir) || !existsSync(file) || statSync(file).isDirectory()) file = join(distDir, 'index.html');
     response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
@@ -38,15 +45,21 @@ function serve() {
   return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)));
 }
 
-// IndexedDB with the layout `src/db/index.web.tsx` expects (Dexie version 1 is IndexedDB version 10).
-function seed(records) {
-  return new Promise((done, fail) => {
-    const open = indexedDB.open('recipebuddy', 10);
-    open.onupgradeneeded = () => open.result.createObjectStore('recipes', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
+// IndexedDB with the layout `src/db/index.web.tsx` expects (Dexie version 2 is IndexedDB version 20): the recipes, and the
+// cover photos as image files.
+async function seed({ records, images }) {
+  const blobs = await Promise.all(images.map(async ({ id, url }) => ({ id, blob: await (await fetch(url)).blob() })));
+  await new Promise((done, fail) => {
+    const open = indexedDB.open('recipebuddy', 20);
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore('recipes', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
+      open.result.createObjectStore('images', { keyPath: 'id' });
+    };
     open.onerror = () => fail(open.error);
     open.onsuccess = () => {
-      const transaction = open.result.transaction('recipes', 'readwrite');
+      const transaction = open.result.transaction(['recipes', 'images'], 'readwrite');
       records.forEach((record) => transaction.objectStore('recipes').put(record));
+      blobs.forEach((record) => transaction.objectStore('images').put(record));
       transaction.oncomplete = () => (open.result.close(), done());
       transaction.onerror = () => fail(transaction.error);
     };
@@ -97,7 +110,10 @@ for (const viewport of viewports) {
   for (const entry of pages.filter(wanted)) {
     if (entry.seeded && !isSeeded) {
       await page.goto(baseUrl);
-      await page.evaluate(seed, recipes);
+      await page.evaluate(seed, {
+        records: recipes,
+        images: photos.map(({ id, file }) => ({ id, url: `${baseUrl}/__photos/${file}` })),
+      });
       isSeeded = true;
     }
     await page.setViewportSize({ width: viewport.width, height: viewport.height });

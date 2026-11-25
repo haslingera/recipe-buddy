@@ -100,3 +100,15 @@ export const shadow = {
 
 /** Opacity of disabled controls. */
 export const disabledOpacity = 0.5;
+
+/** Every cover photo has this ratio (width / height), wherever it is shown. */
+export const photoAspectRatio = 4 / 3;
+
+/** Durations of animations in milliseconds, so everything moves at the same pace. */
+export const motion = {
+  /** Small state changes. */
+  fast: 150,
+  /** Things appearing: content, sheets, images. */
+  base: 250,
+  slow: 400,
+};
