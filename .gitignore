@@ -40,5 +40,5 @@ yarn-error.*
 /ios
 /android
 
-# screenshot gallery output
-/gallery/
+# local screenshot runs (CI renders the committed ones)
+/.screenshots-local/

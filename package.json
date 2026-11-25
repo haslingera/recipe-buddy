@@ -39,7 +39,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "gallery": "expo export -p web && node scripts/gallery/capture.mjs"
+    "screenshots": "expo export -p web && node scripts/gallery/capture.mjs"
   },
   "private": true
 }

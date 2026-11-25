@@ -1,6 +1,7 @@
 // Takes screenshots of every page at every viewport width from an exported web build and writes a contact sheet.
 //
-//   npx expo export -p web && node scripts/gallery/capture.mjs [--out gallery] [--only list,detail]
+//   npm run screenshots                    local run into .screenshots-local (not committed)
+//   node scripts/gallery/capture.mjs --out screenshots [--only list,detail]   what CI does
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -14,7 +15,7 @@ import { pages, viewports } from './pages.mjs';
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const distDir = resolve(option('dist', 'dist'));
-const outDir = resolve(option('out', 'gallery'));
+const outDir = resolve(option('out', '.screenshots-local'));
 const only = option('only', '')?.split(',').filter(Boolean);
 // Very tall pages are cut here so a screenshot stays a reasonable size.
 const MAX_HEIGHT = 12000;
@@ -74,7 +75,7 @@ async function settle(page) {
 const server = await serve();
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
-await rm(outDir, { recursive: true, force: true });
+if (!only?.length) await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 
 const shots = [];
@@ -117,5 +118,5 @@ for (const viewport of viewports) {
 
 await browser.close();
 server.close();
-await writeFile(join(outDir, 'index.html'), renderGallery({ pages: pages.filter(wanted), viewports, shots }));
-console.log(`\n${shots.length} screenshots and index.html in ${outDir}`);
+await writeFile(join(outDir, 'README.md'), renderGallery({ pages: pages.filter(wanted), viewports, shots }));
+console.log(`\n${shots.length} screenshots and README.md in ${outDir}`);
