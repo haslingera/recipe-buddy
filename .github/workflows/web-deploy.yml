@@ -1,0 +1,59 @@
+name: Web deploy
+
+# Deploys the web app to EAS Hosting from GitHub's runners (not Expo Workflows, so it uses no
+# Expo CI/CD minutes). Pull requests get a preview deployment and a comment with the link;
+# `main` is published as the production web version.
+# Needs the repository secret EXPO_TOKEN (an access token from expo.dev/settings/access-tokens).
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: web-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Pull requests from forks get no secrets.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+      - id: deploy
+        name: Deploy to EAS Hosting
+        run: |
+          flags=""
+          if [ "${{ github.event_name }}" = "push" ]; then flags="--prod"; fi
+          npx eas-cli@latest deploy --json --non-interactive $flags | tee deploy.json
+          url=$(grep -oE 'https://[^" ]+\.expo\.app[^" ]*' deploy.json | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        with:
+          script: |
+            const marker = '<!-- web-preview -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const body = `${marker}\n**Web preview:** ${process.env.URL}\n\nDeployed from \`${sha}\`.`;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find((comment) => comment.body?.includes(marker));
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
