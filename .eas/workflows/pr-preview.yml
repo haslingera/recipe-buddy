@@ -1,7 +1,12 @@
 name: PR Preview
 
+# Only runs when a pull request gets the `preview` label (not on every push), to save
+# usage. To refresh the preview after new commits, remove and re-add the label.
+
 on:
-  pull_request: {}
+  pull_request_labeled:
+    labels:
+      - preview
 
 jobs:
   deploy:
