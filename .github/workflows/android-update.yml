@@ -1,0 +1,46 @@
+name: Android update
+
+# On every push to main: send the JavaScript changes as an over-the-air update to the installed
+# preview APKs, but only if an APK with the same native fingerprint exists. This workflow never
+# builds. New APKs are built only on explicit request (.eas/workflows/android-build.yml).
+# Runs on GitHub's runners, so it uses no Expo CI/CD minutes.
+# Needs the repository secret EXPO_TOKEN (an access token from expo.dev/settings/access-tokens).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: fingerprint
+        name: Fingerprint
+        run: |
+          hash=$(npx eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive | jq -r '.hash')
+          echo "Android fingerprint: $hash"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      - id: build
+        name: Check for existing Android build
+        run: |
+          count=$(npx eas-cli@latest build:list --platform android --build-profile preview --status finished --fingerprint-hash "${{ steps.fingerprint.outputs.hash }}" --limit 1 --json --non-interactive | jq 'length')
+          echo "Matching builds: $count"
+          echo "found=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Publish Android update
+        if: steps.build.outputs.found == 'true'
+        run: npx eas-cli@latest update --branch preview --platform android --environment preview --message "${{ github.sha }}" --non-interactive
