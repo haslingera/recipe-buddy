@@ -32,7 +32,12 @@ jobs:
       - id: fingerprint
         name: Fingerprint
         run: |
-          hash=$(npx eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive | jq -r '.hash')
+          set -o pipefail
+          # With --environment, eas-cli can print a note about the environment's variables before the JSON,
+          # even with --json, so only what starts at the opening brace goes to jq
+          hash=$(npx eas-cli@latest fingerprint:generate --platform android --environment preview --json --non-interactive | sed -n '/^{/,$p' | jq -r '.hash')
+          # An empty or odd value would look like "no matching build" below and silently skip the update
+          [[ "$hash" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::No fingerprint in the output: '$hash'"; exit 1; }
           echo "Android fingerprint: $hash"
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
       - id: build
