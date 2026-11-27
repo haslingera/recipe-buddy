@@ -52,6 +52,11 @@ export default function SettingsScreen() {
           }}
         />
       </ListGroup>
+
+      {/* The icons' license (CC BY 4.0) asks for this credit */}
+      <Text variant="hint" style={styles.section}>
+        {t('settings.iconCredit')}
+      </Text>
     </Screen>
   );
 }

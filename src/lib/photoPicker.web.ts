@@ -29,6 +29,11 @@ export function pickPhoto(source: PhotoSource): Promise<PickResult> {
   });
 }
 
+/** A dropped image file, cropped and scaled like a picked one. */
+export async function photoFromFile(file: File): Promise<{ uri: string }> {
+  return { uri: await coverFrom(file) };
+}
+
 async function coverFrom(file: File): Promise<string> {
   // 'from-image' turns a phone photo the right way up, as its metadata says
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });

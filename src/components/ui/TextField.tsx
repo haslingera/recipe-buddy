@@ -1,9 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
 import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, fonts, radius, textStyles } from '@/theme';
+import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
 import { keyOf, noAutofill } from './interaction';
+import { Field } from './Field';
+import { Presence } from './Presence';
+import { controlMetrics } from './size';
 import { Text } from './Text';
 
 /** What a ref to a TextField gives, e.g. to focus it. */
@@ -11,7 +14,6 @@ export type TextFieldRef = ComponentRef<typeof TextInput>;
 type Input = TextFieldRef;
 
 const lineHeight = 22;
-const labelGap = 6;
 const border = 1.5;
 // Vertical padding that makes one line exactly controlHeight tall, so a single line sits centered
 const verticalPadding = (controlHeight - 2 * border - lineHeight) / 2;
@@ -21,13 +23,29 @@ type Props = TextInputProps & {
   label?: string;
   /** A quiet note beside the label, e.g. "optional". */
   hint?: string;
+  /** What is wrong with the input, shown beside the label (so it needs a `label`); the frame turns accent too. */
+  error?: string | null;
+  /** A quiet message under the field, e.g. what Enter does right now. */
+  note?: string | null;
   containerStyle?: StyleProp<ViewStyle>;
   /** Multiline only: the field is at least this many lines tall (default 1) and grows as you type. */
   minLines?: number;
   /** Multiline only: the field stops growing here and scrolls. */
   maxLines?: number;
+  /**
+   * A short mark at the left end inside the field, two characters at most, e.g. a step's number. It stays beside the
+   * first line of a field that grows, and the text starts after it. It is for the eye only: name the field itself
+   * with `label` or `accessibilityLabel`.
+   */
+  leading?: string;
   /** A unit at the right end inside the field, e.g. "min". Single-line fields only. */
   suffix?: string;
+  /**
+   * A small control at the right end inside the field, e.g. a remove button (`size="small"`). It stays beside the first
+   * line of a field that grows, and the text always keeps its room free, so it never covers or moves the text. Not
+   * together with `suffix`.
+   */
+  trailing?: ReactNode;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
@@ -39,7 +57,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, suffix, trailing, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
 
@@ -64,13 +82,7 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
   }, [multiline, props.value, width]);
 
   return (
-    <View style={[styles.field, containerStyle]}>
-      {label ? (
-        <View style={styles.labelRow}>
-          <Text variant="label">{label}</Text>
-          {hint ? <Text variant="hint">{hint}</Text> : null}
-        </View>
-      ) : null}
+    <Field label={label} hint={hint} error={error} style={containerStyle}>
       <View>
         <TextInput
           ref={setRefs}
@@ -87,10 +99,14 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
             styles.input,
             multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
             multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+            leading ? styles.withLeading : null,
             suffix ? styles.withSuffix : null,
+            trailing ? styles.withTrailing : null,
+            error ? styles.invalid : null,
             style,
           ]}
           {...noAutofill}
+          aria-invalid={error ? true : undefined}
           {...props}
           onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
           {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
@@ -112,24 +128,68 @@ export function TextField({ label, hint, suffix, multiline, minLines = 1, maxLin
               }
             : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
         />
+        {leading ? (
+          // Taps go through to the field
+          <View pointerEvents="none" aria-hidden style={styles.leading}>
+            <Text variant="bodyStrong">
+              {leading}
+            </Text>
+          </View>
+        ) : null}
         {suffix ? (
           <View pointerEvents="none" style={styles.suffix}>
             <Text variant="hint">{suffix}</Text>
           </View>
         ) : null}
+        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       </View>
-    </View>
+      {note === undefined ? null : (
+        // A field that can have a note keeps this place for it. The gap is inside the note, so it moves with it
+        <View style={styles.notePlace}>
+          <Presence
+            items={
+              note
+                ? [
+                    {
+                      key: 'note',
+                      plain: true,
+                      node: (
+                        <View style={styles.note}>
+                          <Text variant="hint">{note}</Text>
+                        </View>
+                      ),
+                    },
+                  ]
+                : []
+            }
+          />
+        </View>
+      )}
+    </Field>
   );
 }
 
-/** How far below the top of a field with a label the input starts, so something beside it can line up with it. */
-TextField.labelOffset = textStyles.label.lineHeight + labelGap;
+// A small control sits as far from the field's right edge as from its top and bottom
+const trailingSize = controlMetrics('small').height;
+const trailingInset = (controlHeight - trailingSize) / 2;
+
+// Puts a digit as far from the field's left edge as from its top and bottom, about 19px: digits are lower than they
+// are far in, because of the room their line keeps above and below them
+const leadingStart = 17.5;
 
 const styles = StyleSheet.create({
-  field: { gap: labelGap },
+  // Room for two digits and a little air before the text
+  withLeading: { paddingStart: leadingStart + 25 },
+  leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
+  invalid: { borderColor: colors.accent },
+  // Takes back the field's own gap, which would otherwise be there with no note
+  notePlace: { marginTop: -labelGap },
+  note: { paddingTop: labelGap },
   withSuffix: { paddingEnd: 52 },
+  // Room for the control and a little air before it
+  withTrailing: { paddingEnd: trailingInset + trailingSize + spacing.s },
+  trailing: { position: 'absolute', end: trailingInset, top: trailingInset },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
-  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
   input: {
     minHeight: controlHeight,
     paddingHorizontal: 14,

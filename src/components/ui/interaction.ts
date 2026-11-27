@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Platform, type PressableStateCallbackType } from 'react-native';
 
 export type Interaction = 'pressed' | 'hovered' | null;
@@ -22,11 +23,54 @@ export const instantPress =
     ? ({ delayPressIn: 0 } as object)
     : {};
 
+const coarsePointer =
+  Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
+
+function onPointerChange(notify: () => void) {
+  coarsePointer?.addEventListener('change', notify);
+  return () => coarsePointer?.removeEventListener('change', notify);
+}
+
+function isTouch() {
+  return Platform.OS !== 'web' || Boolean(coarsePointer?.matches);
+}
+
 /**
- * Whether the main way of pointing is a finger: always on iOS and Android, and on the web when the device says so.
- * Things that only help with a finger, like unit chips above the keyboard, show only then.
+ * Whether the main way of pointing is a finger: always on iOS and Android, and on the web when the device says so (it
+ * follows a change, e.g. a browser switched to its phone view). Things that only help with a finger, like unit chips,
+ * show only then; things about a keyboard, like shortcut hints, only when not.
  */
-export const hasTouch = Platform.OS !== 'web' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+export function useHasTouch(): boolean {
+  return useSyncExternalStore(onPointerChange, isTouch, isTouch);
+}
+
+/**
+ * For cleanup that `focusMovesToButton` held back: runs it once the click on that button has arrived and been handled,
+ * when moving the page can't lose it any more. It is skipped if the field that was left (`event`'s target) has the
+ * focus again by then. Web only, like the case it is for.
+ */
+export function afterClick(event: unknown, cleanup: () => void) {
+  if (Platform.OS !== 'web') return;
+  const field = (event as { target?: unknown }).target;
+  window.addEventListener(
+    'click',
+    () =>
+      setTimeout(() => {
+        if (document.activeElement !== field) cleanup();
+      }),
+    // Capture, so a button that stops the click from bubbling can't keep it from arriving here
+    { capture: true, once: true },
+  );
+}
+
+/** Focuses a text field with the cursor after its text, `length` characters long. */
+export function focusAtEnd(input: { focus: () => void }, length: number) {
+  input.focus();
+  // The web's field is a DOM element; iOS and Android have their own name for the same thing
+  const field = input as { setSelectionRange?: (from: number, to: number) => void; setSelection?: (from: number, to: number) => void };
+  if (field.setSelectionRange) field.setSelectionRange(length, length);
+  else field.setSelection?.(length, length);
+}
 
 /**
  * The key of a key press (web) and which modifiers are held. React Native Web adds the modifiers to the event;
@@ -61,6 +105,11 @@ export const noAutofill =
  */
 export const hoverGroup = {
   row: (kind: 'pill' | 'field') => (Platform.OS === 'web' ? ({ dataSet: { hoverRow: kind } } as object) : {}),
+  /**
+   * Something inside such a row that only shows while the row is hovered or a button in it has keyboard focus, e.g.
+   * its remove button. Where there is no hover (touch, iOS, Android) it always shows.
+   */
+  reveal: Platform.OS === 'web' ? ({ dataSet: { hoverReveal: 'true' } } as object) : {},
 };
 
 /**

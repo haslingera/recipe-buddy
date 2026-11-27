@@ -35,7 +35,8 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center', alignItems: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(42, 29, 22, 0.4)' },
   sheetWrap: { width: '100%' },
-  cardWrap: { width: '100%', alignItems: 'center' },
+  // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop
+  cardWrap: { width: '100%', alignItems: 'center', pointerEvents: 'box-none' },
   panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...shadow.raised },
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
   card: { width: '100%', maxWidth: 440, borderRadius: radius.large },

@@ -1,4 +1,3 @@
-import { Camera, ChefHat, Link, PenLine, Plus, SlidersHorizontal, Trash2, Pencil, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -18,16 +17,20 @@ import {
   ChoiceChips,
   Divider,
   EmptyState,
-  Fab,
+  Field,
   FormSection,
+  Grid,
+  GridCell,
   haptics,
   IconButton,
   ListGroup,
   ListRow,
+  Masonry,
   Menu,
+  PageHeader,
+  Presence,
   Photo,
   PhotoField,
-  PotIllustration,
   Screen,
   Sheet,
   Stepper,
@@ -36,6 +39,8 @@ import {
   TextField,
   Toggle,
 } from '@/components/ui';
+import { ServingsControl } from '@/components/recipe/ServingsControl';
+import { CameraIcon, ChefHatIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -93,20 +98,43 @@ export default function ComponentsScreen() {
         <ButtonPlayground />
         <Specimen name="Button hint">
           <Button label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+          <Button fit label={t('form.save')} hint="⌘ Enter" onPress={noop} />
         </Specimen>
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
         <Specimen name='IconButton · tone="muted" · size="small"'>
           <View style={styles.row}>
-            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} />
-            <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" />
-            <IconButton icon={SlidersHorizontal} label={t('settings.title')} onPress={noop} size="small" />
-            <IconButton icon={X} label={t('common.close')} onPress={noop} tone="muted" size="small" />
+            <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={noop} />
+            <IconButton icon={XIcon} label={t('common.close')} onPress={noop} tone="muted" />
+            <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={noop} size="small" />
+            <IconButton icon={XIcon} label={t('common.close')} onPress={noop} tone="muted" size="small" />
           </View>
         </Specimen>
-        <Specimen name="Fab">
-          <Fab label={t('list.add')} onPress={noop} style={styles.inlineFab} />
+      </Section>
+
+      <Section title={t('catalog.pageHeader')}>
+        <Specimen name="PageHeader title">
+          <PageHeader title={t('form.newTitle')} />
+        </Specimen>
+        <Specimen name="PageHeader title action (shortLabel on a narrow window)">
+          <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} />
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.masonry')}>
+        <Specimen name="Masonry columns={3} (each item goes into the shortest column; numbers show the order)">
+          <Masonry
+            items={[96, 40, 40, 56, 40, 72, 40].map((height, number) => ({ height, number: number + 1 }))}
+            columns={3}
+            keyOf={(item) => String(item.number)}
+            estimateHeight={(item) => item.height}
+            renderItem={(item) => (
+              <View style={[styles.gridBox, { height: item.height }]}>
+                <Text variant="hint">{item.number}</Text>
+              </View>
+            )}
+          />
         </Specimen>
       </Section>
 
@@ -152,10 +180,35 @@ export default function ComponentsScreen() {
         <Specimen name="PhotoField (empty, then with photo)">
           <PhotoFieldCatalog />
         </Specimen>
+        <Specimen name="PhotoField dragOver (an image file dragged over it; on the web, drop one on the fields above)">
+          <PhotoFieldCatalog dragOver />
+        </Specimen>
         <Specimen name="PhotoField fill (as tall as its container)">
           <View style={styles.fillFrame}>
             <PhotoFieldCatalog fill />
           </View>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.grid')}>
+        <Text variant="hint">{t('catalog.gridHint')}</Text>
+        <Specimen name="Grid columns={12} middleGap · GridCell column span (the wide recipe form: title block 1/6 + photo 7/6 with stretch · description and source 1/12 · ingredients 1/6 + preparation 7/6 · save 1/6)">
+          <Grid columns={12} middleGap={spacing.xxl} rowGap={spacing.s}>
+            {[
+              [1, 6],
+              [7, 6],
+              [1, 12],
+              [1, 6],
+              [7, 6],
+              [1, 6],
+            ].map(([column, span], index) => (
+              <GridCell key={index} column={column} span={span}>
+                <View style={styles.gridBox}>
+                  <Text variant="hint">{`${column} / ${span}`}</Text>
+                </View>
+              </GridCell>
+            ))}
+          </Grid>
         </Specimen>
       </Section>
 
@@ -167,9 +220,9 @@ export default function ComponentsScreen() {
       <Section title={t('catalog.lists')}>
         <Specimen name='ListGroup · ListRow icon accessory="chevron" · disabled badge'>
           <ListGroup>
-            <ListRow icon={PenLine} title={t('add.writeTitle')} description={t('add.writeDescription')} accessory="chevron" onPress={noop} />
-            <ListRow icon={Link} title={t('add.linkTitle')} description={t('add.linkDescription')} badge={t('add.soon')} disabled />
-            <ListRow icon={Camera} title={t('add.photoTitle')} description={t('add.photoDescription')} badge={t('add.soon')} disabled />
+            <ListRow icon={PencilLineIcon} title={t('add.writeTitle')} description={t('add.writeDescription')} accessory="chevron" onPress={noop} />
+            <ListRow icon={LinkIcon} title={t('add.linkTitle')} description={t('add.linkDescription')} badge={t('add.soon')} disabled />
+            <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} badge={t('add.soon')} disabled />
           </ListGroup>
         </Specimen>
         <Specimen name='ListGroup accessibilityRole="radiogroup" · ListRow accessory="radio"'>
@@ -194,7 +247,7 @@ export default function ComponentsScreen() {
           <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} suffix={t('form.minutes')} numeric maxLength={4} />
         </Specimen>
         <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
-          <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder')} multiline maxLines={5} />
+          <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder', { number: 1 })} multiline maxLines={5} />
         </Specimen>
         <Specimen name='Text variant="error"'>
           <Text variant="error">{t('form.titleMissing')}</Text>
@@ -205,12 +258,12 @@ export default function ComponentsScreen() {
         <Specimen name="IngredientRow">
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>
-        <Specimen name="IngredientRow onPress trailing">
+        <Specimen name="IngredientRow onPress trailing (with a mouse, trailing shows on hover or keyboard focus; on touch always)">
           <IngredientRow
             amount={t('catalog.sampleAmount')}
             name={t('catalog.sampleIngredient')}
             onPress={noop}
-            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} />}
+            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} />}
           />
         </Specimen>
         <Specimen name='IngredientRow size="small" (a dense list)'>
@@ -219,14 +272,14 @@ export default function ComponentsScreen() {
             name={t('catalog.sampleIngredient')}
             onPress={noop}
             size="small"
-            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
           />
           <IngredientRow
             amount={t('catalog.sampleAmount')}
             name={t('catalog.sampleIngredient')}
             onPress={noop}
             size="small"
-            trailing={<IconButton icon={X} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
           />
         </Specimen>
         <Specimen name="StepRow">
@@ -246,8 +299,8 @@ export default function ComponentsScreen() {
               label={t('detail.more')}
               closeLabel={t('common.close')}
               actions={[
-                { label: t('detail.edit'), icon: Pencil, onPress: noop },
-                { label: t('detail.delete'), icon: Trash2, onPress: noop, destructive: true },
+                { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
+                { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />
           </View>
@@ -257,16 +310,16 @@ export default function ComponentsScreen() {
       <Section title={t('catalog.emptyState')}>
         <Specimen name="EmptyState icon">
           <Card>
-            <EmptyState icon={ChefHat} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         </Specimen>
-        <Specimen name="EmptyState illustration + action">
+        <Specimen name="EmptyState icon text action">
           <Card>
             <EmptyState
-              illustration={<PotIllustration />}
+              icon={ChefHatIcon}
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: Plus, onPress: noop }}
+              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
             />
           </Card>
         </Specimen>
@@ -288,7 +341,7 @@ export default function ComponentsScreen() {
           <Text variant="hint">{t('catalog.dialogHint')}</Text>
           <Button
             variant="secondary"
-            icon={Trash2}
+            icon={TrashIcon}
             label={t('detail.delete')}
             onPress={() =>
               confirmDestructive({
@@ -309,20 +362,24 @@ const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
 const controlSizes: ControlSize[] = ['default', 'small'];
 
 /** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
-function PhotoFieldCatalog({ fill }: { fill?: boolean }) {
+function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: boolean }) {
   const { t } = useLanguage();
-  const [photo, setPhoto] = useState(false);
+  const [photo, setPhoto] = useState<string | number | null>(null);
 
   return (
     <PhotoField
       fill={fill}
-      source={photo ? sampleDish : null}
+      source={photo}
       photoLabel={t('detail.photoAlt', { title: t('catalog.sampleTitle') })}
       addLabel={t('form.photoAdd')}
       changeLabel={t('form.photoChange')}
       removeLabel={t('form.photoRemove')}
-      onPick={() => setPhoto(true)}
-      onRemove={() => setPhoto(false)}
+      dropLabel={t('form.photoDrop')}
+      onPick={() => setPhoto(sampleDish)}
+      onRemove={() => setPhoto(null)}
+      // Shown as it is, uncropped: the field crops it to fit anyway
+      onDropFile={(file) => setPhoto(URL.createObjectURL(file))}
+      dragOver={dragOver}
     />
   );
 }
@@ -331,16 +388,48 @@ function PhotoFieldCatalog({ fill }: { fill?: boolean }) {
 function MotionCatalog() {
   const { t } = useLanguage();
   const [round, setRound] = useState(0);
+  const [numbers, setNumbers] = useState([1]);
 
   return (
     <>
-      <Specimen name="Appear (key changes to replay)">
-        <Appear key={round}>
+      <Specimen name="Appear replay (plays again when it changes)">
+        <Appear replay={round}>
           <Card>
             <Text>{t('catalog.appearSample')}</Text>
           </Card>
         </Appear>
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setRound((value) => value + 1)} />
+      </Specimen>
+      <Specimen name="Presence (a new item grows out of the add button below, from the bottom left; a removed one goes back the same way)">
+        <View>
+          <Presence
+            items={numbers.map((number) => ({
+              key: String(number),
+              node: (
+                <View style={styles.presenceItem}>
+                  <Card>
+                    <Text>{t('form.stepLabel', { number })}</Text>
+                  </Card>
+                </View>
+              ),
+            }))}
+          />
+        </View>
+        <View style={styles.row}>
+          <Button
+            variant="secondary"
+            size="small"
+            label={t('form.addStep')}
+            onPress={() => setNumbers((list) => [...list, Math.max(0, ...list) + 1])}
+          />
+          <Button
+            variant="secondary"
+            size="small"
+            label={t('form.removeStep', { number: numbers[0] ?? 1 })}
+            disabled={numbers.length === 0}
+            onPress={() => setNumbers((list) => list.slice(1))}
+          />
+        </View>
       </Specimen>
       <Specimen name="haptics">
         <Text variant="hint">{t('catalog.hapticsHint')}</Text>
@@ -376,13 +465,54 @@ function FormCatalog() {
           increaseLabel={t('form.servingsIncrease')}
         />
       </Specimen>
+      <Specimen name="TextField note (a message under the field)">
+        <TextField label={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder', { number: 1 })} note={t('form.stepsEnterDone', { key: t('form.keyEnter') })} />
+      </Specimen>
+      <Specimen name="TextField multiline trailing (a small control inside, beside the first line)">
+        <TextField
+          multiline
+          label={t('form.stepLabel', { number: 1 })}
+          placeholder={t('form.stepPlaceholder', { number: 1 })}
+          trailing={<IconButton size="small" tone="muted" icon={XIcon} label={t('form.removeStep', { number: 1 })} onPress={noop} />}
+        />
+      </Specimen>
+      <Specimen name="TextField leading (a short mark inside, beside the first line)">
+        <TextField multiline leading="12" accessibilityLabel={t('form.stepLabel', { number: 12 })} placeholder={t('form.stepPlaceholder', { number: 12 })} />
+      </Specimen>
+      <Specimen name="TextField error (beside the label, so nothing below moves)">
+        <TextField label={t('form.title')} error={t('form.titleMissing')} placeholder={t('form.titlePlaceholder')} />
+      </Specimen>
+      <Specimen name="Field label hint (a control with its label, and a message under it)">
+        <Field label={t('form.photo')} hint={t('form.optionalHint')}>
+          <Divider tight />
+          <Text variant="hint">{t('form.ingredientsEnterDone', { key: t('form.keyEnter') })}</Text>
+        </Field>
+      </Specimen>
+      <Specimen name='Stepper size="small"'>
+        <View style={styles.row}>
+          <Stepper
+            size="small"
+            value={servings}
+            onChange={setServings}
+            label={t('form.servings')}
+            decreaseLabel={t('form.servingsDecrease')}
+            increaseLabel={t('form.servingsIncrease')}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="FormSection accessory · ServingsControl">
+        <FormSection title={t('form.ingredients')} accessory={<ServingsControl value={servings} onChange={setServings} />}>
+          <Divider />
+        </FormSection>
+      </Specimen>
       <Specimen name="FormSection · StepField · AddButton">
         <FormSection title={t('form.steps')}>
           <StepField
             value={step}
             onChangeText={setStep}
             onRemove={() => setStep('')}
-            placeholder={t('form.stepPlaceholder')}
+            placeholder={t('form.stepPlaceholder', { number: 1 })}
+            number={1}
             label={t('form.stepLabel', { number: 1 })}
             removeLabel={t('form.removeStep', { number: 1 })}
             onSubmit={noop}
@@ -436,7 +566,7 @@ function ButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <Button variant={variant} size={size} icon={withIcon ? Plus : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
+        <Button variant={variant} size={size} icon={withIcon ? PlusIcon : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {buttonVariants.map((value) => (
@@ -485,6 +615,14 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
   // A box of a fixed size, to show a field that fills its container (the form's wide layout)
   fillFrame: { width: 280, height: 184 },
+  presenceItem: { paddingBottom: spacing.s },
+  gridBox: {
+    height: 32,
+    borderRadius: radius.small,
+    backgroundColor: colors.accentWash,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   swatch: { width: 96, gap: 2 },
   swatchColor: {
     height: 56,
@@ -495,5 +633,4 @@ const styles = StyleSheet.create({
   },
   playground: { gap: spacing.m },
   toggles: { gap: spacing.m },
-  inlineFab: { position: 'relative', right: 0, bottom: 0 },
 });

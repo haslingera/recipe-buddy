@@ -3,13 +3,24 @@ import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/theme';
 
+import { controlMetrics } from './size';
 import { Text } from './Text';
 
+type Props = {
+  title: string;
+  /** Follows right after the heading, e.g. a small setting that applies to the whole block. */
+  accessory?: ReactNode;
+  children: ReactNode;
+};
+
 /** A titled block of a form. */
-export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+export function FormSection({ title, accessory, children }: Props) {
   return (
     <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
+      <View style={styles.header}>
+        <Text variant="heading">{title}</Text>
+        {accessory}
+      </View>
       {children}
     </View>
   );
@@ -17,4 +28,16 @@ export function FormSection({ title, children }: { title: string; children: Reac
 
 const styles = StyleSheet.create({
   section: { gap: spacing.s },
+  // As tall as a small control with or without one, so blocks side by side stay level. On a narrow screen the
+  // accessory goes to a line of its own
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    // A wrapping row keeps its lines at the top unless told otherwise
+    alignContent: 'center',
+    minHeight: controlMetrics('small').height,
+    columnGap: spacing.s,
+    rowGap: spacing.s,
+  },
 });

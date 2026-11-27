@@ -1,4 +1,3 @@
-import { Ellipsis, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { colors, radius, shadow, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
+import { DotsThreeIcon, type Icon } from './icons';
 import { fillStyle } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
@@ -13,7 +13,7 @@ import { Text } from './Text';
 
 export type MenuAction = {
   label: string;
-  icon?: LucideIcon;
+  icon?: Icon;
   onPress: () => void;
   destructive?: boolean;
 };
@@ -53,7 +53,7 @@ export function Menu({ label, closeLabel, actions }: Props) {
 
   return (
     <>
-      <IconButton ref={trigger} icon={Ellipsis} label={label} onPress={open} />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} />
 
       <Modal visible={position !== null} transparent animationType="fade" onRequestClose={close}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={StyleSheet.absoluteFill} />
@@ -73,7 +73,7 @@ export function Menu({ label, closeLabel, actions }: Props) {
 }
 
 function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void }) {
-  const Icon = action.icon;
+  const IconComponent = action.icon;
   const color = action.destructive ? colors.accent : colors.text;
 
   return (
@@ -84,7 +84,7 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
       onPress={withTap(onPress)}
       style={(state) => [styles.item, fillStyle(interaction(state))]}
     >
-      {Icon ? <Icon size={20} color={color} strokeWidth={2} /> : null}
+      {IconComponent ? <IconComponent size={20} color={color} /> : null}
       <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
         {action.label}
       </Text>

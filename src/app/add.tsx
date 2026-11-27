@@ -1,19 +1,19 @@
 import { router } from 'expo-router';
-import { Camera, Link, PenLine, type LucideIcon } from 'lucide-react-native';
 
-import { ListGroup, ListRow, Screen, Text } from '@/components/ui';
+import { ListGroup, ListRow, PageHeader, Screen } from '@/components/ui';
+import { CameraIcon, type Icon, LinkIcon, PencilLineIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 
 type Option = {
   key: 'link' | 'photo' | 'write';
-  icon: LucideIcon;
+  icon: Icon;
   onPress?: () => void;
 };
 
 const options: Option[] = [
-  { key: 'link', icon: Link },
-  { key: 'photo', icon: Camera },
-  { key: 'write', icon: PenLine, onPress: () => router.replace('/recipe/new') },
+  { key: 'link', icon: LinkIcon },
+  { key: 'photo', icon: CameraIcon },
+  { key: 'write', icon: PencilLineIcon, onPress: () => router.replace('/recipe/new') },
 ];
 
 export default function AddRecipeScreen() {
@@ -21,7 +21,7 @@ export default function AddRecipeScreen() {
 
   return (
     <Screen>
-      <Text variant="hint">{t('add.intro')}</Text>
+      <PageHeader title={t('add.title')} />
       <ListGroup>
         {options.map((option) => (
           <ListRow

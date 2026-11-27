@@ -1,11 +1,11 @@
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft } from 'lucide-react-native';
 import { Platform } from 'react-native';
 
 import { HeaderActions, IconButton } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
+import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { colors, fontFiles, fonts } from '@/theme';
@@ -29,6 +29,8 @@ export default function RootLayout() {
   );
 }
 
+const noTitle = () => null;
+
 function AppStack() {
   const { t } = useLanguage();
 
@@ -51,7 +53,7 @@ function AppStack() {
             ? ({ canGoBack, label }) => (
                 <HeaderActions side="left">
                   <IconButton
-                    icon={ArrowLeft}
+                    icon={ArrowLeftIcon}
                     label={
                       canGoBack
                         ? label
@@ -66,13 +68,14 @@ function AppStack() {
             : undefined,
       }}
     >
-      <Stack.Screen name="index" options={{ title: t('list.title'), headerLeft: () => null }} />
-      <Stack.Screen name="add" options={{ title: t('add.title') }} />
+      {/* These pages show their title large in the content (PageHeader). `title` still names the tab and "back" */}
+      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: noTitle, headerLeft: () => null }} />
+      <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: noTitle }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
-      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle') }} />
+      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: noTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
-      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle') }} />
+      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: noTitle }} />
     </Stack>
   );
 }

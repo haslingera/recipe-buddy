@@ -10,6 +10,7 @@ export default function NewRecipeScreen() {
 
   return (
     <RecipeForm
+      heading={t('form.newTitle')}
       submitLabel={t('form.save')}
       onSubmit={async (input) => {
         const id = await repository.create(input);

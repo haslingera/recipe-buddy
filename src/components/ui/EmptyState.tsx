@@ -1,33 +1,24 @@
-import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
+import type { Icon } from './icons';
 
 type Props = {
-  /** A larger picture in place of the icon, e.g. PotIllustration. */
-  illustration?: ReactNode;
-  icon?: LucideIcon;
+  icon?: Icon;
   title: string;
   text?: string;
   /** A button that leads straight to filling the gap. */
-  action?: { label: string; icon?: LucideIcon; onPress: () => void };
+  action?: { label: string; icon?: Icon; onPress: () => void };
 };
 
 /** Shown in place of content that isn't there (yet). */
-export function EmptyState({ illustration, icon: Icon, title, text, action }: Props) {
+export function EmptyState({ icon: IconComponent, title, text, action }: Props) {
   return (
     <View style={styles.empty}>
-      {illustration ? (
-        <View style={styles.illustration}>{illustration}</View>
-      ) : Icon ? (
-        <View style={styles.icon}>
-          <Icon size={30} color={colors.onAccent} strokeWidth={2} />
-        </View>
-      ) : null}
+      {IconComponent ? <IconComponent size={32} color={colors.text} /> : null}
       <Text variant="heading" style={styles.center}>
         {title}
       </Text>
@@ -43,17 +34,7 @@ export function EmptyState({ illustration, icon: Icon, title, text, action }: Pr
 
 const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 64, paddingHorizontal: spacing.xxl, gap: spacing.s },
-  icon: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    backgroundColor: colors.mustard,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.s,
-  },
-  illustration: { marginBottom: spacing.m },
   center: { textAlign: 'center' },
   text: { fontSize: 15, lineHeight: 21 },
-  action: { alignSelf: 'center', marginTop: spacing.m },
+  action: { alignSelf: 'center', marginTop: spacing.xl },
 });

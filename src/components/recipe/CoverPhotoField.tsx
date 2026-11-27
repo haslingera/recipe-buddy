@@ -1,11 +1,10 @@
-import { Camera, Image as ImageIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
-import { ListGroup, ListRow, PhotoField, Sheet, Text } from '@/components/ui';
+import { Field, ListGroup, ListRow, PhotoField, Sheet, Text } from '@/components/ui';
+import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { canTakePhoto, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
-import { spacing } from '@/theme';
+import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
 
 type Props = {
   /** The photo to show, or null for none. */
@@ -40,20 +39,27 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
     }
   }
 
+  async function dropped(file: File) {
+    setError(null);
+    try {
+      onPicked((await photoFromFile(file)).uri);
+    } catch {
+      setError(t('form.photoFailed'));
+    }
+  }
+
   return (
-    <View style={[styles.field, fill && styles.fill]}>
-      <View style={styles.label}>
-        <Text variant="label">{t('form.photo')}</Text>
-        <Text variant="hint">{t('form.optionalHint')}</Text>
-      </View>
+    <Field label={t('form.photo')} hint={t('form.optionalHint')} style={fill && styles.fill}>
       <PhotoField
         source={source}
         photoLabel={t('detail.photoAlt', { title: title.trim() || t('form.newTitle') })}
         addLabel={t('form.photoAdd')}
         changeLabel={t('form.photoChange')}
         removeLabel={t('form.photoRemove')}
+        dropLabel={t('form.photoDrop')}
         onPick={() => setChoosing(true)}
         onRemove={onRemove}
+        onDropFile={dropped}
         fill={fill}
       />
       {error ? <Text variant="error">{error}</Text> : null}
@@ -61,17 +67,15 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         <Sheet onClose={() => setChoosing(false)} closeLabel={t('common.close')}>
           <Text variant="heading">{t('form.photoSheetTitle')}</Text>
           <ListGroup>
-            {canTakePhoto ? <ListRow icon={Camera} title={t('form.photoTake')} onPress={() => pick('camera')} /> : null}
+            {canTakePhoto ? <ListRow icon={CameraIcon} title={t('form.photoTake')} onPress={() => pick('camera')} /> : null}
             <ListRow icon={ImageIcon} title={t('form.photoChoose')} onPress={() => pick('library')} />
           </ListGroup>
         </Sheet>
       ) : null}
-    </View>
+    </Field>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: spacing.s },
   fill: { flex: 1 },
-  label: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s },
 });

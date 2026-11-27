@@ -1,10 +1,10 @@
-import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
+import { CaretRightIcon, type Icon } from './icons';
 import { fillStyle } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
@@ -33,7 +33,7 @@ export function ListGroup({ children, accessibilityRole }: GroupProps) {
 type RowProps = {
   title: string;
   description?: string;
-  icon?: LucideIcon;
+  icon?: Icon;
   onPress?: () => void;
   /** chevron: opens something. radio: one choice of several (use with selected). */
   accessory?: 'chevron' | 'radio' | 'none';
@@ -43,7 +43,7 @@ type RowProps = {
   disabled?: boolean;
 };
 
-export function ListRow({ title, description, icon: Icon, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
+export function ListRow({ title, description, icon: IconComponent, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
   const radio = accessory === 'radio';
 
   return (
@@ -57,9 +57,9 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
       onPress={withTap(onPress)}
       style={(state) => [styles.row, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
-      {Icon ? (
+      {IconComponent ? (
         <View style={styles.icon}>
-          <Icon size={22} color={colors.accent} strokeWidth={2} />
+          <IconComponent size={22} color={colors.accent} />
         </View>
       ) : null}
       <View style={styles.text}>
@@ -68,7 +68,7 @@ export function ListRow({ title, description, icon: Icon, onPress, accessory = '
       </View>
       {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
       {radio ? <Radio selected={selected} /> : null}
-      {accessory === 'chevron' && !disabled ? <ChevronRight size={22} color={colors.accent} strokeWidth={2.2} /> : null}
+      {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
     </Pressable>
   );
 }
