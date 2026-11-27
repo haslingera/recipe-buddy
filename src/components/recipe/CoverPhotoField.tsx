@@ -15,10 +15,12 @@ type Props = {
   /** A photo was picked: its file, already cropped to 4:3. Not saved yet. */
   onPicked: (uri: string) => void;
   onRemove: () => void;
+  /** As tall as the container it is in (the form's wide layout) instead of a low banner. */
+  fill?: boolean;
 };
 
 /** The cover photo of the recipe form: tap to choose between camera and library, then the photo shows with its buttons. */
-export function CoverPhotoField({ source, title, onPicked, onRemove }: Props) {
+export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false }: Props) {
   const { t } = useLanguage();
   const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export function CoverPhotoField({ source, title, onPicked, onRemove }: Props) {
   }
 
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, fill && styles.fill]}>
       <View style={styles.label}>
         <Text variant="label">{t('form.photo')}</Text>
         <Text variant="hint">{t('form.optionalHint')}</Text>
@@ -52,6 +54,7 @@ export function CoverPhotoField({ source, title, onPicked, onRemove }: Props) {
         removeLabel={t('form.photoRemove')}
         onPick={() => setChoosing(true)}
         onRemove={onRemove}
+        fill={fill}
       />
       {error ? <Text variant="error">{error}</Text> : null}
       {choosing ? (
@@ -69,5 +72,6 @@ export function CoverPhotoField({ source, title, onPicked, onRemove }: Props) {
 
 const styles = StyleSheet.create({
   field: { gap: spacing.s },
+  fill: { flex: 1 },
   label: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.s },
 });

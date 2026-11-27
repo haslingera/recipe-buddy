@@ -152,6 +152,11 @@ export default function ComponentsScreen() {
         <Specimen name="PhotoField (empty, then with photo)">
           <PhotoFieldCatalog />
         </Specimen>
+        <Specimen name="PhotoField fill (as tall as its container)">
+          <View style={styles.fillFrame}>
+            <PhotoFieldCatalog fill />
+          </View>
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.motion')}>
@@ -304,12 +309,13 @@ const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
 const controlSizes: ControlSize[] = ['default', 'small'];
 
 /** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
-function PhotoFieldCatalog() {
+function PhotoFieldCatalog({ fill }: { fill?: boolean }) {
   const { t } = useLanguage();
   const [photo, setPhoto] = useState(false);
 
   return (
     <PhotoField
+      fill={fill}
       source={photo ? sampleDish : null}
       photoLabel={t('detail.photoAlt', { title: t('catalog.sampleTitle') })}
       addLabel={t('form.photoAdd')}
@@ -477,6 +483,8 @@ const styles = StyleSheet.create({
   caption: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
+  // A box of a fixed size, to show a field that fills its container (the form's wide layout)
+  fillFrame: { width: 280, height: 184 },
   swatch: { width: 96, gap: 2 },
   swatchColor: {
     height: 56,

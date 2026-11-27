@@ -195,9 +195,13 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const photoField = (
-    <View style={twoColumns ? styles.photoWide : undefined}>
-      <CoverPhotoField source={photoUri} title={title} onPicked={(uri) => setPhotoChange({ uri })} onRemove={() => setPhotoChange('removed')} />
-    </View>
+    <CoverPhotoField
+      fill={twoColumns}
+      source={photoUri}
+      title={title}
+      onPicked={(uri) => setPhotoChange({ uri })}
+      onRemove={() => setPhotoChange('removed')}
+    />
   );
 
   const titleField = (
@@ -378,18 +382,21 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
       <Screen maxWidth={twoColumns ? 960 : 560} contentContainerStyle={styles.content}>
         {twoColumns ? (
           <>
-            {photoField}
-            <View style={styles.basics}>
-              {/* The stepper is as tall as the fields, so aligned to the bottom they sit on one line */}
-              <View style={styles.band}>
+            {/* The photo is as tall as the fields beside it (title, the row below it, the buttons) */}
+            <View style={styles.top}>
+              <View style={styles.photoWide}>{photoField}</View>
+              <View style={[styles.basics, styles.flex]}>
                 {titleField}
-                <View style={styles.servingsColumn}>
-                  <Text variant="label">{t('form.servings')}</Text>
-                  {stepper}
+                {/* The stepper is as tall as the fields, so aligned to the bottom they sit on one line */}
+                <View style={styles.band}>
+                  <View style={styles.servingsColumn}>
+                    <Text variant="label">{t('form.servings')}</Text>
+                    {stepper}
+                  </View>
+                  {timeFields}
                 </View>
-                {timeFields}
+                {extras}
               </View>
-              {extras}
             </View>
             <View style={styles.columns}>
               <View style={styles.column}>{ingredientsSection}</View>
@@ -425,7 +432,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { gap: spacing.xl },
   basics: { gap: spacing.l },
-  // On a wide window the photo stays a thumbnail on the left edge instead of filling the column
+  // On a wide window the photo sits left of the basics and stretches to their height
+  top: { flexDirection: 'row', gap: spacing.xl },
   photoWide: { width: 280 },
   band: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xl },
   servingsColumn: { gap: 6 },

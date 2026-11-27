@@ -104,6 +104,9 @@ export const disabledOpacity = 0.5;
 /** Every cover photo has this ratio (width / height), wherever it is shown. */
 export const photoAspectRatio = 4 / 3;
 
+/** Height of the cover photo field in a form on a narrow window. It is a low banner, so the photo shown there is cropped to fit. */
+export const photoBannerHeight = 128;
+
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
   /** Small state changes. */
