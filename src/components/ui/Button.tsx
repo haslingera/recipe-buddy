@@ -1,10 +1,10 @@
-import type { LucideIcon } from 'lucide-react-native';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { withTap } from './haptics';
+import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, useFills } from './surface';
@@ -17,18 +17,20 @@ type Props = {
   onPress: () => void;
   /** primary: the one main action of a screen. secondary: other actions. text: small inline actions. */
   variant?: ButtonVariant;
-  icon?: LucideIcon;
+  icon?: Icon;
   disabled?: boolean;
   /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
   hint?: string;
   /** small: for dense lists. See controlMetrics. */
   size?: ControlSize;
+  /** A primary button only as wide as its content, at the start of its line, instead of the full width. */
+  fit?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: Icon, disabled, hint, size = 'default', style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, disabled, hint, size = 'default', fit, style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -52,12 +54,13 @@ export function Button({ label, onPress, variant = 'primary', icon: Icon, disabl
           current && variant === 'secondary' && styles.secondaryActive,
           small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
+          fit && styles.fit,
           disabled && styles.disabled,
           style,
         ];
       }}
     >
-      {Icon ? <Icon size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} strokeWidth={2.2} /> : null}
+      {IconComponent ? <IconComponent size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} /> : null}
       <Text style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]} color={color}>
         {label}
       </Text>
@@ -75,7 +78,7 @@ const sidePadding = 20;
 
 /** Height and side padding of a small button. The frame of a secondary button takes its width out of the padding. */
 function smallPadding(variant: ButtonVariant, metrics: ReturnType<typeof controlMetrics>) {
-  const side = variant === 'primary' ? 18 : variant === 'secondary' ? metrics.padding - outlineWidth : metrics.padding;
+  const side = variant === 'secondary' ? metrics.padding - outlineWidth : metrics.padding;
   return { minHeight: metrics.height, paddingHorizontal: side };
 }
 
@@ -84,7 +87,7 @@ const styles = StyleSheet.create({
   primary: {
     alignSelf: 'stretch',
     minHeight: controlHeight,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: sidePadding,
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
   },
@@ -104,6 +107,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: sidePadding,
     borderRadius: radius.pill,
   },
+  // The wider gap keeps a hint apart from the label
+  fit: { alignSelf: 'flex-start', gap: spacing.l },
   label: { fontFamily: fonts.bodySemiBold },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },

@@ -1,11 +1,11 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Pencil, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepRow } from '@/components/recipe/StepRow';
 import { Chip, EmptyState, haptics, HeaderActions, Menu, Photo, Screen, Text, type ChipTone } from '@/components/ui';
+import { PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -63,8 +63,8 @@ export default function RecipeDetailScreen() {
                 label={t('detail.more')}
                 closeLabel={t('common.close')}
                 actions={[
-                  { label: t('detail.edit'), icon: Pencil, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
-                  { label: t('detail.delete'), icon: Trash2, onPress: remove, destructive: true },
+                  { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
+                  { label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true },
                 ]}
               />
             </HeaderActions>

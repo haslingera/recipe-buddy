@@ -1,6 +1,10 @@
-import { colors, radius } from '@/theme';
+import { colors, pageWidth, radius } from '@/theme';
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
+
+const scrollbarWidth = 12;
+// A window this wide has room for the widest content and a scrollbar's room on both sides
+const centeredFrom = pageWidth + 2 * scrollbarWidth;
 
 // Inset rings sit in frames with radius.medium and a 1.5px border (ListGroup, Menu). The browser shrinks
 // an outline's curve by its offset, so giving the row the frame's inner radius makes the ring concentric.
@@ -25,8 +29,8 @@ textarea:hover {
    Chrome and Safari get the ::-webkit-scrollbar rules, which also replace the system's overlay scrollbar on a Mac.
    The standard properties are only for Firefox: where both are set, Chrome follows them and can keep the system bar. */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: ${scrollbarWidth}px;
+  height: ${scrollbarWidth}px;
   background: transparent;
 }
 ::-webkit-scrollbar-track,
@@ -45,6 +49,11 @@ textarea:hover {
     scrollbar-color: ${colors.borderStrong} transparent;
   }
 }
+/* A field with an error keeps its accent frame, also under the pointer */
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: ${colors.accent} !important;
+}
 input:focus-visible,
 textarea:focus-visible {
   outline: none;
@@ -56,8 +65,22 @@ textarea:focus-visible {
   [data-hover-row="pill"]:hover {
     background-color: ${colors.hoverFill};
   }
-  [data-hover-row="field"]:hover textarea {
+  /* Invisible rather than gone: nothing moves when it shows, and Tab still reaches it. Keyboard focus on a button in
+     the row shows it too; a text field doesn't count, since it matches :focus-visible whenever it is typed in */
+  [data-hover-row]:not(:hover):not(:has(:focus-visible:not(input, textarea))) [data-hover-reveal="true"] {
+    opacity: 0;
+  }
+  /* Not on a focused field: this rule is more specific than the focus style and would take its accent border */
+  [data-hover-row="field"]:hover textarea:not(:focus-visible) {
     border-color: ${colors.borderStrong} !important;
+  }
+}
+/* Where a page's content is centered, it keeps room for its scrollbar on both sides, so it is in the same place on
+   every page. Narrower, the content starts at the left edge either way, and the room would only push it off the line
+   of the header's back button */
+@media (min-width: ${centeredFrom}px) {
+  [data-page-scroll="true"] {
+    scrollbar-gutter: stable both-edges;
   }
 }
 /* A stepper is one frame with a field inside: the frame shows hover and focus, the field inside none of its own */

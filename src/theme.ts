@@ -1,5 +1,5 @@
-import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display';
+import { SourceSans3_400Regular, SourceSans3_500Medium, SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 // Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
@@ -31,18 +31,18 @@ export const colors = {
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
 export const fontFiles = {
-  Fraunces_600SemiBold,
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
+  PlayfairDisplay_600SemiBold,
+  SourceSans3_400Regular,
+  SourceSans3_500Medium,
+  SourceSans3_600SemiBold,
 };
 
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
 export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  body: 'DMSans_400Regular',
-  bodyMedium: 'DMSans_500Medium',
-  bodySemiBold: 'DMSans_600SemiBold',
+  display: 'PlayfairDisplay_600SemiBold',
+  body: 'SourceSans3_400Regular',
+  bodyMedium: 'SourceSans3_500Medium',
+  bodySemiBold: 'SourceSans3_600SemiBold',
 } satisfies Record<string, keyof typeof fontFiles>;
 
 export const textStyles = {
@@ -75,8 +75,14 @@ export const spacing = {
   xxl: 32,
 };
 
+/** The space between a field and its label, or the message under it; also between a label and its hint. */
+export const labelGap = 6;
+
 /** Space at the sides of every page, and the line the header icon, headings and fields line up on. */
 export const pagePadding = 20;
+
+/** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
+export const pageWidth = 960;
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
@@ -104,8 +110,13 @@ export const disabledOpacity = 0.5;
 /** Every cover photo has this ratio (width / height), wherever it is shown. */
 export const photoAspectRatio = 4 / 3;
 
+/** Height of the cover photo field in a form on a narrow window. It is a low banner, so the photo shown there is cropped to fit. */
+export const photoBannerHeight = 128;
+
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
+  /** Something going away, which nobody should wait for. */
+  quick: 90,
   /** Small state changes. */
   fast: 150,
   /** Things appearing: content, sheets, images. */

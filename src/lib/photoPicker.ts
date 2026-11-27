@@ -22,3 +22,8 @@ export async function pickPhoto(source: PhotoSource): Promise<PickResult> {
   }
   return result.canceled ? 'cancelled' : { uri: result.assets[0].uri };
 }
+
+/** Files are only dropped in a browser; this exists so both versions share one interface. */
+export async function photoFromFile(_file: File): Promise<{ uri: string }> {
+  throw new Error('Dropping files only works on the web');
+}

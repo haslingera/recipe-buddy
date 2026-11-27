@@ -1,16 +1,16 @@
-import type { LucideIcon } from 'lucide-react-native';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 
 import { colors, controlHeight, radius, shadow } from '@/theme';
 
 import { withTap } from './haptics';
+import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { controlMetrics, type ControlSize } from './size';
 
 type Props = {
-  icon: LucideIcon;
+  icon: Icon;
   /** Accessible name, since there is no visible text. */
   label: string;
   onPress: () => void;
@@ -24,7 +24,7 @@ type Props = {
 };
 
 /** A frameless icon button, e.g. in the header or next to a form row. As tall as a Button of the same size. */
-export function IconButton({ icon: Icon, label, onPress, tone = 'default', size = 'default', floating = false, ref }: Props) {
+export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, ref }: Props) {
   const metrics = controlMetrics(size);
   const fills = useFills();
 
@@ -43,7 +43,7 @@ export function IconButton({ icon: Icon, label, onPress, tone = 'default', size 
         fillStyle(interaction(state), fills),
       ]}
     >
-      <Icon size={metrics.icon} color={tone === 'muted' ? colors.muted : colors.text} strokeWidth={2} />
+      <IconComponent size={metrics.icon} color={tone === 'muted' ? colors.muted : colors.text} />
     </Pressable>
   );
 }
@@ -53,7 +53,6 @@ const styles = StyleSheet.create({
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
 });
-
 
 /** Size of a default button and of the icon in it, so a header can line the icon up with the content. */
 IconButton.size = controlHeight;

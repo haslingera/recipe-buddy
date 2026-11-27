@@ -1,0 +1,171 @@
+// Every icon of the app: Solar (its "linear" style) by 480 Design, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+// Changed: only the icons used are copied here, with a slightly thicker line. The license asks for credit, which the
+// settings screen shows. Import icons from here only, so the set and its line width are chosen in one place; copy a new
+// one from the same set and style.
+import type { ReactNode } from 'react';
+import Svg, { Circle, G, Path } from 'react-native-svg';
+
+export type IconProps = { size?: number; color?: string };
+export type Icon = (props: IconProps) => ReactNode;
+
+/** Width of the lines, in units of the 24-unit box (Solar draws them 1.5 wide). */
+const line = 1.9;
+
+function icon(shapes: ReactNode): Icon {
+  return function SolarIcon({ size = 24, color }: IconProps) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" color={color} strokeLinecap="round" strokeLinejoin="round">
+        {shapes}
+      </Svg>
+    );
+  };
+}
+
+export const ArrowLeftIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M20 12H4M10 18L4 12L10 6" />
+  </>,
+);
+
+export const CameraIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="12" cy="13" r="3" />
+      <Path d="M14.2222 21H9.77778C6.65675 21 5.09624 21 3.97524 20.2646C3.48995 19.9462 3.07328 19.5371 2.74902 19.0607C2 17.9601 2 16.4279 2 13.3636C2 10.2994 2 8.76721 2.74902 7.6666C3.07328 7.19014 3.48995 6.78104 3.97524 6.46268C4.69555 5.99013 5.59733 5.82123 6.978 5.76086C7.63685 5.76086 8.20412 5.27068 8.33333 4.63636C8.52715 3.68489 9.37805 3 10.3663 3H13.6337C14.6219 3 15.4728 3.68489 15.6667 4.63636C15.7959 5.27068 16.3631 5.76086 17.022 5.76086C18.4027 5.82123 19.3044 5.99013 20.0248 6.46268C20.51 6.78104 20.9267 7.19014 21.251 7.6666C22 8.76721 22 10.2994 22 13.3636C22 16.4279 22 17.9601 21.251 19.0607C20.9267 19.5371 20.51 19.9462 20.0248 20.2646C18.9038 21 17.3433 21 14.2222 21Z" />
+      <Path d="M19 10H18" />
+    </G>
+  </>,
+);
+
+export const CaretRightIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9 5L15 12L9 19" />
+  </>,
+);
+
+export const ChefHatIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399" />
+      <Path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584" />
+      <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
+      <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
+      <Path strokeLinejoin="round" d="M5 18H19" />
+    </G>
+  </>,
+);
+
+export const DotsThreeIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="5" cy="12" r="2" />
+      <Circle cx="12" cy="12" r="2" />
+      <Circle cx="19" cy="12" r="2" />
+    </G>
+  </>,
+);
+
+export const DownloadSimpleIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line}>
+      <Path d="M3 15C3 17.8284 3 19.2426 3.87868 20.1213C4.75736 21 6.17157 21 9 21H15C17.8284 21 19.2426 21 20.1213 20.1213C21 19.2426 21 17.8284 21 15" />
+      <Path d="M12 3V16M8 11.625L12 16L16 11.625" />
+    </G>
+  </>,
+);
+
+export const ImageIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22Z" />
+      <Circle cx="16" cy="8" r="2" />
+      <Path d="M2 12.5001L3.75159 10.9675C4.66286 10.1702 6.03628 10.2159 6.89249 11.0721L11.1822 15.3618C11.8694 16.0491 12.9512 16.1428 13.7464 15.5839L14.0446 15.3744C15.1888 14.5702 16.7369 14.6634 17.7765 15.599L21 18.5001" />
+    </G>
+  </>,
+);
+
+export const ImageSquareIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2" />
+      <Path d="M2 12.4999L3.75159 10.9673C4.66286 10.1699 6.03628 10.2156 6.89249 11.0719L11.1822 15.3616C11.8694 16.0488 12.9512 16.1425 13.7464 15.5837L14.0446 15.3741C15.1888 14.57 16.7369 14.6631 17.7765 15.5987L21 18.4999" />
+      <Path d="M15 5.5H18.5M18.5 5.5H22M18.5 5.5V9M18.5 5.5V2" />
+    </G>
+  </>,
+);
+
+export const LinkIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M10.0464 14C8.54044 12.4882 8.67609 9.90087 10.3494 8.22108L15.197 3.35462C16.8703 1.67483 19.4476 1.53865 20.9536 3.05046C22.4596 4.56228 22.3239 7.14956 20.6506 8.82935L18.2268 11.2626" />
+      <Path d="M13.9536 10C15.4596 11.5118 15.3239 14.0991 13.6506 15.7789L11.2268 18.2121L8.80299 20.6454C7.12969 22.3252 4.55237 22.4613 3.0464 20.9495C1.54043 19.4377 1.67609 16.8504 3.34939 15.1706L5.77323 12.7373" />
+    </G>
+  </>,
+);
+
+export const MinusIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line} d="M20 12L4 12" />
+  </>,
+);
+
+export const PencilLineIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M22 10.5V12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2H13.5" />
+      <Path d="M16.652 3.45506L17.3009 2.80624C18.3759 1.73125 20.1188 1.73125 21.1938 2.80624C22.2687 3.88124 22.2687 5.62415 21.1938 6.69914L20.5449 7.34795M16.652 3.45506C16.652 3.45506 16.7331 4.83379 17.9497 6.05032C19.1662 7.26685 20.5449 7.34795 20.5449 7.34795M16.652 3.45506L10.6872 9.41993C10.2832 9.82394 10.0812 10.0259 9.90743 10.2487C9.70249 10.5114 9.52679 10.7957 9.38344 11.0965C9.26191 11.3515 9.17157 11.6225 8.99089 12.1646L8.41242 13.9M8.41242 13.9L8.03811 15.0229C7.9492 15.2897 8.01862 15.5837 8.21744 15.7826C8.41626 15.9814 8.71035 16.0508 8.97709 15.9619L10.1 15.5876L11.8354 15.0091C12.3775 14.8284 12.6485 14.7381 12.9035 14.6166C13.2043 14.4732 13.4886 14.2975 13.7513 14.0926C13.9741 13.9188 14.1761 13.7168 14.5801 13.3128L20.5449 7.34795M10.1 15.5876L8.41242 13.9" />
+    </G>
+  </>,
+);
+
+export const PencilSimpleIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M4 22H20" />
+      <Path d="M13.8881 3.66293L14.6296 2.92142C15.8581 1.69286 17.85 1.69286 19.0786 2.92142C20.3071 4.14999 20.3071 6.14188 19.0786 7.37044L18.3371 8.11195M13.8881 3.66293C13.8881 3.66293 13.9807 5.23862 15.3711 6.62894C16.7614 8.01926 18.3371 8.11195 18.3371 8.11195M13.8881 3.66293L7.07106 10.4799C6.60933 10.9416 6.37846 11.1725 6.17992 11.4271C5.94571 11.7273 5.74491 12.0522 5.58107 12.396C5.44219 12.6874 5.33894 12.9972 5.13245 13.6167L4.25745 16.2417M4.25745 16.2417L4.04356 16.8833C3.94194 17.1882 4.02128 17.5243 4.2485 17.7515C4.47573 17.9787 4.81182 18.0581 5.11667 17.9564L5.75834 17.7426L8.38334 16.8675C9.00282 16.6611 9.31256 16.5578 9.60398 16.4189C9.94775 16.2551 10.2727 16.0543 10.5729 15.8201C10.8275 15.6215 11.0584 15.3907 11.5201 14.9289L18.3371 8.11195M5.75834 17.7426L4.25745 16.2417" />
+    </G>
+  </>,
+);
+
+export const PlusIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M4 12L20 12" />
+      <Path d="M12.0204 4L12.0205 20.0003" />
+    </G>
+  </>,
+);
+
+export const SlidersHorizontalIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M9.5 14C11.1569 14 12.5 15.3431 12.5 17C12.5 18.6568 11.1569 20 9.5 20C7.84315 20 6.5 18.6568 6.5 17C6.5 15.3431 7.84315 14 9.5 14Z" />
+      <Path d="M14.5 3.99998C12.8431 3.99998 11.5 5.34312 11.5 6.99998C11.5 8.65683 12.8431 9.99998 14.5 9.99998C16.1569 9.99998 17.5 8.65683 17.5 6.99998C17.5 5.34312 16.1569 3.99998 14.5 3.99998Z" />
+      <Path d="M15 16.9585L22 16.9585" />
+      <Path d="M9 6.9585L2 6.9585" />
+      <Path d="M2 16.9585L4 16.9585" />
+      <Path d="M22 6.9585L20 6.9585" />
+    </G>
+  </>,
+);
+
+export const TrashIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4" />
+      <Path d="M20.5001 6H3.5" />
+      <Path d="M18.8332 8.5L18.3732 15.3991C18.1962 18.054 18.1077 19.3815 17.2427 20.1907C16.3777 21 15.0473 21 12.3865 21H11.6132C8.95235 21 7.62195 21 6.75694 20.1907C5.89194 19.3815 5.80344 18.054 5.62644 15.3991L5.1665 8.5" />
+      <Path d="M9.5 11L10 16" />
+      <Path d="M14.5 11L14 16" />
+    </G>
+  </>,
+);
+
+export const XIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M19.0068 5L5.00684 19" />
+      <Path d="M19 19L5 5" />
+    </G>
+  </>,
+);

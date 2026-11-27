@@ -3,27 +3,30 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, FormSection, haptics, Screen, Stepper, Text, TextField, type TextFieldRef } from '@/components/ui';
-import { focusMovesToButton, hasTouch } from '@/components/ui/interaction';
+import { AddButton, Button, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
-import { spacing } from '@/theme';
+import { labelGap, spacing } from '@/theme';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
 import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
+import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
 
 type StepDraft = { key: string; text: string; ingredients?: StepIngredient[] };
 
 const defaultServings = 2;
-// From this window width on, the basics are one band and the lists sit side by side below it
+// From this window width on, the lists sit side by side below the basics
 const twoColumnsFrom = 900;
 
 type Props = {
+  /** The page's title, e.g. "New recipe". */
+  heading: string;
   initial?: RecipeInput;
   submitLabel: string;
   onSubmit: (input: RecipeInput) => Promise<void>;
@@ -31,8 +34,9 @@ type Props = {
 
 type Extra = 'description' | 'source';
 
-export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
+export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
   const { t } = useLanguage();
+  const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
@@ -63,9 +67,6 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     setRevealed(kind);
   }
 
-  function hide(kind: Extra) {
-    setShown((list) => list.filter((item) => item !== kind));
-  }
   // Recipes saved before ingredients had an id get one here, and units typed as text become keys where they are known
   const [ingredients, setIngredients] = useState<Ingredient[]>(() =>
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
@@ -77,6 +78,9 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const [focusedStep, setFocusedStep] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set by trying to save without a title, so an untouched form shows nothing wrong; typing takes it back
+  const [titleMissing, setTitleMissing] = useState(false);
+  const titleInput = useRef<TextFieldRef>(null);
   const ingredientEditor = useRef<IngredientEditorHandle>(null);
   const stepInputs = useRef(new Map<string, TextFieldRef>());
   // Enter moves through the first fields in this order: title, servings, prep, cook, then the ingredients
@@ -118,6 +122,7 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     const index = steps.findIndex((step) => step.key === key);
     if (index < 0) return;
     if (!steps[index].text.trim()) {
+      // Right away: no click follows that the removal would have to wait for
       setSteps((list) => list.filter((step) => step.key !== key));
       saveButton.current?.focus();
       return;
@@ -132,11 +137,25 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
     setSteps((list) => [...list.slice(0, index + 1), { key: newKey, text: '' }, ...list.slice(index + 1)]);
   }
 
+  /** Backspace in an empty step takes it away and goes back to the end of the one before. The first step stays. */
+  function removeEmptyStep(key: string): boolean {
+    const index = steps.findIndex((step) => step.key === key);
+    if (index <= 0) return false;
+    const previous = steps[index - 1];
+    const input = stepInputs.current.get(previous.key);
+    if (input) focusAtEnd(input, previous.text.length);
+    setSteps((list) => list.filter((step) => step.key !== key));
+    return true;
+  }
+
   async function submit() {
     // A line still being typed in the ingredients counts too
     const finalIngredients = ingredientEditor.current?.commitPending() ?? ingredients;
     if (!title.trim()) {
-      setError(t('form.titleMissing'));
+      // Said at the title itself, with the cursor in it, not down by the button
+      setError(null);
+      setTitleMissing(true);
+      titleInput.current?.focus();
       return;
     }
     if (servings === null) {
@@ -195,48 +214,44 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
   const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   const photoField = (
-    <View style={twoColumns ? styles.photoWide : undefined}>
-      <CoverPhotoField source={photoUri} title={title} onPicked={(uri) => setPhotoChange({ uri })} onRemove={() => setPhotoChange('removed')} />
-    </View>
+    <CoverPhotoField
+      fill={twoColumns}
+      source={photoUri}
+      title={title}
+      onPicked={(uri) => setPhotoChange({ uri })}
+      onRemove={() => setPhotoChange('removed')}
+    />
   );
 
   const titleField = (
     <TextField
+      ref={titleInput}
       label={t('form.title')}
+      error={titleMissing ? t('form.titleMissing') : null}
       value={title}
-      onChangeText={setTitle}
+      onChangeText={(text) => {
+        setTitle(text);
+        setTitleMissing(false);
+      }}
       placeholder={t('form.titlePlaceholder')}
       autoFocus={!initial}
       returnKeyType="next"
-      onEnter={() => servingsInput.current?.focus()}
+      onEnter={() => prepInput.current?.focus()}
       containerStyle={styles.flex}
     />
   );
 
-  // Enter adds a step on every platform; Shift+Enter for a line break only exists with a keyboard on the web
-  const stepHint =
-    Platform.OS === 'web'
-      ? `${t('form.orPressKey', { key: t('form.keyEnter') })} · ${t('form.shiftEnterNewLine')}`
-      : t('form.orPressKey', { key: t('form.keyReturn') });
-
   const focusedStepEmpty = !steps.find((step) => step.key === focusedStep)?.text.trim();
-  const stepDoneHint = t('form.stepsDoneHint', { key: Platform.OS === 'web' ? t('form.keyEnter') : t('form.keyReturn') });
+  // About a keyboard, so there is none on touch devices
+  const stepHint =
+    focusedStep && !hasTouch
+      ? focusedStepEmpty
+        ? t('form.stepsEnterDone', { key: t('form.keyEnter') })
+        : `${t('form.stepEnterAdds', { key: t('form.keyEnter') })} · ${t('form.shiftEnterNewLine')}`
+      : null;
 
-  const stepper = (
-    <Stepper
-      ref={servingsInput}
-      onEnter={() => prepInput.current?.focus()}
-      value={servings}
-      onChange={setServings}
-      label={t('form.servings')}
-      decreaseLabel={t('form.servingsDecrease')}
-      increaseLabel={t('form.servingsIncrease')}
-    />
-  );
-
-  const timeFields = (
-    <>
-      <TextField
+  const prepField = (
+    <TextField
         label={t('form.prepTime')}
         hint={t('form.optionalHint')}
         suffix={t('form.minutes')}
@@ -247,9 +262,12 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         maxLength={4}
         returnKeyType="next"
         onEnter={() => cookInput.current?.focus()}
-        containerStyle={twoColumns ? styles.time : styles.flex}
+        containerStyle={styles.flex}
       />
-      <TextField
+  );
+
+  const cookField = (
+    <TextField
         label={t('form.cookTime')}
         hint={t('form.optionalHint')}
         suffix={t('form.minutes')}
@@ -259,163 +277,189 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
         numeric
         maxLength={4}
         returnKeyType="next"
-        onEnter={() => ingredientEditor.current?.startAdding()}
-        containerStyle={twoColumns ? styles.time : styles.flex}
+        onEnter={() => servingsInput.current?.focus()}
+        containerStyle={styles.flex}
       />
-    </>
   );
 
+  const hasAddExtra = !showDescription || !showSource;
   const extras = (
-    <>
-      {shown.map((kind) =>
-        kind === 'description' ? (
-          <TextField
-            key="description"
-            label={t('form.description')}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            maxLines={5}
-            autoFocus={revealed === 'description'}
-            onBlur={(event) => {
-              // Left empty: back to the button, unless the click is on a button (the page would move before it lands)
-              if (!description.trim() && !focusMovesToButton(event)) hide('description');
-            }}
-          />
-        ) : (
-          <TextField
-            key="source"
-            label={t('form.source')}
-            value={sourceNote}
-            onChangeText={setSourceNote}
-            placeholder={t('form.sourcePlaceholder')}
-            autoFocus={revealed === 'source'}
-            onBlur={(event) => {
-              if (!sourceNote.trim() && !focusMovesToButton(event)) hide('source');
-            }}
-          />
-        ),
-      )}
-      {!showDescription || !showSource ? (
+    <View>
+      <Presence
+        items={shown.map((kind, index) => ({
+          key: kind,
+          // Its add button goes at the same moment
+          inPlace: true,
+          node: (
+            // The space to what follows is part of the field, so it opens with it
+            <View style={index < shown.length - 1 || hasAddExtra ? styles.extra : undefined}>
+              {kind === 'description' ? (
+                <TextField
+                        label={t('form.description')}
+                  value={description}
+                  onChangeText={setDescription}
+                  multiline
+                  maxLines={5}
+                  autoFocus={revealed === 'description'}
+                />
+              ) : (
+                <TextField
+                        label={t('form.source')}
+                  value={sourceNote}
+                  onChangeText={setSourceNote}
+                  placeholder={t('form.sourcePlaceholder')}
+                  autoFocus={revealed === 'source'}
+                />
+              )}
+            </View>
+          ),
+        }))}
+      />
+      {hasAddExtra ? (
         <View style={twoColumns ? styles.addInline : undefined}>
-          {!showDescription ? (
-            <AddButton label={t('form.addDescription')} onPress={() => reveal('description')} />
-          ) : null}
+          {!showDescription ? <AddButton label={t('form.addDescription')} onPress={() => reveal('description')} /> : null}
           {!showSource ? (
-            <AddButton
-              flush={!twoColumns || showDescription}
-              label={t('form.addSource')}
-              onPress={() => reveal('source')}
-            />
+            <AddButton flush={!twoColumns || showDescription} label={t('form.addSource')} onPress={() => reveal('source')} />
           ) : null}
         </View>
       ) : null}
-    </>
+    </View>
   );
 
   const ingredientsSection = (
-    <FormSection title={t('form.ingredients')}>
+    <FormSection
+      title={t('form.ingredients')}
+      accessory={
+        // The amounts below are for this many servings
+        <ServingsControl
+          ref={servingsInput}
+          value={servings}
+          onChange={setServings}
+          onEnter={() => ingredientEditor.current?.startAdding()}
+        />
+      }
+    >
       <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
     </FormSection>
   );
 
   const stepsSection = (
     <FormSection title={t('form.steps')}>
-      <View style={styles.steps}>
-        {steps.length > 0 ? (
-          <View style={styles.stepList}>
-            {steps.map((step, index) => (
-              <StepField
-                key={step.key}
-                ref={(node) => {
-                  if (node) stepInputs.current.set(step.key, node);
-                  else stepInputs.current.delete(step.key);
-                }}
-                value={step.text}
-                onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
-                onRemove={() => setSteps((list) => list.filter((item) => item.key !== step.key))}
-                placeholder={t('form.stepPlaceholder')}
-                label={t('form.stepLabel', { number: index + 1 })}
-                removeLabel={t('form.removeStep', { number: index + 1 })}
-                autoFocus={step.key === newStepKey}
-                onSubmit={() => addStepAfter(step.key)}
-                onFocus={() => setFocusedStep(step.key)}
-                onBlur={(event) => {
-                  setFocusedStep((current) => (current === step.key ? null : current));
-                  // Leaving an empty step takes it away, like an empty ingredient line. Not when the focus goes to a
-                  // button: the page would move before its click arrives. Empty steps are dropped when saving anyway.
-                  if (focusMovesToButton(event)) return;
-                  setSteps((list) => list.filter((item) => item.key !== step.key || item.text.trim() !== ''));
-                }}
-              />
-            ))}
-          </View>
-        ) : null}
+      <View>
+        <Presence
+          items={steps.map((step, index) => ({
+            key: step.key,
+            node: (
+              <View style={styles.step}>
+                <StepField
+                  ref={(node) => {
+                    if (node) stepInputs.current.set(step.key, node);
+                    else stepInputs.current.delete(step.key);
+                  }}
+                  value={step.text}
+                  onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
+                  // The only step has nothing to make way for
+                  onRemove={steps.length > 1 ? () => setSteps((list) => list.filter((item) => item.key !== step.key)) : undefined}
+                  placeholder={t('form.stepPlaceholder', { number: index + 1 })}
+                  number={index + 1}
+                  label={t('form.stepLabel', { number: index + 1 })}
+                  removeLabel={t('form.removeStep', { number: index + 1 })}
+                  autoFocus={step.key === newStepKey}
+                  note={step.key === focusedStep ? stepHint : null}
+                  onSubmit={() => addStepAfter(step.key)}
+                  onBackspaceEmpty={() => removeEmptyStep(step.key)}
+                  onFocus={() => setFocusedStep(step.key)}
+                  onBlur={(event) => {
+                    // Leaving an empty step takes it away, like an empty ingredient line, and the hint under the step goes.
+                    // On the way to a button, that waits for the click, because the page moves
+                    const leave = () => {
+                      setFocusedStep((current) => (current === step.key ? null : current));
+                      setSteps((list) => list.filter((item) => item.key !== step.key || item.text.trim() !== ''));
+                    };
+                    if (focusMovesToButton(event)) afterClick(event, leave);
+                    else leave();
+                  }}
+                />
+              </View>
+            ),
+          }))}
+        />
         <View style={styles.addRow}>
           <AddButton label={t('form.addStep')} onPress={addStep} />
-          {focusedStep ? <Text variant="hint">{focusedStepEmpty ? stepDoneHint : stepHint}</Text> : null}
         </View>
       </View>
     </FormSection>
   );
 
   const footer = (
-    <View style={twoColumns ? styles.footerWide : undefined}>
-      {error ? <Text variant="error">{error}</Text> : null}
+    <View style={styles.footer}>
       <Button
         ref={saveButton}
+        fit
         label={saving ? t('form.saving') : submitLabel}
-        hint={Platform.OS === 'web' && !hasTouch ? (isMac ? '⌘ Enter' : 'Ctrl+Enter') : undefined}
+        hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
         onPress={submit}
         disabled={saving}
       />
+      {error ? <Text variant="error">{error}</Text> : null}
     </View>
   );
 
   return (
     // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      <Screen maxWidth={twoColumns ? 960 : 560} contentContainerStyle={styles.content}>
-        {twoColumns ? (
-          <>
-            {photoField}
-            <View style={styles.basics}>
-              {/* The stepper is as tall as the fields, so aligned to the bottom they sit on one line */}
-              <View style={styles.band}>
+      <Screen>
+        <PageHeader title={heading} />
+        <View style={styles.content}>
+          {twoColumns ? (
+            <>
+              {/* One grid of twelve columns: the title with prep and cook time below it beside the photo, six each; the
+                  description and source across all twelve; the two lists and the Save button six each */}
+              <Grid columns={12} middleGap={spacing.xxl}>
+                <GridCell column={1} span={6}>
+                  <View style={styles.basics}>
+                    {titleField}
+                    <View style={styles.times}>
+                      {prepField}
+                      {cookField}
+                    </View>
+                  </View>
+                </GridCell>
+                {/* As tall as the title and the times beside it */}
+                <GridCell column={7} span={6} stretch>
+                  {photoField}
+                </GridCell>
+                <GridCell column={1} span={12}>
+                  <View style={styles.basics}>{extras}</View>
+                </GridCell>
+                <GridCell column={1} span={6}>
+                  <View style={styles.nextBlock}>{ingredientsSection}</View>
+                </GridCell>
+                <GridCell column={7} span={6}>
+                  <View style={styles.nextBlock}>{stepsSection}</View>
+                </GridCell>
+                <GridCell column={1} span={6}>
+                  <View style={styles.nextBlock}>{footer}</View>
+                </GridCell>
+              </Grid>
+            </>
+          ) : (
+            <>
+              <View style={styles.basics}>
+                {photoField}
                 {titleField}
-                <View style={styles.servingsColumn}>
-                  <Text variant="label">{t('form.servings')}</Text>
-                  {stepper}
+                <View style={styles.times}>
+                  {prepField}
+                  {cookField}
                 </View>
-                {timeFields}
+                {extras}
               </View>
-              {extras}
-            </View>
-            <View style={styles.columns}>
-              <View style={styles.column}>{ingredientsSection}</View>
-              <View style={styles.column}>{stepsSection}</View>
-            </View>
-            {footer}
-          </>
-        ) : (
-          <>
-            <View style={styles.basics}>
-              {photoField}
-              {titleField}
-              <View style={styles.servings}>
-                <Text variant="bodyStrong" style={styles.flex}>
-                  {t('form.servings')}
-                </Text>
-                {stepper}
-              </View>
-              <View style={styles.times}>{timeFields}</View>
-              {extras}
-            </View>
-            {ingredientsSection}
-            {stepsSection}
-            {footer}
-          </>
-        )}
+              {ingredientsSection}
+              {stepsSection}
+              {footer}
+            </>
+          )}
+        </View>
       </Screen>
     </KeyboardAvoidingView>
   );
@@ -423,22 +467,17 @@ export function RecipeForm({ initial, submitLabel, onSubmit }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { gap: spacing.xl },
+  // Between the blocks in one column: before, between and after the two lists
+  content: { gap: spacing.xxl },
   basics: { gap: spacing.l },
-  // On a wide window the photo stays a thumbnail on the left edge instead of filling the column
-  photoWide: { width: 280 },
-  band: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xl },
-  servingsColumn: { gap: 6 },
-  time: { width: 190 },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xxl },
-  column: { flex: 1, minWidth: 0 },
-  servings: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   // Labels can wrap on a narrow screen; aligned to the bottom, the two fields stay on one line
-  times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.m },
+  times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.l },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  addRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s },
-  steps: { gap: spacing.s },
-  // The steps are a list of fields, further apart than the add button below them
-  stepList: { gap: spacing.l },
-  footerWide: { alignSelf: 'flex-start', width: 280, gap: spacing.s },
+  addRow: { flexDirection: 'row' },
+  extra: { paddingBottom: spacing.l },
+  // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
+  step: { paddingBottom: spacing.m },
+  footer: { gap: labelGap },
+  // On top of the grid's row gap, which fits fields: a new block starts as far down as in one column
+  nextBlock: { paddingTop: spacing.l },
 });

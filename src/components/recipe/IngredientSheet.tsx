@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { Button, ChoiceChips, Sheet, Text, TextField } from '@/components/ui';
+import { Button, ChoiceChips, Field, Sheet, Text, TextField } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { formatAmount, parseAmount } from '@/lib/format';
 import { allUnits, findUnitKey, normalizeUnit } from '@/lib/units';
@@ -53,15 +52,14 @@ export function IngredientSheet({ ingredient, onSave, onClose }: Props) {
         onEnter={save}
         selectTextOnFocus
       />
-      <View style={styles.units}>
-        <Text variant="label">{t('form.unit')}</Text>
+      <Field label={t('form.unit')}>
         <ChoiceChips
           options={[...allUnits(language), { key: OTHER, label: t('form.otherUnit') }]}
           noneLabel={t('form.noUnit')}
           selected={other ? OTHER : chosenUnit}
           onSelect={pick}
         />
-      </View>
+      </Field>
       {other ? (
         <TextField
           accessibilityLabel={t('form.customUnit')}
@@ -76,7 +74,3 @@ export function IngredientSheet({ ingredient, onSave, onClose }: Props) {
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  units: { gap: 6 },
-});

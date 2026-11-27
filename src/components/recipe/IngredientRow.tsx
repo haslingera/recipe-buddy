@@ -15,7 +15,8 @@ type Props = {
   onPress?: () => void;
   /** Accessible name of that button. */
   label?: string;
-  /** Something at the end of the row, outside the button, e.g. a remove button. */
+  /** Something at the end of the row, outside the button, e.g. a remove button. In a button row it shows on hover
+   * with a mouse, and always on touch. */
   trailing?: ReactNode;
   /** The height of a button row. Use small with a small trailing IconButton for a dense list. */
   size?: ControlSize;
@@ -53,7 +54,11 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
         content
       )}
       {/* The row is filled while it is hovered, so what is at its end needs the darker fill to show its own hover */}
-      {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
+      {trailing ? (
+        <View {...(onPress ? hoverGroup.reveal : {})}>
+          <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider>
+        </View>
+      ) : null}
     </View>
   );
 }

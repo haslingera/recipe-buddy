@@ -20,6 +20,7 @@ export default function EditRecipeScreen() {
 
   return (
     <RecipeForm
+      heading={t('form.editTitle')}
       initial={recipe}
       submitLabel={t('form.saveChanges')}
       onSubmit={async (input) => {

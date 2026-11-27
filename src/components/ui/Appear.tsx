@@ -29,13 +29,20 @@ type Props = {
   /** How far the content rises while it fades in. */
   distance?: number;
   duration?: number;
+  /** Plays again whenever this changes, e.g. each time a screen comes back into view. The content stays mounted. */
+  replay?: number;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Fades its content in and lets it rise a little, once, when it first shows. */
-export function Appear({ children, delay = 0, distance = 12, duration = motion.base, style }: Props) {
+/** Fades its content in and lets it rise a little when it first shows, and again whenever `replay` changes. */
+export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, style }: Props) {
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(reduce ? 1 : 0));
+
+  // Back to the start first; the effect below, which runs after this one, then plays it
+  useEffect(() => {
+    if (!reduce) progress.setValue(0);
+  }, [replay, reduce, progress]);
 
   useEffect(() => {
     if (reduce) {
@@ -51,7 +58,7 @@ export function Appear({ children, delay = 0, distance = 12, duration = motion.b
     });
     animation.start();
     return () => animation.stop();
-  }, [reduce, progress, delay, duration]);
+  }, [reduce, progress, delay, duration, replay]);
 
   return (
     <Animated.View

@@ -1,60 +1,71 @@
-import { X } from 'lucide-react-native';
 import type { Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
+import { XIcon } from '@/components/ui/icons';
 import { hoverGroup } from '@/components/ui/interaction';
-import { controlMetrics } from '@/components/ui/size';
-import { spacing } from '@/theme';
 
 type Props = {
   value: string;
   onChangeText: (text: string) => void;
-  onRemove: () => void;
+  /** Removes the step. Left out for the only step, which then has no remove button. */
+  onRemove?: () => void;
   placeholder: string;
-  /** "Step 1": shown above the field like any other label. */
+  /** The step's number, shown inside the field. */
+  number: number;
+  /** Accessible name of the field, e.g. "Step 1". */
   label: string;
   removeLabel: string;
   autoFocus?: boolean;
+  /** A quiet message under the field. */
+  note?: string | null;
   /** Enter in the field. Shift+Enter still starts a new line. */
   onSubmit: () => void;
+  /** Backspace in the empty field. Says whether it did something, e.g. moved to the step before. */
+  onBackspaceEmpty?: () => boolean;
   onFocus?: () => void;
   onBlur?: (event: unknown) => void;
   ref?: Ref<TextFieldRef>;
 };
 
-/** One step in the form: a field with its label ("Step 1") above, that grows with the text and never scrolls, and a remove button beside it. */
-export function StepField({ value, onChangeText, onRemove, placeholder, label, removeLabel, autoFocus, onSubmit, onFocus, onBlur, ref }: Props) {
+/**
+ * One step in the form: a field that grows with the text and never scrolls, with the step's number inside at the left
+ * and its remove button inside at the right (with a mouse it shows on hover or keyboard focus, on touch always). No
+ * label above, so the first step starts level with the ingredient line beside it.
+ */
+export function StepField({ value, onChangeText, onRemove, placeholder, number, label, removeLabel, autoFocus, note, onSubmit, onBackspaceEmpty, onFocus, onBlur, ref }: Props) {
   return (
-    <View {...hoverGroup.row('field')} style={styles.row}>
+    <View {...hoverGroup.row('field')}>
       <TextField
         ref={ref}
-        label={label}
+        accessibilityLabel={label}
+        leading={String(number)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        note={note ?? null}
         multiline
         autoFocus={autoFocus}
         // Enter ends the step; Shift+Enter (web) makes a new line inside it
         onEnter={onSubmit}
         returnKeyType="next"
+        onKeyPress={(event) => {
+          // A held-down key stops at the empty step instead of running on through the ones before
+          const { repeat } = event.nativeEvent as { repeat?: boolean };
+          if (event.nativeEvent.key !== 'Backspace' || repeat || value) return;
+          // On the web the key would otherwise also delete the last character of the step it moves to
+          if (onBackspaceEmpty?.()) event.preventDefault();
+        }}
         onFocus={onFocus}
         onBlur={onBlur}
-        containerStyle={styles.field}
+        trailing={
+          onRemove ? (
+            <View {...hoverGroup.reveal}>
+              <IconButton size="small" icon={XIcon} tone="muted" label={removeLabel} onPress={onRemove} />
+            </View>
+          ) : undefined
+        }
       />
-      <View style={styles.remove}>
-        <IconButton icon={X} tone="muted" label={removeLabel} onPress={onRemove} />
-      </View>
     </View>
   );
 }
-
-const button = controlMetrics('default');
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
-  field: { flex: 1 },
-  // Top aligned with the input, below the label; reaching out by the empty space around the icon, so the icon itself
-  // ends on the content's right edge, in line with the other fields
-  remove: { marginTop: TextField.labelOffset, marginEnd: -(button.height - button.icon) / 2 },
-});

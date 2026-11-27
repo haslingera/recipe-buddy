@@ -1,24 +1,38 @@
-import { ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
 
-import { pagePadding, spacing } from '@/theme';
+import { motion, pagePadding, pageWidth, spacing } from '@/theme';
 
-type Props = ScrollViewProps & {
-  /** Widest the content gets. On a wide window the column stays this wide and centered instead of stretching. */
-  maxWidth?: number;
-};
+import { Appear } from './Appear';
+import { pageScroll } from './pageScroll';
+import { useScreenVisit } from './useScreenVisit';
 
-/** Scrollable screen content with the standard padding and spacing between blocks. */
-export function Screen({ contentContainerStyle, maxWidth = 720, ...props }: Props) {
-  return (
+/**
+ * Scrollable screen content with the standard padding and spacing between blocks. On the web, which has no screen
+ * transitions of its own, it fades in when the screen opens and each time it is back in view. Nothing moves.
+ */
+export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
+  const visit = useScreenVisit();
+
+  const content = (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, { maxWidth }, contentContainerStyle]}
+      contentContainerStyle={[styles.content, contentContainerStyle]}
+      {...pageScroll}
       {...props}
     />
+  );
+  // iOS and Android animate between screens themselves; a fade on top would show them twice
+  if (Platform.OS !== 'web') return content;
+
+  return (
+    <Appear replay={visit} distance={0} duration={motion.fast} style={styles.screen}>
+      {content}
+    </Appear>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
+  screen: { flex: 1 },
+  content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });
