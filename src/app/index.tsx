@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { estimateRecipeCardHeight, RecipeCard } from '@/components/recipe/RecipeCard';
-import { Appear, EmptyState, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
+import { Appear, Card, EmptyState, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -59,12 +59,14 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes && !recipes.length ? (
           <Appear replay={visit}>
-            <EmptyState
-              icon={ChefHatIcon}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
-            />
+            <Card>
+              <EmptyState
+                icon={ChefHatIcon}
+                title={t('list.emptyTitle')}
+                text={t('list.emptyText')}
+                action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
+              />
+            </Card>
           </Appear>
         ) : null}
       </ScrollView>

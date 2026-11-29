@@ -319,15 +319,19 @@ export default function ComponentsScreen() {
 
       <Section title={t('catalog.emptyState')}>
         <Specimen name="EmptyState icon">
-          <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          <Card>
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          </Card>
         </Specimen>
         <Specimen name="EmptyState icon text action">
-          <EmptyState
-            icon={ChefHatIcon}
-            title={t('list.emptyTitle')}
-            text={t('list.emptyText')}
-            action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-          />
+          <Card>
+            <EmptyState
+              icon={ChefHatIcon}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
+            />
+          </Card>
         </Specimen>
       </Section>
 
