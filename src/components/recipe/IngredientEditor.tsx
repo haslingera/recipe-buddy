@@ -36,8 +36,14 @@ function ownUnitsOf(list: Ingredient[]): string[] {
 }
 
 /**
+ * How a press on a row changes it: 'text' turns the row into the text field it was typed in; 'sheet' opens
+ * IngredientSheet (name, amount and unit as separate fields). The sheet is kept for later, switch it here.
+ */
+const rowEditor: 'text' | 'sheet' = 'text';
+
+/**
  * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
- * recognized while typing. A row is one button that opens a sheet to change its name, amount or unit.
+ * recognized while typing. A row is one button that turns into that line again (or opens a sheet, see `rowEditor`).
  */
 export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
   const { t, language } = useLanguage();
@@ -202,6 +208,27 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
     return true;
   }
 
+  /** A press on a row. Opens the line in its place, or the sheet (see `rowEditor`). */
+  function editRow(item: Ingredient) {
+    if (rowEditor === 'sheet') {
+      setSheetId(item.id);
+      return;
+    }
+    if (editingRef.current?.id === item.id) return;
+    // What is in the line now (a new ingredient or another one being changed) is taken in first
+    const next = withDraft();
+    const list = next ?? latest.current.ingredients;
+    if (next) onChange(next);
+    const target = list.find((other) => other.id === item.id);
+    if (!target) return;
+    const text = formatIngredientLine(target, language);
+    setOpen(true);
+    setEditing({ id: target.id, text });
+    setDraft(text);
+    newField();
+    setCaret({ field: sessionRef.current, at: text.length });
+  }
+
   function pickUnit(key: string) {
     const typing = unitBeingTyped(draftRef.current);
     if (!typing) return;
@@ -322,7 +349,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                     amount={formatQuantity(item, language)}
                     name={item.name}
                     label={t('form.editIngredient', { name: item.name })}
-                    onPress={() => setSheetId(item.id)}
+                    onPress={() => editRow(item)}
                     trailing={
                       <IconButton
                         icon={XIcon}
