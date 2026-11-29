@@ -1,13 +1,13 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { estimateRecipeCardHeight, RecipeCard } from '@/components/recipe/RecipeCard';
-import { Appear, Card, EmptyState, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
+import { Appear, Card, EmptyState, HeaderActions, IconButton, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { colors, pagePadding, pageWidth, spacing } from '@/theme';
+import { colors, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 // On a wide window the cards (4:3 photo on top) sit in a grid instead of one very wide column
@@ -36,10 +36,18 @@ export default function RecipeListScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.list} {...pageScroll}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderActions>
+              <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={() => router.push('/settings')} />
+            </HeaderActions>
+          ),
+        }}
+      />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width) }]} {...pageScroll}>
         <PageHeader
           title={t('list.title')}
-          secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: () => router.push('/settings') }}
           // While the list is empty, the button in the empty state takes over
           action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
         />

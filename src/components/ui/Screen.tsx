@@ -1,6 +1,6 @@
-import { Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
 
-import { motion, pagePadding, pageWidth, spacing } from '@/theme';
+import { motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { Appear } from './Appear';
 import { pageScroll } from './pageScroll';
@@ -12,12 +12,13 @@ import { useScreenVisit } from './useScreenVisit';
  */
 export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
   const visit = useScreenVisit();
+  const { width } = useWindowDimensions();
 
   const content = (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, contentContainerStyle]}
+      contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width) }, contentContainerStyle]}
       {...pageScroll}
       {...props}
     />

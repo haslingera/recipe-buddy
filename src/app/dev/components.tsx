@@ -120,16 +120,6 @@ export default function ComponentsScreen() {
         <Specimen name="PageHeader title action (shortLabel on a narrow window)">
           <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} />
         </Specimen>
-        <Specimen name="PageHeader title secondary action (the overview)">
-          <PageHeader
-            title={t('list.title')}
-            secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: noop }}
-            action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }}
-          />
-        </Specimen>
-        <Specimen name="PageHeader title secondary action only (empty list)">
-          <PageHeader title={t('list.title')} secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: noop }} />
-        </Specimen>
       </Section>
 
       <Section title={t('catalog.masonry')}>
