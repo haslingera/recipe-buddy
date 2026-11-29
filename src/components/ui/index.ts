@@ -31,4 +31,5 @@ export { Text } from './Text';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { Toggle } from './Toggle';
+export { useCompact } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';

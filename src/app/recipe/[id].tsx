@@ -71,7 +71,7 @@ export default function RecipeDetailScreen() {
           ),
         }}
       />
-      <Screen contentContainerStyle={styles.content}>
+      <Screen titleInContent contentContainerStyle={styles.content}>
         {recipe.imagePath ? <Photo rounded source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : null}
         <View style={styles.header}>
           <Text variant="title">{recipe.title}</Text>

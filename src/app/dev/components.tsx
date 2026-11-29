@@ -115,10 +115,10 @@ export default function ComponentsScreen() {
 
       <Section title={t('catalog.pageHeader')}>
         <Specimen name="PageHeader title">
-          <PageHeader title={t('form.newTitle')} />
+          <PageHeader title={t('form.newTitle')} forceShow />
         </Specimen>
         <Specimen name="PageHeader title action (shortLabel on a narrow window)">
-          <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} />
+          <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} forceShow />
         </Specimen>
       </Section>
 

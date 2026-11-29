@@ -81,17 +81,23 @@ export const labelGap = 6;
 /** Space at the sides of every page, and the line the header icon, headings and fields line up on. */
 export const pagePadding = 20;
 
+/** Narrower than this window (a phone), a page's title is in the navigation bar; from here it is large in the content. */
+export const compactBelow = 640;
+
 /**
- * The space between the navigation bar and the page's first line, which is the title. Tight on a phone, where room is
- * short, and a little more on a tablet and a desktop window, which have room to breathe.
+ * The space between the navigation bar and the page's first line. On a phone it is tight where the title is in the
+ * content under the bar (`titleInContent`, e.g. the recipe page) and a little more where the bar holds the title;
+ * a tablet and a desktop window have room to breathe.
  */
-export function pageTopPadding(windowWidth: number): number {
-  return windowWidth >= 900 ? 24 : windowWidth >= 640 ? 16 : 4;
+export function pageTopPadding(windowWidth: number, titleInContent = false): number {
+  if (windowWidth >= 900) return 24;
+  if (windowWidth >= compactBelow) return 16;
+  return titleInContent ? 4 : 12;
 }
 
 /** The space between a page's title and what follows it, with the same width steps. */
 export function titleGap(windowWidth: number): number {
-  return windowWidth >= 640 ? spacing.l : spacing.m;
+  return windowWidth >= compactBelow ? spacing.l : spacing.m;
 }
 
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */

@@ -10,7 +10,12 @@ import { useScreenVisit } from './useScreenVisit';
  * Scrollable screen content with the standard padding and spacing between blocks. On the web, which has no screen
  * transitions of its own, it fades in when the screen opens and each time it is back in view. Nothing moves.
  */
-export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
+type Props = ScrollViewProps & {
+  /** On a phone the page's own title is large in the content, right under the bar (the recipe page), not in the bar. */
+  titleInContent?: boolean;
+};
+
+export function Screen({ contentContainerStyle, titleInContent, ...props }: Props) {
   const visit = useScreenVisit();
   const { width } = useWindowDimensions();
 
@@ -18,7 +23,7 @@ export function Screen({ contentContainerStyle, ...props }: ScrollViewProps) {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width) }, contentContainerStyle]}
+      contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width, titleInContent) }, contentContainerStyle]}
       {...pageScroll}
       {...props}
     />

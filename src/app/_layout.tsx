@@ -1,14 +1,14 @@
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { HeaderActions, IconButton } from '@/components/ui';
+import { HeaderActions, IconButton, useCompact } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
-import { colors, fontFiles, fonts } from '@/theme';
+import { colors, fontFiles, fonts, pagePadding } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
@@ -31,8 +31,14 @@ export default function RootLayout() {
 
 const noTitle = () => null;
 
+// Nothing to go back to on the list. On the web the bar puts its title 4px after the left slot, so this slot is the
+// rest of the way to the content's edge (pagePadding), and the title lines up with the cards
+const listLeft = Platform.OS === 'web' ? () => <View style={{ width: pagePadding - 4 }} /> : () => null;
+
 function AppStack() {
   const { t } = useLanguage();
+  // A phone has the page's title in the bar; from 640px it is large in the content (PageHeader) and the bar has none
+  const barTitle = useCompact() ? undefined : noTitle;
 
   return (
     <Stack
@@ -43,6 +49,7 @@ function AppStack() {
         headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
         headerBackTitleStyle: { fontFamily: fonts.body },
         headerShadowVisible: false,
+        headerTitleAlign: 'left',
         contentStyle: { backgroundColor: colors.background },
         // On the web the library's back button is a PNG arrow labelled in English ("…, back") with its own
         // spacing, so it is replaced by our icon button. It is always there (except on the list itself): a page
@@ -68,14 +75,14 @@ function AppStack() {
             : undefined,
       }}
     >
-      {/* These pages show their title large in the content (PageHeader). `title` still names the tab and "back" */}
-      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: noTitle, headerLeft: () => null }} />
-      <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: noTitle }} />
+      {/* These pages show their title in the bar on a phone and large in the content (PageHeader) from 640px. `title` also names the tab and "back" */}
+      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, headerLeft: listLeft }} />
+      <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
-      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: noTitle }} />
+      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
-      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: noTitle }} />
+      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
     </Stack>
   );
 }
