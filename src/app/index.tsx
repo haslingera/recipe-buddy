@@ -1,9 +1,9 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { estimateRecipeCardHeight, RecipeCard } from '@/components/recipe/RecipeCard';
-import { Appear, Card, EmptyState, HeaderActions, IconButton, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
+import { Appear, EmptyState, Masonry, PageHeader, pageScroll, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -36,18 +36,10 @@ export default function RecipeListScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderActions>
-              <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={() => router.push('/settings')} />
-            </HeaderActions>
-          ),
-        }}
-      />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.list} {...pageScroll}>
         <PageHeader
           title={t('list.title')}
+          secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: () => router.push('/settings') }}
           // While the list is empty, the button in the empty state takes over
           action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
         />
@@ -67,14 +59,12 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes && !recipes.length ? (
           <Appear replay={visit}>
-            <Card>
-              <EmptyState
-                icon={ChefHatIcon}
-                title={t('list.emptyTitle')}
-                text={t('list.emptyText')}
-                action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
-              />
-            </Card>
+            <EmptyState
+              icon={ChefHatIcon}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
+            />
           </Appear>
         ) : null}
       </ScrollView>

@@ -120,6 +120,16 @@ export default function ComponentsScreen() {
         <Specimen name="PageHeader title action (shortLabel on a narrow window)">
           <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} />
         </Specimen>
+        <Specimen name="PageHeader title secondary action (the overview)">
+          <PageHeader
+            title={t('list.title')}
+            secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: noop }}
+            action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }}
+          />
+        </Specimen>
+        <Specimen name="PageHeader title secondary action only (empty list)">
+          <PageHeader title={t('list.title')} secondary={{ icon: SlidersHorizontalIcon, label: t('settings.title'), onPress: noop }} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.masonry')}>
@@ -309,19 +319,15 @@ export default function ComponentsScreen() {
 
       <Section title={t('catalog.emptyState')}>
         <Specimen name="EmptyState icon">
-          <Card>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+          <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
         </Specimen>
         <Specimen name="EmptyState icon text action">
-          <Card>
-            <EmptyState
-              icon={ChefHatIcon}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-            />
-          </Card>
+          <EmptyState
+            icon={ChefHatIcon}
+            title={t('list.emptyTitle')}
+            text={t('list.emptyText')}
+            action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
+          />
         </Specimen>
       </Section>
 
