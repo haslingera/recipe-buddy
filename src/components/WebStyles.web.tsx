@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { colors, pageWidth, radius } from '@/theme';
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
@@ -13,6 +15,14 @@ const frameInnerRadius = radius.medium - 1.5;
 // :focus-visible marks keyboard focus only; mouse and touch focus stay unmarked.
 // The gap between control and ring shows the cream background, so red controls get a red, cream, red edge.
 const css = `
+/* The app scrolls inside its own scroll views, never the document: with the keyboard open a phone would otherwise
+   show a second scrollbar for the page beside the one of the screen */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 :focus-visible {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
@@ -101,6 +111,14 @@ textarea:focus-visible {
 
 /** Global CSS for the web (focus ring, hover of inputs). React hoists the style tag into the head. */
 export function WebStyles() {
+  // The keyboard on a phone resizes the page (not just the visible part over it), so the screen fits above the keys
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (meta && !meta.getAttribute('content')?.includes('interactive-widget')) {
+      meta.setAttribute('content', `${meta.getAttribute('content') ?? 'width=device-width, initial-scale=1'}, interactive-widget=resizes-content`);
+    }
+  }, []);
+
   return (
     <style href="recipe-buddy-web-styles" precedence="default">
       {css}

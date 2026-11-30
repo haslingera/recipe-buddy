@@ -36,8 +36,14 @@ function ownUnitsOf(list: Ingredient[]): string[] {
 }
 
 /**
+ * How a press on a row changes it: 'text' turns the row into the text field it was typed in; 'sheet' opens
+ * IngredientSheet (name, amount and unit as separate fields). The sheet is kept for later, switch it here.
+ */
+const rowEditor: 'text' | 'sheet' = 'text';
+
+/**
  * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
- * recognized while typing. A row is one button that opens a sheet to change its name, amount or unit.
+ * recognized while typing. A row is one button that turns into that line again (or opens a sheet, see `rowEditor`).
  */
 export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
   const { t, language } = useLanguage();
@@ -80,6 +86,9 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
     latest.current = { ingredients };
   });
   const chipTouched = useRef(false);
+  // The row made of the line that Enter just finished: it takes the line's place at once. A row made any other way
+  // (the focus left the line) arrives, as its room opens while the line's closes
+  const [justTyped, setJustTyped] = useState<string | null>(null);
 
   function setDraft(text: string) {
     draftRef.current = text;
@@ -115,6 +124,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
   function submit() {
     const empty = !draftRef.current.trim();
     const next = withDraft();
+    setJustTyped(!editingRef.current && next ? next[next.length - 1].id : null);
     if (next) onChange(next);
     // Enter on an empty line says the list is done
     if (empty) {
@@ -123,8 +133,11 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
       return;
     }
     // Stay open for the next ingredient. The new session is a new line, which takes the focus
+    // A line that was typed in the new line's place goes at once, so the next line's room starts open by what it
+    // leaves. A row being edited stays, and what is under it closes on its own
     const first = ingredients.length === 0;
-    setOpenFrom(Math.max(0, lineHeight - (controlHeight + (first ? spacing.s : 1))));
+    const typedLine = !editingRef.current;
+    setOpenFrom(typedLine ? Math.max(0, lineHeight - (controlHeight + (first ? spacing.s : 1))) : 0);
     setEditing(null);
     setDraft('');
     newField();
@@ -132,6 +145,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
 
   /** Takes in what the line holds. Text that is no ingredient yet (an amount without a name) stays in the line. */
   function takeIn(): Ingredient[] | null {
+    setJustTyped(null);
     const next = withDraft();
     const unfinished = !next && draftRef.current.trim() && !parseIngredientLine(draftRef.current, ownUnitsOf(latest.current.ingredients)).name;
     if (next) onChange(next);
@@ -202,6 +216,28 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
     return true;
   }
 
+  /** A press on a row. Opens the line in its place, or the sheet (see `rowEditor`). */
+  function editRow(item: Ingredient) {
+    if (rowEditor === 'sheet') {
+      setSheetId(item.id);
+      return;
+    }
+    if (editingRef.current?.id === item.id) return;
+    // What is in the line now (a new ingredient or another one being changed) is taken in first
+    setJustTyped(null);
+    const next = withDraft();
+    const list = next ?? latest.current.ingredients;
+    if (next) onChange(next);
+    const target = list.find((other) => other.id === item.id);
+    if (!target) return;
+    const text = formatIngredientLine(target, language);
+    setOpen(true);
+    setEditing({ id: target.id, text });
+    setDraft(text);
+    newField();
+    setCaret({ field: sessionRef.current, at: text.length });
+  }
+
   function pickUnit(key: string) {
     const typing = unitBeingTyped(draftRef.current);
     if (!typing) return;
@@ -218,89 +254,89 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
   // Says what Enter does right now
   const hintKey = draft.trim() ? 'form.ingredientEnterAdds' : 'form.ingredientsEnterDone';
 
-  /** The field and what is under it. `inPlace`: in the place of the row being edited, not at the end of the list. */
-  const lineContent = (inPlace: boolean) => (
-    <>
-      <TextField
-        ref={attach}
-        accessibilityLabel={t('form.ingredientLine')}
-        value={draft}
-        onChangeText={setDraft}
-        placeholder={t('form.ingredientPlaceholder')}
-        autoFocus
-        returnKeyType="next"
-        onEnter={submit}
-        onFocus={() => setFocused(true)}
-        // The field it was bound to: one that is on its way out still reports losing the focus
-        onBlur={(event) => blur(event, session)}
-        onKeyPress={(event) => {
-          // A held-down key stops at the empty line instead of running on into the sheet
-          const { repeat } = event.nativeEvent as { repeat?: boolean };
-          if (event.nativeEvent.key !== 'Backspace' || repeat) return;
-          // On the web the key would otherwise also delete the last character of the text it brings back
-          if (editPrevious()) event.preventDefault();
-        }}
-      />
-      <Presence
-        // In a row's place nothing else moves to make room, so what is under the field opens by itself
-        arrive={inPlace}
-        items={[
-          // About a keyboard, so not on touch devices, and only while the keyboard is in the line
-          ...(hasTouch || !focused
-            ? []
-            : [
-                {
-                  key: 'hint',
-                  plain: true,
-                  node: (
-                    <View style={styles.hint}>
-                      <Text variant="hint">{t(hintKey, { key: enterKey })}</Text>
-                    </View>
-                  ),
-                },
-              ]),
-          ...(hasTouch && suggestions.length > 0
-            ? [
-                {
-                  key: 'units',
-                  plain: true,
-                  node: (
-                    <View style={styles.underLine}>
-                      <ChoiceChips
-                        options={suggestions}
-                        onSelect={pickUnit}
-                        onTouchStart={() => {
-                          chipTouched.current = true;
-                        }}
-                      />
-                    </View>
-                  ),
-                },
-              ]
-            : []),
-          ...(parsed.amount !== null
-            ? [
-                {
-                  key: 'recognized',
-                  plain: true,
-                  node: (
-                    <View style={styles.underLine}>
-                      <Text variant="hint">
-                        <Text variant="hint" color={colors.accent} style={styles.recognized}>
-                          {formatAmount(parsed.amount, language)}
-                          {parsed.unit ? ` · ${unitLabel(parsed.unit, language, parsed.amount)}` : ''}
-                        </Text>
-                        {parsed.name ? ` · ${parsed.name}` : ''}
-                      </Text>
-                    </View>
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
-    </>
+  /** The field of the line. */
+  const lineField = (
+    <TextField
+      ref={attach}
+      accessibilityLabel={t('form.ingredientLine')}
+      value={draft}
+      onChangeText={setDraft}
+      placeholder={t('form.ingredientPlaceholder')}
+      autoFocus
+      returnKeyType="next"
+      onEnter={submit}
+      onFocus={() => setFocused(true)}
+      // The field it was bound to: one that is on its way out still reports losing the focus
+      onBlur={(event) => blur(event, session)}
+      onKeyPress={(event) => {
+        // A held-down key stops at the empty line instead of running on into the sheet
+        const { repeat } = event.nativeEvent as { repeat?: boolean };
+        if (event.nativeEvent.key !== 'Backspace' || repeat) return;
+        // On the web the key would otherwise also delete the last character of the text it brings back
+        if (editPrevious()) event.preventDefault();
+      }}
+    />
   );
+
+  /**
+   * What is under the field: the hint, the unit chips and the recognized amount. They come and go through a
+   * Presence of their own that stays mounted under the row being edited, so they also fade and close their room when
+   * the focus leaves and the field turns back into a row, instead of the rows below jumping.
+   */
+  const underItems = [
+      // About a keyboard, so not on touch devices, and only while the keyboard is in the line
+      ...(hasTouch || !focused
+        ? []
+        : [
+            {
+              key: 'hint',
+              plain: true,
+              node: (
+                <View style={styles.hint}>
+                  <Text variant="hint">{t(hintKey, { key: enterKey })}</Text>
+                </View>
+              ),
+            },
+          ]),
+      ...(hasTouch && suggestions.length > 0
+        ? [
+            {
+              key: 'units',
+              plain: true,
+              node: (
+                <View style={styles.underLine}>
+                  <ChoiceChips
+                    options={suggestions}
+                    onSelect={pickUnit}
+                    onTouchStart={() => {
+                      chipTouched.current = true;
+                    }}
+                  />
+                </View>
+              ),
+            },
+          ]
+        : []),
+      ...(parsed.amount !== null
+        ? [
+            {
+              key: 'recognized',
+              plain: true,
+              node: (
+                <View style={styles.underLine}>
+                  <Text variant="hint">
+                    <Text variant="hint" color={colors.accent} style={styles.recognized}>
+                      {formatAmount(parsed.amount, language)}
+                      {parsed.unit ? ` · ${unitLabel(parsed.unit, language, parsed.amount)}` : ''}
+                    </Text>
+                    {parsed.name ? ` · ${parsed.name}` : ''}
+                  </Text>
+                </View>
+              ),
+            },
+          ]
+        : []),
+  ];
 
   return (
     <View>
@@ -308,36 +344,39 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         items={[
           ...ingredients.map((item, index) => ({
             key: item.id,
-            // It is the line just typed, in its place; it doesn't arrive
-            still: true,
+            // The line Enter just finished, in its place, doesn't arrive; a row the focus leaving made does
+            still: item.id === justTyped,
             // As wide as the row's hover pill. Without it only the text would fade, as the pill goes with the click
             leavingBox: item.id === editingId ? undefined : styles.rowBox,
             node: (
               <>
                 {index > 0 ? <Divider tight /> : null}
-                {item.id === editingId ? (
-                  <View onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}>{lineContent(true)}</View>
-                ) : (
-                  <IngredientRow
-                    amount={formatQuantity(item, language)}
-                    name={item.name}
-                    label={t('form.editIngredient', { name: item.name })}
-                    onPress={() => setSheetId(item.id)}
-                    trailing={
-                      <IconButton
-                        icon={XIcon}
-                        tone="muted"
-                        label={t('form.removeIngredient', { name: item.name })}
-                        onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
-                      />
-                    }
-                  />
-                )}
+                <View onLayout={item.id === editingId ? (event) => setLineHeight(event.nativeEvent.layout.height) : undefined}>
+                  {item.id === editingId ? (
+                    lineField
+                  ) : (
+                    <IngredientRow
+                      amount={formatQuantity(item, language)}
+                      name={item.name}
+                      label={t('form.editIngredient', { name: item.name })}
+                      onPress={() => editRow(item)}
+                      trailing={
+                        <IconButton
+                          icon={XIcon}
+                          tone="muted"
+                          label={t('form.removeIngredient', { name: item.name })}
+                          onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+                        />
+                      }
+                    />
+                  )}
+                  <Presence items={item.id === editingId ? underItems : []} />
+                </View>
               </>
             ),
           })),
           // The space between the rows and what follows comes and goes with them
-          ...(ingredients.length > 0 ? [{ key: 'after-rows', plain: true, still: true, node: <View style={styles.space} /> }] : []),
+          ...(ingredients.length > 0 ? [{ key: 'after-rows', plain: true, still: justTyped !== null, node: <View style={styles.space} /> }] : []),
         ]}
       />
 
@@ -352,7 +391,8 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                   openFrom,
                   node: (
                     <View style={styles.line} onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}>
-                      {lineContent(false)}
+                      {lineField}
+                      <Presence items={underItems} />
                     </View>
                   ),
                 },

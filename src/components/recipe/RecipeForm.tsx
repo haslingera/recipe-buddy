@@ -223,6 +223,9 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     />
   );
 
+  // How many of the twelve columns a half-width block takes: six beside another, all twelve alone
+  const half = twoColumns ? 6 : 12;
+
   const titleField = (
     <TextField
       ref={titleInput}
@@ -395,7 +398,6 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     <View style={styles.footer}>
       <Button
         ref={saveButton}
-        fit
         label={saving ? t('form.saving') : submitLabel}
         hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
         onPress={submit}
@@ -410,56 +412,43 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <Screen>
         <PageHeader title={heading} />
-        <View style={styles.content}>
-          {twoColumns ? (
-            <>
-              {/* One grid of twelve columns: the title with prep and cook time below it beside the photo, six each; the
-                  description and source across all twelve; the two lists and the Save button six each */}
-              <Grid columns={12} middleGap={spacing.xxl}>
-                <GridCell column={1} span={6}>
-                  <View style={styles.basics}>
-                    {titleField}
-                    <View style={styles.times}>
-                      {prepField}
-                      {cookField}
-                    </View>
-                  </View>
-                </GridCell>
-                {/* As tall as the title and the times beside it */}
-                <GridCell column={7} span={6} stretch>
-                  {photoField}
-                </GridCell>
-                <GridCell column={1} span={12}>
-                  <View style={styles.basics}>{extras}</View>
-                </GridCell>
-                <GridCell column={1} span={6}>
-                  <View style={styles.nextBlock}>{ingredientsSection}</View>
-                </GridCell>
-                <GridCell column={7} span={6}>
-                  <View style={styles.nextBlock}>{stepsSection}</View>
-                </GridCell>
-                <GridCell column={1} span={6}>
-                  <View style={styles.nextBlock}>{footer}</View>
-                </GridCell>
-              </Grid>
-            </>
-          ) : (
-            <>
-              <View style={styles.basics}>
-                {photoField}
-                {titleField}
-                <View style={styles.times}>
-                  {prepField}
-                  {cookField}
-                </View>
-                {extras}
-              </View>
-              {ingredientsSection}
-              {stepsSection}
-              {footer}
-            </>
+        {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
+            photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
+            twelve, with the photo first. The description and source always span all twelve */}
+        <Grid columns={12} middleGap={spacing.xxl}>
+          {twoColumns ? null : (
+            <GridCell column={1} span={12}>
+              {photoField}
+            </GridCell>
           )}
-        </View>
+          <GridCell column={1} span={half}>
+            <View style={styles.basics}>
+              {titleField}
+              <View style={styles.times}>
+                {prepField}
+                {cookField}
+              </View>
+            </View>
+          </GridCell>
+          {twoColumns ? (
+            // As tall as the title and the times beside it
+            <GridCell column={7} span={6} stretch>
+              {photoField}
+            </GridCell>
+          ) : null}
+          <GridCell column={1} span={12}>
+            <View style={styles.basics}>{extras}</View>
+          </GridCell>
+          <GridCell column={1} span={half}>
+            <View style={styles.nextBlock}>{ingredientsSection}</View>
+          </GridCell>
+          <GridCell column={twoColumns ? 7 : 1} span={half}>
+            <View style={styles.nextBlock}>{stepsSection}</View>
+          </GridCell>
+          <GridCell column={1} span={half}>
+            <View style={styles.nextBlock}>{footer}</View>
+          </GridCell>
+        </Grid>
       </Screen>
     </KeyboardAvoidingView>
   );
@@ -467,8 +456,6 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  // Between the blocks in one column: before, between and after the two lists
-  content: { gap: spacing.xxl },
   basics: { gap: spacing.l },
   // Labels can wrap on a narrow screen; aligned to the bottom, the two fields stay on one line
   times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.l },
@@ -478,6 +465,6 @@ const styles = StyleSheet.create({
   // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
   step: { paddingBottom: spacing.m },
   footer: { gap: labelGap },
-  // On top of the grid's row gap, which fits fields: a new block starts as far down as in one column
+  // On top of the grid's row gap, which fits fields: a new block starts 32px below the one before
   nextBlock: { paddingTop: spacing.l },
 });

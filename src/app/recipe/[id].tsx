@@ -12,7 +12,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatQuantity } from '@/lib/ingredient';
-import { pagePadding, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
@@ -71,7 +71,7 @@ export default function RecipeDetailScreen() {
           ),
         }}
       />
-      <Screen contentContainerStyle={styles.content}>
+      <Screen titleInContent contentContainerStyle={styles.content}>
         {recipe.imagePath ? <Photo rounded source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : null}
         <View style={styles.header}>
           <Text variant="title">{recipe.title}</Text>
@@ -119,7 +119,7 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: pagePadding, gap: spacing.l },
+  content: { gap: spacing.l },
   header: { gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   section: { marginBottom: spacing.xs },
