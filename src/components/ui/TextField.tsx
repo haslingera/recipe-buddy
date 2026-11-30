@@ -152,7 +152,6 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
                 ? [
                     {
                       key: 'note',
-                      plain: true,
                       node: (
                         <View style={styles.note}>
                           <Text variant="hint">{note}</Text>

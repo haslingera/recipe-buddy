@@ -400,7 +400,7 @@ function MotionCatalog() {
         </Appear>
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setRound((value) => value + 1)} />
       </Specimen>
-      <Specimen name="Presence (a new item grows out of the add button below, from the bottom left; a removed one goes back the same way)">
+      <Specimen name="Presence (a new item fades in as its room opens; a removed one fades as its room closes)">
         <View>
           <Presence
             items={numbers.map((number) => ({
