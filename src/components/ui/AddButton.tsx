@@ -16,18 +16,16 @@ type Props = {
    * Leave it out for a second button next to the first.
    */
   flush?: boolean;
-  /** For a button at the right end of a line: pulls it right so its label ends on the content's right edge. */
-  flushEnd?: boolean;
 };
 
 // The circle sits in the round end of the pill with the same margin all around
-const badgeSize = 28;
+const badgeSize = 22;
 const inset = (controlHeight - badgeSize) / 2;
 // Room after the label, in the pill's other round end
 const endPadding = 20;
 
 /** "+ Add …", e.g. at the end of a list or beside a page title: a plus in a circle, and a label. */
-export function AddButton({ label, onPress, flush = true, flushEnd = false }: Props) {
+export function AddButton({ label, onPress, flush = true }: Props) {
   const fills = useFills();
 
   return (
@@ -35,10 +33,10 @@ export function AddButton({ label, onPress, flush = true, flushEnd = false }: Pr
       {...instantPress}
       accessibilityRole="button"
       onPress={withTap(onPress)}
-      style={(state) => [styles.button, flush && styles.flush, flushEnd && styles.flushEnd, fillStyle(interaction(state), fills)]}
+      style={(state) => [styles.button, flush && styles.flush, fillStyle(interaction(state), fills)]}
     >
       <View style={styles.badge}>
-        <PlusIcon size={18} color={colors.accent} />
+        <PlusIcon size={14} color={colors.accent} />
       </View>
       <Text color={colors.accent} style={styles.label}>
         {label}
@@ -60,7 +58,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   flush: { marginStart: -inset },
-  flushEnd: { marginEnd: -endPadding },
   badge: {
     width: badgeSize,
     height: badgeSize,
