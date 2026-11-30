@@ -2,8 +2,9 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { controlHeight, spacing, titleGap } from '@/theme';
 
-import { AddButton } from './AddButton';
-import { Text } from './Text';
+import { Button } from './Button';
+import { LargeTitle } from './CollapsingTitle';
+import { PlusIcon } from './icons';
 import { useCompact } from './useCompact';
 
 // Narrower than this, the action takes its short label so the title keeps its line
@@ -31,15 +32,18 @@ export function PageHeader({ title, action, forceShow }: Props) {
 
   return (
     <View style={[styles.header, { minHeight: controlHeight + bottom, paddingBottom: bottom }]}>
-      <Text variant="title" accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
+      {/* The catalog's specimens are not the catalog's own title */}
+      <LargeTitle title={title} watch={!forceShow} style={styles.title} />
       {action ? (
-        <AddButton
-          flush={false}
-          flushEnd
+        // A solid button, so adding reads as the page's main action
+        <Button
+          variant="primary"
+          size="small"
+          fit
+          icon={PlusIcon}
           label={width < shortLabelBelow ? (action.shortLabel ?? action.label) : action.label}
           onPress={action.onPress}
+          style={styles.action}
         />
       ) : null}
     </View>
@@ -49,4 +53,5 @@ export function PageHeader({ title, action, forceShow }: Props) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.l },
   title: { flex: 1 },
+  action: { alignSelf: 'center' },
 });

@@ -5,7 +5,7 @@ import { Tappable, Text, type ControlSize } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
 import { SurfaceContext } from '@/components/ui/surface';
 import { controlMetrics } from '@/components/ui/size';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, radius, spacing } from '@/theme';
 
 type Props = {
   /** The quantity, e.g. "400 g". Empty if the ingredient has none. */
@@ -23,20 +23,19 @@ type Props = {
 };
 
 
-/** One ingredient: the quantity in accent color, then the name, both on the left. */
+/** One ingredient: the quantity in bold, then the name. */
 export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default' }: Props) {
   const metrics = controlMetrics(size);
   // An icon button at the end has empty space around its icon. The row reaches out by that much, so the icon itself
   // ends on the content's right edge, in line with the fields.
   const endHang = onPress && trailing ? (metrics.height - metrics.icon) / 2 : 0;
+  // One line of text, so there is just a space between the two and a long name wraps like any sentence
   const content = (
     <View style={styles.content}>
-      {amount ? (
-        <Text color={colors.accent} style={styles.amount}>
-          {amount}
-        </Text>
-      ) : null}
-      <Text style={styles.name}>{name}</Text>
+      <Text style={styles.line}>
+        {amount ? <Text style={styles.amount}>{`${amount} `}</Text> : null}
+        {name}
+      </Text>
     </View>
   );
 
@@ -44,7 +43,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
     <View
       // Only a row that is a button shows a hover; reading a recipe is not interactive
       {...(onPress ? hoverGroup.row('pill') : {})}
-      style={[styles.row, onPress && [styles.buttonRow, { minHeight: metrics.height, marginEnd: -endHang }]]}
+      style={[styles.row, onPress ? [styles.buttonRow, { minHeight: metrics.height, marginEnd: -endHang }] : styles.readRow]}
     >
       {onPress ? (
         <Tappable label={label ?? name} onPress={onPress} size={size} hoverFill={false} style={styles.button}>
@@ -64,12 +63,15 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  // A row that is only read is as tall as its text with a little room, so the list reads as one. A button row is as
+  // tall as its control
+  row: { flexDirection: 'row', alignItems: 'center' },
+  readRow: { paddingVertical: spacing.xs },
   // A button row is a pill, pulled back so its text lines up with the content's left edge. The pill shows the hover
   // as a whole, whichever part of the row is pointed at.
   buttonRow: { marginStart: -Tappable.inset, borderRadius: radius.pill },
   button: { flex: 1 },
-  content: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: spacing.m },
+  content: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   amount: { fontFamily: fonts.bodySemiBold },
-  name: { flex: 1 },
+  line: { flex: 1 },
 });

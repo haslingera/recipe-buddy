@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } fro
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
-import { PageBar, usePageBarInContent } from './PageBar';
+import { useCollapsingTitle } from './CollapsingTitle';
 import { pageScroll } from './pageScroll';
 
 /**
@@ -16,20 +16,22 @@ type Props = ScrollViewProps & {
 
 export function Screen({ contentContainerStyle, titleInContent, children, ...props }: Props) {
   const { width } = useWindowDimensions();
-  // On a phone-sized web window the navigation bar is the first thing in the content, so it scrolls away with the page
-  const barInContent = usePageBarInContent();
+  const collapsing = useCollapsingTitle();
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, { paddingTop: barInContent ? spacing.xs : pageTopPadding(width, titleInContent) }, contentContainerStyle]}
-      {...pageScroll}
-      {...props}
-    >
-      <PageBar titleInContent={titleInContent} />
-      {children}
-    </ScrollView>
+    <>
+      {collapsing.bar}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width, titleInContent) }, contentContainerStyle]}
+        {...pageScroll}
+        {...collapsing.scrollProps}
+        {...props}
+      >
+        {collapsing.wrap(children)}
+      </ScrollView>
+    </>
   );
 }
 

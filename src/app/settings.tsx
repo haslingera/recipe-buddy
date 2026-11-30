@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { ListGroup, ListRow, Screen, Text } from '@/components/ui';
+import { ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
+import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { spacing } from '@/theme';
 
@@ -18,6 +19,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      <PageHeader title={t('settings.title')} />
       <Text variant="eyebrow">{t('settings.language')}</Text>
       <ListGroup accessibilityRole="radiogroup">
         {choices.map((choice) => (
@@ -48,6 +50,16 @@ export default function SettingsScreen() {
           accessory="chevron"
           onPress={async () => {
             const id = await repository.create(sampleRecipe(language));
+            router.push(`/recipe/${id}`);
+          }}
+        />
+        <ListRow
+          title={t('settings.photoSample')}
+          description={t('settings.photoSampleHint')}
+          accessory="chevron"
+          onPress={async () => {
+            const imagePath = await repository.savePhoto(await samplePhoto());
+            const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath });
             router.push(`/recipe/${id}`);
           }}
         />
