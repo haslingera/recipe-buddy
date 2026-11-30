@@ -10,7 +10,7 @@ import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { normalizeUnit } from '@/lib/units';
-import { labelGap, spacing } from '@/theme';
+import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
 import { CoverPhotoField } from './CoverPhotoField';
@@ -61,8 +61,12 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
   const showDescription = shown.includes('description');
   const showSource = shown.includes('source');
   const [revealed, setRevealed] = useState<Extra | null>(null);
+  // The room a new field starts with: the add button that goes as it comes leaves a gap, which the field takes over
+  const [openFrom, setOpenFrom] = useState(0);
 
   function reveal(kind: Extra) {
+    // Side by side, the row of buttons stays while the other one is left; otherwise a button's room goes
+    setOpenFrom(twoColumns && shown.length === 0 ? 0 : controlHeight);
     setShown((list) => (list.includes(kind) ? list : [...list, kind]));
     setRevealed(kind);
   }
@@ -291,8 +295,8 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
       <Presence
         items={shown.map((kind, index) => ({
           key: kind,
-          // Its add button goes at the same moment
-          inPlace: true,
+          // Arrives like an ingredient's line: its room opens and what is below glides down, from where its add button was
+          openFrom,
           node: (
             // The space to what follows is part of the field, so it opens with it
             <View style={index < shown.length - 1 || hasAddExtra ? styles.extra : undefined}>

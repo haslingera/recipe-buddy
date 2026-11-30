@@ -290,7 +290,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         : [
             {
               key: 'hint',
-              plain: true,
               node: (
                 <View style={styles.hint}>
                   <Text variant="hint">{t(hintKey, { key: enterKey })}</Text>
@@ -302,7 +301,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         ? [
             {
               key: 'units',
-              plain: true,
               node: (
                 <View style={styles.underLine}>
                   <ChoiceChips
@@ -321,7 +319,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
         ? [
             {
               key: 'recognized',
-              plain: true,
               node: (
                 <View style={styles.underLine}>
                   <Text variant="hint">
@@ -376,11 +373,11 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
             ),
           })),
           // The space between the rows and what follows comes and goes with them
-          ...(ingredients.length > 0 ? [{ key: 'after-rows', plain: true, still: justTyped !== null, node: <View style={styles.space} /> }] : []),
+          ...(ingredients.length > 0 ? [{ key: 'after-rows', still: justTyped !== null, node: <View style={styles.space} /> }] : []),
         ]}
       />
 
-      {/* A new line for each ingredient, which pops up under the row just made; the one before is gone at once */}
+      {/* A new line for each ingredient, which fades in under the row just made; the one before is gone at once */}
       <Presence
         swap
         items={

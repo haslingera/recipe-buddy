@@ -8,13 +8,6 @@ import { useReduceMotion } from './Appear';
 export type PresenceItem = {
   key: string;
   node: ReactNode;
-  /**
-   * Takes its room at once and only grows into it, for an item that replaces something that goes at the same moment
-   * (a field in place of its add button), where opening the room would make what is below jump up and slide back.
-   */
-  inPlace?: boolean;
-  /** Only the room opens and closes, and the content fades, without growing: for a hint or a bit of space. */
-  plain?: boolean;
   /** Shows without arriving: it was there already in another shape, e.g. the row made of the line just typed. */
   still?: boolean;
   /**
@@ -50,8 +43,8 @@ type Props = {
 };
 
 /**
- * A list whose items come and go fluidly. A new item's room opens, so what is below glides down, and the item grows
- * into it from its bottom left corner, as if out of the add button below the list. A removed item fades as its room closes.
+ * A list whose items come and go fluidly. A new item's room opens, so what is below glides down, and the item fades in
+ * as it does. A removed item fades as its room closes, and what is below glides back up. Nothing scales or moves.
  * Every room opens and closes over the same time along the same curve, so when one item goes as another comes (a hint
  * moving from one field to the next), what is below moves once, smoothly. Items there from the start just show. A
  * removed item stays mounted (the same one, not a copy) until it has gone, so the list's owner removes it right away,
@@ -93,31 +86,26 @@ export function Presence({ items, swap = false, arrive = false }: Props) {
   );
 }
 
-// How small an item is as it starts to grow. It is anchored at its bottom left corner, next to the add button below it,
-// so it seems to come out of that button, and to go back into it
-const small = 0.92;
-const fromAddButton: ViewStyle = { transformOrigin: 'left bottom' };
-
 // Cuts off what is above and below the room without becoming something that can be scrolled. It reaches past the sides,
 // where a row's rounded fill may stick out, which must not be sliced off
 const bleed = spacing.l;
 const clip = { overflow: Platform.OS === 'web' ? 'clip' : 'hidden', marginHorizontal: -bleed, paddingHorizontal: bleed } as ViewStyle;
 
 // One time and curve for every room, opening and closing: two that run together then add up to one smooth move
-const roomTime = motion.fast + 30;
-const roomCurve = Easing.bezier(0.25, 0.1, 0.2, 1);
-// Quick to get going, gentle to arrive, and never past where it is going
-const glide = Easing.bezier(0.2, 0, 0, 1);
+// Slow enough to follow, with a gentle start and a gentle end, so it never reads as a jump
+const roomTime = motion.base;
+const roomCurve = Easing.bezier(0.4, 0, 0.2, 1);
+// How long the content takes to fade in or out within that time
+const fadeTime = motion.fast + 20;
 
 type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; onGone: () => void };
 
 function Item({ item, enters, leaving, onGone }: ItemProps) {
   const reduce = useReduceMotion();
   const start = enters ? 0 : 1;
-  // How far the room is open, how solid the content is, and how far it has grown
+  // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
   const [solid] = useState(() => new Animated.Value(start));
-  const [size] = useState(() => new Animated.Value(start));
   const [height, setHeight] = useState(0);
   const [entered, setEntered] = useState(!enters);
   const measured = height > 0;
@@ -130,7 +118,6 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       // Also after coming back while it was on its way out
       room.setValue(1);
       solid.setValue(1);
-      size.setValue(1);
       return;
     }
     if (!measured) return;
@@ -139,21 +126,20 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
     const arrive = Animated.parallel([
       timing(room, roomTime, 0, roomCurve),
       // The content waits until there is somewhere to go
-      timing(solid, motion.quick + 30, 30, Easing.out(Easing.quad)),
-      timing(size, roomTime, 0, glide),
+      timing(solid, fadeTime, 40, Easing.out(Easing.quad)),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
     return () => arrive.stop();
-  }, [leaving, entered, reduce, measured, room, solid, size]);
+  }, [leaving, entered, reduce, measured, room, solid]);
 
   useEffect(() => {
     if (!leaving) return;
     const timing = (value: Animated.Value, duration: number, easing: (t: number) => number) =>
       Animated.timing(value, { toValue: 0, duration, easing, useNativeDriver: false });
     const go = Animated.parallel([
-      // Two things only, over the whole time: the room closes, and what is in it fades. It doesn't shrink as well
+      // Two things only: the room closes over the whole time, and what is in it fades a little ahead of it
       timing(room, roomTime, roomCurve),
-      timing(solid, roomTime, Easing.out(Easing.quad)),
+      timing(solid, fadeTime, Easing.out(Easing.quad)),
     ]);
     go.start(({ finished }) => finished && onGone());
     return () => go.stop();
@@ -163,8 +149,6 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
 
   // At rest it is a plain box without a fixed height or a transform, so the content can grow and text stays crisp
   const moving = (!entered && !reduce) || leaving;
-  // Until it is measured, an item that opens its room has none yet
-  const roomMoves = moving && (leaving || !item.inPlace);
 
   return (
     <Animated.View
@@ -175,18 +159,14 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       // The room opens and closes. An arriving item is never clipped, which would cut off its focus ring; a leaving one
       // is, or what closes in from below would slide across it, text over text
       style={[
-        roomMoves ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
+        moving ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
         leaving ? clip : null,
       ]}
     >
       <Animated.View
         style={
           moving
-            ? [
-                fromAddButton,
-                { opacity: solid },
-                item.plain || leaving ? null : { transform: [{ scale: size.interpolate({ inputRange: [0, 1], outputRange: [small, 1] }) }] },
-              ]
+            ? { opacity: solid }
             : null
         }
       >
