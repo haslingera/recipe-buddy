@@ -19,7 +19,7 @@ export function EmptyState({ icon: IconComponent, title, text, action }: Props) 
   return (
     <View style={styles.empty}>
       {IconComponent ? <IconComponent size={32} color={colors.text} /> : null}
-      <Text variant="heading" style={styles.center}>
+      <Text variant="subheading" style={styles.center}>
         {title}
       </Text>
       {text ? (
