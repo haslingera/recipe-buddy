@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { PanResponder, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PanResponder, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import {
   Appear,
@@ -89,6 +89,8 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
   const hasTouch = useHasTouch();
   const screenStaysOn = useStayAwake();
   const [list, setList] = useState(false);
+  // What the sheet opened with simply comes up with it; only places moved to afterwards fade in
+  const [moved, setMoved] = useState(false);
   const count = recipe.steps.length;
   const cooking = position >= 0 && position < count;
   const done = position >= count;
@@ -98,6 +100,7 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
       const next = Math.min(count, Math.max(first, position + delta));
       if (next === position) return;
       if (next === count) haptics.success();
+      setMoved(true);
       onMove(next);
     },
     [count, first, position, onMove],
@@ -182,7 +185,7 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
               {/* A new one for every place, so each starts at its top and fades in */}
               <ScrollView key={position} contentContainerStyle={[styles.body, inset]}>
                 {!cooking ? (
-                  <Appear distance={6}>
+                  <Arrive animate={moved}>
                     <Text variant="eyebrow" style={styles.eyebrow}>
                       {t('cook.eyebrow')}
                     </Text>
@@ -191,7 +194,7 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
                       {[servings, t('cook.gatherHint')].filter(Boolean).join(' · ')}
                     </Text>
                     {ingredients}
-                  </Appear>
+                  </Arrive>
                 ) : sideBySide && recipe.ingredients.length ? (
                   <Grid columns={12} columnGap={spacing.xxl}>
                     <GridCell column={1} span={4}>
@@ -204,13 +207,13 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
                       {ingredients}
                     </GridCell>
                     <GridCell column={5} span={8}>
-                      <StepText recipe={recipe} position={position} large />
+                      <StepText recipe={recipe} position={position} large animate={moved} />
                       <View style={styles.wideControls}>{stepControls}</View>
                     </GridCell>
                   </Grid>
                 ) : (
                   <>
-                    <StepText recipe={recipe} position={position} large={sideBySide} />
+                    <StepText recipe={recipe} position={position} large={sideBySide} animate={moved} />
                     {sideBySide ? <View style={styles.wideControls}>{stepControls}</View> : null}
                   </>
                 )}
@@ -257,15 +260,25 @@ function CookingSheet({ recipe, first, position, onMove, ticks, onTick, onClose 
   );
 }
 
+function Arrive({ animate, style, children }: { animate: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return animate ? (
+    <Appear distance={6} style={style}>
+      {children}
+    </Appear>
+  ) : (
+    <View style={style}>{children}</View>
+  );
+}
+
 /** "Step 2 of 5" and what to do, in large type. */
-function StepText({ recipe, position, large }: { recipe: Recipe; position: number; large: boolean }) {
+function StepText({ recipe, position, large, animate }: { recipe: Recipe; position: number; large: boolean; animate: boolean }) {
   const { t } = useLanguage();
 
   return (
-    <Appear distance={6} style={styles.step}>
+    <Arrive animate={animate} style={styles.step}>
       <Text variant="label" color={colors.muted}>{t('cook.progress', { number: position + 1, count: recipe.steps.length })}</Text>
       <Text variant={large ? 'cookStepLarge' : 'cookStep'}>{recipe.steps[position]?.text}</Text>
-    </Appear>
+    </Arrive>
   );
 }
 

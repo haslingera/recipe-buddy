@@ -152,5 +152,16 @@ export const motion = {
   slow: 400,
 };
 
+/**
+ * A tall sheet travels most of the screen, so it takes longer than a small movement. It sets off gently and settles
+ * softly; leaving, it speeds up as it goes. The curves are cubic Bézier points.
+ */
+export const sheetMotion = {
+  in: 380,
+  out: 260,
+  inCurve: [0.32, 0.5, 0.2, 1],
+  outCurve: [0.4, 0, 1, 1],
+} as const;
+
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;

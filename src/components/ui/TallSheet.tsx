@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Animated, Modal, PanResponder, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
+import { colors, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { IconButton } from './IconButton';
 import { XIcon } from './icons';
 import { Text } from './Text';
 import { useCompact } from './useCompact';
+import { useSheetSlide } from './useSheetSlide';
 
 type Props = {
   title: string;
@@ -28,7 +29,6 @@ const widePadding = 40;
 const peek = { compact: 12, wide: 32 };
 /** Pulling the header this far down, or flicking it this fast, closes the sheet. */
 const closeAfter = { distance: 120, velocity: 0.8 };
-const useNativeDriver = Platform.OS !== 'web';
 
 /**
  * A sheet nearly as tall as the screen, for a task of its own over the page it belongs to. It slides up from the bottom
@@ -36,56 +36,39 @@ const useNativeDriver = Platform.OS !== 'web';
  * beside it does nothing, so a stray one can't end the task.
  */
 export function TallSheet({ title, closeLabel, onClose, actions, children }: Props) {
-  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = useCompact();
   const reduce = useReduceMotion();
-  const [shown] = useState(() => new Animated.Value(reduce ? 1 : 0));
-  const [drag] = useState(() => new Animated.Value(0));
   const [closing, setClosing] = useState(false);
+  const { backdropStyle, panelStyle, pull: pullTo, settle } = useSheetSlide({ open: !closing, onClosed: onClose, reduce });
 
-  const slide = useCallback(
-    (value: Animated.Value, toValue: number, done?: () => void) => {
-      if (reduce) {
-        value.setValue(toValue);
-        done?.();
-        return;
-      }
-      // `done` only once it has arrived, not when another animation takes over
-      Animated.timing(value, { toValue, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver }).start(
-        ({ finished }) => finished && done?.(),
-      );
-    },
-    [reduce],
-  );
-
-  useEffect(() => slide(shown, closing ? 0 : 1, closing ? onClose : undefined), [closing, onClose, shown, slide]);
-
-  const close = useCallback(() => setClosing(true), []);
+  const close = useCallback(() => {
+    settle();
+    setClosing(true);
+  }, [settle]);
 
   // The handle and the header can be pulled down. A tap on a button in the header still reaches it
   const pull = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 6 && dy > Math.abs(dx),
-        onPanResponderMove: (_, { dy }) => drag.setValue(Math.max(0, dy)),
+        onPanResponderMove: (_, { dy }) => pullTo(Math.max(0, dy)),
         onPanResponderRelease: (_, { dy, vy }) => {
           if (dy > closeAfter.distance || vy > closeAfter.velocity) close();
-          else slide(drag, 0);
+          else settle();
         },
-        onPanResponderTerminate: () => slide(drag, 0),
+        onPanResponderTerminate: settle,
       }),
-    [close, drag, slide],
+    [close, pullTo, settle],
   );
 
-  const translateY = Animated.add(shown.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), drag);
   const side = compact ? pagePadding : widePadding;
 
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={close}>
       <View style={[styles.container, { paddingTop: insets.top + (compact ? peek.compact : peek.wide) }]}>
-        <Animated.View style={[styles.backdrop, { opacity: shown }]} />
-        <Animated.View style={[styles.panel, { paddingBottom: insets.bottom, transform: [{ translateY }] }]}>
+        <Animated.View style={[styles.backdrop, backdropStyle]} />
+        <Animated.View style={[styles.panel, { paddingBottom: insets.bottom }, panelStyle]}>
           <View {...pull.panHandlers} style={styles.top}>
             <View style={styles.handle} />
             <View style={[styles.header, { paddingStart: side, paddingEnd: side - (IconButton.size - IconButton.iconSize) / 2 }]}>
