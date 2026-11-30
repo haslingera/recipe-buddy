@@ -14,7 +14,7 @@ type Props = {
 
 /** Content on top of the screen: a sheet from the bottom on a phone, a centered card on a wide screen. */
 export function Sheet({ children, onClose, closeLabel }: Props) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const sheet = width < 600;
 
   return (
@@ -22,7 +22,8 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
       <KeyboardAvoidingView behavior="padding" style={[styles.container, sheet ? styles.bottom : styles.center]}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.backdrop} />
         <Appear distance={sheet ? 64 : 16} style={sheet ? styles.sheetWrap : styles.cardWrap}>
-          <View style={[styles.panel, sheet ? styles.sheet : styles.card]}>{children}</View>
+          {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
+          <View style={[styles.panel, sheet ? styles.sheet : styles.card, { maxHeight: height * 0.85 }]}>{children}</View>
         </Appear>
       </KeyboardAvoidingView>
     </Modal>
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   bottom: { justifyContent: 'flex-end' },
   center: { justifyContent: 'center', alignItems: 'center' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(42, 29, 22, 0.4)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheetWrap: { width: '100%' },
   // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop
   cardWrap: { width: '100%', alignItems: 'center', pointerEvents: 'box-none' },

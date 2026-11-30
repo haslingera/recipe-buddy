@@ -2,10 +2,11 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { CookingMode } from '@/components/recipe/CookingMode';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, useScreenVisit } from '@/components/ui';
-import { ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { Appear, Button, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, useCompact, useScreenVisit } from '@/components/ui';
+import { ChefHatIcon, ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -34,6 +35,8 @@ export default function RecipeDetailScreen() {
   useEffect(() => repository.subscribe(load), [repository, load]);
   const photo = usePhotoUri(recipe?.imagePath ?? null);
   const visit = useScreenVisit();
+  const compact = useCompact();
+  const [cooking, setCooking] = useState(false);
 
   async function remove() {
     if (!recipe) return;
@@ -117,6 +120,9 @@ export default function RecipeDetailScreen() {
           <IconFacts facts={times} />
         </View>
       ) : null}
+      {recipe.steps.length ? (
+        <Button fit={!compact} icon={ChefHatIcon} label={t('cook.start')} onPress={() => setCooking(true)} />
+      ) : null}
     </View>
   );
 
@@ -187,6 +193,8 @@ export default function RecipeDetailScreen() {
           </>
         )}
       </Screen>
+      {/* Starts over once the recipe has been edited */}
+      <CookingMode key={recipe.updatedAt} recipe={recipe} open={cooking} onClose={() => setCooking(false)} />
     </>
   );
 }

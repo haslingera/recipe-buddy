@@ -27,6 +27,8 @@ export const colors = {
   pressedFill: '#EADFCB',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(178, 63, 37, 0.16)',
+  // Dims the page behind a sheet
+  scrim: 'rgba(42, 29, 22, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
@@ -65,6 +67,9 @@ export const textStyles = {
   bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
+  // A step while cooking, read from a distance; the large one is for windows from 900px
+  cookStep: { fontFamily: fonts.bodyMedium, fontSize: 26, lineHeight: 36, color: colors.text },
+  cookStepLarge: { fontFamily: fonts.bodyMedium, fontSize: 32, lineHeight: 44, color: colors.text },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
 } satisfies Record<string, TextStyle>;
 

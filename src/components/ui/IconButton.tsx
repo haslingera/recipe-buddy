@@ -22,11 +22,13 @@ type Props = {
   floating?: boolean;
   /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
   filled?: boolean;
+  /** A frame like a secondary button's, for an icon button that stands beside a full button. */
+  outlined?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
 /** A frameless icon button, e.g. in the header or next to a form row. As tall as a Button of the same size. */
-export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, filled = false, ref }: Props) {
+export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, filled = false, outlined = false, ref }: Props) {
   const metrics = controlMetrics(size);
   const fills = useFills();
 
@@ -42,6 +44,7 @@ export function IconButton({ icon: IconComponent, label, onPress, tone = 'defaul
         styles.button,
         { width: metrics.height, height: metrics.height },
         floating && styles.floating,
+        outlined && [styles.outlined, interaction(state) && styles.outlinedActive],
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
         filled && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
@@ -62,6 +65,8 @@ const styles = StyleSheet.create({
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
+  outlined: { borderWidth: 1.5, borderColor: colors.borderStrong },
+  outlinedActive: { borderColor: colors.muted },
   filled: { backgroundColor: colors.accent },
   filledHovered: { backgroundColor: colors.accentHover },
   filledPressed: { backgroundColor: colors.accentPressed },
