@@ -68,6 +68,22 @@ look shows the changed images in "Files changed" (2-up, swipe, onion skin); merg
 <a href="detail-long.tablet.png"><img src="detail-long.tablet.png" alt="Recipe detail, long texts, Tablet 768px" title="Recipe detail, long texts, Tablet 768px" width="384"></a>
 <a href="detail-long.desktop.png"><img src="detail-long.desktop.png" alt="Recipe detail, long texts, Desktop 1280px" title="Recipe detail, long texts, Desktop 1280px" width="640"></a>
 
+## Cooking mode, checklist
+
+`/recipe/gallery-full`, widths 390, 768, 1280 px
+
+<a href="cook-gather.mobile.png"><img src="cook-gather.mobile.png" alt="Cooking mode, checklist, Mobile 390px" title="Cooking mode, checklist, Mobile 390px" width="195"></a>
+<a href="cook-gather.tablet.png"><img src="cook-gather.tablet.png" alt="Cooking mode, checklist, Tablet 768px" title="Cooking mode, checklist, Tablet 768px" width="384"></a>
+<a href="cook-gather.desktop.png"><img src="cook-gather.desktop.png" alt="Cooking mode, checklist, Desktop 1280px" title="Cooking mode, checklist, Desktop 1280px" width="640"></a>
+
+## Cooking mode, a step
+
+`/recipe/gallery-full`, widths 390, 768, 1280 px
+
+<a href="cook-step.mobile.png"><img src="cook-step.mobile.png" alt="Cooking mode, a step, Mobile 390px" title="Cooking mode, a step, Mobile 390px" width="195"></a>
+<a href="cook-step.tablet.png"><img src="cook-step.tablet.png" alt="Cooking mode, a step, Tablet 768px" title="Cooking mode, a step, Tablet 768px" width="384"></a>
+<a href="cook-step.desktop.png"><img src="cook-step.desktop.png" alt="Cooking mode, a step, Desktop 1280px" title="Cooking mode, a step, Desktop 1280px" width="640"></a>
+
 ## Settings
 
 `/settings`, widths 390, 768, 1280 px
