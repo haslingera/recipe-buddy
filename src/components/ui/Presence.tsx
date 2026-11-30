@@ -8,11 +8,6 @@ import { useReduceMotion } from './Appear';
 export type PresenceItem = {
   key: string;
   node: ReactNode;
-  /**
-   * Takes its room at once and only fades in, for an item that replaces something that goes at the same moment
-   * (a field in place of its add button), where opening the room would make what is below jump up and slide back.
-   */
-  inPlace?: boolean;
   /** Shows without arriving: it was there already in another shape, e.g. the row made of the line just typed. */
   still?: boolean;
   /**
@@ -98,10 +93,10 @@ const clip = { overflow: Platform.OS === 'web' ? 'clip' : 'hidden', marginHorizo
 
 // One time and curve for every room, opening and closing: two that run together then add up to one smooth move
 // Slow enough to follow, with a gentle start and a gentle end, so it never reads as a jump
-const roomTime = motion.base + 70;
+const roomTime = motion.base;
 const roomCurve = Easing.bezier(0.4, 0, 0.2, 1);
 // How long the content takes to fade in or out within that time
-const fadeTime = motion.base - 30;
+const fadeTime = motion.fast + 20;
 
 type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; onGone: () => void };
 
@@ -131,7 +126,7 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
     const arrive = Animated.parallel([
       timing(room, roomTime, 0, roomCurve),
       // The content waits until there is somewhere to go
-      timing(solid, fadeTime, 60, Easing.out(Easing.quad)),
+      timing(solid, fadeTime, 40, Easing.out(Easing.quad)),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
     return () => arrive.stop();
@@ -154,8 +149,6 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
 
   // At rest it is a plain box without a fixed height or a transform, so the content can grow and text stays crisp
   const moving = (!entered && !reduce) || leaving;
-  // Until it is measured, an item that opens its room has none yet
-  const roomMoves = moving && (leaving || !item.inPlace);
 
   return (
     <Animated.View
@@ -166,7 +159,7 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       // The room opens and closes. An arriving item is never clipped, which would cut off its focus ring; a leaving one
       // is, or what closes in from below would slide across it, text over text
       style={[
-        roomMoves ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
+        moving ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
         leaving ? clip : null,
       ]}
     >
