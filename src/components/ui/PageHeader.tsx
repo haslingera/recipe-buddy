@@ -11,7 +11,7 @@ const shortLabelBelow = 480;
 
 type Props = {
   title: string;
-  /** Adds something to what the page lists, right after the title on its line. `shortLabel` is for a narrow window. */
+  /** Adds something to what the page lists, at the right end of the title's line. `shortLabel` is for a narrow window. */
   action?: { label: string; shortLabel?: string; onPress: () => void };
   /** The title is in the navigation bar on a phone, so there is nothing to show; this shows it anyway (the catalog). */
   forceShow?: boolean;
@@ -37,6 +37,7 @@ export function PageHeader({ title, action, forceShow }: Props) {
       {action ? (
         <AddButton
           flush={false}
+          flushEnd
           label={width < shortLabelBelow ? (action.shortLabel ?? action.label) : action.label}
           onPress={action.onPress}
         />
@@ -47,6 +48,5 @@ export function PageHeader({ title, action, forceShow }: Props) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.l },
-  // The action follows the title closely instead of drifting to the far edge of the column
-  title: { flexShrink: 1 },
+  title: { flex: 1 },
 });
