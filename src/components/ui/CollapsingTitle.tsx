@@ -1,0 +1,92 @@
+import { Stack } from 'expo-router';
+import { createContext, type ComponentRef, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Platform, useWindowDimensions, View, type ScrollView, type StyleProp, type ViewStyle } from 'react-native';
+
+import { pagePadding, pageWidth } from '@/theme';
+
+import { BarTitle } from './BarTitle';
+import { IconButton } from './IconButton';
+import { Text } from './Text';
+
+type ViewHandle = ComponentRef<typeof View>;
+type Watched = { title: string; ref: RefObject<ViewHandle | null> };
+
+/** How a large title tells its page about itself. Returns how to take that back. */
+const TitleContext = createContext<((watched: Watched) => () => void) | null>(null);
+
+// Where the web bar starts its title: 4px after the left slot, which holds the back button
+const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
+
+/**
+ * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
+ * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
+ * and render `bar` beside the scroll view. `Screen` does all of this itself.
+ *
+ * `back` says whether the web bar has a back button, which decides where its title starts.
+ */
+export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
+  const { width } = useWindowDimensions();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [watched, setWatched] = useState<Watched | null>(null);
+  // Once a title has been watched, the bar's option has to be reset when it goes, not just left out
+  const [used, setUsed] = useState(false);
+  const [passed, setPassed] = useState(false);
+
+  const register = useCallback((next: Watched) => {
+    setWatched(next);
+    setUsed(true);
+    return () => {
+      setWatched((current) => (current === next ? null : current));
+      setPassed(false);
+    };
+  }, []);
+
+  const check = () => {
+    const title = watched?.ref.current;
+    // The scroll view's own node, whose top is the bar's bottom edge
+    const node = scroll.current as unknown as (ViewHandle & { getNativeScrollRef?: () => ViewHandle | null }) | null;
+    const frame = node?.getNativeScrollRef?.() ?? node;
+    if (!title || !frame) return;
+    frame.measureInWindow((_x, frameTop) => {
+      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(titleTop + titleHeight <= frameTop));
+    });
+  };
+
+  // On a wide web window the content is a centered column while the bar spans the window; the title follows the content
+  const contentStart = Math.max(0, (width - pageWidth) / 2) + pagePadding;
+  const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
+
+  return {
+    scrollProps: { ref: scroll, onScroll: check, scrollEventThrottle: 16 },
+    wrap: (children: ReactNode) => <TitleContext.Provider value={register}>{children}</TitleContext.Provider>,
+    bar: used ? (
+      <Stack.Screen options={{ headerTitle: watched ? () => <BarTitle title={watched.title} visible={passed} inset={inset} /> : undefined }} />
+    ) : null,
+  };
+}
+
+type Props = {
+  title: string;
+  /** Off where it isn't the page's title, as in the catalog. */
+  watch?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
+export function LargeTitle({ title, watch = true, style }: Props) {
+  const register = useContext(TitleContext);
+  const ref = useRef<ViewHandle>(null);
+
+  useEffect(() => {
+    if (!watch || !register) return;
+    return register({ title, ref });
+  }, [watch, register, title]);
+
+  return (
+    <View ref={ref} collapsable={false} style={style}>
+      <Text variant="title" accessibilityRole="header">
+        {title}
+      </Text>
+    </View>
+  );
+}

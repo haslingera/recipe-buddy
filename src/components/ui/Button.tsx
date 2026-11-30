@@ -107,13 +107,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: sidePadding,
     borderRadius: radius.pill,
   },
-  // The wider gap keeps a hint apart from the label
-  fit: { alignSelf: 'flex-start', gap: spacing.l },
+  fit: { alignSelf: 'flex-start' },
   label: { fontFamily: fonts.bodySemiBold },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   // With a hint, the label goes left and the hint right, so a long label can't run into it
-  withHint: { justifyContent: 'space-between' },
+  // The wider gap keeps them apart where the button is only as wide as its content
+  withHint: { justifyContent: 'space-between', gap: spacing.l },
   hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, opacity: 0.7 },
   // secondary and text share one label, so both buttons are the same size
   secondaryLabel: { fontSize: 15, lineHeight: 20 },

@@ -1,7 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 
-import { colors, controlHeight, radius, shadow } from '@/theme';
+import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
 
 import { withTap } from './haptics';
 import type { Icon } from './icons';
@@ -20,11 +20,13 @@ type Props = {
   size?: ControlSize;
   /** A raised round button for sitting on top of a photo, where a frameless one would not show. */
   floating?: boolean;
+  /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
+  filled?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
 /** A frameless icon button, e.g. in the header or next to a form row. As tall as a Button of the same size. */
-export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, ref }: Props) {
+export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, filled = false, ref }: Props) {
   const metrics = controlMetrics(size);
   const fills = useFills();
 
@@ -40,18 +42,29 @@ export function IconButton({ icon: IconComponent, label, onPress, tone = 'defaul
         styles.button,
         { width: metrics.height, height: metrics.height },
         floating && styles.floating,
-        fillStyle(interaction(state), fills),
+        // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
+        // The room before it keeps it apart from a button beside it
+        filled && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
+        filled ? [styles.filled, filledState(interaction(state))] : fillStyle(interaction(state), fills),
       ]}
     >
-      <IconComponent size={metrics.icon} color={tone === 'muted' ? colors.muted : colors.text} />
+      <IconComponent size={metrics.icon} color={filled ? colors.onAccent : tone === 'muted' ? colors.muted : colors.text} />
     </Pressable>
   );
+}
+
+/** A filled button darkens in the accent color instead of taking the surface's fill. */
+function filledState(current: ReturnType<typeof interaction>) {
+  return current === 'pressed' ? styles.filledPressed : current === 'hovered' ? styles.filledHovered : null;
 }
 
 const styles = StyleSheet.create({
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
+  filled: { backgroundColor: colors.accent },
+  filledHovered: { backgroundColor: colors.accentHover },
+  filledPressed: { backgroundColor: colors.accentPressed },
 });
 
 /** Size of a default button and of the icon in it, so a header can line the icon up with the content. */

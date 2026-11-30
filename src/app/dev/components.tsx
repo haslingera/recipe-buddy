@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepField } from '@/components/recipe/StepField';
-import { RecipeCard } from '@/components/recipe/RecipeCard';
+import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   AddButton,
   Appear,
+  BarTitle,
   Button,
   type ButtonVariant,
   type ControlSize,
@@ -23,14 +24,16 @@ import {
   GridCell,
   haptics,
   IconButton,
+  IconFacts,
   ListGroup,
   ListRow,
-  Masonry,
+  MediaRow,
   Menu,
   PageHeader,
   Presence,
   Photo,
   PhotoField,
+  RowList,
   Screen,
   Sheet,
   Stepper,
@@ -40,7 +43,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, FireIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -50,6 +53,8 @@ import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
 import sampleDish from '../../../assets/samples/dish.jpg';
 
 const noop = () => {};
+
+const iconTones = ['default', 'muted'] as const;
 
 /**
  * Every UI component in all its variants, in the active language. Reachable from the settings,
@@ -103,17 +108,11 @@ export default function ComponentsScreen() {
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
-        <Specimen name='IconButton · tone="muted" · size="small"'>
-          <View style={styles.row}>
-            <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={noop} />
-            <IconButton icon={XIcon} label={t('common.close')} onPress={noop} tone="muted" />
-            <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={noop} size="small" />
-            <IconButton icon={XIcon} label={t('common.close')} onPress={noop} tone="muted" size="small" />
-          </View>
-        </Specimen>
+        <IconButtonPlayground />
       </Section>
 
       <Section title={t('catalog.pageHeader')}>
+        <BarTitlePlayground />
         <Specimen name="PageHeader title">
           <PageHeader title={t('form.newTitle')} forceShow />
         </Specimen>
@@ -122,18 +121,24 @@ export default function ComponentsScreen() {
         </Specimen>
       </Section>
 
-      <Section title={t('catalog.masonry')}>
-        <Specimen name="Masonry columns={3} (each item goes into the shortest column; numbers show the order)">
-          <Masonry
-            items={[96, 40, 40, 56, 40, 72, 40].map((height, number) => ({ height, number: number + 1 }))}
-            columns={3}
-            keyOf={(item) => String(item.number)}
-            estimateHeight={(item) => item.height}
-            renderItem={(item) => (
-              <View style={[styles.gridBox, { height: item.height }]}>
-                <Text variant="hint">{item.number}</Text>
-              </View>
-            )}
+      <Section title={t('catalog.rows')}>
+        <Specimen name="RowList · RecipeRow (without a photo, with a long title)">
+          <RowList
+            items={[
+              { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') },
+              { title: t('catalog.longTitle'), prepTime: 15, cookTime: null, sourceNote: '' },
+              { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: '' },
+            ]}
+            keyOf={(recipe) => `${recipe.title}${recipe.prepTime}`}
+            renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
+          />
+        </Specimen>
+        <Specimen name="MediaRow media={<Photo fill />}">
+          <MediaRow
+            title={t('catalog.sampleTitle')}
+            description={t('catalog.sampleSource')}
+            media={<Photo fill source={sampleDish} label={t('detail.photoAlt', { title: t('catalog.sampleTitle') })} />}
+            onPress={noop}
           />
         </Specimen>
       </Section>
@@ -149,13 +154,18 @@ export default function ComponentsScreen() {
         </Specimen>
       </Section>
 
-      <Section title={t('catalog.cards')}>
-        <Specimen name="RecipeCard">
-          <RecipeCard
-            recipe={{ title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') }}
-            onPress={noop}
+      <Section title={t('catalog.facts')}>
+        <Specimen name="IconFacts">
+          <IconFacts
+            facts={[
+              { icon: ClockIcon, value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
+              { icon: FireIcon, value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
+            ]}
           />
         </Specimen>
+      </Section>
+
+      <Section title={t('catalog.cards')}>
         <Specimen name="Card">
           <Card>
             <Text>{t('catalog.sampleStep')}</Text>
@@ -555,8 +565,9 @@ function ButtonPlayground() {
   const [size, setSize] = useState<ControlSize>('default');
   const [withIcon, setWithIcon] = useState(true);
   const [disabled, setDisabled] = useState(false);
+  const [fit, setFit] = useState(false);
 
-  const name = [`Button variant="${variant}"`, size === 'small' && 'size="small"', withIcon && 'icon', disabled && 'disabled']
+  const name = [`Button variant="${variant}"`, size === 'small' && 'size="small"', withIcon && 'icon', fit && 'fit', disabled && 'disabled']
     .filter(Boolean)
     .join(' ');
 
@@ -566,7 +577,7 @@ function ButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <Button variant={variant} size={size} icon={withIcon ? PlusIcon : undefined} label={t('list.add')} onPress={noop} disabled={disabled} />
+        <Button variant={variant} size={size} icon={withIcon ? PlusIcon : undefined} label={t('list.add')} onPress={noop} disabled={disabled} fit={fit} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {buttonVariants.map((value) => (
@@ -580,7 +591,67 @@ function ButtonPlayground() {
       </ListGroup>
       <Card style={styles.toggles}>
         <Toggle label={t('catalog.withIcon')} value={withIcon} onChange={setWithIcon} />
+        <Toggle label={t('catalog.fit')} value={fit} onChange={setFit} />
         <Toggle label={t('catalog.disabled')} value={disabled} onChange={setDisabled} />
+      </Card>
+    </Specimen>
+  );
+}
+
+/** The bar's title, to see it arrive, go and cut off a long one. */
+function BarTitlePlayground() {
+  const { t } = useLanguage();
+  const [visible, setVisible] = useState(true);
+  const [long, setLong] = useState(false);
+
+  return (
+    <Specimen name="BarTitle (the bar's title once LargeTitle has scrolled out of view)">
+      <Card style={styles.playground}>
+        <View style={styles.barTitleFrame}>
+          <BarTitle title={long ? t('catalog.longTitle') : t('catalog.typeSample')} visible={visible} />
+        </View>
+      </Card>
+      <Card style={styles.toggles}>
+        <Toggle label={t('catalog.visible')} value={visible} onChange={setVisible} />
+        <Toggle label={t('catalog.long')} value={long} onChange={setLong} />
+      </Card>
+    </Specimen>
+  );
+}
+
+/** One IconButton whose props can be switched. */
+function IconButtonPlayground() {
+  const { t } = useLanguage();
+  const [tone, setTone] = useState<(typeof iconTones)[number]>('default');
+  const [size, setSize] = useState<ControlSize>('default');
+  const [filled, setFilled] = useState(false);
+  const [floating, setFloating] = useState(false);
+
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size === 'small' && 'size="small"', filled && 'filled', floating && 'floating']
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <Specimen name={t('catalog.playground')}>
+      <Card style={styles.playground}>
+        <Text variant="hint" style={styles.caption}>
+          {name}
+        </Text>
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} />
+      </Card>
+      <ListGroup accessibilityRole="radiogroup">
+        {iconTones.map((value) => (
+          <ListRow key={value} title={value} accessory="radio" selected={tone === value} onPress={() => setTone(value)} />
+        ))}
+      </ListGroup>
+      <ListGroup accessibilityRole="radiogroup">
+        {controlSizes.map((value) => (
+          <ListRow key={value} title={value} accessory="radio" selected={size === value} onPress={() => setSize(value)} />
+        ))}
+      </ListGroup>
+      <Card style={styles.toggles}>
+        <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
+        <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
       </Card>
     </Specimen>
   );
@@ -633,4 +704,6 @@ const styles = StyleSheet.create({
   },
   playground: { gap: spacing.m },
   toggles: { gap: spacing.m },
+  // As narrow as the room between the buttons of a phone's bar
+  barTitleFrame: { flexDirection: 'row', maxWidth: 240 },
 });

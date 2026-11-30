@@ -50,6 +50,7 @@ export const textStyles = {
   heading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
   /** A small sans heading, for a block's title where a serif one would compete with the page title (an empty state). */
   subheading: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 25, color: colors.text },
+  // The title in the navigation bar, as the stack's own bar sets it (src/app/_layout.tsx)
   barTitle: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: colors.text },
   cardTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text },
   eyebrow: {
@@ -145,3 +146,6 @@ export const motion = {
   base: 250,
   slow: 400,
 };
+
+/** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
+export const coverMaxHeight = 280;
