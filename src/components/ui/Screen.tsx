@@ -3,6 +3,7 @@ import { Platform, ScrollView, StyleSheet, useWindowDimensions, type ScrollViewP
 import { motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { Appear } from './Appear';
+import { PageBar, usePageBarInContent } from './PageBar';
 import { pageScroll } from './pageScroll';
 import { useScreenVisit } from './useScreenVisit';
 
@@ -15,18 +16,23 @@ type Props = ScrollViewProps & {
   titleInContent?: boolean;
 };
 
-export function Screen({ contentContainerStyle, titleInContent, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, children, ...props }: Props) {
   const visit = useScreenVisit();
   const { width } = useWindowDimensions();
+  // On a phone-sized web window the navigation bar is the first thing in the content, so it scrolls away with the page
+  const barInContent = usePageBarInContent();
 
   const content = (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width, titleInContent) }, contentContainerStyle]}
+      contentContainerStyle={[styles.content, { paddingTop: barInContent ? spacing.xs : pageTopPadding(width, titleInContent) }, contentContainerStyle]}
       {...pageScroll}
       {...props}
-    />
+    >
+      <PageBar titleInContent={titleInContent} />
+      {children}
+    </ScrollView>
   );
   // iOS and Android animate between screens themselves; a fade on top would show them twice
   if (Platform.OS !== 'web') return content;

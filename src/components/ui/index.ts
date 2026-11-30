@@ -17,6 +17,7 @@ export { IconButton } from './IconButton';
 export { ListGroup, ListRow } from './List';
 export { Masonry } from './Masonry';
 export { Menu, type MenuAction } from './Menu';
+export { PageBar, PageBarSource, usePageBarInContent } from './PageBar';
 export { PageHeader } from './PageHeader';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';

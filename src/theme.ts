@@ -48,6 +48,7 @@ export const fonts = {
 export const textStyles = {
   title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.5, color: colors.text },
   heading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  barTitle: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: colors.text },
   cardTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text },
   eyebrow: {
     fontFamily: fonts.bodySemiBold,

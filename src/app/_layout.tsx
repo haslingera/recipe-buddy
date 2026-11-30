@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, View } from 'react-native';
 
-import { HeaderActions, IconButton, useCompact } from '@/components/ui';
+import { HeaderActions, IconButton, PageBarSource, useCompact } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
@@ -38,7 +38,10 @@ const listLeft = Platform.OS === 'web' ? () => <View style={{ width: pagePadding
 function AppStack() {
   const { t } = useLanguage();
   // A phone has the page's title in the bar; from 640px it is large in the content (PageHeader) and the bar has none
-  const barTitle = useCompact() ? undefined : noTitle;
+  const compact = useCompact();
+  const barTitle = compact ? undefined : noTitle;
+  // On the web a phone-sized window has the bar at the top of the page's content, where it scrolls away (PageBar)
+  const scrollAwayBar = Platform.OS === 'web' && compact;
 
   return (
     <Stack
@@ -50,6 +53,7 @@ function AppStack() {
         headerBackTitleStyle: { fontFamily: fonts.body },
         headerShadowVisible: false,
         headerTitleAlign: 'left',
+        header: scrollAwayBar ? (props) => <PageBarSource routeKey={props.route.key} options={props.options} back={props.back} /> : undefined,
         contentStyle: { backgroundColor: colors.background },
         // On the web the library's back button is a PNG arrow labelled in English ("…, back") with its own
         // spacing, so it is replaced by our icon button. It is always there (except on the list itself): a page
