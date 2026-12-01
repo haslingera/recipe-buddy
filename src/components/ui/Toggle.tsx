@@ -32,13 +32,13 @@ const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: col
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
  * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides, and an icon in it tips a little as the switch turns on.
+ * it too. The thumb slides, and an icon in it tips a little as the switch turns on or off.
  */
 export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
-  // The icon's tilt in degrees, played when the switch turns on
+  // The icon's tilt in degrees, played when the switch turns on or off
   const [tilt] = useState(() => new Animated.Value(0));
   const turnedOn = useRef(value);
 
@@ -60,13 +60,19 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
   useEffect(() => {
     const wasOn = turnedOn.current;
     turnedOn.current = value;
-    if (!value || wasOn || reduce || !IconComponent) return;
-    // Starts as the thumb lands: a tilt one way, a smaller one back, and upright again
+    if (value === wasOn || reduce || !IconComponent) return;
+    // Starts as the thumb moves: a tilt one way, a smaller one back, and upright again. Turning off tips the other way
+    // first, so the two are told apart like a nod and a shake
+    const way = value ? -1 : 1;
     const step = (toValue: number, duration: number) =>
-      Animated.timing(tilt, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
-    const animation = Animated.sequence([Animated.delay(70), step(-16, 108), step(9, 126), step(0, 126)]);
+      Animated.timing(tilt, { toValue: toValue * way, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
+    const animation = Animated.sequence([Animated.delay(70), step(16, 108), step(-9, 126), step(0, 126)]);
     animation.start();
-    return () => animation.stop();
+    return () => {
+      // Pressed again mid-tilt: stop, and stand the icon upright, or it stays where it was stopped
+      animation.stop();
+      tilt.setValue(0);
+    };
   }, [value, reduce, tilt, IconComponent]);
 
   return (
