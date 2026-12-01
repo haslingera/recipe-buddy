@@ -9,6 +9,7 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
+import { clearlyMentioned, startingAmount } from '@/lib/stepIngredients';
 import { normalizeUnit } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
@@ -17,8 +18,19 @@ import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
+import { StepIngredientsLine } from './StepIngredientsLine';
+import { StepIngredientsSheet } from './StepIngredientsSheet';
 
-type StepDraft = { key: string; text: string; ingredients?: StepIngredient[] };
+// A link the form made by itself, because the text mentions the ingredient. It goes again when the mention does; one
+// that was changed or ticked by hand is never taken away
+type DraftLink = StepIngredient & { auto?: boolean };
+// seen: the ingredients the text mentioned when it was last looked at, so only a new mention links one
+type StepDraft = { key: string; text: string; ingredients?: DraftLink[]; seen?: string[] };
+
+// How long typing has to pause before a step is looked at for ingredients it mentions
+const detectAfter = 700;
+// How long a name that was just linked lights up in the step's line (Highlight)
+const freshFor = 1600;
 
 const defaultServings = 2;
 // From this window width on, the lists sit side by side below the basics
@@ -76,10 +88,29 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
   );
   const [steps, setSteps] = useState<StepDraft[]>(() =>
-    (initial?.steps ?? []).map((step) => ({ key: Crypto.randomUUID(), text: step.text, ingredients: step.ingredients })),
+    (initial?.steps ?? []).map((step) => ({
+      key: Crypto.randomUUID(),
+      text: step.text,
+      ingredients: step.ingredients,
+      // What a saved step already mentions isn't new, so opening a recipe links nothing by itself
+      seen: [...clearlyMentioned(step.text, initial?.ingredients ?? [])],
+    })),
   );
+  // Ingredients just linked by themselves, as "step key:ingredient id"
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const detectTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const latest = useRef({ steps, ingredients });
+  useEffect(() => {
+    latest.current = { steps, ingredients };
+  });
+  useEffect(() => {
+    const timers = detectTimers.current;
+    return () => timers.forEach((timer) => clearTimeout(timer));
+  }, []);
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
   const [focusedStep, setFocusedStep] = useState<string | null>(null);
+  // The step whose ingredients are being picked
+  const [linkingStep, setLinkingStep] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set by trying to save without a title, so an untouched form shows nothing wrong; typing takes it back
@@ -101,6 +132,45 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
         step.ingredients ? { ...step, ingredients: step.ingredients.filter((link) => next.some((item) => item.id === link.ingredientId)) } : step,
       ),
     );
+  }
+
+  /**
+   * Links the ingredients a step's text newly mentions, and unlinks those it linked by itself that the text no longer
+   * mentions. Runs once typing pauses and when the step is left.
+   */
+  function detect(key: string) {
+    clearTimeout(detectTimers.current.get(key));
+    detectTimers.current.delete(key);
+    const { steps: list, ingredients: all } = latest.current;
+    const index = list.findIndex((step) => step.key === key);
+    if (index < 0) return;
+    const step = list[index];
+    const named = all.filter((item) => item.name.trim());
+    const now = clearlyMentioned(step.text, named);
+    const seen = new Set(step.seen ?? []);
+    const links = [...(step.ingredients ?? [])];
+    const added: string[] = [];
+    for (const ingredient of named) {
+      if (!now.has(ingredient.id) || seen.has(ingredient.id) || links.some((link) => link.ingredientId === ingredient.id)) continue;
+      const amount = startingAmount(
+        list.map((item) => item.ingredients),
+        index,
+        ingredient,
+      );
+      links.push({ ingredientId: ingredient.id, ...(amount !== undefined ? { amount } : {}), auto: true });
+      added.push(ingredient.id);
+    }
+    const kept = links
+      .filter((link) => !(link.auto && !now.has(link.ingredientId)))
+      .sort((a, b) => all.findIndex((item) => item.id === a.ingredientId) - all.findIndex((item) => item.id === b.ingredientId));
+    const changed = kept.length !== (step.ingredients ?? []).length || added.length > 0;
+    setSteps((current) =>
+      current.map((item) => (item.key === key ? { ...item, seen: [...now], ...(changed ? { ingredients: kept } : {}) } : item)),
+    );
+    if (!added.length) return;
+    const marks = added.map((id) => `${key}:${id}`);
+    setFresh((current) => new Set([...current, ...marks]));
+    setTimeout(() => setFresh((current) => new Set([...current].filter((mark) => !marks.includes(mark)))), freshFor);
   }
 
   function addStep() {
@@ -184,7 +254,14 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
           .filter((step) => step.text.trim())
           .map((step) => ({
             text: step.text.trim(),
-            ...(step.ingredients?.length ? { ingredients: step.ingredients.filter((link) => kept.some((item) => item.id === link.ingredientId)) } : {}),
+            // Stored without the form's own mark of a link it made by itself
+            ...(step.ingredients?.length
+              ? {
+                  ingredients: step.ingredients
+                    .filter((link) => kept.some((item) => item.id === link.ingredientId))
+                    .map(({ ingredientId, amount }) => ({ ingredientId, ...(amount != null ? { amount } : {}) })),
+                }
+              : {}),
           })),
         imagePath,
         sourceNote: sourceNote.trim() || null,
@@ -350,6 +427,11 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     </FormSection>
   );
 
+  const linkingIndex = steps.findIndex((step) => step.key === linkingStep);
+  const unlinked = ingredients
+    .filter((item) => item.name.trim() && !steps.some((step) => step.ingredients?.some((link) => link.ingredientId === item.id)))
+    .map((item) => item.name.trim());
+
   const stepsSection = (
     <FormSection title={t('form.steps')}>
       <View>
@@ -364,7 +446,14 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
                     else stepInputs.current.delete(step.key);
                   }}
                   value={step.text}
-                  onChangeText={(text) => setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)))}
+                  onChangeText={(text) => {
+                    setSteps((list) => list.map((item) => (item.key === step.key ? { ...item, text } : item)));
+                    clearTimeout(detectTimers.current.get(step.key));
+                    detectTimers.current.set(
+                      step.key,
+                      setTimeout(() => detect(step.key), detectAfter),
+                    );
+                  }}
                   // The only step has nothing to make way for
                   onRemove={steps.length > 1 ? () => setSteps((list) => list.filter((item) => item.key !== step.key)) : undefined}
                   placeholder={t('form.stepPlaceholder', { number: index + 1 })}
@@ -373,10 +462,21 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
                   removeLabel={t('form.removeStep', { number: index + 1 })}
                   autoFocus={step.key === newStepKey}
                   note={step.key === focusedStep ? stepHint : null}
+                  // What the step uses, once there are ingredients to choose from and the step has something in it
+                  footer={
+                    ingredients.length && (step.text.trim() || step.ingredients?.length) ? (
+                      <StepIngredientsLine
+                        ingredients={ingredients}
+                        links={step.ingredients}
+                        fresh={new Set([...fresh].filter((mark) => mark.startsWith(`${step.key}:`)).map((mark) => mark.slice(step.key.length + 1)))}
+                        onOpen={() => setLinkingStep(step.key)} />
+                    ) : undefined
+                  }
                   onSubmit={() => addStepAfter(step.key)}
                   onBackspaceEmpty={() => removeEmptyStep(step.key)}
                   onFocus={() => setFocusedStep(step.key)}
                   onBlur={(event) => {
+                    detect(step.key);
                     // Leaving an empty step takes it away, like an empty ingredient line, and the hint under the step goes.
                     // On the way to a button, that waits for the click, because the page moves
                     const leave = () => {
@@ -394,7 +494,37 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
         <View style={styles.addRow}>
           <AddButton label={t('form.addStep')} onPress={addStep} />
         </View>
+        {/* Once steps say what they use, what none of them uses yet is easy to miss */}
+        {unlinked.length && steps.some((step) => step.ingredients?.length) ? (
+          <Text variant="hint" style={styles.unlinked}>
+            <Text variant="label">{`${t('form.stepIngredientsUnused')} `}</Text>
+            {unlinked.join(', ')}
+          </Text>
+        ) : null}
       </View>
+      {linkingIndex >= 0 ? (
+        <StepIngredientsSheet
+          stepIndex={linkingIndex}
+          text={steps[linkingIndex].text}
+          ingredients={ingredients.filter((item) => item.name.trim())}
+          allLinks={steps.map((step) => step.ingredients)}
+          onChange={(links) =>
+            setSteps((list) =>
+              list.map((item, index) => {
+                if (index !== linkingIndex) return item;
+                // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
+                const before = item.ingredients ?? [];
+                const next = links.map((link) => {
+                  const old = before.find((other) => other.ingredientId === link.ingredientId);
+                  return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
+                });
+                return { ...item, ingredients: next };
+              }),
+            )
+          }
+          onClose={() => setLinkingStep(null)}
+        />
+      ) : null}
     </FormSection>
   );
 
@@ -465,6 +595,7 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.l },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row' },
+  unlinked: { marginTop: spacing.s },
   extra: { paddingBottom: spacing.l },
   // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
   step: { paddingBottom: spacing.m },

@@ -11,7 +11,7 @@ import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
-import { formatScaledQuantity } from '@/lib/ingredient';
+import { formatPartQuantity, formatScaledQuantity } from '@/lib/ingredient';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -38,10 +38,15 @@ export default function RecipeDetailScreen() {
   // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
   // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
-  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; servings: number | null }>({ ticks: {}, servings: null });
+  // Ticks of the ingredients under the steps are their own, by step: "2:<ingredient id>"
+  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; stepTicks: Record<string, boolean>; servings: number | null }>({
+    ticks: {},
+    stepTicks: {},
+    servings: null,
+  });
   const updatedAt = recipe?.updatedAt;
-  const current = view.stamp === updatedAt ? view : { ticks: {}, servings: null };
-  const { ticks, servings } = current;
+  const current = view.stamp === updatedAt ? view : { ticks: {}, stepTicks: {}, servings: null };
+  const { ticks, stepTicks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
@@ -125,7 +130,30 @@ export default function RecipeDetailScreen() {
           <Fragment key={index}>
             {/* Large steps have a hairline between them, the plain ones only space */}
             {cooking && index ? <Divider tight /> : null}
-            <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0} />
+            <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0}>
+              {/* While cooking, what the step uses, to tick off as it goes in: the part this step takes, scaled like the list */}
+              {cooking && step.ingredients?.length
+                ? step.ingredients.map((link) => {
+                    const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
+                    if (!ingredient) return null;
+                    const key = `${index}:${ingredient.id}`;
+                    return (
+                      <CheckRow
+                        key={key}
+                        size="small"
+                        value={
+                          link.amount != null && ingredient.amount !== null
+                            ? formatPartQuantity(ingredient.unit, link.amount, language, factor)
+                            : formatScaledQuantity(ingredient, language, factor)
+                        }
+                        label={ingredient.name}
+                        checked={Boolean(stepTicks[key])}
+                        onChange={(checked) => change({ stepTicks: { ...stepTicks, [key]: checked } })}
+                      />
+                    );
+                  })
+                : null}
+            </StepRow>
           </Fragment>
         ))
       ) : (

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
@@ -12,22 +13,26 @@ type Props = {
   wide?: boolean;
   /** The first of the list, which sits right under the controls above it. */
   first?: boolean;
+  /** Under the text, inside the step's room: e.g. the ingredients it uses, to tick off. */
+  children?: ReactNode;
 };
 
 /** One step of the preparation: "Step 1" above its text. */
-export function StepRow({ label, text, cooking = false, wide = false, first = false }: Props) {
+export function StepRow({ label, text, cooking = false, wide = false, first = false, children }: Props) {
   return (
     <View style={[cooking ? styles.cooking : styles.row, first && styles.first]}>
       <Text variant={cooking ? (wide ? 'cookLabelLarge' : 'cookLabel') : 'label'} color={colors.muted}>
         {label}
       </Text>
       <Text variant={cooking ? (wide ? 'cookStepLarge' : 'cookStep') : 'body'}>{text}</Text>
+      {children ? <View style={styles.below}>{children}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { gap: spacing.xs, paddingVertical: spacing.s },
+  below: { paddingTop: spacing.xs },
   // The space between steps belongs inside each step, so a hairline between two has room on both sides
   cooking: { gap: spacing.s, paddingTop: spacing.l, paddingBottom: spacing.l + spacing.xs },
   // Level with the first ingredient's line, which has the room of its own row above its text

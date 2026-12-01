@@ -5,6 +5,8 @@ import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
+import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
+import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   AddButton,
@@ -25,6 +27,7 @@ import {
   GridCell,
   haptics,
   IconButton,
+  Highlight,
   IconFacts,
   ListGroup,
   ListRow,
@@ -48,7 +51,8 @@ import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSim
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
-import type { Ingredient } from '@/types/recipe';
+import { formatPartQuantity } from '@/lib/ingredient';
+import type { Ingredient, StepIngredient } from '@/types/recipe';
 import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 import sampleDish from '../../../assets/samples/dish.jpg';
@@ -401,10 +405,22 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
 }
 
 /** The building blocks of cooking mode, with live state. */
+// Three ingredients for the step specimens: the oil is shared with another step, which uses half of it
+const catalogIngredients: Ingredient[] = [
+  { id: 'c-oil', amount: 2, unit: 'tbsp', name: 'Olive oil' },
+  { id: 'c-onion', amount: 1, unit: '', name: 'Onion' },
+  { id: 'c-tomatoes', amount: 400, unit: 'g', name: 'Chopped tomatoes' },
+];
+
 function CookingCatalog() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [checked, setChecked] = useState(false);
   const [on, setOn] = useState(true);
+  const [amount, setAmount] = useState<number | null>(1.5);
+  const [links, setLinks] = useState<StepIngredient[]>([{ ingredientId: 'c-oil', amount: 1 }, { ingredientId: 'c-onion' }]);
+  const [sheet, setSheet] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const [footerShown, setFooterShown] = useState(true);
 
   return (
     <>
@@ -420,6 +436,89 @@ function CookingCatalog() {
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
+      </Specimen>
+      <Specimen name="CheckRow hint trailing (a control at the end; the hover is the whole row, the control in it)">
+        <View>
+          <CheckRow
+            size="small"
+            value="2 tbsp"
+            label={t('catalog.sampleIngredient')}
+            hint={t('form.optionalHint')}
+            checked={checked}
+            onChange={setChecked}
+            trailing={
+              checked ? (
+                <Stepper
+                  size="small"
+                  value={amount}
+                  onChange={setAmount}
+                  step={0.5}
+                  min={0.5}
+                  max={2}
+                  format={(value) => formatPartQuantity('', value, language)}
+                  label={t('form.stepIngredientsAmount', { name: t('catalog.sampleIngredient') })}
+                  decreaseLabel={t('form.stepIngredientsLess', { name: t('catalog.sampleIngredient') })}
+                  increaseLabel={t('form.stepIngredientsMore', { name: t('catalog.sampleIngredient') })}
+                />
+              ) : null
+            }
+          />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow trailing={null} (no control, but the same 44px row and corners as one with a stepper)">
+        <View>
+          <CheckRow size="small" value="2 tbsp" label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} trailing={null} />
+        </View>
+      </Specimen>
+      <Specimen name="Stepper step format (amounts that aren't whole numbers; a label in the middle, not a field)">
+        <Stepper
+          size="small"
+          value={amount}
+          onChange={setAmount}
+          step={0.5}
+          min={0.5}
+          max={2}
+          format={(value) => formatPartQuantity('', value, language)}
+          label={t('form.stepIngredientsAmount', { name: t('catalog.sampleIngredient') })}
+          decreaseLabel={t('form.stepIngredientsLess', { name: t('catalog.sampleIngredient') })}
+          increaseLabel={t('form.stepIngredientsMore', { name: t('catalog.sampleIngredient') })}
+        />
+      </Specimen>
+      <Specimen name="StepIngredientsLine (TextLink: an action written into a line of text)">
+        <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
+        <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
+      </Specimen>
+      <Specimen name="Highlight (words just added by themselves: into the text color and back)">
+        <Text variant="hint">
+          <Highlight key={flash} play={flash > 0}>
+            {t('catalog.sampleIngredient')}
+          </Highlight>
+          {`, ${t('catalog.sampleStep')}`}
+        </Text>
+        <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
+      </Specimen>
+      <Specimen name="TextField footer (under a hairline; its room opens and closes)">
+        <Toggle size="small" label={t('catalog.visible')} value={footerShown} onChange={setFooterShown} />
+        <TextField
+          multiline
+          leading="1"
+          accessibilityLabel={t('form.stepLabel', { number: 1 })}
+          defaultValue={t('catalog.sampleStep')}
+          footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+        />
+      </Specimen>
+      <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">
+        <Button variant="secondary" label={t('form.stepIngredientsChange')} onPress={() => setSheet(true)} />
+        {sheet ? (
+          <StepIngredientsSheet
+            stepIndex={1}
+            text={t('catalog.sampleStep')}
+            ingredients={catalogIngredients}
+            allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
+            onChange={setLinks}
+            onClose={() => setSheet(false)}
+          />
+        ) : null}
       </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />

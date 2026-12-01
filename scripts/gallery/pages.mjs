@@ -17,6 +17,7 @@ export const pages = [
   { name: 'add', label: 'Add recipe', path: '/add', seeded: true },
   { name: 'form-new', label: 'Recipe form, new', path: '/recipe/new', seeded: true },
   { name: 'form-edit', label: 'Recipe form, filled', path: `/recipe/edit/${FULL_ID}`, seeded: true },
+  { name: 'form-step-ingredients', label: "Recipe form, a step's ingredients", path: `/recipe/edit/${FULL_ID}`, seeded: true, click: ['Change ingredients'] },
   { name: 'detail', label: 'Recipe detail', path: `/recipe/${FULL_ID}`, seeded: true },
   { name: 'detail-simple', label: 'Recipe detail, minimal', path: '/recipe/gallery-simple', seeded: true },
   { name: 'detail-long', label: 'Recipe detail, long texts', path: '/recipe/gallery-long', seeded: true },

@@ -110,3 +110,12 @@ export function formatScaledQuantity(
   if (scaled === null) return '';
   return [formatScaledAmount(scaled, language), unitLabel(unit, language, scaled)].filter(Boolean).join(' ');
 }
+
+/**
+ * The part of an ingredient a step uses ("1 tbsp", "½ onion" reads "½"), written in quarters like a scaled amount, for
+ * `factor` times the recipe's servings.
+ */
+export function formatPartQuantity(unit: string, amount: number, language: Language, factor = 1): string {
+  const scaled = factor === 1 ? amount : (scaleAmount(amount, unit, factor) ?? amount);
+  return [formatScaledAmount(scaled, language), unitLabel(unit, language, scaled)].filter(Boolean).join(' ');
+}
