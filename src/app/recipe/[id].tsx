@@ -76,57 +76,76 @@ export default function RecipeDetailScreen() {
   const factor = recipe.servings && shownServings ? shownServings / recipe.servings : 1;
   const wide = sideBySide;
 
-  const ingredients = (
+  // The pieces of the two sections. Side by side they go into one grid, so the controls share a row and the lists start
+  // level; one below the other, each section is its own block
+  const ingredientsHeading = (
+    <Text variant="heading" style={!wide ? (recipe.servings ? styles.sectionOpen : styles.section) : undefined}>
+      {t('detail.ingredients')}
+    </Text>
+  );
+  // The servings say what the amounts are for, so without any there is nothing to say
+  const servingsControl =
+    recipe.servings && recipe.ingredients.length ? (
+      <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
+    ) : null;
+  const ingredientList = recipe.ingredients.length ? (
     <View>
-      <Text variant="heading" style={recipe.servings ? styles.sectionOpen : styles.section}>
-        {t('detail.ingredients')}
-      </Text>
-      {recipe.ingredients.length ? (
-        <>
-          {recipe.servings ? (
-            // The servings say what the amounts are for, so without any there is nothing to say
-            <View style={styles.controls}>
-              <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
-            </View>
-          ) : null}
-          {recipe.ingredients.map((ingredient, index) => (
-            <CheckRow
-              key={index}
-              size="small"
-              value={formatScaledQuantity(ingredient, language, factor)}
-              label={ingredient.name}
-              checked={Boolean(ticks[index])}
-              onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
-            />
-          ))}
-        </>
-      ) : (
-        <Text variant="hint">{t('detail.noIngredients')}</Text>
-      )}
+      {recipe.ingredients.map((ingredient, index) => (
+        <CheckRow
+          key={index}
+          size="small"
+          value={formatScaledQuantity(ingredient, language, factor)}
+          label={ingredient.name}
+          checked={Boolean(ticks[index])}
+          onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
+        />
+      ))}
     </View>
+  ) : (
+    <Text variant="hint">{t('detail.noIngredients')}</Text>
   );
 
+  const stepsHeading = (
+    <Text variant="heading" style={!wide ? (recipe.steps.length ? styles.sectionOpen : styles.section) : undefined}>
+      {t('detail.steps')}
+    </Text>
+  );
+  const cookingSwitch = recipe.steps.length ? (
+    <Toggle
+      framed
+      icon={ChefHatIcon}
+      label={t('cook.mode')}
+      hint={canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}
+      value={cooking}
+      onChange={setCooking}
+    />
+  ) : null;
+  const stepList = recipe.steps.length ? (
+    <View>
+      {recipe.steps.map((step, index) => (
+        <Fragment key={index}>
+          {/* Large steps have a hairline between them, the plain ones only space */}
+          {cooking && index ? <Divider tight /> : null}
+          <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0} />
+        </Fragment>
+      ))}
+    </View>
+  ) : (
+    <Text variant="hint">{t('detail.noSteps')}</Text>
+  );
+
+  const ingredients = (
+    <View>
+      {ingredientsHeading}
+      {servingsControl ? <View style={styles.controls}>{servingsControl}</View> : null}
+      {ingredientList}
+    </View>
+  );
   const steps = (
     <View>
-      <Text variant="heading" style={recipe.steps.length ? styles.sectionOpen : styles.section}>
-        {t('detail.steps')}
-      </Text>
-      {recipe.steps.length ? (
-        <>
-          <View style={styles.controls}>
-            <Toggle divided icon={ChefHatIcon} label={t('cook.mode')} hint={canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')} value={cooking} onChange={setCooking} />
-          </View>
-          {recipe.steps.map((step, index) => (
-            <Fragment key={index}>
-              {/* Large steps have a hairline between them, the plain ones only space */}
-              {cooking && index ? <Divider tight /> : null}
-              <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0} />
-            </Fragment>
-          ))}
-        </>
-      ) : (
-        <Text variant="hint">{t('detail.noSteps')}</Text>
-      )}
+      {stepsHeading}
+      {cookingSwitch ? <View style={styles.controls}>{cookingSwitch}</View> : null}
+      {stepList}
     </View>
   );
 
@@ -206,13 +225,30 @@ export default function RecipeDetailScreen() {
         {arrive(3, <Divider />)}
 
         {sideBySide ? (
-          // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap
-          <Grid columns={12} columnGap={spacing.xxl}>
+          // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap. One
+          // grid for both: the headings, then the controls (the stepper centered against the taller switch), then the lists
+          <Grid columns={12} columnGap={spacing.xxl} rowGap={spacing.m}>
             <GridCell column={1} span={4}>
-              {arrive(4, ingredients)}
+              {arrive(4, ingredientsHeading)}
             </GridCell>
             <GridCell column={5} span={8}>
-              {arrive(5, steps)}
+              {arrive(5, stepsHeading)}
+            </GridCell>
+            {servingsControl || cookingSwitch ? (
+              <GridCell column={1} span={4} stretch>
+                <View style={styles.centered}>{arrive(4, servingsControl)}</View>
+              </GridCell>
+            ) : null}
+            {servingsControl || cookingSwitch ? (
+              <GridCell column={5} span={8}>
+                {arrive(5, cookingSwitch)}
+              </GridCell>
+            ) : null}
+            <GridCell column={1} span={4}>
+              {arrive(4, ingredientList)}
+            </GridCell>
+            <GridCell column={5} span={8}>
+              {arrive(5, stepList)}
             </GridCell>
           </Grid>
         ) : (
@@ -239,4 +275,6 @@ const styles = StyleSheet.create({
   // A heading with controls under it: a little more room, then the controls, then the list
   sectionOpen: { marginBottom: spacing.m },
   controls: { marginBottom: spacing.m },
+  // The stepper in the middle of a row that the framed switch beside it makes taller
+  centered: { flex: 1, justifyContent: 'center' },
 });

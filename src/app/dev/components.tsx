@@ -430,10 +430,10 @@ function CookingCatalog() {
           <Toggle label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
         </View>
       </Specimen>
-      <Specimen name="Toggle divided icon (between two hairlines, the switch on the right, an icon in the thumb)">
-        <Toggle divided icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+      <Specimen name="Toggle framed icon (in a container, the switch on the right, an icon in the thumb)">
+        <Toggle framed icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
         <View style={styles.narrow}>
-          <Toggle divided icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+          <Toggle framed icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
         </View>
       </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
