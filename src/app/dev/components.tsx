@@ -24,6 +24,7 @@ import {
   Grid,
   GridCell,
   haptics,
+  HeadingRow,
   IconButton,
   IconFacts,
   ListGroup,
@@ -423,18 +424,18 @@ function CookingCatalog() {
       </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
-        <Toggle size="small" label={t('cook.mode')} value={on} onChange={setOn} />
+        <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} />
       </Specimen>
-      <Specimen name="Toggle hint (a quieter line under the label; cut off, never wrapped)">
-        <Toggle label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+      <Specimen name="HeadingRow control (the switch at the end of the heading's line, its label first; below the heading, its label last)">
+        <HeadingRow
+          title={t('detail.steps')}
+          control={(below) => <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} labelFirst={!below} />}
+        />
         <View style={styles.narrow}>
-          <Toggle label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
-        </View>
-      </Specimen>
-      <Specimen name="Toggle framed icon (in a container, the switch on the right, an icon in the thumb)">
-        <Toggle framed icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
-        <View style={styles.narrow}>
-          <Toggle framed icon={ChefHatIcon} label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+          <HeadingRow
+            title={t('detail.steps')}
+            control={(below) => <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} labelFirst={!below} />}
+          />
         </View>
       </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
@@ -731,7 +732,7 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.xl },
-  // A narrow room, to see a long hint cut off
+  // A narrow room, to see a control go below its heading
   narrow: { width: 220 },
   section: { gap: spacing.l },
   specimen: { gap: spacing.s },

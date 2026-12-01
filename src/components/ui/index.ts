@@ -16,6 +16,7 @@ export { FormSection } from './FormSection';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
+export { HeadingRow } from './HeadingRow';
 export { IconButton } from './IconButton';
 export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';

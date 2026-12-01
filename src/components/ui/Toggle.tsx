@@ -16,15 +16,10 @@ type Props = {
   onChange: (value: boolean) => void;
   /** small: as tall as a small button, e.g. beside a heading or a stepper. */
   size?: ControlSize;
-  /** A line under the label in a quieter voice. Cut off with an ellipsis rather than moved to a new line. */
-  hint?: string;
   /** A small icon in the thumb: muted while the switch is off, accent while it is on. */
   icon?: Icon;
-  /**
-   * Sets the switch in a container that spans the width it has, with the words on the left and the switch on the
-   * right. The container's outer edge is the content's edge; it is pressable all over.
-   */
-  framed?: boolean;
+  /** The label to the left of the switch instead of to its right, for a switch at the end of a line. */
+  labelFirst?: boolean;
 };
 
 const trackWidth = 48;
@@ -39,9 +34,9 @@ const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: col
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
  * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides. With `framed` the switch goes to the right of its words, in a container.
+ * it too. The thumb slides. With `labelFirst` the label stands to the left of the switch.
  */
-export function Toggle({ label, value, onChange, size = 'default', hint, icon: IconComponent, framed = false }: Props) {
+export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent, labelFirst = false }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -73,20 +68,15 @@ export function Toggle({ label, value, onChange, size = 'default', hint, icon: I
         haptics.select();
         onChange(!value);
       }}
-      style={[styles.row, framed ? styles.frame : { minHeight: height }]}
+      style={[styles.row, { minHeight: height }]}
     >
       {(state) => {
         const current = interaction(state) ?? 'idle';
         const words = (
-          <View style={[styles.words, framed && styles.wordsGrow]}>
+          <View style={styles.words}>
             <Text variant="bodyStrong" numberOfLines={1}>
               {label}
             </Text>
-            {hint ? (
-              <Text variant="hint" numberOfLines={1}>
-                {hint}
-              </Text>
-            ) : null}
           </View>
         );
         const track = (
@@ -115,7 +105,7 @@ export function Toggle({ label, value, onChange, size = 'default', hint, icon: I
             </Animated.View>
           </Animated.View>
         );
-        return framed ? (
+        return labelFirst ? (
           <>
             {words}
             {track}
@@ -132,17 +122,8 @@ export function Toggle({ label, value, onChange, size = 'default', hint, icon: I
 }
 
 const styles = StyleSheet.create({
-  // Only as wide as its content, but never wider than the room it has, so a long hint is cut off instead of wrapping
+  // Only as wide as its content, but never wider than the room it has, so a long label is cut off instead of wrapping
   row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
-  frame: {
-    alignSelf: 'stretch',
-    paddingVertical: spacing.m,
-    paddingHorizontal: spacing.l,
-    borderRadius: radius.medium,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
   thumb: {
     width: thumb,
@@ -156,6 +137,4 @@ const styles = StyleSheet.create({
   // The same icon in the on color, over the one in the off color, so the two fade into each other
   onIcon: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   words: { flexShrink: 1 },
-  // In the frame the words take what the switch leaves, which puts the switch on the right edge
-  wordsGrow: { flexGrow: 1 },
 });

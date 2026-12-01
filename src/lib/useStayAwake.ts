@@ -42,20 +42,3 @@ export function useStayAwake(enabled = true): boolean {
 
   return awake;
 }
-
-/** Whether this device can keep the screen on at all (some browsers can't); null until that is known. */
-export function useCanStayAwake(): boolean | null {
-  const [can, setCan] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    isAvailableAsync()
-      .then((available) => active && setCan(available))
-      .catch(() => active && setCan(false));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  return can;
-}

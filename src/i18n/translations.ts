@@ -101,8 +101,6 @@ const de = {
   },
   cook: {
     mode: 'Kochmodus',
-    hint: 'Größere Schrift, Bildschirm bleibt an',
-    hintNoWake: 'Größere Schrift zum Kochen',
   },
   settings: {
     iconCredit: 'Icons: Solar von 480 Design, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0), Linien etwas kräftiger.',
@@ -291,8 +289,6 @@ const en: Translations = {
   },
   cook: {
     mode: 'Cooking mode',
-    hint: 'Bigger text, display stays on',
-    hintNoWake: 'Bigger text for cooking',
   },
   settings: {
     iconCredit: 'Icons: Solar by 480 Design, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0), with slightly thicker lines.',
