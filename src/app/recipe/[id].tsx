@@ -1,17 +1,18 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, useScreenVisit } from '@/components/ui';
-import { ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
+import { ChefHatIcon, ClockIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
-import { formatQuantity } from '@/lib/ingredient';
+import { formatScaledQuantity } from '@/lib/ingredient';
+import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -34,6 +35,17 @@ export default function RecipeDetailScreen() {
   useEffect(() => repository.subscribe(load), [repository, load]);
   const photo = usePhotoUri(recipe?.imagePath ?? null);
   const visit = useScreenVisit();
+  // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
+  // servings start over once the recipe has been edited (they were made for what it was)
+  const [cooking, setCooking] = useState(false);
+  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; servings: number | null }>({ ticks: {}, servings: null });
+  const updatedAt = recipe?.updatedAt;
+  const current = view.stamp === updatedAt ? view : { ticks: {}, servings: null };
+  const { ticks, servings } = current;
+  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
+  useStayAwake(cooking);
+  // What the line under the switch promises depends on what this device can do, not on the switch
+  const canStayAwake = useCanStayAwake();
 
   async function remove() {
     if (!recipe) return;
@@ -54,28 +66,38 @@ export default function RecipeDetailScreen() {
   if (recipe === null) return <EmptyState title={t('detail.missing')} />;
 
   const times = [
-    recipe.prepTime ? { icon: ClockIcon, value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
-    recipe.cookTime ? { icon: FireIcon, value: formatMinutes(recipe.cookTime, t), label: t('detail.cookLabel') } : null,
+    recipe.prepTime ? { value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
+    recipe.cookTime ? { value: formatMinutes(recipe.cookTime, t), label: t('detail.cookLabel') } : null,
   ].filter((fact) => fact !== null);
   // Both sections are always there; an empty one says so
+
+  // The amounts are for this many servings; the stepper changes what they are shown for, not the recipe
+  const shownServings = servings ?? recipe.servings;
+  const factor = recipe.servings && shownServings ? shownServings / recipe.servings : 1;
+  const wide = sideBySide;
 
   const ingredients = (
     <View>
       <Text variant="heading" style={styles.section}>
         {t('detail.ingredients')}
       </Text>
+      {/* The servings say what the amounts are for, so without any (or without ingredients) there is nothing to say */}
+      {recipe.servings && recipe.ingredients.length ? (
+        <View style={styles.controls}>
+          <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
+        </View>
+      ) : null}
       {recipe.ingredients.length ? (
-        <>
-          {recipe.servings ? (
-            // Worded as in the recipe form. The servings say what the amounts are for, so without any there is nothing to say
-            <Text variant="hint" style={styles.section}>
-              {`${t('form.servingsBefore')} ${recipe.servings} ${t(recipe.servings === 1 ? 'form.servingsAfterOne' : 'form.servingsAfter')}`}
-            </Text>
-          ) : null}
-          {recipe.ingredients.map((ingredient, index) => (
-            <IngredientRow key={index} amount={formatQuantity(ingredient, language)} name={ingredient.name} />
-          ))}
-        </>
+        recipe.ingredients.map((ingredient, index) => (
+          <CheckRow
+            key={index}
+            size="small"
+            value={formatScaledQuantity(ingredient, language, factor)}
+            label={ingredient.name}
+            checked={Boolean(ticks[index])}
+            onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
+          />
+        ))
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
@@ -88,7 +110,24 @@ export default function RecipeDetailScreen() {
         {t('detail.steps')}
       </Text>
       {recipe.steps.length ? (
-        recipe.steps.map((step, index) => <StepRow key={index} label={t('detail.step', { number: index + 1 })} text={step.text} />)
+        <View style={styles.controls}>
+          {/* Level with the servings beside it. Once on, a line says what it does */}
+          <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
+          {cooking ? (
+            <Text variant="hint" style={styles.cookingHint}>
+              {canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {recipe.steps.length ? (
+        recipe.steps.map((step, index) => (
+          <Fragment key={index}>
+            {/* Large steps have a hairline between them, the plain ones only space */}
+            {cooking && index ? <Divider tight /> : null}
+            <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0} />
+          </Fragment>
+        ))
       ) : (
         <Text variant="hint">{t('detail.noSteps')}</Text>
       )}
@@ -112,11 +151,7 @@ export default function RecipeDetailScreen() {
         {recipe.description ? <Text>{recipe.description}</Text> : null}
         {recipe.sourceNote ? <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text> : null}
       </View>
-      {times.length ? (
-        <View style={styles.times}>
-          <IconFacts facts={times} />
-        </View>
-      ) : null}
+      {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
     </View>
   );
 
@@ -183,6 +218,8 @@ export default function RecipeDetailScreen() {
         ) : (
           <>
             {arrive(4, ingredients)}
+            {/* Sets the two sections apart where they are one below the other */}
+            {arrive(4, <Divider />)}
             {arrive(5, steps)}
           </>
         )}
@@ -193,12 +230,15 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
-  intro: { gap: spacing.l },
+  // The times follow the source note closely: they belong to the same block of facts about the recipe
+  intro: { gap: spacing.s },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
   coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
   // The title, description and source belong together
   header: { gap: spacing.xs },
-  // A little room around the line, between the source above and whatever follows
-  times: { marginTop: spacing.s, marginBottom: spacing.xs },
-  section: { marginBottom: spacing.xs },
+  // The room under a heading, which the controls and then the list come after
+  section: { marginBottom: spacing.s },
+  controls: { marginBottom: spacing.xs },
+  // Under the switch, in line with its label
+  cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

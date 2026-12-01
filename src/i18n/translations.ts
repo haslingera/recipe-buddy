@@ -99,6 +99,11 @@ const de = {
     missing: 'Dieses Rezept gibt es nicht mehr.',
     photoAlt: 'Foto von %{title}',
   },
+  cook: {
+    mode: 'Kochmodus',
+    hint: 'Größere Schrift, Bildschirm bleibt an',
+    hintNoWake: 'Größere Schrift zum Kochen',
+  },
   settings: {
     iconCredit: 'Icons: Solar von 480 Design, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0), Linien etwas kräftiger.',
     title: 'Einstellungen',
@@ -136,6 +141,7 @@ const de = {
     playground: 'Zum Ausprobieren',
     forms: 'Formular',
     openSheet: 'Sheet öffnen',
+    cooking: 'Kochen',
     withIcon: 'Mit Icon',
     filled: 'Gefüllt',
     fit: 'Breite wie Inhalt',
@@ -283,6 +289,11 @@ const en: Translations = {
     missing: 'This recipe no longer exists.',
     photoAlt: 'Photo of %{title}',
   },
+  cook: {
+    mode: 'Cooking mode',
+    hint: 'Bigger text, display stays on',
+    hintNoWake: 'Bigger text for cooking',
+  },
   settings: {
     iconCredit: 'Icons: Solar by 480 Design, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0), with slightly thicker lines.',
     title: 'Settings',
@@ -320,6 +331,7 @@ const en: Translations = {
     playground: 'Try it out',
     forms: 'Form',
     openSheet: 'Open sheet',
+    cooking: 'Cooking',
     withIcon: 'With icon',
     filled: 'Filled',
     fit: 'Content width',

@@ -23,6 +23,15 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+/* Controls are pressed, not read: clicking one twice quickly would select its text instead of pressing it again */
+[role="switch"],
+[role="checkbox"],
+[role="radio"],
+[role="button"],
+[role="menuitem"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
 :focus-visible {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;

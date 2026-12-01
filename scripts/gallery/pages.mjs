@@ -8,7 +8,9 @@ export const viewports = [
   { name: 'desktop', label: 'Desktop', width: 1280, height: 800 },
 ];
 
-// `seeded: false` pages are shot before the recipes are added to the database.
+// `seeded: false` pages are shot before the recipes are added to the database. `click` names buttons (or, as
+// `{ switch: 'name' }`, switches) to press, in order, before the shot: for what has no address of its own, like
+// cooking mode.
 export const pages = [
   { name: 'list-empty', label: 'Recipe list, empty', path: '/', seeded: false },
   { name: 'list', label: 'Recipe list', path: '/', seeded: true },
@@ -18,6 +20,7 @@ export const pages = [
   { name: 'detail', label: 'Recipe detail', path: `/recipe/${FULL_ID}`, seeded: true },
   { name: 'detail-simple', label: 'Recipe detail, minimal', path: '/recipe/gallery-simple', seeded: true },
   { name: 'detail-long', label: 'Recipe detail, long texts', path: '/recipe/gallery-long', seeded: true },
+  { name: 'detail-cooking', label: 'Recipe detail, cooking mode', path: `/recipe/${FULL_ID}`, seeded: true, click: [{ switch: 'Cooking mode' }] },
   { name: 'settings', label: 'Settings', path: '/settings', seeded: true },
   { name: 'catalog', label: 'Component catalog', path: '/dev/components', seeded: true },
 ];

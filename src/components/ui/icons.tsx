@@ -43,6 +43,38 @@ export const CaretRightIcon = icon(
   </>,
 );
 
+export const CheckIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M7 12.9L10.1429 16.5L18 7.5" />
+  </>,
+);
+
+// The check's length in the 24-unit box, a little over, so none of it is left out at the end
+const checkLength = 17;
+
+/**
+ * The check of `CheckIcon` drawn as a line: at `progress` 0 nothing of it shows, at 1 all of it, traced from the short
+ * stroke into the long one. For a check that appears when something is ticked.
+ */
+export function CheckDrawing({ size = 24, color, progress }: IconProps & { progress: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {/* Nothing at all at 0: a round cap on an empty dash would still leave a dot */}
+      {progress > 0 ? (
+        <Path
+          d="M7 12.9L10.1429 16.5L18 7.5"
+          stroke={color}
+          strokeWidth={line}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={`${checkLength} ${checkLength}`}
+          strokeDashoffset={checkLength * (1 - progress)}
+        />
+      ) : null}
+    </Svg>
+  );
+}
+
 export const ChefHatIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -80,12 +112,6 @@ export const DownloadSimpleIcon = icon(
       <Path d="M3 15C3 17.8284 3 19.2426 3.87868 20.1213C4.75736 21 6.17157 21 9 21H15C17.8284 21 19.2426 21 20.1213 20.1213C21 19.2426 21 17.8284 21 15" />
       <Path d="M12 3V16M8 11.625L12 16L16 11.625" />
     </G>
-  </>,
-);
-
-export const FireIcon = icon(
-  <>
-    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line} d="M20 13.504C20 17.6439 16.4183 21 12 21C7.58172 21 4 17.6439 4 13.504C4 8.51143 6.9046 4.90436 9.08645 3.11539C9.46972 2.80113 9.97151 3.17868 9.83483 3.64868C8.31688 8.86844 10.1975 9.92086 11.4286 9.75607C13.4178 9.75607 14.9742 7.3229 15.7212 5.63288C15.8683 5.30006 16.3017 5.18584 16.562 5.44436C17.9654 6.83811 20 9.76257 20 13.504Z" />
   </>,
 );
 

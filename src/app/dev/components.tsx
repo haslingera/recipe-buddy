@@ -14,6 +14,7 @@ import {
   type ButtonVariant,
   type ControlSize,
   Card,
+  CheckRow,
   Chip,
   ChoiceChips,
   Divider,
@@ -43,7 +44,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, FireIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -157,9 +158,10 @@ export default function ComponentsScreen() {
       <Section title={t('catalog.facts')}>
         <Specimen name="IconFacts">
           <IconFacts
+            icon={ClockIcon}
             facts={[
-              { icon: ClockIcon, value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
-              { icon: FireIcon, value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
+              { value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
+              { value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
             ]}
           />
         </Specimen>
@@ -297,6 +299,10 @@ export default function ComponentsScreen() {
         </Specimen>
       </Section>
 
+      <Section title={t('catalog.cooking')}>
+        <CookingCatalog />
+      </Section>
+
       <Section title={t('catalog.forms')}>
         <FormCatalog />
       </Section>
@@ -391,6 +397,40 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
       onDropFile={(file) => setPhoto(URL.createObjectURL(file))}
       dragOver={dragOver}
     />
+  );
+}
+
+/** The building blocks of cooking mode, with live state. */
+function CookingCatalog() {
+  const { t } = useLanguage();
+  const [checked, setChecked] = useState(false);
+  const [on, setOn] = useState(true);
+
+  return (
+    <>
+      <Specimen name="CheckRow value label (unticked and ticked)">
+        <View>
+          <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
+          <Divider tight />
+          <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow size=&quot;small&quot; (36px, for a list that is read as much as it is ticked)">
+        <View>
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+        </View>
+      </Specimen>
+      <Specimen name="Toggle (default and small; the switch first, then its label)">
+        <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
+        <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} />
+      </Specimen>
+      <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
+        <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
+        <Divider tight />
+        <StepRow cooking wide label={t('detail.step', { number: 2 })} text={t('catalog.sampleStep')} />
+      </Specimen>
+    </>
   );
 }
 

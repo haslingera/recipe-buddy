@@ -5,6 +5,7 @@ export { Appear, useReduceMotion } from './Appear';
 export { BarTitle } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
+export { CheckRow } from './CheckRow';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 export { LargeTitle, useCollapsingTitle } from './CollapsingTitle';

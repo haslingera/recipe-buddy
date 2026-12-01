@@ -13,6 +13,9 @@ export const colors = {
   muted: '#6B5645',
   border: '#E4D5BE',
   borderStrong: '#CDB99B',
+  // The same beige a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#C2AC8B',
+  borderStrongPressed: '#B49D7A',
   accent: '#B23F25',
   onAccent: '#F5EDE0',
   green: '#3E5A3B',
@@ -27,6 +30,8 @@ export const colors = {
   pressedFill: '#EADFCB',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(178, 63, 37, 0.16)',
+  // Dims the page behind a sheet
+  scrim: 'rgba(42, 29, 22, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
@@ -65,6 +70,11 @@ export const textStyles = {
   bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
+  // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
+  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 33, color: colors.text },
+  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 39, color: colors.text },
+  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 22, color: colors.muted },
+  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 24, color: colors.muted },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
 } satisfies Record<string, TextStyle>;
 
@@ -125,6 +135,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  /** The knob of a switch: a hairline of depth, no more. */
+  thumb: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
 } satisfies Record<string, ViewStyle>;
 
 /** Opacity of disabled controls. */
@@ -140,6 +158,10 @@ export const photoBannerHeight = 128;
 export const motion = {
   /** Something going away, which nobody should wait for. */
   quick: 90,
+  /** Something going back to how it was, a little quicker than it arrived (ticking off, then undoing it). */
+  back: 200,
+  /** A switch's thumb: quick enough to feel like it follows the finger. */
+  snap: 120,
   /** Small state changes. */
   fast: 150,
   /** Things appearing: content, sheets, images. */

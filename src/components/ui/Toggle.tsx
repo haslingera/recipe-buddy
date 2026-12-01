@@ -1,28 +1,150 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors, motion, radius, shadow, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
+import { haptics } from './haptics';
+import type { Icon } from './icons';
+import { instantPress, interaction } from './interaction';
+import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
 
-/** A labelled on/off switch. */
-export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+type Props = {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  /** small: as tall as a small button, e.g. beside a heading or a stepper. */
+  size?: ControlSize;
+  /** A small icon in the thumb: muted while the switch is off, accent while it is on. */
+  icon?: Icon;
+};
+
+const trackWidth = 48;
+const trackHeight = 30;
+const thumb = 24;
+const margin = (trackHeight - thumb) / 2;
+const iconSize = 14;
+
+const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
+const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: colors.accentPressed };
+
+/**
+ * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
+ * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
+ * it too. The thumb slides, and an icon in it tips a little as the switch turns on.
+ */
+export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
+  const { height, hitSlop } = controlMetrics(size);
+  const reduce = useReduceMotion();
+  const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
+  // The icon's tilt in degrees, played when the switch turns on
+  const [tilt] = useState(() => new Animated.Value(0));
+  const turnedOn = useRef(value);
+
+  useEffect(() => {
+    if (reduce) {
+      progress.setValue(value ? 1 : 0);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: value ? 1 : 0,
+      duration: motion.snap,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [value, reduce, progress]);
+
+  useEffect(() => {
+    const wasOn = turnedOn.current;
+    turnedOn.current = value;
+    if (!value || wasOn || reduce || !IconComponent) return;
+    // Starts as the thumb lands: a tilt one way, a smaller one back, and upright again
+    const step = (toValue: number, duration: number) =>
+      Animated.timing(tilt, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
+    const animation = Animated.sequence([Animated.delay(70), step(-16, 108), step(9, 126), step(0, 126)]);
+    animation.start();
+    return () => animation.stop();
+  }, [value, reduce, tilt, IconComponent]);
+
   return (
-    <View style={styles.row}>
-      <Text>{label}</Text>
-      <Switch
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.accent }}
-        thumbColor={colors.surface}
-        ios_backgroundColor={colors.borderStrong}
-        // Web only (React Native Web defaults to teal)
-        {...{ activeThumbColor: colors.surface }}
-      />
-    </View>
+    <Pressable
+      {...instantPress}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      aria-checked={value}
+      hitSlop={hitSlop}
+      onPress={() => {
+        haptics.select();
+        onChange(!value);
+      }}
+      style={[styles.row, { minHeight: height }]}
+    >
+      {(state) => {
+        const current = interaction(state) ?? 'idle';
+        const words = (
+          <View style={styles.words}>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+        );
+        const track = (
+          <Animated.View
+            style={[
+              styles.track,
+              { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [offFills[current], onFills[current]] }) },
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.thumb,
+                { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth - thumb - 2 * margin] }) }] },
+              ]}
+            >
+              {IconComponent ? (
+                <Animated.View style={[styles.icon, { transform: [{ rotate: tilt.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) }] }]}>
+                  <Animated.View style={{ opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
+                    <IconComponent size={iconSize} color={colors.muted} />
+                  </Animated.View>
+                  <Animated.View style={[styles.onIcon, { opacity: progress }]}>
+                    <IconComponent size={iconSize} color={colors.accent} />
+                  </Animated.View>
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+          </Animated.View>
+        );
+        return (
+          <>
+            {track}
+            {words}
+          </>
+        );
+      }}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Only as wide as its content, but never wider than the room it has, so a long label is cut off instead of wrapping
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
+  track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
+  thumb: {
+    width: thumb,
+    height: thumb,
+    borderRadius: thumb / 2,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.thumb,
+  },
+  // Tips around a point low in the icon, like a hat on a head
+  icon: { transformOrigin: '50% 80%' },
+  // The same icon in the on color, over the one in the off color, so the two fade into each other
+  onIcon: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  words: { flexShrink: 1 },
 });
