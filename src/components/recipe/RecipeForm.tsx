@@ -17,6 +17,8 @@ import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
+import { StepIngredientsLine } from './StepIngredientsLine';
+import { StepIngredientsSheet } from './StepIngredientsSheet';
 
 type StepDraft = { key: string; text: string; ingredients?: StepIngredient[] };
 
@@ -80,6 +82,8 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
   );
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
   const [focusedStep, setFocusedStep] = useState<string | null>(null);
+  // The step whose ingredients are being picked
+  const [linkingStep, setLinkingStep] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set by trying to save without a title, so an untouched form shows nothing wrong; typing takes it back
@@ -350,6 +354,11 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
     </FormSection>
   );
 
+  const linkingIndex = steps.findIndex((step) => step.key === linkingStep);
+  const unlinked = ingredients
+    .filter((item) => item.name.trim() && !steps.some((step) => step.ingredients?.some((link) => link.ingredientId === item.id)))
+    .map((item) => item.name.trim());
+
   const stepsSection = (
     <FormSection title={t('form.steps')}>
       <View>
@@ -373,6 +382,12 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
                   removeLabel={t('form.removeStep', { number: index + 1 })}
                   autoFocus={step.key === newStepKey}
                   note={step.key === focusedStep ? stepHint : null}
+                  // What the step uses, once there are ingredients to choose from and the step has something in it
+                  footer={
+                    ingredients.length && (step.text.trim() || step.ingredients?.length) ? (
+                      <StepIngredientsLine ingredients={ingredients} links={step.ingredients} onOpen={() => setLinkingStep(step.key)} />
+                    ) : undefined
+                  }
                   onSubmit={() => addStepAfter(step.key)}
                   onBackspaceEmpty={() => removeEmptyStep(step.key)}
                   onFocus={() => setFocusedStep(step.key)}
@@ -394,7 +409,24 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
         <View style={styles.addRow}>
           <AddButton label={t('form.addStep')} onPress={addStep} />
         </View>
+        {/* Once steps say what they use, what none of them uses yet is easy to miss */}
+        {unlinked.length && steps.some((step) => step.ingredients?.length) ? (
+          <Text variant="hint" style={styles.unlinked}>
+            <Text variant="label">{`${t('form.stepIngredientsUnused')} `}</Text>
+            {unlinked.join(', ')}
+          </Text>
+        ) : null}
       </View>
+      {linkingIndex >= 0 ? (
+        <StepIngredientsSheet
+          stepIndex={linkingIndex}
+          text={steps[linkingIndex].text}
+          ingredients={ingredients.filter((item) => item.name.trim())}
+          allLinks={steps.map((step) => step.ingredients)}
+          onChange={(links) => setSteps((list) => list.map((item, index) => (index === linkingIndex ? { ...item, ingredients: links } : item)))}
+          onClose={() => setLinkingStep(null)}
+        />
+      ) : null}
     </FormSection>
   );
 
@@ -465,6 +497,7 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.l },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row' },
+  unlinked: { marginTop: spacing.s },
   extra: { paddingBottom: spacing.l },
   // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
   step: { paddingBottom: spacing.m },

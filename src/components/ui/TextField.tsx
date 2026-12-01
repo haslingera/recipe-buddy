@@ -46,6 +46,8 @@ type Props = TextInputProps & {
    * together with `suffix`.
    */
   trailing?: ReactNode;
+  /** A line inside the field's frame, under the text, e.g. what a step uses and a link to change it. */
+  footer?: ReactNode;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
@@ -57,9 +59,11 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, error, note, leading, suffix, trailing, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
+  // The footer sits over the field's bottom padding, which grows to make room for it
+  const [footerHeight, setFooterHeight] = useState(0);
 
   const setRefs = useCallback(
     (node: Input | null) => {
@@ -79,7 +83,7 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
     element.style.height = 'auto';
     // The border the screen really draws: a 1.5px border is 1px on a normal screen
     element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
-  }, [multiline, props.value, width]);
+  }, [multiline, props.value, width, footerHeight]);
 
   return (
     <Field label={label} hint={hint} error={error} style={containerStyle}>
@@ -102,6 +106,7 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
             leading ? styles.withLeading : null,
             suffix ? styles.withSuffix : null,
             trailing ? styles.withTrailing : null,
+            footer ? { paddingBottom: verticalPadding + footerHeight + footerGap } : null,
             error ? styles.invalid : null,
             style,
           ]}
@@ -142,6 +147,14 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
           </View>
         ) : null}
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+        {footer ? (
+          <View
+            onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+            style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null]}
+          >
+            {footer}
+          </View>
+        ) : null}
       </View>
       {note === undefined ? null : (
         // A field that can have a note keeps this place for it. The gap is inside the note, so it moves with it
@@ -175,6 +188,8 @@ const trailingInset = (controlHeight - trailingSize) / 2;
 // Puts a digit as far from the field's left edge as from its top and bottom, about 19px: digits are lower than they
 // are far in, because of the room their line keeps above and below them
 const leadingStart = 17.5;
+// Between the text and a footer under it
+const footerGap = spacing.xs;
 
 const styles = StyleSheet.create({
   // Room for two digits and a little air before the text
@@ -188,6 +203,9 @@ const styles = StyleSheet.create({
   // Room for the control and a little air before it
   withTrailing: { paddingEnd: trailingInset + trailingSize + spacing.s },
   trailing: { position: 'absolute', end: trailingInset, top: trailingInset },
+  // Starts where the text starts and ends where it ends, on the field's bottom padding
+  footer: { position: 'absolute', start: 14, end: 14, bottom: verticalPadding + border },
+  footerWithLeading: { start: leadingStart + 25 },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   input: {
     minHeight: controlHeight,

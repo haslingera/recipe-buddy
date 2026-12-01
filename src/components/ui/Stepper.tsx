@@ -5,10 +5,11 @@ import { colors, disabledOpacity, fonts, radius } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { type Icon, MinusIcon, PlusIcon } from './icons';
-import { fillStyle } from './surface';
+import { fillStyle, useFills } from './surface';
 import { haptics } from './haptics';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
+import { Text } from './Text';
 import type { TextFieldRef } from './TextField';
 
 type Props = {
@@ -24,6 +25,13 @@ type Props = {
   size?: ControlSize;
   /** Enter in the number field, e.g. to move on to the next field. */
   onEnter?: () => void;
+  /** How much one press changes the value. 1 by default. */
+  step?: number;
+  /**
+   * Writes the value, e.g. as "1½". With it the middle is a plain label, not a field to type in: for values that aren't
+   * whole numbers.
+   */
+  format?: (value: number) => string;
   ref?: Ref<TextFieldRef>;
 };
 
@@ -36,7 +44,7 @@ const frameProps = Platform.OS === 'web' ? ({ dataSet: { stepper: 'true' } } as 
  * A whole number with − and + buttons, in one frame like a text field. The number in the middle is a field too, so
  * it can be typed, and the arrow keys up and down change it.
  */
-export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, min = 1, max = 99, size = 'default', onEnter, ref }: Props) {
+export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, min = 1, max = 99, size = 'default', onEnter, step: stepSize = 1, format, ref }: Props) {
   // What is being typed, while the field has focus. Otherwise the field shows the value itself.
   const [typed, setTyped] = useState<string | null>(null);
 
@@ -47,43 +55,49 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
 
   function step(delta: 1 | -1) {
     setTyped(null);
-    onChange(delta > 0 ? Math.min(max, (value ?? min - 1) + 1) : Math.max(min, (value ?? min + 1) - 1));
+    onChange(delta > 0 ? Math.min(max, (value ?? min - stepSize) + stepSize) : Math.max(min, (value ?? min + stepSize) - stepSize));
   }
 
   return (
     <View {...frameProps} style={[styles.frame, { height: controlMetrics(size).height }]}>
       <StepButton size={size} icon={MinusIcon} label={decreaseLabel} disabled={value !== null && value <= min} onPress={() => step(-1)} />
-      <TextInput
-        {...noAutofill}
-        ref={ref}
-        accessibilityLabel={label}
-        value={typed ?? (value === null ? '' : String(value))}
-        onChangeText={(input) => {
-          const digits = input.replace(/\D/g, '').slice(0, 2);
-          setTyped(digits);
-          onChange(parse(digits));
-        }}
-        // Clearing the field is fine while editing; show the real value again once leaving
-        onBlur={() => setTyped(null)}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        selectTextOnFocus
-        maxLength={2}
-        returnKeyType="next"
-        onSubmitEditing={Platform.OS === 'web' ? undefined : onEnter}
-        onKeyPress={(event) => {
-          if (Platform.OS !== 'web') return;
-          const { key, mod } = keyOf(event);
-          if (key === 'ArrowUp' || key === 'ArrowDown') {
-            event.preventDefault();
-            step(key === 'ArrowUp' ? 1 : -1);
-          } else if (key === 'Enter' && !mod && onEnter) {
-            event.preventDefault();
-            onEnter();
-          }
-        }}
-        style={[styles.input, { width: segmentWidths[size] }, size === 'small' && styles.inputSmall]}
-      />
+      {format ? (
+        <View accessibilityLabel={label} style={[styles.label, { width: segmentWidths[size] }]}>
+          <Text style={[styles.value, size === 'small' && styles.inputSmall]}>{value === null ? '' : format(value)}</Text>
+        </View>
+      ) : (
+        <TextInput
+          {...noAutofill}
+          ref={ref}
+          accessibilityLabel={label}
+          value={typed ?? (value === null ? '' : String(value))}
+          onChangeText={(input) => {
+            const digits = input.replace(/\D/g, '').slice(0, 2);
+            setTyped(digits);
+            onChange(parse(digits));
+          }}
+          // Clearing the field is fine while editing; show the real value again once leaving
+          onBlur={() => setTyped(null)}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          selectTextOnFocus
+          maxLength={2}
+          returnKeyType="next"
+          onSubmitEditing={Platform.OS === 'web' ? undefined : onEnter}
+          onKeyPress={(event) => {
+            if (Platform.OS !== 'web') return;
+            const { key, mod } = keyOf(event);
+            if (key === 'ArrowUp' || key === 'ArrowDown') {
+              event.preventDefault();
+              step(key === 'ArrowUp' ? 1 : -1);
+            } else if (key === 'Enter' && !mod && onEnter) {
+              event.preventDefault();
+              onEnter();
+            }
+          }}
+          style={[styles.input, { width: segmentWidths[size] }, size === 'small' && styles.inputSmall]}
+        />
+      )}
       <StepButton size={size} icon={PlusIcon} label={increaseLabel} disabled={value !== null && value >= max} onPress={() => step(1)} />
     </View>
   );
@@ -92,6 +106,8 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
 type StepButtonProps = { size: ControlSize; icon: Icon; label: string; disabled: boolean; onPress: () => void };
 
 function StepButton({ size, icon: IconComponent, label, disabled, onPress }: StepButtonProps) {
+  // Inside a row that is filled while hovered, the buttons take the darker fill for their own hover
+  const fills = useFills();
   return (
     <Pressable
       {...insetFocusRing}
@@ -104,7 +120,7 @@ function StepButton({ size, icon: IconComponent, label, disabled, onPress }: Ste
         onPress();
       }}
       hitSlop={controlMetrics(size).hitSlop}
-      style={(state) => [styles.button, { width: segmentWidths[size] }, fillStyle(interaction(state)), disabled && styles.disabled]}
+      style={(state) => [styles.button, { width: segmentWidths[size] }, fillStyle(interaction(state), fills), disabled && styles.disabled]}
     >
       <IconComponent size={size === 'small' ? controlMetrics(size).inlineIcon : 20} color={colors.text} />
     </Pressable>
@@ -133,6 +149,8 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   inputSmall: { fontSize: 15 },
+  label: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  value: { fontFamily: fonts.bodySemiBold, fontSize: 17, color: colors.text },
   disabled: { opacity: disabledOpacity },
 });
 

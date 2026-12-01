@@ -35,6 +35,7 @@ export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
+export { TextLink } from './TextLink';
 export { Toggle } from './Toggle';
 export { useCompact } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';

@@ -18,7 +18,12 @@ function recipe(id, fields, ingredients, steps) {
     updatedAt: at,
     ...fields,
     ingredients: ingredients.map(([amount, unit, name], index) => ({ id: `${id}-i${index}`, amount, unit, name })),
-    steps: steps.map((text) => ({ text })),
+    // A step is its text, or [text, links]: a link is [index of the ingredient, part of it] (no part: all of it)
+    steps: steps.map((step) =>
+      typeof step === 'string'
+        ? { text: step }
+        : { text: step[0], ingredients: step[1].map(([index, amount]) => ({ ingredientId: `${id}-i${index}`, ...(amount != null ? { amount } : {}) })) },
+    ),
   };
 }
 
@@ -55,11 +60,11 @@ export const recipes = [
       [null, '', 'salt, to taste'],
     ],
     [
-      'Heat the oil in a wide pan and soften the onion and the peppers for about eight minutes.',
-      'Add the garlic and paprika and stir for one minute until fragrant.',
-      'Pour in the tomatoes, season with salt and simmer for fifteen minutes until thick.',
-      'Make four small wells in the sauce and crack an egg into each. Cover and cook for five to six minutes.',
-      'Crumble the feta over the top and serve straight from the pan.',
+      ['Heat half of the oil in a wide pan and soften the onion and the peppers for about eight minutes.', [[0, 1], [1], [2]]],
+      ['Add the garlic and paprika and stir for one minute until fragrant.', [[3], [4]]],
+      ['Pour in the tomatoes, season with salt and simmer for fifteen minutes until thick.', [[5], [8]]],
+      ['Make four small wells in the sauce and crack an egg into each. Cover and cook for five to six minutes.', [[6]]],
+      ['Drizzle with the rest of the oil, crumble the feta over the top and serve straight from the pan.', [[0, 1], [7]]],
     ],
   ),
   recipe(

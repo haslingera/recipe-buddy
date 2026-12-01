@@ -123,8 +123,9 @@ for (const viewport of viewports) {
       if (typeof target === 'object') {
         await page.getByRole('switch', { name: target.switch }).click();
       } else {
-        // The wide button carries a key hint after its label, so the name only has to start with it
-        await page.getByRole('button', { name: new RegExp(`^${target}`) }).click();
+        // The wide button carries a key hint after its label, so the name only has to start with it; where several
+        // controls have the name (one per step), the first is pressed
+        await page.getByRole('button', { name: new RegExp(`^${target}`) }).first().click();
       }
       await settle(page);
     }

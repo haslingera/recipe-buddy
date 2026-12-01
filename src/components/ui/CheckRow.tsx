@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
@@ -6,10 +6,11 @@ import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { CheckDrawing } from './icons';
-import { instantPress, interaction } from './interaction';
+import { hoverGroup, instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
-import { fillStyle, useFills } from './surface';
+import { fillStyle, SurfaceContext, useFills } from './surface';
 import { Tappable } from './Tappable';
+import { Text } from './Text';
 
 type Props = {
   /** Shown bold before the label, e.g. a quantity "400 g". */
@@ -19,6 +20,19 @@ type Props = {
   onChange: (checked: boolean) => void;
   /** small: for a list that is read as much as it is ticked. As tall as a small button, with the same room around the mark on the left, above and below. */
   size?: ControlSize;
+  /**
+   * false: ticking means "chosen", not "done", so the text stays as it is (no line, no muted color), e.g. when picking
+   * what a step uses. The mark still fills and draws its check.
+   */
+  done?: boolean;
+  /** A quieter line under the label, e.g. what another step uses of it. */
+  hint?: string | null;
+  /**
+   * A control at the end of the row, outside the checkbox, e.g. a stepper for the amount. The row shows its hover as a
+   * whole, the control included, and its corners follow the control's. Pass null to keep that shape without a control,
+   * so the rows of one list look alike.
+   */
+  trailing?: ReactNode;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -38,7 +52,7 @@ const clear = 'rgba(62, 90, 59, 0)';
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
  * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
-export function CheckRow({ value, label, checked, onChange, size = 'default' }: Props) {
+export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
@@ -75,27 +89,11 @@ export function CheckRow({ value, label, checked, onChange, size = 'default' }: 
   }, [checked, reduce, fill, draw]);
 
   // Dark while open, muted once ticked; the line comes with it. Solid colors, so nothing is see-through
-  const color = fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] });
-  const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, checked && styles.crossed];
+  const color = done ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
+  const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, done && checked && styles.crossed];
 
-  return (
-    <Pressable
-      {...instantPress}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      aria-checked={checked}
-      onPress={() => {
-        haptics.select();
-        onChange(!checked);
-      }}
-      hitSlop={hitSlop}
-      style={(state) => [
-        styles.row,
-        // A pill pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row)
-        { minHeight: height, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset },
-        fillStyle(interaction(state), fills),
-      ]}
-    >
+  const content = (
+    <>
       <Animated.View
         style={[
           styles.mark,
@@ -117,10 +115,55 @@ export function CheckRow({ value, label, checked, onChange, size = 'default' }: 
           {value ? <AnimatedText style={[styles.value, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText> : null}
           {label}
         </AnimatedText>
+        {hint ? <Text variant="hint">{hint}</Text> : null}
       </View>
+    </>
+  );
+  const press = {
+    ...instantPress,
+    accessibilityRole: 'checkbox' as const,
+    accessibilityState: { checked },
+    'aria-checked': checked,
+    onPress: () => {
+      haptics.select();
+      onChange(!checked);
+    },
+    hitSlop,
+  };
+
+  if (trailing !== undefined) {
+    // The row is the hover, as one shape around the checkbox part and the control; the control takes the darker fill
+    return (
+      <View
+        {...hoverGroup.row('pill')}
+        style={[styles.row, styles.withTrailing, { minHeight: height, paddingStart: room, marginStart: -room, marginEnd: -trailingInset }]}
+      >
+        <Pressable {...press} style={styles.checkPart}>
+          {content}
+        </Pressable>
+        {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      {...press}
+      style={(state) => [
+        styles.row,
+        // A pill pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row)
+        { minHeight: height, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset },
+        fillStyle(interaction(state), fills),
+      ]}
+    >
+      {content}
     </Pressable>
   );
 }
+
+// The room between a control at the end of the row and the row's edge. The row's corners are the control's corners
+// plus this room, so the two curves run alongside each other
+const trailingInset = spacing.xs;
 
 const styles = StyleSheet.create({
   row: {
@@ -143,6 +186,8 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill, borderRadius: mark / 2, backgroundColor: colors.green },
   check: { width: checkSize, height: checkSize },
   content: { flex: 1 },
+  withTrailing: { paddingEnd: trailingInset, borderRadius: radius.small + trailingInset },
+  checkPart: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.m, alignSelf: 'stretch' },
   text: { fontSize: 17, lineHeight: 24 },
   value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 24 },
   // The size of the page's body text, so a list of these reads like the rest of the recipe

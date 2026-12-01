@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { View } from 'react-native';
 
 import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
@@ -19,6 +19,8 @@ type Props = {
   autoFocus?: boolean;
   /** A quiet message under the field. */
   note?: string | null;
+  /** A line inside the field under the text, e.g. the ingredients the step uses. */
+  footer?: ReactNode;
   /** Enter in the field. Shift+Enter still starts a new line. */
   onSubmit: () => void;
   /** Backspace in the empty field. Says whether it did something, e.g. moved to the step before. */
@@ -33,7 +35,7 @@ type Props = {
  * and its remove button inside at the right (with a mouse it shows on hover or keyboard focus, on touch always). No
  * label above, so the first step starts level with the ingredient line beside it.
  */
-export function StepField({ value, onChangeText, onRemove, placeholder, number, label, removeLabel, autoFocus, note, onSubmit, onBackspaceEmpty, onFocus, onBlur, ref }: Props) {
+export function StepField({ value, onChangeText, onRemove, placeholder, number, label, removeLabel, autoFocus, note, footer, onSubmit, onBackspaceEmpty, onFocus, onBlur, ref }: Props) {
   return (
     <View {...hoverGroup.row('field')}>
       <TextField
@@ -44,6 +46,7 @@ export function StepField({ value, onChangeText, onRemove, placeholder, number, 
         onChangeText={onChangeText}
         placeholder={placeholder}
         note={note ?? null}
+        footer={footer}
         multiline
         autoFocus={autoFocus}
         // Enter ends the step; Shift+Enter (web) makes a new line inside it
