@@ -13,6 +13,9 @@ export const colors = {
   muted: '#6B5645',
   border: '#E4D5BE',
   borderStrong: '#CDB99B',
+  // The same beige a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#C2AC8B',
+  borderStrongPressed: '#B49D7A',
   accent: '#B23F25',
   onAccent: '#F5EDE0',
   green: '#3E5A3B',

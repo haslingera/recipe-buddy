@@ -3,12 +3,10 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
-import { fillStyle, useFills } from './surface';
-import { useReduceMotion } from './Appear';
-import { Tappable } from './Tappable';
 import { Text } from './Text';
 
 type Props = {
@@ -17,6 +15,8 @@ type Props = {
   onChange: (value: boolean) => void;
   /** small: as tall as a small button, e.g. beside a heading or a stepper. */
   size?: ControlSize;
+  /** A few words beside the label, in a quieter voice. Cut off with an ellipsis rather than moved to a new line. */
+  hint?: string;
 };
 
 const trackWidth = 48;
@@ -24,17 +24,18 @@ const trackHeight = 30;
 const thumb = 24;
 const margin = (trackHeight - thumb) / 2;
 
+const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
+const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: colors.accentPressed };
+
 /**
- * An on/off switch with its label to the right of it, in a pill that shows the hover and pressed fill like the other
- * controls. The pill is pulled back, so the switch itself stands on the left edge of the content. The thumb slides.
+ * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
+ * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
+ * it too. The thumb slides.
  */
-export function Toggle({ label, value, onChange, size = 'default' }: Props) {
+export function Toggle({ label, value, onChange, size = 'default', hint }: Props) {
   const { height, hitSlop } = controlMetrics(size);
-  const fills = useFills();
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
-  // The room around the switch inside the pill, the same on the left, above and below it
-  const room = (height - trackHeight) / 2;
 
   useEffect(() => {
     if (reduce) {
@@ -63,36 +64,49 @@ export function Toggle({ label, value, onChange, size = 'default' }: Props) {
         haptics.select();
         onChange(!value);
       }}
-      style={(state) => [
-        styles.pill,
-        { minHeight: height, paddingStart: room, paddingEnd: Tappable.inset, marginStart: -room },
-        fillStyle(interaction(state), fills),
-      ]}
+      style={[styles.row, { minHeight: height }]}
     >
-      <Animated.View
-        style={[
-          styles.track,
-          { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [colors.borderStrong, colors.accent] }) },
-        ]}
-      >
-        <Animated.View
-          style={[
-            styles.thumb,
-            { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth - thumb - 2 * margin] }) }] },
-          ]}
-        />
-      </Animated.View>
-      <View style={styles.label}>
-        <Text variant="bodyStrong">{label}</Text>
-      </View>
+      {(state) => {
+        const current = interaction(state) ?? 'idle';
+        return (
+          <>
+            <Animated.View
+              style={[
+                styles.track,
+                { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [offFills[current], onFills[current]] }) },
+              ]}
+            >
+              <Animated.View
+                style={[
+                  styles.thumb,
+                  { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth - thumb - 2 * margin] }) }] },
+                ]}
+              />
+            </Animated.View>
+            <View style={styles.words}>
+              <Text variant="bodyStrong" style={styles.label}>
+                {label}
+              </Text>
+              {hint ? (
+                <Text variant="hint" numberOfLines={1} style={styles.hint}>
+                  {hint}
+                </Text>
+              ) : null}
+            </View>
+          </>
+        );
+      }}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // Only as wide as its content, so a hover doesn't reach across the page
-  pill: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.m, borderRadius: radius.pill },
+  // Only as wide as its content, but never wider than the room it has, so a long hint is cut off instead of wrapping
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
   track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
   thumb: { width: thumb, height: thumb, borderRadius: thumb / 2, backgroundColor: colors.surface, ...shadow.thumb },
-  label: { flexShrink: 1 },
+  words: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  // The label keeps its line; it is the hint that gives way
+  label: { flexShrink: 0 },
+  hint: { flexShrink: 1 },
 });

@@ -30,6 +30,6 @@ const styles = StyleSheet.create({
   row: { gap: spacing.xs, paddingVertical: spacing.s },
   // The space between steps belongs inside each step, so a hairline between two has room on both sides
   cooking: { gap: spacing.s, paddingTop: spacing.l, paddingBottom: spacing.l + spacing.xs },
-  // Level with the first ingredient's line, which has the room of its own row
-  first: { paddingTop: spacing.xs },
+  // Level with the first ingredient's line, which has the room of its own row above its text
+  first: { paddingTop: spacing.s },
 });

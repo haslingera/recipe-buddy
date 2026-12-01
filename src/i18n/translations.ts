@@ -101,6 +101,7 @@ const de = {
   },
   cook: {
     mode: 'Kochmodus',
+    screenOn: 'Bildschirm bleibt an',
   },
   settings: {
     iconCredit: 'Icons: Solar von 480 Design, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0), Linien etwas kräftiger.',
@@ -289,6 +290,7 @@ const en: Translations = {
   },
   cook: {
     mode: 'Cooking mode',
+    screenOn: "Display won't turn off",
   },
   settings: {
     iconCredit: 'Icons: Solar by 480 Design, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0), with slightly thicker lines.',

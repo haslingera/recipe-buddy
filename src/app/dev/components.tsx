@@ -414,15 +414,18 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
-      <Specimen name="CheckRow dense (as tall as a line of text; the touch area stays larger)">
+      <Specimen name="CheckRow size=&quot;small&quot; (36px, for a list that is read as much as it is ticked)">
         <View>
-          <CheckRow dense value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
-          <CheckRow dense value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
-      <Specimen name="Toggle (default and small; the switch first, then its label)">
+      <Specimen name="Toggle (default and small; the switch first, then its label; hint is cut off, never wrapped)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
-        <Toggle size="small" label={t('cook.mode')} value={on} onChange={setOn} />
+        <Toggle size="small" label={t('cook.mode')} hint={t('cook.screenOn')} value={on} onChange={setOn} />
+        <View style={styles.narrow}>
+          <Toggle size="small" label={t('cook.mode')} hint={t('cook.screenOn')} value={on} onChange={setOn} />
+        </View>
       </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
         <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
@@ -718,6 +721,8 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.xl },
+  // A narrow room, to see a long hint cut off
+  narrow: { width: 220 },
   section: { gap: spacing.l },
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },

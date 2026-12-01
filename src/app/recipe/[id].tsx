@@ -43,7 +43,8 @@ export default function RecipeDetailScreen() {
   const current = view.stamp === updatedAt ? view : { ticks: {}, servings: null };
   const { ticks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
-  useStayAwake(cooking);
+  // Whether this device really keeps the screen on, which the switch says once it is on
+  const screenStaysOn = useStayAwake(cooking);
 
   async function remove() {
     if (!recipe) return;
@@ -90,7 +91,7 @@ export default function RecipeDetailScreen() {
           {recipe.ingredients.map((ingredient, index) => (
             <CheckRow
               key={index}
-              dense
+              size="small"
               value={formatScaledQuantity(ingredient, language, factor)}
               label={ingredient.name}
               checked={Boolean(ticks[index])}
@@ -112,7 +113,7 @@ export default function RecipeDetailScreen() {
       {recipe.steps.length ? (
         <>
           <View style={styles.controls}>
-            <Toggle size="small" label={t('cook.mode')} value={cooking} onChange={setCooking} />
+            <Toggle size="small" label={t('cook.mode')} hint={screenStaysOn ? t('cook.screenOn') : undefined} value={cooking} onChange={setCooking} />
           </View>
           {recipe.steps.map((step, index) => (
             <Fragment key={index}>
