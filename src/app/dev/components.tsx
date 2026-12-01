@@ -37,16 +37,14 @@ import {
   RowList,
   Screen,
   Sheet,
-  StepProgress,
   Stepper,
-  TallSheet,
   Tappable,
   Text,
   TextField,
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChecklistIcon, ChefHatIcon, ClockIcon, FireIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, FireIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -405,8 +403,7 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
 function CookingCatalog() {
   const { t } = useLanguage();
   const [checked, setChecked] = useState(false);
-  const [step, setStep] = useState(2);
-  const [sheet, setSheet] = useState(false);
+  const [on, setOn] = useState(true);
 
   return (
     <>
@@ -417,27 +414,20 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
-      <Specimen name="StepProgress current total">
-        <StepProgress current={step} total={5} label={t('cook.progress', { number: step, count: 5 })} />
-        <Button variant="secondary" size="small" label={t('cook.next')} onPress={() => setStep((value) => (value % 5) + 1)} />
+      <Specimen name="CheckRow dense (as tall as a line of text; the touch area stays larger)">
+        <View>
+          <CheckRow dense value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
+          <CheckRow dense value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+        </View>
       </Specimen>
-      <Specimen name="TallSheet title actions (slides up; closes with its X or by pulling its header down)">
-        <Button variant="secondary" label={t('catalog.openTallSheet')} onPress={() => setSheet(true)} />
-        {sheet ? (
-          <TallSheet
-            title={t('catalog.sampleTitle')}
-            closeLabel={t('common.close')}
-            onClose={() => setSheet(false)}
-            actions={<IconButton icon={ChecklistIcon} label={t('cook.ingredients')} onPress={noop} />}
-          >
-            {(close) => (
-              <View style={styles.tallSheetContent}>
-                <Text variant="cookStep">{t('catalog.sampleStep')}</Text>
-                <Button label={t('form.done')} onPress={close} />
-              </View>
-            )}
-          </TallSheet>
-        ) : null}
+      <Specimen name="Toggle (default and small; the switch first, then its label)">
+        <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
+        <Toggle size="small" label={t('cook.mode')} value={on} onChange={setOn} />
+      </Specimen>
+      <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
+        <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
+        <Divider tight />
+        <StepRow cooking wide label={t('detail.step', { number: 2 })} text={t('catalog.sampleStep')} />
       </Specimen>
     </>
   );
@@ -675,9 +665,8 @@ function IconButtonPlayground() {
   const [size, setSize] = useState<ControlSize>('default');
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
-  const [outlined, setOutlined] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size === 'small' && 'size="small"', filled && 'filled', floating && 'floating', outlined && 'outlined']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size === 'small' && 'size="small"', filled && 'filled', floating && 'floating']
     .filter(Boolean)
     .join(' ');
 
@@ -687,7 +676,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} outlined={outlined} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -702,7 +691,6 @@ function IconButtonPlayground() {
       <Card style={styles.toggles}>
         <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
         <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
-        <Toggle label={t('catalog.outlined')} value={outlined} onChange={setOutlined} />
       </Card>
     </Specimen>
   );
@@ -737,7 +725,6 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
   // A box of a fixed size, to show a field that fills its container (the form's wide layout)
   fillFrame: { width: 280, height: 184 },
-  tallSheetContent: { gap: spacing.xl, padding: spacing.xl },
   presenceItem: { paddingBottom: spacing.s },
   gridBox: {
     height: 32,

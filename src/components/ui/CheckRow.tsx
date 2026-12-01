@@ -16,12 +16,15 @@ type Props = {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** As tall as a line of text with a little room, for a list that is read as much as it is ticked. The touch area stays larger. */
+  dense?: boolean;
 };
 
 const mark = 24;
+const denseHitSlop = 7;
 
 /** A row to tick off: a round mark, then the text. The whole row is the checkbox; ticked, its text steps back. */
-export function CheckRow({ value, label, checked, onChange }: Props) {
+export function CheckRow({ value, label, checked, onChange, dense = false }: Props) {
   const { height } = controlMetrics('default');
   const fills = useFills();
   const color = checked ? colors.muted : colors.text;
@@ -36,14 +39,15 @@ export function CheckRow({ value, label, checked, onChange }: Props) {
         haptics.select();
         onChange(!checked);
       }}
-      style={(state) => [styles.row, { minHeight: height }, fillStyle(interaction(state), fills)]}
+      hitSlop={dense ? denseHitSlop : 0}
+      style={(state) => [styles.row, { minHeight: dense ? 0 : height }, fillStyle(interaction(state), fills)]}
     >
       <View style={[styles.mark, checked && styles.checked]}>
         {checked ? <CheckIcon size={20} color={colors.onAccent} /> : null}
       </View>
-      <Text style={styles.text} color={color}>
+      <Text style={[styles.text, dense && styles.denseText]} color={color}>
         {value ? (
-          <Text style={styles.value} color={color}>
+          <Text style={[styles.value, dense && styles.denseText]} color={color}>
             {`${value} `}
           </Text>
         ) : null}
@@ -76,4 +80,6 @@ const styles = StyleSheet.create({
   checked: { borderColor: colors.green, backgroundColor: colors.green },
   text: { flex: 1, fontSize: 17, lineHeight: 24 },
   value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 24 },
+  // The size of the page's body text, so a list of these reads like the rest of the recipe
+  denseText: { fontSize: 16, lineHeight: 23 },
 });

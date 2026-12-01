@@ -3,15 +3,17 @@ import { useEffect, useId, useState } from 'react';
 import { Platform } from 'react-native';
 
 /**
- * Keeps the screen on while the component is mounted, and says whether this device can (some browsers can't). Not the
+ * Keeps the screen on while the component is mounted and `enabled`, and says whether this device can (some browsers
+ * can't). Not the
  * library's own `useKeepAwake`: a browser drops its wake lock whenever the tab is hidden, so it is taken again here once
  * the tab is back.
  */
-export function useStayAwake(): boolean {
+export function useStayAwake(enabled = true): boolean {
   const tag = useId();
   const [awake, setAwake] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     // Releasing a lock that was never granted fails, which is fine
     const release = () => deactivateKeepAwake(tag).catch(() => {});
@@ -34,8 +36,9 @@ export function useStayAwake(): boolean {
       active = false;
       if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVisible);
       release();
+      setAwake(false);
     };
-  }, [tag]);
+  }, [tag, enabled]);
 
   return awake;
 }

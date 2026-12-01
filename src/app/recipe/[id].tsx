@@ -1,18 +1,18 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CookingMode } from '@/components/recipe/CookingMode';
-import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, useCompact, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
+import { ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
-import { formatQuantity } from '@/lib/ingredient';
+import { formatScaledQuantity } from '@/lib/ingredient';
+import { useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -35,8 +35,15 @@ export default function RecipeDetailScreen() {
   useEffect(() => repository.subscribe(load), [repository, load]);
   const photo = usePhotoUri(recipe?.imagePath ?? null);
   const visit = useScreenVisit();
-  const compact = useCompact();
+  // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
+  // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
+  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; servings: number | null }>({ ticks: {}, servings: null });
+  const updatedAt = recipe?.updatedAt;
+  const current = view.stamp === updatedAt ? view : { ticks: {}, servings: null };
+  const { ticks, servings } = current;
+  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
+  useStayAwake(cooking);
 
   async function remove() {
     if (!recipe) return;
@@ -62,21 +69,33 @@ export default function RecipeDetailScreen() {
   ].filter((fact) => fact !== null);
   // Both sections are always there; an empty one says so
 
+  // The amounts are for this many servings; the stepper changes what they are shown for, not the recipe
+  const shownServings = servings ?? recipe.servings;
+  const factor = recipe.servings && shownServings ? shownServings / recipe.servings : 1;
+  const wide = sideBySide;
+
   const ingredients = (
     <View>
-      <Text variant="heading" style={styles.section}>
+      <Text variant="heading" style={recipe.servings ? styles.sectionOpen : styles.section}>
         {t('detail.ingredients')}
       </Text>
       {recipe.ingredients.length ? (
         <>
           {recipe.servings ? (
-            // Worded as in the recipe form. The servings say what the amounts are for, so without any there is nothing to say
-            <Text variant="hint" style={styles.section}>
-              {`${t('form.servingsBefore')} ${recipe.servings} ${t(recipe.servings === 1 ? 'form.servingsAfterOne' : 'form.servingsAfter')}`}
-            </Text>
+            // The servings say what the amounts are for, so without any there is nothing to say
+            <View style={styles.controls}>
+              <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
+            </View>
           ) : null}
           {recipe.ingredients.map((ingredient, index) => (
-            <IngredientRow key={index} amount={formatQuantity(ingredient, language)} name={ingredient.name} />
+            <CheckRow
+              key={index}
+              dense
+              value={formatScaledQuantity(ingredient, language, factor)}
+              label={ingredient.name}
+              checked={Boolean(ticks[index])}
+              onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
+            />
           ))}
         </>
       ) : (
@@ -87,11 +106,22 @@ export default function RecipeDetailScreen() {
 
   const steps = (
     <View>
-      <Text variant="heading" style={styles.section}>
+      <Text variant="heading" style={recipe.steps.length ? styles.sectionOpen : styles.section}>
         {t('detail.steps')}
       </Text>
       {recipe.steps.length ? (
-        recipe.steps.map((step, index) => <StepRow key={index} label={t('detail.step', { number: index + 1 })} text={step.text} />)
+        <>
+          <View style={styles.controls}>
+            <Toggle size="small" label={t('cook.mode')} value={cooking} onChange={setCooking} />
+          </View>
+          {recipe.steps.map((step, index) => (
+            <Fragment key={index}>
+              {/* Large steps have a hairline between them, the plain ones only space */}
+              {cooking && index ? <Divider tight /> : null}
+              <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0} />
+            </Fragment>
+          ))}
+        </>
       ) : (
         <Text variant="hint">{t('detail.noSteps')}</Text>
       )}
@@ -119,9 +149,6 @@ export default function RecipeDetailScreen() {
         <View style={styles.times}>
           <IconFacts facts={times} />
         </View>
-      ) : null}
-      {recipe.steps.length ? (
-        <Button fit={!compact} icon={ChefHatIcon} label={t('cook.start')} onPress={() => setCooking(true)} />
       ) : null}
     </View>
   );
@@ -193,8 +220,6 @@ export default function RecipeDetailScreen() {
           </>
         )}
       </Screen>
-      {/* Starts over once the recipe has been edited */}
-      <CookingMode key={recipe.updatedAt} recipe={recipe} open={cooking} onClose={() => setCooking(false)} />
     </>
   );
 }
@@ -209,4 +234,7 @@ const styles = StyleSheet.create({
   // A little room around the line, between the source above and whatever follows
   times: { marginTop: spacing.s, marginBottom: spacing.xs },
   section: { marginBottom: spacing.xs },
+  // A heading with controls under it: a little more room, then the controls, then the list
+  sectionOpen: { marginBottom: spacing.m },
+  controls: { marginBottom: spacing.m },
 });

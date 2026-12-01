@@ -67,9 +67,11 @@ export const textStyles = {
   bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
-  // A step while cooking, read from a distance; the large one is for windows from 900px
-  cookStep: { fontFamily: fonts.bodyMedium, fontSize: 26, lineHeight: 36, color: colors.text },
-  cookStepLarge: { fontFamily: fonts.bodyMedium, fontSize: 32, lineHeight: 44, color: colors.text },
+  // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
+  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 33, color: colors.text },
+  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 39, color: colors.text },
+  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 22, color: colors.muted },
+  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 24, color: colors.muted },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
 } satisfies Record<string, TextStyle>;
 
@@ -130,6 +132,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
+  /** The knob of a switch: a hairline of depth, no more. */
+  thumb: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
 } satisfies Record<string, ViewStyle>;
 
 /** Opacity of disabled controls. */
@@ -151,17 +161,6 @@ export const motion = {
   base: 250,
   slow: 400,
 };
-
-/**
- * A tall sheet travels most of the screen, so it takes longer than a small movement. It sets off gently and settles
- * softly; leaving, it speeds up as it goes. The curves are cubic Bézier points.
- */
-export const sheetMotion = {
-  in: 380,
-  out: 260,
-  inCurve: [0.32, 0.5, 0.2, 1],
-  outCurve: [0.4, 0, 1, 1],
-} as const;
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;

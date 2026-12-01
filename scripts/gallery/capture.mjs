@@ -119,9 +119,13 @@ for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto(baseUrl + entry.path);
     await settle(page);
-    for (const name of entry.click ?? []) {
-      // The wide button carries a key hint after its label, so the name only has to start with it
-      await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    for (const target of entry.click ?? []) {
+      if (typeof target === 'object') {
+        await page.getByRole('switch', { name: target.switch }).click();
+      } else {
+        // The wide button carries a key hint after its label, so the name only has to start with it
+        await page.getByRole('button', { name: new RegExp(`^${target}`) }).click();
+      }
       await settle(page);
     }
     const height = Math.min(viewport.height + (await page.evaluate(hiddenHeight)), MAX_HEIGHT);

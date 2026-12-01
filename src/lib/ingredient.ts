@@ -72,3 +72,41 @@ export function formatIngredientLine({ amount, unit, name }: IngredientParts, la
 export function formatQuantity({ amount, unit }: Pick<IngredientParts, 'amount' | 'unit'>, language: Language): string {
   return [formatAmount(amount, language), unitLabel(unit, language, amount)].filter(Boolean).join(' ');
 }
+
+const quarters = ['', '¼', '½', '¾'];
+
+/**
+ * An amount for a different number of servings, rounded the way a person measures: to the quarter below ten, to a
+ * whole number from ten, and to five from fifty for weights and volumes. Never to nothing, so a pinch of something stays
+ * a quarter.
+ */
+export function scaleAmount(amount: number | null, unit: string, factor: number): number | null {
+  if (amount === null || factor === 1) return amount;
+  const scaled = amount * factor;
+  if (scaled >= 50 && ['g', 'ml'].includes(unit)) return Math.round(scaled / 5) * 5;
+  if (scaled >= 10) return Math.round(scaled);
+  return Math.max(0.25, Math.round(scaled * 4) / 4);
+}
+
+/** A scaled amount as a person writes it: "1½", "¾", "12". */
+function formatScaledAmount(amount: number, language: Language): string {
+  const whole = Math.floor(amount);
+  const part = quarters[Math.round((amount - whole) * 4)];
+  if (!part) return formatAmount(whole, language);
+  return `${whole || ''}${part}`;
+}
+
+/**
+ * The quantity of an ingredient for `factor` times the recipe's servings. Written as typed while the factor is 1,
+ * and in rounded, written-out form ("1½ tbsp") once it is not.
+ */
+export function formatScaledQuantity(
+  { amount, unit }: Pick<IngredientParts, 'amount' | 'unit'>,
+  language: Language,
+  factor: number,
+): string {
+  if (factor === 1 || amount === null) return formatQuantity({ amount, unit }, language);
+  const scaled = scaleAmount(amount, unit, factor);
+  if (scaled === null) return '';
+  return [formatScaledAmount(scaled, language), unitLabel(unit, language, scaled)].filter(Boolean).join(' ');
+}
