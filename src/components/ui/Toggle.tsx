@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
@@ -18,8 +18,6 @@ type Props = {
   size?: ControlSize;
   /** A small icon in the thumb: muted while the switch is off, accent while it is on. */
   icon?: Icon;
-  /** The label to the left of the switch instead of to its right, for a switch at the end of a line. */
-  labelFirst?: boolean;
 };
 
 const trackWidth = 48;
@@ -34,12 +32,15 @@ const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: col
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
  * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides. With `labelFirst` the label stands to the left of the switch.
+ * it too. The thumb slides, and an icon in it tips a little as the switch turns on.
  */
-export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent, labelFirst = false }: Props) {
+export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
+  // The icon's tilt in degrees, played when the switch turns on
+  const [tilt] = useState(() => new Animated.Value(0));
+  const turnedOn = useRef(value);
 
   useEffect(() => {
     if (reduce) {
@@ -55,6 +56,18 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
     animation.start();
     return () => animation.stop();
   }, [value, reduce, progress]);
+
+  useEffect(() => {
+    const wasOn = turnedOn.current;
+    turnedOn.current = value;
+    if (!value || wasOn || reduce || !IconComponent) return;
+    // Starts as the thumb lands: a tilt one way, a smaller one back, and upright again
+    const step = (toValue: number, duration: number) =>
+      Animated.timing(tilt, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
+    const animation = Animated.sequence([Animated.delay(70), step(-16, 108), step(9, 126), step(0, 126)]);
+    animation.start();
+    return () => animation.stop();
+  }, [value, reduce, tilt, IconComponent]);
 
   return (
     <Pressable
@@ -93,24 +106,19 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
               ]}
             >
               {IconComponent ? (
-                <>
+                <Animated.View style={[styles.icon, { transform: [{ rotate: tilt.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) }] }]}>
                   <Animated.View style={{ opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
                     <IconComponent size={iconSize} color={colors.muted} />
                   </Animated.View>
                   <Animated.View style={[styles.onIcon, { opacity: progress }]}>
                     <IconComponent size={iconSize} color={colors.accent} />
                   </Animated.View>
-                </>
+                </Animated.View>
               ) : null}
             </Animated.View>
           </Animated.View>
         );
-        return labelFirst ? (
-          <>
-            {words}
-            {track}
-          </>
-        ) : (
+        return (
           <>
             {track}
             {words}
@@ -134,6 +142,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...shadow.thumb,
   },
+  // Tips around a point low in the icon, like a hat on a head
+  icon: { transformOrigin: '50% 80%' },
   // The same icon in the on color, over the one in the off color, so the two fade into each other
   onIcon: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   words: { flexShrink: 1 },

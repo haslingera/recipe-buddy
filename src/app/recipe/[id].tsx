@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, HeadingRow, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -12,7 +12,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatScaledQuantity } from '@/lib/ingredient';
-import { useStayAwake } from '@/lib/useStayAwake';
+import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -44,6 +44,8 @@ export default function RecipeDetailScreen() {
   const { ticks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
   useStayAwake(cooking);
+  // What the line under the switch promises depends on what this device can do, not on the switch
+  const canStayAwake = useCanStayAwake();
 
   async function remove() {
     if (!recipe) return;
@@ -76,7 +78,9 @@ export default function RecipeDetailScreen() {
 
   const ingredients = (
     <View>
-      <HeadingRow title={t('detail.ingredients')} />
+      <Text variant="heading" style={styles.section}>
+        {t('detail.ingredients')}
+      </Text>
       {/* The servings say what the amounts are for, so without any (or without ingredients) there is nothing to say */}
       {recipe.servings && recipe.ingredients.length ? (
         <View style={styles.controls}>
@@ -102,16 +106,20 @@ export default function RecipeDetailScreen() {
 
   const steps = (
     <View>
-      {/* The switch is at the end of the heading's line, its label to its left; with no room there it goes below the
-          heading, and its label to the right of it */}
-      <HeadingRow
-        title={t('detail.steps')}
-        control={
-          recipe.steps.length
-            ? (below) => <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} labelFirst={!below} />
-            : undefined
-        }
-      />
+      <Text variant="heading" style={styles.section}>
+        {t('detail.steps')}
+      </Text>
+      {recipe.steps.length ? (
+        <View style={styles.controls}>
+          {/* Level with the servings beside it. Once on, a line says what it does */}
+          <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
+          {cooking ? (
+            <Text variant="hint" style={styles.cookingHint}>
+              {canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {recipe.steps.length ? (
         recipe.steps.map((step, index) => (
           <Fragment key={index}>
@@ -210,6 +218,8 @@ export default function RecipeDetailScreen() {
         ) : (
           <>
             {arrive(4, ingredients)}
+            {/* Sets the two sections apart where they are one below the other */}
+            {arrive(4, <Divider />)}
             {arrive(5, steps)}
           </>
         )}
@@ -226,5 +236,9 @@ const styles = StyleSheet.create({
   coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
   // The title, description and source belong together
   header: { gap: spacing.xs },
-  controls: { marginBottom: spacing.m },
+  // The room under a heading, which the controls and then the list come after
+  section: { marginBottom: spacing.s },
+  controls: { marginBottom: spacing.xs },
+  // Under the switch, in line with its label
+  cookingHint: { marginBottom: spacing.xs },
 });

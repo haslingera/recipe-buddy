@@ -24,7 +24,6 @@ import {
   Grid,
   GridCell,
   haptics,
-  HeadingRow,
   IconButton,
   IconFacts,
   ListGroup,
@@ -426,18 +425,6 @@ function CookingCatalog() {
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
         <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} />
       </Specimen>
-      <Specimen name="HeadingRow control (the switch at the end of the heading's line, its label first; below the heading, its label last)">
-        <HeadingRow
-          title={t('detail.steps')}
-          control={(below) => <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} labelFirst={!below} />}
-        />
-        <View style={styles.narrow}>
-          <HeadingRow
-            title={t('detail.steps')}
-            control={(below) => <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} labelFirst={!below} />}
-          />
-        </View>
-      </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
         <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
         <Divider tight />
@@ -732,8 +719,6 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.xl },
-  // A narrow room, to see a control go below its heading
-  narrow: { width: 220 },
   section: { gap: spacing.l },
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },
