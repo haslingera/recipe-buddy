@@ -1,17 +1,22 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
-import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
+import { Animated, Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
+import { Divider } from './Divider';
+
 import { keyOf, noAutofill } from './interaction';
 import { Field } from './Field';
-import { Presence } from './Presence';
+import { Presence, roomCurve, roomTime } from './Presence';
 import { controlMetrics } from './size';
 import { Text } from './Text';
 
 /** What a ref to a TextField gives, e.g. to focus it. */
 export type TextFieldRef = ComponentRef<typeof TextInput>;
 type Input = TextFieldRef;
+
+const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 
 const lineHeight = 22;
 const border = 1.5;
@@ -46,7 +51,10 @@ type Props = TextInputProps & {
    * together with `suffix`.
    */
   trailing?: ReactNode;
-  /** A line inside the field's frame, under the text, e.g. what a step uses and a link to change it. */
+  /**
+   * A line inside the field's frame, under the text and a hairline, e.g. what a step uses and a link to change it. Its
+   * room opens and closes like an item of a list when it comes, goes or changes height, so the field grows smoothly.
+   */
   footer?: ReactNode;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
@@ -62,8 +70,42 @@ function heightFor(lines: number) {
 export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
-  // The footer sits over the field's bottom padding, which grows to make room for it
-  const [footerHeight, setFooterHeight] = useState(0);
+  const reduce = useReduceMotion();
+  // The footer sits over the field's bottom padding, which grows to make room for it. That room opens and closes like a
+  // Presence item: the footer's top stays under the text and what is below the field glides along
+  const [footerHeight, setFooterHeight] = useState<number | null>(null);
+  const [room] = useState(() => new Animated.Value(0));
+  const [shown] = useState(() => new Animated.Value(1));
+  // The footer last given, kept while it fades out and its room closes
+  const [kept, setKept] = useState<ReactNode>(footer ?? null);
+  if (footer && footer !== kept) setKept(footer);
+  // With nothing to animate, it goes at once
+  else if (!footer && kept && (reduce || footerHeight === null)) setKept(null);
+  // A footer that is there from the start is simply there; one that comes later opens its room
+  const settled = useRef(!footer);
+  const opened = useRef(0);
+
+  useEffect(() => {
+    if (footerHeight === null) return;
+    const target = footer ? footerHeight : 0;
+    // Already there when the field first appears: no opening then
+    if (!settled.current || reduce) {
+      settled.current = true;
+      room.setValue(target);
+      opened.current = target;
+      shown.setValue(1);
+      return;
+    }
+    if (footer && opened.current === 0) shown.setValue(0);
+    opened.current = target;
+    const timing = (value: Animated.Value, toValue: number) =>
+      Animated.timing(value, { toValue, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    const animation = Animated.parallel([timing(room, target), timing(shown, footer ? 1 : 0)]);
+    animation.start(({ finished }) => {
+      if (finished && !footer) setKept(null);
+    });
+    return () => animation.stop();
+  }, [footer, footerHeight, reduce, room, shown]);
 
   const setRefs = useCallback(
     (node: Input | null) => {
@@ -85,11 +127,25 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
     element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
   }, [multiline, props.value, width, footerHeight]);
 
+  // While the footer's room opens or closes, the web textarea is measured again on every frame
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !multiline) return;
+    const id = room.addListener(() => {
+      const element = input.current as unknown as HTMLTextAreaElement | null;
+      if (!element?.style) return;
+      requestAnimationFrame(() => {
+        element.style.height = 'auto';
+        element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+      });
+    });
+    return () => room.removeListener(id);
+  }, [multiline, room]);
+
   return (
     <Field label={label} hint={hint} error={error} style={containerStyle}>
       <View>
-        <TextInput
-          ref={setRefs}
+        <AnimatedInput
+          ref={setRefs as never}
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
           multiline={multiline}
@@ -106,7 +162,7 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
             leading ? styles.withLeading : null,
             suffix ? styles.withSuffix : null,
             trailing ? styles.withTrailing : null,
-            footer ? { paddingBottom: verticalPadding + footerHeight + footerGap } : null,
+            kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
             error ? styles.invalid : null,
             style,
           ]}
@@ -147,13 +203,16 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
           </View>
         ) : null}
         {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-        {footer ? (
-          <View
-            onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
-            style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null]}
+        {kept ? (
+          <Animated.View
+            pointerEvents="box-none"
+            style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, { height: room, opacity: shown }]}
           >
-            {footer}
-          </View>
+            <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
+              <Divider tight />
+              {kept}
+            </View>
+          </Animated.View>
         ) : null}
       </View>
       {note === undefined ? null : (
@@ -188,8 +247,6 @@ const trailingInset = (controlHeight - trailingSize) / 2;
 // Puts a digit as far from the field's left edge as from its top and bottom, about 19px: digits are lower than they
 // are far in, because of the room their line keeps above and below them
 const leadingStart = 17.5;
-// Between the text and a footer under it
-const footerGap = spacing.xs;
 
 const styles = StyleSheet.create({
   // Room for two digits and a little air before the text
@@ -204,7 +261,9 @@ const styles = StyleSheet.create({
   withTrailing: { paddingEnd: trailingInset + trailingSize + spacing.s },
   trailing: { position: 'absolute', end: trailingInset, top: trailingInset },
   // Starts where the text starts and ends where it ends, on the field's bottom padding
-  footer: { position: 'absolute', start: 14, end: 14, bottom: verticalPadding + border },
+  footer: { position: 'absolute', start: 14, end: 14, bottom: verticalPadding + border, overflow: 'hidden' },
+  // From the top of its room down, so it stays under the text as the room opens; a hairline between it and the text
+  footerContent: { position: 'absolute', top: 0, start: 0, end: 0, paddingTop: spacing.s, gap: spacing.s },
   footerWithLeading: { start: leadingStart + 25 },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   input: {

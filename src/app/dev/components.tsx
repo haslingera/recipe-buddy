@@ -27,6 +27,7 @@ import {
   GridCell,
   haptics,
   IconButton,
+  Highlight,
   IconFacts,
   ListGroup,
   ListRow,
@@ -418,6 +419,8 @@ function CookingCatalog() {
   const [amount, setAmount] = useState<number | null>(1.5);
   const [links, setLinks] = useState<StepIngredient[]>([{ ingredientId: 'c-oil', amount: 1 }, { ingredientId: 'c-onion' }]);
   const [sheet, setSheet] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const [footerShown, setFooterShown] = useState(true);
 
   return (
     <>
@@ -440,7 +443,7 @@ function CookingCatalog() {
             size="small"
             value="2 tbsp"
             label={t('catalog.sampleIngredient')}
-            hint={t('form.stepIngredientsPartIn', { amount: '1 tbsp', number: 1 })}
+            hint={t('form.optionalHint')}
             checked={checked}
             onChange={setChecked}
             trailing={
@@ -462,6 +465,11 @@ function CookingCatalog() {
           />
         </View>
       </Specimen>
+      <Specimen name="CheckRow trailing={null} (no control, but the same 44px row and corners as one with a stepper)">
+        <View>
+          <CheckRow size="small" value="2 tbsp" label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} trailing={null} />
+        </View>
+      </Specimen>
       <Specimen name="Stepper step format (amounts that aren't whole numbers; a label in the middle, not a field)">
         <Stepper
           size="small"
@@ -479,6 +487,25 @@ function CookingCatalog() {
       <Specimen name="StepIngredientsLine (TextLink: an action written into a line of text)">
         <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
         <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
+      </Specimen>
+      <Specimen name="Highlight (words just added by themselves: into the text color and back)">
+        <Text variant="hint">
+          <Highlight key={flash} play={flash > 0}>
+            {t('catalog.sampleIngredient')}
+          </Highlight>
+          {`, ${t('catalog.sampleStep')}`}
+        </Text>
+        <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
+      </Specimen>
+      <Specimen name="TextField footer (under a hairline; its room opens and closes)">
+        <Toggle size="small" label={t('catalog.visible')} value={footerShown} onChange={setFooterShown} />
+        <TextField
+          multiline
+          leading="1"
+          accessibilityLabel={t('form.stepLabel', { number: 1 })}
+          defaultValue={t('catalog.sampleStep')}
+          footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+        />
       </Specimen>
       <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">
         <Button variant="secondary" label={t('form.stepIngredientsChange')} onPress={() => setSheet(true)} />

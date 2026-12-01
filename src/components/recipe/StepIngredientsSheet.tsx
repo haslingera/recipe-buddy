@@ -4,9 +4,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, CheckRow, Sheet, Stepper, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { formatPartQuantity, formatQuantity } from '@/lib/ingredient';
-import { amountStep, mentions, otherUses, startingAmount, type StepLinks } from '@/lib/stepIngredients';
-import { unitLabel } from '@/lib/units';
-import { spacing } from '@/theme';
+import { amountStep, mentions, startingAmount, type StepLinks } from '@/lib/stepIngredients';
+import { labelGap, spacing } from '@/theme';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
 
 type Props = {
@@ -22,8 +21,7 @@ type Props = {
 
 /**
  * Picks what a step uses: every ingredient to tick, those its text mentions first. A ticked one gets a stepper for how
- * much of it the step takes (all of it to begin with, or what the other steps leave of it), and says once what the
- * other steps use of it.
+ * much of it the step takes (all of it to begin with, or what the other steps leave of it).
  */
 export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, onChange, onClose }: Props) {
   const { t, language } = useLanguage();
@@ -48,17 +46,9 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
 
   const row = (ingredient: Ingredient) => {
     const link = links.find((item) => item.ingredientId === ingredient.id);
-    const uses = link ? otherUses(allLinks, stepIndex, ingredient.id) : [];
-    // Said once, on a ticked row, where the amount is set
-    const hint = uses
-      .map(({ step, amount }) =>
-        amount === null ? t('form.stepIngredientsAllIn', { number: step }) : t('form.stepIngredientsPartIn', { amount: formatPartQuantity(ingredient.unit, amount, language), number: step }),
-      )
-      .join(', ');
     const value = link ? (link.amount ?? ingredient.amount) : null;
     const total = ingredient.amount;
     const step = amountStep(ingredient);
-    const unit = unitLabel(ingredient.unit, language, value);
 
     return (
       <CheckRow
@@ -70,12 +60,9 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
         label={ingredient.name}
         checked={Boolean(link)}
         onChange={(checked) => toggle(ingredient, checked)}
-        hint={hint || null}
         trailing={
           link && total !== null && value !== null ? (
-            <View style={styles.amount}>
-              {unit ? <Text variant="hint">{unit}</Text> : null}
-              <Stepper
+            <Stepper
                 size="small"
                 value={value}
                 onChange={(next) => next !== null && setAmount(ingredient, next)}
@@ -86,8 +73,7 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
                 label={t('form.stepIngredientsAmount', { name: ingredient.name })}
                 decreaseLabel={t('form.stepIngredientsLess', { name: ingredient.name })}
                 increaseLabel={t('form.stepIngredientsMore', { name: ingredient.name })}
-              />
-            </View>
+            />
           ) : null
         }
       />
@@ -96,18 +82,18 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
 
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
-      <View>
+      <View style={styles.titles}>
         <Text variant="heading">{t('form.stepIngredientsTitle', { number: stepIndex + 1 })}</Text>
         <Text variant="hint">{t('form.stepIngredientsHint')}</Text>
       </View>
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         {mentioned.length && others.length ? (
           <>
-            <Text variant="eyebrow" style={styles.group}>
+            <Text variant="label" style={styles.group}>
               {t('form.stepIngredientsMentioned')}
             </Text>
             {mentioned.map(row)}
-            <Text variant="eyebrow" style={[styles.group, styles.laterGroup]}>
+            <Text variant="label" style={[styles.group, styles.laterGroup]}>
               {t('form.stepIngredientsOthers')}
             </Text>
             {others.map(row)}
@@ -127,5 +113,6 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: spacing.xl, gap: spacing.xs },
   group: { marginBottom: spacing.xs },
   laterGroup: { marginTop: spacing.m },
-  amount: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  // Like a label and its field
+  titles: { gap: labelGap },
 });

@@ -29,8 +29,8 @@ type Props = {
   hint?: string | null;
   /**
    * A control at the end of the row, outside the checkbox, e.g. a stepper for the amount. The row shows its hover as a
-   * whole, the control included, and its corners follow the control's. Pass null to keep that shape without a control,
-   * so the rows of one list look alike.
+   * whole, the control included, and its corners follow the control's. Such a row is 44px tall, room for a small
+   * control with 4px around it. Pass null to keep that shape without a control, so the rows of one list look alike.
    */
   trailing?: ReactNode;
 };
@@ -136,7 +136,9 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
     return (
       <View
         {...hoverGroup.row('pill')}
-        style={[styles.row, styles.withTrailing, { minHeight: height, paddingStart: room, marginStart: -room, marginEnd: -trailingInset }]}
+        // As tall as a small control with its room around it, stepper or not, and the mark as far in as it is from the
+        // top and bottom, so every row of the list looks alike
+        style={[styles.row, styles.withTrailing, { minHeight: rowHeight, paddingStart: rowRoom, marginStart: -rowRoom, marginEnd: -trailingInset }]}
       >
         <Pressable {...press} style={styles.checkPart}>
           {content}
@@ -164,6 +166,9 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
 // The room between a control at the end of the row and the row's edge. The row's corners are the control's corners
 // plus this room, so the two curves run alongside each other
 const trailingInset = spacing.xs;
+// A row with a trailing control: the small control and its room above and below
+const rowHeight = controlMetrics('small').height + 2 * trailingInset;
+const rowRoom = (rowHeight - mark) / 2;
 
 const styles = StyleSheet.create({
   row: {

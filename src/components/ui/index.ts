@@ -17,6 +17,7 @@ export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton } from './IconButton';
+export { Highlight } from './Highlight';
 export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';
 export { MediaRow } from './MediaRow';

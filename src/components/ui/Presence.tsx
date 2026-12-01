@@ -93,8 +93,8 @@ const clip = { overflow: Platform.OS === 'web' ? 'clip' : 'hidden', marginHorizo
 
 // One time and curve for every room, opening and closing: two that run together then add up to one smooth move
 // Slow enough to follow, with a gentle start and a gentle end, so it never reads as a jump
-const roomTime = motion.base;
-const roomCurve = Easing.bezier(0.4, 0, 0.2, 1);
+export const roomTime = motion.base;
+export const roomCurve = Easing.bezier(0.4, 0, 0.2, 1);
 // How long the content takes to fade in or out within that time
 const fadeTime = motion.fast + 20;
 
