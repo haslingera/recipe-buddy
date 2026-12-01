@@ -44,6 +44,14 @@ look shows the changed images in "Files changed" (2-up, swipe, onion skin); merg
 <a href="form-edit.tablet.png"><img src="form-edit.tablet.png" alt="Recipe form, filled, Tablet 768px" title="Recipe form, filled, Tablet 768px" width="384"></a>
 <a href="form-edit.desktop.png"><img src="form-edit.desktop.png" alt="Recipe form, filled, Desktop 1280px" title="Recipe form, filled, Desktop 1280px" width="640"></a>
 
+## Recipe form, a step's ingredients
+
+`/recipe/edit/gallery-full`, widths 390, 768, 1280 px
+
+<a href="form-step-ingredients.mobile.png"><img src="form-step-ingredients.mobile.png" alt="Recipe form, a step's ingredients, Mobile 390px" title="Recipe form, a step's ingredients, Mobile 390px" width="195"></a>
+<a href="form-step-ingredients.tablet.png"><img src="form-step-ingredients.tablet.png" alt="Recipe form, a step's ingredients, Tablet 768px" title="Recipe form, a step's ingredients, Tablet 768px" width="384"></a>
+<a href="form-step-ingredients.desktop.png"><img src="form-step-ingredients.desktop.png" alt="Recipe form, a step's ingredients, Desktop 1280px" title="Recipe form, a step's ingredients, Desktop 1280px" width="640"></a>
+
 ## Recipe detail
 
 `/recipe/gallery-full`, widths 390, 768, 1280 px
