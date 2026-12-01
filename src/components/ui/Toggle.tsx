@@ -66,7 +66,11 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
       Animated.timing(tilt, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
     const animation = Animated.sequence([Animated.delay(70), step(-16, 108), step(9, 126), step(0, 126)]);
     animation.start();
-    return () => animation.stop();
+    return () => {
+      // Pressed again mid-tilt: stop, and stand the icon upright, or it stays where it was stopped
+      animation.stop();
+      tilt.setValue(0);
+    };
   }, [value, reduce, tilt, IconComponent]);
 
   return (
