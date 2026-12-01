@@ -240,5 +240,5 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
   // Under the switch, in line with its label
-  cookingHint: { marginBottom: spacing.xs },
+  cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

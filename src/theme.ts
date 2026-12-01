@@ -158,6 +158,8 @@ export const photoBannerHeight = 128;
 export const motion = {
   /** Something going away, which nobody should wait for. */
   quick: 90,
+  /** Something going back to how it was, a little quicker than it arrived (ticking off, then undoing it). */
+  back: 200,
   /** A switch's thumb: quick enough to feel like it follows the finger. */
   snap: 120,
   /** Small state changes. */

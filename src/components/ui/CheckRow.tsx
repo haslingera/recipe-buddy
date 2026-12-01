@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
-import { colors, fonts, motion, radius, spacing } from '@/theme';
+import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
@@ -10,7 +10,6 @@ import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, useFills } from './surface';
 import { Tappable } from './Tappable';
-import { Text } from './Text';
 
 type Props = {
   /** Shown bold before the label, e.g. a quantity "400 g". */
@@ -21,6 +20,8 @@ type Props = {
   /** small: for a list that is read as much as it is ticked. As tall as a small button, with the same room around the mark on the left, above and below. */
   size?: ControlSize;
 };
+
+const AnimatedText = Animated.createAnimatedComponent(NativeText);
 
 const mark = 24;
 const checkSize = 20;
@@ -35,7 +36,7 @@ const clear = 'rgba(62, 90, 59, 0)';
 /**
  * A row to tick off: a round mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
- * same in reverse, quicker.
+ * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
 export function CheckRow({ value, label, checked, onChange, size = 'default' }: Props) {
   const { height, hitSlop } = controlMetrics(size);
@@ -63,7 +64,7 @@ export function CheckRow({ value, label, checked, onChange, size = 'default' }: 
     const timing = (value: Animated.Value, delay: number, easing: (input: number) => number) =>
       Animated.timing(value, {
         toValue: checked ? 1 : 0,
-        duration: checked ? motion.base : motion.quick,
+        duration: checked ? motion.base : motion.back,
         delay: checked ? delay : 0,
         easing,
         useNativeDriver: false,
@@ -73,7 +74,9 @@ export function CheckRow({ value, label, checked, onChange, size = 'default' }: 
     return () => animation.stop();
   }, [checked, reduce, fill, draw]);
 
-  const textStyle = [styles.text, small && styles.smallText];
+  // Dark while open, muted once ticked; the line comes with it. Solid colors, so nothing is see-through
+  const color = fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] });
+  const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, checked && styles.crossed];
 
   return (
     <Pressable
@@ -109,12 +112,12 @@ export function CheckRow({ value, label, checked, onChange, size = 'default' }: 
           <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />
         </View>
       </Animated.View>
-      <Animated.View style={[styles.content, { opacity: fill.interpolate({ inputRange: [0, 1], outputRange: [1, 0.5] }) }]}>
-        <Text style={textStyle}>
-          {value ? <Text style={[styles.value, small && styles.smallText]}>{`${value} `}</Text> : null}
+      <View style={styles.content}>
+        <AnimatedText style={textStyle}>
+          {value ? <AnimatedText style={[styles.value, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText> : null}
           {label}
-        </Text>
-      </Animated.View>
+        </AnimatedText>
+      </View>
     </Pressable>
   );
 }
@@ -144,4 +147,5 @@ const styles = StyleSheet.create({
   value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 24 },
   // The size of the page's body text, so a list of these reads like the rest of the recipe
   smallText: { fontSize: 16, lineHeight: 23 },
+  crossed: { textDecorationLine: 'line-through' },
 });
