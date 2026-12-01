@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
 import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { ChefHatIcon, ClockIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -66,8 +66,8 @@ export default function RecipeDetailScreen() {
   if (recipe === null) return <EmptyState title={t('detail.missing')} />;
 
   const times = [
-    recipe.prepTime ? { icon: ClockIcon, value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
-    recipe.cookTime ? { icon: FireIcon, value: formatMinutes(recipe.cookTime, t), label: t('detail.cookLabel') } : null,
+    recipe.prepTime ? { value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
+    recipe.cookTime ? { value: formatMinutes(recipe.cookTime, t), label: t('detail.cookLabel') } : null,
   ].filter((fact) => fact !== null);
   // Both sections are always there; an empty one says so
 
@@ -166,11 +166,7 @@ export default function RecipeDetailScreen() {
         {recipe.description ? <Text>{recipe.description}</Text> : null}
         {recipe.sourceNote ? <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text> : null}
       </View>
-      {times.length ? (
-        <View style={styles.times}>
-          <IconFacts facts={times} />
-        </View>
-      ) : null}
+      {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
     </View>
   );
 
@@ -264,13 +260,12 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
-  intro: { gap: spacing.l },
+  // The times follow the source note closely: they belong to the same block of facts about the recipe
+  intro: { gap: spacing.s },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
   coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
   // The title, description and source belong together
   header: { gap: spacing.xs },
-  // A little room around the line, between the source above and whatever follows
-  times: { marginTop: spacing.s, marginBottom: spacing.xs },
   section: { marginBottom: spacing.xs },
   // A heading with controls under it: a little more room, then the controls, then the list
   sectionOpen: { marginBottom: spacing.m },

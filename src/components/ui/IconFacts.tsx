@@ -6,32 +6,40 @@ import type { Icon } from './icons';
 import { Text } from './Text';
 
 export type Fact = {
-  icon: Icon;
   /** The figure, shown bold, e.g. "10 min". */
   value: string;
   /** What it is, after the figure, e.g. "prep". */
   label: string;
 };
 
-/** A few short facts side by side, each with an icon, without frames: nothing to tap. They wrap on a narrow screen. */
-export function IconFacts({ facts }: { facts: Fact[] }) {
+// The height of a line of body text, so the icon sits on the first line when the sentence wraps
+const lineHeight = 23;
+
+/**
+ * A few short facts as one sentence with a comma between them ("10 min prep, 25 min cooking"), after one icon. Not
+ * framed and not colored like something to press: there is nothing to tap. The sentence wraps like any text.
+ */
+export function IconFacts({ icon: IconComponent, facts }: { icon: Icon; facts: Fact[] }) {
   return (
     <View style={styles.row}>
-      {facts.map(({ icon: IconComponent, value, label }) => (
-        <View key={label} style={styles.fact}>
-          <IconComponent size={18} color={colors.accent} />
-          <Text>
+      <View style={styles.icon}>
+        <IconComponent size={18} color={colors.text} />
+      </View>
+      <Text style={styles.sentence}>
+        {facts.map(({ value, label }, index) => (
+          <Text key={label}>
             <Text style={styles.value}>{`${value} `}</Text>
-            {label}
+            {index < facts.length - 1 ? `${label}, ` : label}
           </Text>
-        </View>
-      ))}
+        ))}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl, rowGap: spacing.s },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s },
+  icon: { height: lineHeight, justifyContent: 'center' },
+  sentence: { flex: 1 },
   value: { fontFamily: fonts.bodySemiBold },
 });

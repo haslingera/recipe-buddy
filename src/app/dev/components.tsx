@@ -44,7 +44,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, FireIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -158,9 +158,10 @@ export default function ComponentsScreen() {
       <Section title={t('catalog.facts')}>
         <Specimen name="IconFacts">
           <IconFacts
+            icon={ClockIcon}
             facts={[
-              { icon: ClockIcon, value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
-              { icon: FireIcon, value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
+              { value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
+              { value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
             ]}
           />
         </Specimen>
