@@ -420,11 +420,20 @@ function CookingCatalog() {
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
-      <Specimen name="Toggle (default and small; the switch first, then its label; hint is cut off, never wrapped)">
+      <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
-        <Toggle size="small" label={t('cook.mode')} hint={t('cook.screenOn')} value={on} onChange={setOn} />
+        <Toggle size="small" label={t('cook.mode')} value={on} onChange={setOn} />
+      </Specimen>
+      <Specimen name="Toggle hint (a quieter line under the label; cut off, never wrapped)">
+        <Toggle label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
         <View style={styles.narrow}>
-          <Toggle size="small" label={t('cook.mode')} hint={t('cook.screenOn')} value={on} onChange={setOn} />
+          <Toggle label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+        </View>
+      </Specimen>
+      <Specimen name="Toggle framed (in a container that is pressable all over)">
+        <Toggle framed label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
+        <View style={styles.narrow}>
+          <Toggle framed label={t('cook.mode')} hint={t('cook.hint')} value={on} onChange={setOn} />
         </View>
       </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">

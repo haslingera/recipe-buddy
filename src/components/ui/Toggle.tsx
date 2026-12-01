@@ -15,8 +15,10 @@ type Props = {
   onChange: (value: boolean) => void;
   /** small: as tall as a small button, e.g. beside a heading or a stepper. */
   size?: ControlSize;
-  /** A few words beside the label, in a quieter voice. Cut off with an ellipsis rather than moved to a new line. */
+  /** A line under the label in a quieter voice. Cut off with an ellipsis rather than moved to a new line. */
   hint?: string;
+  /** Sets the switch in a container that spans the width it has, so the switch and its words read as one control. */
+  framed?: boolean;
 };
 
 const trackWidth = 48;
@@ -30,9 +32,9 @@ const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: col
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
  * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides.
+ * it too. The thumb slides. With `framed` it sits in a container, which is pressable all over.
  */
-export function Toggle({ label, value, onChange, size = 'default', hint }: Props) {
+export function Toggle({ label, value, onChange, size = 'default', hint, framed = false }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -64,7 +66,7 @@ export function Toggle({ label, value, onChange, size = 'default', hint }: Props
         haptics.select();
         onChange(!value);
       }}
-      style={[styles.row, { minHeight: height }]}
+      style={[styles.row, framed ? styles.frame : { minHeight: height }]}
     >
       {(state) => {
         const current = interaction(state) ?? 'idle';
@@ -84,11 +86,11 @@ export function Toggle({ label, value, onChange, size = 'default', hint }: Props
               />
             </Animated.View>
             <View style={styles.words}>
-              <Text variant="bodyStrong" style={styles.label}>
+              <Text variant="bodyStrong" numberOfLines={1}>
                 {label}
               </Text>
               {hint ? (
-                <Text variant="hint" numberOfLines={1} style={styles.hint}>
+                <Text variant="hint" numberOfLines={1}>
                   {hint}
                 </Text>
               ) : null}
@@ -103,10 +105,16 @@ export function Toggle({ label, value, onChange, size = 'default', hint }: Props
 const styles = StyleSheet.create({
   // Only as wide as its content, but never wider than the room it has, so a long hint is cut off instead of wrapping
   row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
+  frame: {
+    alignSelf: 'stretch',
+    paddingVertical: spacing.m,
+    paddingHorizontal: spacing.l,
+    borderRadius: radius.medium,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
   thumb: { width: thumb, height: thumb, borderRadius: thumb / 2, backgroundColor: colors.surface, ...shadow.thumb },
-  words: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  // The label keeps its line; it is the hint that gives way
-  label: { flexShrink: 0 },
-  hint: { flexShrink: 1 },
+  words: { flexShrink: 1 },
 });

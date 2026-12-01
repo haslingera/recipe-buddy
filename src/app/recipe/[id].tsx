@@ -12,7 +12,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatScaledQuantity } from '@/lib/ingredient';
-import { useStayAwake } from '@/lib/useStayAwake';
+import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -43,8 +43,9 @@ export default function RecipeDetailScreen() {
   const current = view.stamp === updatedAt ? view : { ticks: {}, servings: null };
   const { ticks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
-  // Whether this device really keeps the screen on, which the switch says once it is on
-  const screenStaysOn = useStayAwake(cooking);
+  useStayAwake(cooking);
+  // What the switch promises doesn't change when it is pressed, only with what this device can do
+  const canStayAwake = useCanStayAwake();
 
   async function remove() {
     if (!recipe) return;
@@ -113,7 +114,7 @@ export default function RecipeDetailScreen() {
       {recipe.steps.length ? (
         <>
           <View style={styles.controls}>
-            <Toggle size="small" label={t('cook.mode')} hint={screenStaysOn ? t('cook.screenOn') : undefined} value={cooking} onChange={setCooking} />
+            <Toggle framed label={t('cook.mode')} hint={canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')} value={cooking} onChange={setCooking} />
           </View>
           {recipe.steps.map((step, index) => (
             <Fragment key={index}>
