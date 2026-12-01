@@ -49,6 +49,32 @@ export const CheckIcon = icon(
   </>,
 );
 
+// The check's length in the 24-unit box, a little over, so none of it is left out at the end
+const checkLength = 17;
+
+/**
+ * The check of `CheckIcon` drawn as a line: at `progress` 0 nothing of it shows, at 1 all of it, traced from the short
+ * stroke into the long one. For a check that appears when something is ticked.
+ */
+export function CheckDrawing({ size = 24, color, progress }: IconProps & { progress: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {/* Nothing at all at 0: a round cap on an empty dash would still leave a dot */}
+      {progress > 0 ? (
+        <Path
+          d="M7 12.9L10.1429 16.5L18 7.5"
+          stroke={color}
+          strokeWidth={line}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={`${checkLength} ${checkLength}`}
+          strokeDashoffset={checkLength * (1 - progress)}
+        />
+      ) : null}
+    </Svg>
+  );
+}
+
 export const ChefHatIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>

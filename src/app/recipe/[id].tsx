@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
 import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
-import { ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { ChefHatIcon, ClockIcon, FireIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -114,7 +114,7 @@ export default function RecipeDetailScreen() {
       {recipe.steps.length ? (
         <>
           <View style={styles.controls}>
-            <Toggle framed label={t('cook.mode')} hint={canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')} value={cooking} onChange={setCooking} />
+            <Toggle divided icon={ChefHatIcon} label={t('cook.mode')} hint={canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')} value={cooking} onChange={setCooking} />
           </View>
           {recipe.steps.map((step, index) => (
             <Fragment key={index}>

@@ -5,6 +5,7 @@ import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
+import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
@@ -17,14 +18,20 @@ type Props = {
   size?: ControlSize;
   /** A line under the label in a quieter voice. Cut off with an ellipsis rather than moved to a new line. */
   hint?: string;
-  /** Sets the switch in a container that spans the width it has, so the switch and its words read as one control. */
-  framed?: boolean;
+  /** A small icon in the thumb: muted while the switch is off, accent while it is on. */
+  icon?: Icon;
+  /**
+   * Sets the switch between two hairlines that span the width it has, with the words on the left and the switch on the
+   * right, both standing on the content's edges. Pressable all over.
+   */
+  divided?: boolean;
 };
 
 const trackWidth = 48;
 const trackHeight = 30;
 const thumb = 24;
 const margin = (trackHeight - thumb) / 2;
+const iconSize = 14;
 
 const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
 const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: colors.accentPressed };
@@ -32,9 +39,9 @@ const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: col
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
  * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides. With `framed` it sits in a container, which is pressable all over.
+ * it too. The thumb slides. With `divided` the switch goes to the right of its words, between two hairlines.
  */
-export function Toggle({ label, value, onChange, size = 'default', hint, framed = false }: Props) {
+export function Toggle({ label, value, onChange, size = 'default', hint, icon: IconComponent, divided = false }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -46,7 +53,7 @@ export function Toggle({ label, value, onChange, size = 'default', hint, framed 
     }
     const animation = Animated.timing(progress, {
       toValue: value ? 1 : 0,
-      duration: motion.base,
+      duration: motion.snap,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: false,
     });
@@ -66,35 +73,57 @@ export function Toggle({ label, value, onChange, size = 'default', hint, framed 
         haptics.select();
         onChange(!value);
       }}
-      style={[styles.row, framed ? styles.frame : { minHeight: height }]}
+      style={[styles.row, divided ? styles.divided : { minHeight: height }]}
     >
       {(state) => {
         const current = interaction(state) ?? 'idle';
-        return (
-          <>
+        const words = (
+          <View style={[styles.words, divided && styles.wordsGrow]}>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {label}
+            </Text>
+            {hint ? (
+              <Text variant="hint" numberOfLines={1}>
+                {hint}
+              </Text>
+            ) : null}
+          </View>
+        );
+        const track = (
+          <Animated.View
+            style={[
+              styles.track,
+              { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [offFills[current], onFills[current]] }) },
+            ]}
+          >
             <Animated.View
               style={[
-                styles.track,
-                { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [offFills[current], onFills[current]] }) },
+                styles.thumb,
+                { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth - thumb - 2 * margin] }) }] },
               ]}
             >
-              <Animated.View
-                style={[
-                  styles.thumb,
-                  { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, trackWidth - thumb - 2 * margin] }) }] },
-                ]}
-              />
-            </Animated.View>
-            <View style={styles.words}>
-              <Text variant="bodyStrong" numberOfLines={1}>
-                {label}
-              </Text>
-              {hint ? (
-                <Text variant="hint" numberOfLines={1}>
-                  {hint}
-                </Text>
+              {IconComponent ? (
+                <>
+                  <Animated.View style={{ opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}>
+                    <IconComponent size={iconSize} color={colors.muted} />
+                  </Animated.View>
+                  <Animated.View style={[styles.onIcon, { opacity: progress }]}>
+                    <IconComponent size={iconSize} color={colors.accent} />
+                  </Animated.View>
+                </>
               ) : null}
-            </View>
+            </Animated.View>
+          </Animated.View>
+        );
+        return divided ? (
+          <>
+            {words}
+            {track}
+          </>
+        ) : (
+          <>
+            {track}
+            {words}
           </>
         );
       }}
@@ -105,16 +134,26 @@ export function Toggle({ label, value, onChange, size = 'default', hint, framed 
 const styles = StyleSheet.create({
   // Only as wide as its content, but never wider than the room it has, so a long hint is cut off instead of wrapping
   row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
-  frame: {
+  divided: {
     alignSelf: 'stretch',
     paddingVertical: spacing.m,
-    paddingHorizontal: spacing.l,
-    borderRadius: radius.medium,
-    borderWidth: 1.5,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
-  thumb: { width: thumb, height: thumb, borderRadius: thumb / 2, backgroundColor: colors.surface, ...shadow.thumb },
+  thumb: {
+    width: thumb,
+    height: thumb,
+    borderRadius: thumb / 2,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow.thumb,
+  },
+  // The same icon in the on color, over the one in the off color, so the two fade into each other
+  onIcon: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   words: { flexShrink: 1 },
+  // Between the hairlines the words take what the switch leaves, which puts the switch on the right edge
+  wordsGrow: { flexGrow: 1 },
 });
