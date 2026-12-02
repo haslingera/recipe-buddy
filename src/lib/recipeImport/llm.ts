@@ -7,8 +7,18 @@ type Options = {
   model: string;
 };
 
-const prompt = `You read the text of a web page and copy out the recipe on it. Do not invent anything.
-Answer with one JSON object and nothing else, in exactly this shape:
+const intro = {
+  page: 'You read the text of a web page and copy out the recipe on it. Do not invent anything.',
+  // A post's video shows the recipe, which the model can't see, so only what is written counts
+  post: `You read the caption of a social media post with a cooking video and copy out the recipe written in it. Do not
+invent anything, and do not add ingredients or steps the caption does not name. "found" is false if the caption does
+not list the ingredients. Leave out hashtags, mentions and calls to follow, like or comment. The title is the dish's
+name, not the post's first line.`,
+};
+
+export type Source = keyof typeof intro;
+
+const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
 {"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[]}
 - "found" is false if the page does not contain one recipe.
 - Keep the page's language. Do not translate.
@@ -59,14 +69,15 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
   };
 }
 
-/** Asks the model to read the recipe from a page's text. Throws if the service cannot be reached. */
-export async function recipeFromText(text: string, imageUrl: string | null, { apiKey, model }: Options): Promise<ImportedDraft | null> {
+/** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
+export async function recipeFromText(text: string, imageUrl: string | null, { apiKey, model }: Options, source: Source = 'page'): Promise<ImportedDraft | null> {
+  const prompt = `${intro[source]}\n${answerShape}`;
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     signal: AbortSignal.timeout(25_000),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nPAGE TEXT:\n${text}` }] }],
+      contents: [{ role: 'user', parts: [{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }] }],
       generationConfig: { responseMimeType: 'application/json', temperature: 0 },
     }),
   });

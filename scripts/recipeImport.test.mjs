@@ -138,3 +138,27 @@ test("the model's answer: a total time alone becomes the cooking time", () => {
   assert.equal(draftFromModelAnswer('{"found": false}', null), null);
   assert.equal(draftFromModelAnswer('not json', null), null);
 });
+
+test('Instagram and TikTok links are told apart from websites', async () => {
+  const { socialPlatform } = await import('../src/lib/recipeImport/social.ts');
+  const platform = (address) => socialPlatform(new URL(address));
+  assert.equal(platform('https://www.instagram.com/reel/C8abc123/'), 'instagram');
+  assert.equal(platform('https://instagram.com/p/C8abc123/'), 'instagram');
+  assert.equal(platform('https://www.tiktok.com/@cook/video/7312345678901234567'), 'tiktok');
+  assert.equal(platform('https://vm.tiktok.com/ZMabc/'), 'tiktok');
+  assert.equal(platform('https://www.glorreiche-familienkueche.com/recipe/fisolengulasch/'), null);
+  assert.equal(platform('https://notinstagram.com/p/1'), null);
+});
+
+test('a source that is a website can be opened', async () => {
+  const { sourceLink } = await import('../src/lib/source.ts');
+  assert.equal(sourceLink('example.com', 'https://www.example.com/pasta'), 'https://www.example.com/pasta');
+  assert.equal(sourceLink('glorreiche-familienkueche.com', null), 'https://glorreiche-familienkueche.com');
+  assert.equal(sourceLink('www.example.com/pasta', null), 'https://www.example.com/pasta');
+  assert.equal(sourceLink('https://example.com/a', null), 'https://example.com/a');
+  assert.equal(sourceLink("Grandma's cookbook, p. 12", null), null);
+  assert.equal(sourceLink('Chefkoch', null), null);
+  assert.equal(sourceLink('Dr. Oetker Backbuch', null), null);
+  assert.equal(sourceLink(null, null), null);
+  assert.equal(sourceLink('My notes', 'javascript:alert(1)'), null);
+});

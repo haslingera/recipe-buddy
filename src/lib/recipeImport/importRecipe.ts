@@ -2,6 +2,7 @@
 import { recipeFromJsonLd, type ImportedDraft } from './jsonLd';
 import { recipeFromText } from './llm';
 import { fetchPage, pageImage, pageText, publicUrl, type ImportError } from './page';
+import { readPost, socialPlatform } from './social';
 
 /** `reason` is for whoever looks into a failure (the browser's network tab, the hosting logs), not for the app's texts. */
 export type ImportResult = { draft: ImportedDraft; sourceUrl: string } | { error: ImportError; reason?: string };
@@ -21,6 +22,19 @@ export const defaultModel = 'gemini-3.5-flash-lite';
 export async function importRecipe(address: string, env: Env): Promise<ImportResult> {
   const url = publicUrl(address);
   if (!url) return { error: 'invalid_url' };
+
+  const platform = socialPlatform(url);
+  if (platform) {
+    const post = await readPost(platform, url);
+    if (!post) return { error: 'no_caption', reason: `${platform} showed no caption for this post` };
+    if (!env.GEMINI_API_KEY) return { error: 'no_recipe_in_post', reason: 'GEMINI_API_KEY is not set' };
+    try {
+      const fromCaption = await recipeFromText(post.caption, post.imageUrl, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || defaultModel }, 'post');
+      return fromCaption ? { draft: fromCaption, sourceUrl: url.toString() } : { error: 'no_recipe_in_post', reason: 'The model found no recipe in the caption' };
+    } catch (error) {
+      return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
+    }
+  }
 
   let page: { html: string; finalUrl: string };
   try {

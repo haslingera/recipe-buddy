@@ -9,8 +9,8 @@ import { recipeFromDraft, requestImport, setPendingImport, withScheme, type Link
 import { spacing } from '@/theme';
 
 // Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
-type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe';
-const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe'];
+type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'no_caption' | 'no_recipe_in_post';
+const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
 
 export default function ImportFromLinkScreen() {
   const { t } = useLanguage();
@@ -24,6 +24,14 @@ export default function ImportFromLinkScreen() {
     invalid_url: t('importLink.errorInvalid'),
     not_html: t('importLink.errorNotHtml'),
     no_recipe: t('importLink.errorNoRecipe'),
+    no_caption: t('importLink.errorNoCaption'),
+    no_recipe_in_post: t('importLink.errorNoRecipeInPost'),
+  };
+  // What to do about it, in place of the usual note under the field
+  const fieldHint: Partial<Record<FieldProblem, string>> = {
+    no_recipe: t('importLink.errorNoRecipeHint'),
+    no_caption: t('importLink.errorNoCaptionHint'),
+    no_recipe_in_post: t('importLink.errorNoRecipeInPostHint'),
   };
   const problemText = {
     unreachable: t('importLink.errorUnreachable'),
@@ -59,7 +67,7 @@ export default function ImportFromLinkScreen() {
     router.replace('/recipe/new?from=import');
   }
 
-  const note = busy ? t('importLink.readingHint') : fieldProblem === 'no_recipe' ? t('importLink.errorNoRecipeHint') : t('importLink.hint');
+  const note = busy ? t('importLink.readingHint') : ((fieldProblem && fieldHint[fieldProblem]) ?? t('importLink.hint'));
 
   return (
     <Screen keyboardShouldPersistTaps="handled">

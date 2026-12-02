@@ -1,10 +1,10 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -12,6 +12,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatPartQuantity, formatScaledQuantity } from '@/lib/ingredient';
+import { sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -171,13 +172,23 @@ export default function RecipeDetailScreen() {
     </View>
   ) : null;
 
+  const sourceUrl = sourceLink(recipe.sourceNote, recipe.sourceUrl);
   // What the recipe is: title, description, source and times
   const intro = (
     <View style={styles.intro}>
       <View style={styles.header}>
         <LargeTitle title={recipe.title} />
         {recipe.description ? <Text>{recipe.description}</Text> : null}
-        {recipe.sourceNote ? <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text> : null}
+        {recipe.sourceNote ? (
+          // A website can be opened (in a new tab on the web); any other source is just named
+          sourceUrl ? (
+            <Text variant="hint">
+              {t('detail.sourceLabel')} <TextLink role="link" label={recipe.sourceNote} onPress={() => Linking.openURL(sourceUrl)} />
+            </Text>
+          ) : (
+            <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text>
+          )
+        ) : null}
       </View>
       {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
     </View>

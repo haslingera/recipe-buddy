@@ -44,6 +44,7 @@ import {
   Stepper,
   Tappable,
   Text,
+  TextLink,
   TextField,
   Toggle,
 } from '@/components/ui';
@@ -492,6 +493,11 @@ function CookingCatalog() {
       <Specimen name="StepIngredientsLine (TextLink: an action written into a line of text)">
         <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
         <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
+      </Specimen>
+      <Specimen name="TextLink role=link (a website, like the source of a recipe)">
+        <Text variant="hint">
+          {t('detail.sourceLabel')} <TextLink role="link" label="example.com" onPress={noop} />
+        </Text>
       </Specimen>
       <Specimen name="Highlight (words just added by themselves: into the text color and back)">
         <Text variant="hint">
