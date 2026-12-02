@@ -99,7 +99,6 @@ function AppStack() {
       <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
-      <Stack.Screen name="recipe/import" options={{ title: t('importLink.title'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
     </Stack>

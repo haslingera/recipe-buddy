@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
@@ -253,6 +254,9 @@ export default function ComponentsScreen() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name="Divider label (between two ways of doing the same thing)">
+          <Divider label={t('add.or')} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.inputs')}>
@@ -271,12 +275,23 @@ export default function ComponentsScreen() {
         <Specimen name="TextField multiline maxLines={5} (grows, then scrolls)">
           <TextField accessibilityLabel={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder', { number: 1 })} multiline maxLines={5} />
         </Specimen>
+        <Specimen name="TextField beside (a control on the field's line, lined up with the field)">
+          <TextField
+            label={t('add.linkLabel')}
+            placeholder={t('importLink.placeholder')}
+            note={t('add.linkHint')}
+            beside={<Button fit label={t('importLink.submit')} onPress={noop} />}
+          />
+        </Specimen>
         <Specimen name='Text variant="error"'>
           <Text variant="error">{t('form.titleMissing')}</Text>
         </Specimen>
       </Section>
 
       <Section title={t('catalog.recipe')}>
+        <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
+          <LinkImportField />
+        </Specimen>
         <Specimen name="IngredientRow">
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>

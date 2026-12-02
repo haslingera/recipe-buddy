@@ -56,6 +56,11 @@ type Props = TextInputProps & {
    * room opens and closes like an item of a list when it comes, goes or changes height, so the field grows smoothly.
    */
   footer?: ReactNode;
+  /**
+   * A control on the field's line, to its right, like the button that acts on what was typed. It lines up with the
+   * field, not the label, and the field takes the rest of the width. The note stays under the field.
+   */
+  beside?: ReactNode;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
@@ -67,7 +72,7 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
-export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
@@ -143,77 +148,80 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
 
   return (
     <Field label={label} hint={hint} error={error} style={containerStyle}>
-      <View>
-        <AnimatedInput
-          ref={setRefs as never}
-          accessibilityLabel={label}
-          placeholderTextColor={colors.muted}
-          multiline={multiline}
-          // A web textarea is two rows tall by default; this makes it start at minLines and grow from there
-          numberOfLines={multiline ? minLines : undefined}
-          onLayout={(event) => {
-            setWidth(event.nativeEvent.layout.width);
-            onLayout?.(event);
-          }}
-          style={[
-            styles.input,
-            multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
-            multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
-            leading ? styles.withLeading : null,
-            suffix ? styles.withSuffix : null,
-            trailing ? styles.withTrailing : null,
-            kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
-            error ? styles.invalid : null,
-            style,
-          ]}
-          {...noAutofill}
-          aria-invalid={error ? true : undefined}
-          {...props}
-          onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
-          {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
-          {...(Platform.OS === 'web'
-            ? {
-                // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
-                // that can't be part of a number is stopped before it is inserted, not taken out afterwards
-                onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                  // Cmd/Ctrl+Enter is for saving the form, not for this field
-                  const { key, shift, mod } = keyOf(event);
-                  if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
-                    event.preventDefault();
-                  } else if (onEnter && key === 'Enter' && !shift && !mod) {
-                    event.preventDefault();
-                    onEnter();
-                  }
-                  onKeyPress?.(event);
-                },
-              }
-            : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
-        />
-        {leading ? (
-          // Taps go through to the field
-          <View pointerEvents="none" aria-hidden style={styles.leading}>
-            <Text variant="bodyStrong">
-              {leading}
-            </Text>
-          </View>
-        ) : null}
-        {suffix ? (
-          <View pointerEvents="none" style={styles.suffix}>
-            <Text variant="hint">{suffix}</Text>
-          </View>
-        ) : null}
-        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-        {kept ? (
-          <Animated.View
-            pointerEvents="box-none"
-            style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, { height: room, opacity: shown }]}
-          >
-            <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
-              <Divider tight />
-              {kept}
+      <View style={beside ? styles.besideRow : null}>
+        <View style={beside ? styles.besideField : null}>
+          <AnimatedInput
+            ref={setRefs as never}
+            accessibilityLabel={label}
+            placeholderTextColor={colors.muted}
+            multiline={multiline}
+            // A web textarea is two rows tall by default; this makes it start at minLines and grow from there
+            numberOfLines={multiline ? minLines : undefined}
+            onLayout={(event) => {
+              setWidth(event.nativeEvent.layout.width);
+              onLayout?.(event);
+            }}
+            style={[
+              styles.input,
+              multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
+              multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+              leading ? styles.withLeading : null,
+              suffix ? styles.withSuffix : null,
+              trailing ? styles.withTrailing : null,
+              kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
+              error ? styles.invalid : null,
+              style,
+            ]}
+            {...noAutofill}
+            aria-invalid={error ? true : undefined}
+            {...props}
+            onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
+            {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
+            {...(Platform.OS === 'web'
+              ? {
+                  // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
+                  // that can't be part of a number is stopped before it is inserted, not taken out afterwards
+                  onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
+                    // Cmd/Ctrl+Enter is for saving the form, not for this field
+                    const { key, shift, mod } = keyOf(event);
+                    if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
+                      event.preventDefault();
+                    } else if (onEnter && key === 'Enter' && !shift && !mod) {
+                      event.preventDefault();
+                      onEnter();
+                    }
+                    onKeyPress?.(event);
+                  },
+                }
+              : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
+          />
+          {leading ? (
+            // Taps go through to the field
+            <View pointerEvents="none" aria-hidden style={styles.leading}>
+              <Text variant="bodyStrong">
+                {leading}
+              </Text>
             </View>
-          </Animated.View>
-        ) : null}
+          ) : null}
+          {suffix ? (
+            <View pointerEvents="none" style={styles.suffix}>
+              <Text variant="hint">{suffix}</Text>
+            </View>
+          ) : null}
+          {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+          {kept ? (
+            <Animated.View
+              pointerEvents="box-none"
+              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, { height: room, opacity: shown }]}
+            >
+              <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
+                <Divider tight />
+                {kept}
+              </View>
+            </Animated.View>
+          ) : null}
+        </View>
+        {beside}
       </View>
       {note === undefined ? null : (
         // A field that can have a note keeps this place for it. The gap is inside the note, so it moves with it
@@ -255,6 +263,8 @@ const styles = StyleSheet.create({
   invalid: { borderColor: colors.accent },
   // Takes back the field's own gap, which would otherwise be there with no note
   notePlace: { marginTop: -labelGap },
+  besideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },
+  besideField: { flex: 1, minWidth: 0 },
   note: { paddingTop: labelGap },
   withSuffix: { paddingEnd: 52 },
   // Room for the control and a little air before it
