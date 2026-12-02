@@ -65,7 +65,16 @@ export async function recipeFromText(text: string, imageUrl: string | null, { ap
       generationConfig: { responseMimeType: 'application/json', temperature: 0 },
     }),
   });
-  if (!response.ok) throw new Error(`The model service answered ${response.status}`);
+  if (!response.ok) {
+    // Google's error message says what is wrong (a key without access, a model that's gone, the free quota used up)
+    let message = '';
+    try {
+      message = ((await response.json()) as { error?: { message?: string } }).error?.message ?? '';
+    } catch {
+      // No details
+    }
+    throw new Error(`Gemini answered ${response.status} for ${model}${message ? `: ${message.slice(0, 300)}` : ''}`);
+  }
   const body = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const answer = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
   return draftFromModelAnswer(answer, imageUrl);

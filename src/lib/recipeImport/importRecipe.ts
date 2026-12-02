@@ -3,7 +3,8 @@ import { recipeFromJsonLd, type ImportedDraft } from './jsonLd';
 import { recipeFromText } from './llm';
 import { fetchPage, openGraphImage, pageText, publicUrl, type ImportError } from './page';
 
-export type ImportResult = { draft: ImportedDraft; sourceUrl: string } | { error: ImportError };
+/** `reason` is for whoever looks into a failure (the browser's network tab, the hosting logs), not for the app's texts. */
+export type ImportResult = { draft: ImportedDraft; sourceUrl: string } | { error: ImportError; reason?: string };
 
 type Env = {
   GEMINI_API_KEY?: string;
@@ -28,14 +29,14 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
   const fromData = recipeFromJsonLd(page.html, page.finalUrl);
   if (fromData) return { draft: { ...fromData, imageUrl: fromData.imageUrl ?? openGraphImage(page.html, page.finalUrl) }, sourceUrl: page.finalUrl };
 
-  if (!env.GEMINI_API_KEY) return { error: 'no_recipe' };
+  if (!env.GEMINI_API_KEY) return { error: 'no_recipe', reason: 'No JSON-LD recipe, and GEMINI_API_KEY is not set' };
   try {
     const fromText = await recipeFromText(pageText(page.html), openGraphImage(page.html, page.finalUrl), {
       apiKey: env.GEMINI_API_KEY,
       model: env.GEMINI_MODEL || defaultModel,
     });
-    return fromText ? { draft: fromText, sourceUrl: page.finalUrl } : { error: 'no_recipe' };
-  } catch {
-    return { error: 'unavailable' };
+    return fromText ? { draft: fromText, sourceUrl: page.finalUrl } : { error: 'no_recipe', reason: 'The model found no recipe in the text' };
+  } catch (error) {
+    return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
   }
 }

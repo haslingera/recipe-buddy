@@ -31,13 +31,19 @@ export async function requestImport(url: string): Promise<LinkImportResult> {
   } catch {
     return { error: 'offline' };
   }
+  const text = await response.text().catch(() => '');
   try {
-    const body = (await response.json()) as Partial<{ draft: ImportedDraft; sourceUrl: string; error: ImportError }>;
+    const body = JSON.parse(text) as Partial<{ draft: ImportedDraft; sourceUrl: string; error: ImportError; reason: string }>;
     if (body.draft && body.sourceUrl) return { draft: body.draft, sourceUrl: body.sourceUrl };
-    if (body.error) return { error: body.error };
+    if (body.error) {
+      // For whoever looks into it in the browser's console; the screen shows the message for the error
+      if (body.reason) console.warn(`Import failed: ${body.error} (${body.reason})`);
+      return { error: body.error };
+    }
   } catch {
     // Not our answer, e.g. a hosting error page
   }
+  console.warn(`Import failed: the server answered ${response.status}: ${text.slice(0, 300)}`);
   return { error: 'unavailable' };
 }
 
