@@ -387,7 +387,6 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
                   value={description}
                   onChangeText={setDescription}
                   multiline
-                  maxLines={5}
                   autoFocus={revealed === 'description'}
                 />
               ) : (
