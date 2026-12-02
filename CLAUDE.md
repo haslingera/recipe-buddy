@@ -46,8 +46,8 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 ## Phases
 
 1. **Foundation** (done): overview, an add button beside its title leading to a choice (link, photo, write it yourself), manual form, recipe detail, local storage, a cover photo per recipe (camera or gallery, fixed 4:3 ratio), and the motion foundation in the UI kit (animations, haptics, image component with fade-in, transitions)
-2. Cooking mode (**current**): a switch on the recipe page that shows the preparation in large type and keeps the screen on, ingredients to tick off, scaling the servings, and linking ingredients to steps (shown under each step while cooking)
-3. Import from a link: schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
+2. **Cooking mode** (done): a switch on the recipe page that shows the preparation in large type and keeps the screen on, ingredients to tick off, scaling the servings, and linking ingredients to steps (shown under each step while cooking)
+3. Import from a link (**current**): schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo: camera or gallery, vision model, the same review screen
 5. Comfort: search, tags, shopping list, optional metric/imperial view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
 6. Account and sync
