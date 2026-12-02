@@ -6,11 +6,15 @@ function hasFiles(event: DragEvent) {
 }
 
 /**
- * Lets an image file be dropped on a view (web only; does nothing on iOS and Android). Returns whether a file is being
+ * Lets image files be dropped on a view (web only; does nothing on iOS and Android). Returns whether a file is being
  * dragged over the view. While it is mounted, a file dropped anywhere else on the page is ignored, because the browser
  * would otherwise leave the page to show it and lose what was typed.
  */
-export function useImageDrop(ref: RefObject<ComponentRef<typeof View> | null>, onDrop: ((file: File) => void) | undefined): boolean {
+export function useImageDrop(
+  ref: RefObject<ComponentRef<typeof View> | null>,
+  /** Gets the first image file, and all of them for a view that takes several. */
+  onDrop: ((file: File, all: File[]) => void) | undefined,
+): boolean {
   const [over, setOver] = useState(false);
   const latest = useRef(onDrop);
   useEffect(() => {
@@ -49,8 +53,8 @@ export function useImageDrop(ref: RefObject<ComponentRef<typeof View> | null>, o
       event.stopPropagation();
       depth = 0;
       setOver(false);
-      const file = Array.from(event.dataTransfer?.files ?? []).find((item) => item.type.startsWith('image/'));
-      if (file) latest.current?.(file);
+      const files = Array.from(event.dataTransfer?.files ?? []).filter((item) => item.type.startsWith('image/'));
+      if (files.length) latest.current?.(files[0], files);
     };
     // Anywhere else on the page: neither open the file nor offer to drop it
     const ignore = (event: DragEvent) => {

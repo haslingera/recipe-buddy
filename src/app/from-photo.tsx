@@ -1,0 +1,123 @@
+import * as Crypto from 'expo-crypto';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
+import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact } from '@/components/ui';
+import { useHasTouch } from '@/components/ui/interaction';
+import { useLanguage } from '@/i18n';
+import { pagePhotosFromFiles } from '@/lib/pagePhotos';
+import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
+import { spacing } from '@/theme';
+
+type PagePhoto = { key: string; source: string };
+
+const withKeys = (photos: { uri: string }[]): PagePhoto[] => photos.map(({ uri }) => ({ key: Crypto.randomUUID(), source: uri }));
+
+/**
+ * Reading a recipe from photos: the photos picked on the Add page in order, more to add or remove, and "Read recipe",
+ * which opens the recipe in the form as a draft (`/recipe/new?from=photo`).
+ */
+export default function FromPhotoScreen() {
+  const { t } = useLanguage();
+  const compact = useCompact();
+  const hasTouch = useHasTouch();
+  const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
+  useEffect(() => clearPendingPhotos, []);
+  const [choosing, setChoosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
+
+  function add(picked: { uri: string }[]) {
+    setProblem(null);
+    setPickError(null);
+    setPhotos((current) => [...current, ...withKeys(picked)].slice(0, maxPhotos));
+  }
+
+  async function read() {
+    if (busy || photos.length === 0) return;
+    setBusy(true);
+    setProblem(null);
+    setPickError(null);
+    const result = await importFromPhotos(photos.map((photo) => photo.source));
+    if (result) {
+      setBusy(false);
+      setProblem(result);
+      return;
+    }
+    // In place of this page, so the saved recipe's back button leads to the list
+    router.replace('/recipe/new?from=photo');
+  }
+
+  // Nothing on the photos is a problem with the photos, so it shows beside their label; the rest under the button
+  const fieldError = problem === 'no_recipe_in_photo' ? t('importPhoto.errorNoRecipe') : null;
+  const message =
+    problem === 'offline'
+      ? t('importLink.errorOffline')
+      : problem === 'unreadable' || problem === 'invalid_photos'
+        ? t('importPhoto.errorUnreadable')
+        : problem === 'unavailable'
+          ? t('importPhoto.errorUnavailable')
+          : pickError;
+  const canDrop = Platform.OS === 'web' && !hasTouch;
+  const note = busy
+    ? t('importPhoto.readingHint')
+    : fieldError
+      ? t('importPhoto.errorNoRecipeHint')
+      : canDrop
+        ? `${t('importPhoto.hint')} ${t('importPhoto.dropHint')}`
+        : t('importPhoto.hint');
+
+  return (
+    <Screen>
+      <PageHeader title={t('importPhoto.title')} />
+      <View style={styles.blocks}>
+        <Text>{t('importPhoto.intro')}</Text>
+        <Field label={t('importPhoto.photos')} error={fieldError}>
+          <PhotoTiles
+            photos={photos}
+            photoLabel={(n) => t('importPhoto.photoLabel', { n })}
+            removeLabel={(n) => t('importPhoto.remove', { n })}
+            addLabel={t('importPhoto.add')}
+            max={maxPhotos}
+            onAdd={busy ? undefined : () => setChoosing(true)}
+            onRemove={
+              busy
+                ? undefined
+                : (index) => {
+                    setProblem(null);
+                    setPhotos((current) => current.filter((_, at) => at !== index));
+                  }
+            }
+            onDropFiles={busy ? undefined : (files) => add(pagePhotosFromFiles(files))}
+          />
+          <Text variant="hint">{note}</Text>
+        </Field>
+        <View style={styles.action}>
+          <Button
+            label={busy ? t('importPhoto.reading') : t('importPhoto.submit')}
+            busy={busy}
+            disabled={photos.length === 0}
+            onPress={read}
+            fit={!compact}
+          />
+          {message ? (
+            <Text variant="error" accessibilityLiveRegion="polite">
+              {message}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {choosing ? (
+        <PagePhotoSheet limit={maxPhotos - photos.length} onClose={() => setChoosing(false)} onPicked={add} onError={setPickError} />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  blocks: { gap: spacing.xl },
+  action: { gap: spacing.m },
+});

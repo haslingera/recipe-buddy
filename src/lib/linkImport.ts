@@ -57,8 +57,11 @@ export function siteName(url: string): string {
   }
 }
 
-/** An imported recipe as the form's starting values: ingredients split into amount, unit and name, each with an id. */
-export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string): RecipeInput {
+/**
+ * An imported recipe as the form's starting values: ingredients split into amount, unit and name, each with an id.
+ * `sourceUrl` is the page it came from; a recipe read from photos has none.
+ */
+export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null): RecipeInput {
   const ingredients = draft.ingredients.map((line) => ({ id: Crypto.randomUUID(), ...parseIngredientLine(line) }));
   return {
     title: draft.title,
@@ -74,7 +77,7 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string): Recipe
       return used.length ? { text, ingredients: used.map((ingredientId) => ({ ingredientId })) } : { text };
     }),
     imagePath: null,
-    sourceNote: siteName(sourceUrl),
+    sourceNote: sourceUrl ? siteName(sourceUrl) : null,
     sourceUrl,
     tags: [],
   };
@@ -82,7 +85,8 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string): Recipe
 
 // The draft waits here while the app moves from the import screen to the form. Only in memory: a reload of the form
 // starts empty, which is fine because nothing was saved yet.
-type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null };
+// `photos` is how many photos a recipe was read from; missing for a link.
+type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null; photos?: number };
 let pending: PendingImport | null = null;
 
 export function setPendingImport(value: PendingImport) {

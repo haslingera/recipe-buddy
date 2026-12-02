@@ -1,6 +1,6 @@
 {
   "ios": {
-    "NSCameraUsageDescription": "RecipeBuddy braucht die Kamera, damit du ein Titelfoto für ein Rezept aufnehmen kannst.",
-    "NSPhotoLibraryUsageDescription": "RecipeBuddy braucht deine Fotos, damit du ein Titelfoto für ein Rezept auswählen kannst."
+    "NSCameraUsageDescription": "RecipeBuddy braucht die Kamera, damit du ein Titelfoto aufnehmen oder ein Rezept abfotografieren kannst.",
+    "NSPhotoLibraryUsageDescription": "RecipeBuddy braucht deine Fotos, damit du ein Titelfoto auswählen oder ein Rezept aus einem Foto lesen kannst."
   }
 }

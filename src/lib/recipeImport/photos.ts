@@ -1,0 +1,67 @@
+// Reading a recipe from photos (a cookbook page, a card, a handwritten note) with a vision model. Server only.
+import type { ImportedDraft } from './jsonLd';
+import { answerShape, askModel, draftFromModelAnswer, type Options } from './llm';
+import { maxPhotos, type DishBox, type PhotoImportError } from './photoTypes';
+
+export { maxPhotos, type DishBox, type PhotoImportError };
+export type PhotoImportResult = { draft: ImportedDraft; dish: DishBox | null } | { error: PhotoImportError; reason?: string };
+
+const prompt = `You read photos of a recipe: a page of a cookbook or magazine, a recipe card, a handwritten note or a
+screenshot. The photos are in order and together show one recipe (for example two pages of a book, or both sides of a
+card). Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
+written there. Read handwriting carefully. If the photos show more than one recipe, take the one shown most completely.
+"found" is false if the photos show no recipe with ingredients or steps. In the rules below, "the page" means the photos.
+${answerShape}
+- Also add "dish": where a photograph or drawing of the finished dish is printed on the photos, as
+  {"photo": <number of the photo, starting at 1>, "box": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000
+  relative to that photo. If a photo shows the dish itself rather than a page, the box is the dish on it.
+  "dish" is null if there is no picture of the dish. Never box text, a person or the book's cover.`;
+
+/** The model's box around the dish, or null if there is none or it doesn't make sense. Never trusts its shape. */
+export function dishFromModelAnswer(answer: string, photoCount: number): DishBox | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+  } catch {
+    return null;
+  }
+  const dish = (data as { dish?: unknown } | null)?.dish;
+  if (typeof dish !== 'object' || dish === null) return null;
+  const { photo, box } = dish as { photo?: unknown; box?: unknown };
+  if (typeof photo !== 'number' || !Number.isInteger(photo) || photo < 1 || photo > photoCount) return null;
+  if (!Array.isArray(box) || box.length !== 4 || !box.every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
+  const [top, left, bottom, right] = (box as number[]).map((value) => Math.min(1000, Math.max(0, value)));
+  // Too small to be a cover: a crumb, a thumbnail or a misread
+  if (bottom - top < 120 || right - left < 120) return null;
+  return { photo: photo - 1, top, left, bottom, right };
+}
+
+/** Base64 of a JPEG, as the app sends it. */
+const base64 = /^[A-Za-z0-9+/]+={0,2}$/;
+/** About 3 MB of JPEG per photo; the app sends them at most 2000px on their long side. */
+const maxPhotoChars = 4_000_000;
+
+/** The photos from a request body, or null if they aren't what the app sends. */
+export function photosFromBody(body: unknown): string[] | null {
+  const photos = (body as { photos?: unknown } | null)?.photos;
+  if (!Array.isArray(photos) || photos.length === 0 || photos.length > maxPhotos) return null;
+  if (!photos.every((photo) => typeof photo === 'string' && photo.length > 100 && photo.length <= maxPhotoChars && base64.test(photo))) return null;
+  return photos as string[];
+}
+
+export async function recipeFromPhotos(photos: string[], options: Options): Promise<PhotoImportResult> {
+  let answer: string;
+  try {
+    answer = await askModel(
+      [{ text: prompt }, ...photos.flatMap((data, index) => [{ text: `PHOTO ${index + 1}:` }, { inlineData: { mimeType: 'image/jpeg', data } }])],
+      options,
+      // Photos take the model longer than a page's text
+      45_000,
+    );
+  } catch (error) {
+    return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
+  }
+  const draft = draftFromModelAnswer(answer, null);
+  if (!draft) return { error: 'no_recipe_in_photo', reason: 'The model found no recipe on the photos' };
+  return { draft, dish: dishFromModelAnswer(answer, photos.length) };
+}

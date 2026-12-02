@@ -174,3 +174,40 @@ test('an ingredient line: a range after the amount, and spaces before commas', a
   assert.equal(tidyName('Fisolen , TK'), 'Fisolen, TK');
   assert.equal(tidyName('Salz  &  Pfeffer ; nach Geschmack'), 'Salz & Pfeffer; nach Geschmack');
 });
+
+const { dishFromModelAnswer, photosFromBody } = await import('../src/lib/recipeImport/photos.ts');
+const { coverRect } = await import('../src/lib/coverRect.ts');
+
+test('the dish on a photo', () => {
+  const answer = (dish) => JSON.stringify({ found: true, title: 'Tarte', ingredients: ['1 egg'], steps: ['Bake.'], dish });
+  assert.deepEqual(dishFromModelAnswer(answer({ photo: 2, box: [100, 200, 600, 900] }), 2), { photo: 1, top: 100, left: 200, bottom: 600, right: 900 });
+  // Kept inside the photo
+  assert.deepEqual(dishFromModelAnswer(answer({ photo: 1, box: [-20, 0, 500, 1200] }), 1), { photo: 0, top: 0, left: 0, bottom: 500, right: 1000 });
+  assert.equal(dishFromModelAnswer(answer(null), 1), null);
+  assert.equal(dishFromModelAnswer(answer({ photo: 3, box: [0, 0, 500, 500] }), 2), null, 'no such photo');
+  assert.equal(dishFromModelAnswer(answer({ photo: 1, box: [0, 0, 50, 50] }), 1), null, 'too small');
+  assert.equal(dishFromModelAnswer(answer({ photo: 1, box: [0, 0, 500] }), 1), null, 'not a box');
+  assert.equal(dishFromModelAnswer('not json', 1), null);
+});
+
+test('photos in a request', () => {
+  const photo = 'A'.repeat(200);
+  assert.deepEqual(photosFromBody({ photos: [photo, photo] }), [photo, photo]);
+  assert.equal(photosFromBody({ photos: [] }), null);
+  assert.equal(photosFromBody({ photos: [photo, photo, photo, photo, photo] }), null, 'more than 4');
+  assert.equal(photosFromBody({ photos: ['data:image/jpeg;base64,' + photo] }), null, 'raw base64 only');
+  assert.equal(photosFromBody({ photos: [42] }), null);
+  assert.equal(photosFromBody(null), null);
+});
+
+test('the cover cut out around the dish', () => {
+  // A wide box grows in height to 4:3 around its middle
+  assert.deepEqual(coverRect({ top: 0.4, left: 0.2, bottom: 0.5, right: 0.6 }, 1000, 1000, 4 / 3), { x: 200, y: 300, width: 400, height: 300 });
+  // A tall box grows in width
+  assert.deepEqual(coverRect({ top: 0.1, left: 0.4, bottom: 0.4, right: 0.5 }, 1000, 1000, 4 / 3), { x: 250, y: 100, width: 400, height: 300 });
+  // Near the edge it moves inside the photo
+  assert.deepEqual(coverRect({ top: 0, left: 0.8, bottom: 0.3, right: 1 }, 1000, 1000, 4 / 3), { x: 600, y: 0, width: 400, height: 300 });
+  // Larger than the photo: shrinks to fit, keeping 4:3
+  const whole = coverRect({ top: 0, left: 0, bottom: 1, right: 1 }, 1500, 2000, 4 / 3);
+  assert.deepEqual(whole, { x: 0, y: 438, width: 1500, height: 1125 });
+});
