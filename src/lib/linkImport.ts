@@ -5,6 +5,7 @@ import * as Crypto from 'expo-crypto';
 import type { RecipeInput } from '@/types/recipe';
 
 import { parseIngredientLine } from './ingredient';
+import { clearlyMentioned } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { ImportError } from './recipeImport/page';
 
@@ -58,14 +59,20 @@ export function siteName(url: string): string {
 
 /** An imported recipe as the form's starting values: ingredients split into amount, unit and name, each with an id. */
 export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string): RecipeInput {
+  const ingredients = draft.ingredients.map((line) => ({ id: Crypto.randomUUID(), ...parseIngredientLine(line) }));
   return {
     title: draft.title,
     description: draft.description,
     servings: draft.servings ?? fallbackServings,
     prepTime: draft.prepTime,
     cookTime: draft.cookTime,
-    ingredients: draft.ingredients.map((line) => ({ id: Crypto.randomUUID(), ...parseIngredientLine(line) })),
-    steps: draft.steps.map((text) => ({ text })),
+    ingredients,
+    // Each step uses the ingredients its text mentions, linked the way the form links them while typing. The form
+    // takes what an opened recipe's steps mention as seen and links nothing by itself, so an import does it here
+    steps: draft.steps.map((text) => {
+      const used = [...clearlyMentioned(text, ingredients)];
+      return used.length ? { text, ingredients: used.map((ingredientId) => ({ ingredientId })) } : { text };
+    }),
     imagePath: null,
     sourceNote: siteName(sourceUrl),
     sourceUrl,
