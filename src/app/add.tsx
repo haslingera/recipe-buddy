@@ -17,10 +17,6 @@ export default function AddRecipeScreen() {
 
   const rows = (
     <ListGroup>
-      {importHere ? null : (
-        <ListRow icon={LinkIcon} title={t('add.linkTitle')} description={t('add.linkDescription')} disabled badge={t('add.soon')} accessory="chevron" />
-      )}
-      <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} disabled badge={t('add.soon')} accessory="chevron" />
       <ListRow
         icon={PencilLineIcon}
         title={t('add.writeTitle')}
@@ -28,6 +24,10 @@ export default function AddRecipeScreen() {
         onPress={() => router.replace('/recipe/new')}
         accessory="chevron"
       />
+      <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} disabled badge={t('add.soon')} accessory="chevron" />
+      {importHere ? null : (
+        <ListRow icon={LinkIcon} title={t('add.linkTitle')} description={t('add.linkDescription')} disabled badge={t('add.soon')} accessory="chevron" />
+      )}
     </ListGroup>
   );
 
@@ -35,11 +35,11 @@ export default function AddRecipeScreen() {
     <Screen keyboardShouldPersistTaps="handled">
       <PageHeader title={t('add.title')} />
       {importHere ? (
-        // Paste and import right here; photo and writing it yourself are the other ways, below
+        // Writing it yourself and the photo first, then "or" and the link to paste and import right here
         <View style={styles.blocks}>
-          <LinkImportField />
-          <Divider label={t('add.or')} />
           {rows}
+          <Divider label={t('add.or')} />
+          <LinkImportField />
         </View>
       ) : (
         rows
