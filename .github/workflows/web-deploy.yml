@@ -36,8 +36,10 @@ jobs:
       - id: deploy
         name: Deploy to EAS Hosting
         run: |
-          flags=""
-          if [ "${{ github.event_name }}" = "push" ]; then flags="--prod"; fi
+          # The EAS environment's variables (e.g. GEMINI_API_KEY for the link import) go along to the API routes.
+          # They must be "Plain text" or "Sensitive": Expo Hosting can't use "Secret" ones.
+          flags="--environment preview"
+          if [ "${{ github.event_name }}" = "push" ]; then flags="--prod --environment production"; fi
           npx eas-cli@latest deploy --json --non-interactive $flags | tee deploy.json
           url=$(grep -oE 'https://[^" ]+\.expo\.app[^" ]*' deploy.json | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
