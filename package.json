@@ -44,7 +44,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "screenshots": "expo export -p web && node scripts/gallery/capture.mjs"
+    "screenshots": "expo export -p web && node scripts/gallery/capture.mjs",
+    "test": "node --test scripts/recipeImport.test.mjs"
   },
   "private": true
 }

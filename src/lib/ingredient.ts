@@ -1,6 +1,7 @@
 import type { Language } from '@/i18n';
 
 import { formatAmount } from './format';
+import { splitRangeEnd, tidyName } from './ingredientText';
 import { findUnitKey, unitLabel } from './units';
 
 export type IngredientParts = { amount: number | null; unit: string; name: string };
@@ -29,10 +30,15 @@ function toNumber(text: string): number {
 export function parseIngredientLine(line: string, ownUnits: string[] = []): IngredientParts {
   const text = line.trim();
   const amountMatch = text.match(leadingAmount);
-  if (!amountMatch) return { amount: null, unit: '', name: text };
+  if (!amountMatch) return { amount: null, unit: '', name: tidyName(text) };
 
   const amount = toNumber(amountMatch[0]);
-  let rest = text.slice(amountMatch[0].length).trim();
+  let rest = text.slice(amountMatch[0].length);
+  // "2-3 EL Tomatenmark": the amount is the first number, which scales; the whole range is kept after the name, so
+  // it reads "2 EL Tomatenmark (2–3)"
+  const range = splitRangeEnd(rest);
+  if (range) rest = range.rest;
+  rest = rest.trim();
 
   let unit = '';
   const word = rest.match(/^[\p{L}]+\.?/u);
@@ -46,8 +52,9 @@ export function parseIngredientLine(line: string, ownUnits: string[] = []): Ingr
   }
   // "2 cups of flour", "400 g von den Tomaten" read better as just the name
   if (unit) rest = rest.replace(/^(of|von)\s+/i, '');
+  const name = tidyName(rest);
 
-  return { amount, unit, name: rest };
+  return { amount, unit, name: range ? `${name} (${amountMatch[0].trim()}–${range.end})` : name };
 }
 
 /**
@@ -58,7 +65,9 @@ export function unitBeingTyped(line: string): { amountText: string; prefix: stri
   const text = line.trimStart();
   const amountMatch = text.match(leadingAmount);
   if (!amountMatch) return null;
-  const rest = text.slice(amountMatch[0].length);
+  const afterAmount = text.slice(amountMatch[0].length);
+  // A range ("2-3 E") counts as the amount, so the unit after it is still suggested
+  const rest = splitRangeEnd(afterAmount)?.rest ?? afterAmount;
   const partial = rest.match(/^\s*([\p{L}.]*)$/u);
   return partial ? { amountText: amountMatch[0], prefix: partial[1] } : null;
 }

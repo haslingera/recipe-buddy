@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AddButton, Button, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, Text, TextField, type TextFieldRef } from '@/components/ui';
@@ -40,13 +40,17 @@ type Props = {
   /** The page's title, e.g. "New recipe". */
   heading: string;
   initial?: RecipeInput;
+  /** A photo that isn't stored yet but should be saved with the recipe, like the one of an imported recipe. */
+  initialPhoto?: { uri: string } | null;
+  /** A short note above the form, like where an imported recipe came from (`Notice`). */
+  notice?: ReactNode;
   submitLabel: string;
   onSubmit: (input: RecipeInput) => Promise<void>;
 };
 
 type Extra = 'description' | 'source';
 
-export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
+export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel, onSubmit }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
@@ -61,7 +65,7 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
   // The cover photo: untouched, a newly picked one (a file that is only stored when the recipe is saved), or removed
-  const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(null);
+  const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(initialPhoto ?? null);
   const storedPhoto = usePhotoUri(initial?.imagePath ?? null);
   const photoUri = photoChange === 'removed' ? null : photoChange ? photoChange.uri : storedPhoto;
   // Description and source stay out of the way until asked for; a recipe that has them shows them
@@ -550,6 +554,11 @@ export function RecipeForm({ heading, initial, submitLabel, onSubmit }: Props) {
             photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
             twelve, with the photo first. The description and source always span all twelve */}
         <Grid columns={12} middleGap={spacing.xxl}>
+          {notice ? (
+            <GridCell column={1} span={12}>
+              {notice}
+            </GridCell>
+          ) : null}
           {twoColumns ? null : (
             <GridCell column={1} span={12}>
               {photoField}

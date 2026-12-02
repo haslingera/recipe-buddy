@@ -1,5 +1,5 @@
 import type { ComponentRef, Ref } from 'react';
-import { Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
@@ -19,6 +19,8 @@ type Props = {
   variant?: ButtonVariant;
   icon?: Icon;
   disabled?: boolean;
+  /** Working on it: a spinner in place of the icon, and the button can't be pressed again meanwhile. */
+  busy?: boolean;
   /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
   hint?: string;
   /** small: for dense lists. See controlMetrics. */
@@ -30,7 +32,7 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, disabled, hint, size = 'default', fit, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, disabled, busy, hint, size = 'default', fit, style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -41,7 +43,8 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       {...instantPress}
       ref={ref}
       accessibilityRole="button"
-      disabled={disabled}
+      disabled={disabled || busy}
+      accessibilityState={{ disabled: disabled || busy, busy }}
       onPress={withTap(onPress)}
       hitSlop={metrics.hitSlop}
       style={(state) => {
@@ -55,12 +58,16 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
           fit && styles.fit,
-          disabled && styles.disabled,
+          disabled && !busy && styles.disabled,
           style,
         ];
       }}
     >
-      {IconComponent ? <IconComponent size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} /> : null}
+      {busy ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : IconComponent ? (
+        <IconComponent size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} />
+      ) : null}
       <Text style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]} color={color}>
         {label}
       </Text>
