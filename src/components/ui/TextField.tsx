@@ -72,6 +72,21 @@ function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
 }
 
+/**
+ * Sets a web textarea to the height of its text: shrink it, then give it the height of its content. Without a limit it
+ * never scrolls, and with one (`maxHeight`) only when the text is really longer than that. The height comes from
+ * rounded measurements (a 1.5px border is not a whole number of pixels on a phone's screen), so it can be a fraction of
+ * a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is something to scroll to.
+ */
+function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
+  element.style.height = 'auto';
+  element.style.overflowY = 'hidden';
+  // The border the screen really draws: a 1.5px border is 1px on a normal screen
+  const natural = element.scrollHeight + element.offsetHeight - element.clientHeight;
+  element.style.height = `${natural}px`;
+  if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
+}
+
 export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
@@ -127,10 +142,8 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
     if (Platform.OS !== 'web' || !multiline) return;
     const element = input.current as unknown as HTMLTextAreaElement | null;
     if (!element?.style) return;
-    element.style.height = 'auto';
-    // The border the screen really draws: a 1.5px border is 1px on a normal screen
-    element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
-  }, [multiline, props.value, width, footerHeight]);
+    fitTextarea(element, maxLines ? heightFor(maxLines) : undefined);
+  }, [multiline, maxLines, props.value, width, footerHeight]);
 
   // While the footer's room opens or closes, the web textarea is measured again on every frame
   useEffect(() => {
@@ -138,13 +151,10 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
     const id = room.addListener(() => {
       const element = input.current as unknown as HTMLTextAreaElement | null;
       if (!element?.style) return;
-      requestAnimationFrame(() => {
-        element.style.height = 'auto';
-        element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
-      });
+      requestAnimationFrame(() => fitTextarea(element, maxLines ? heightFor(maxLines) : undefined));
     });
     return () => room.removeListener(id);
-  }, [multiline, room]);
+  }, [multiline, maxLines, room]);
 
   return (
     <Field label={label} hint={hint} error={error} style={containerStyle}>
