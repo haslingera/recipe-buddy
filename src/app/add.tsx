@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { ListGroup, ListRow, PageHeader, Screen } from '@/components/ui';
 import { CameraIcon, type Icon, LinkIcon, PencilLineIcon } from '@/components/ui/icons';
@@ -11,7 +12,9 @@ type Option = {
 };
 
 const options: Option[] = [
-  { key: 'link', icon: LinkIcon },
+  // The import runs on our server (src/app/import+api.ts). The web app is served from there; the iOS and Android apps
+  // need its address built in (the expo-router `origin`), which takes a new app build, so they keep "Coming soon" until then
+  { key: 'link', icon: LinkIcon, onPress: Platform.OS === 'web' ? () => router.replace('/recipe/import') : undefined },
   { key: 'photo', icon: CameraIcon },
   { key: 'write', icon: PencilLineIcon, onPress: () => router.replace('/recipe/new') },
 ];

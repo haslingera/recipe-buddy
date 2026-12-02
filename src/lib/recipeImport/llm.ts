@@ -1,0 +1,72 @@
+// The fallback for pages without schema.org data: a language model reads the page's text. Server only.
+import type { ImportedDraft } from './jsonLd';
+
+type Options = {
+  apiKey: string;
+  /** The model's name, as the provider's API lists it */
+  model: string;
+};
+
+const prompt = `You read the text of a web page and copy out the recipe on it. Do not invent anything.
+Answer with one JSON object and nothing else, in exactly this shape:
+{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "ingredients": string[], "steps": string[]}
+- "found" is false if the page does not contain one recipe.
+- Keep the page's language. Do not translate.
+- "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil".
+- "steps": one entry per preparation step, without numbering.
+- "prepTime" and "cookTime" are minutes, or null if the page does not say.
+- "description" is at most two sentences taken from the page, or null.`;
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
+function lines(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean) : [];
+}
+
+/** Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. */
+export function draftFromModelAnswer(answer: string, imageUrl: string | null): ImportedDraft | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+  } catch {
+    return null;
+  }
+  if (typeof data !== 'object' || data === null) return null;
+  const record = data as Record<string, unknown>;
+  if (record.found === false) return null;
+
+  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const ingredients = lines(record.ingredients);
+  const steps = lines(record.steps);
+  if (!title || (ingredients.length === 0 && steps.length === 0)) return null;
+
+  return {
+    title,
+    description: typeof record.description === 'string' && record.description.trim() ? record.description.trim() : null,
+    servings: numberOrNull(record.servings),
+    prepTime: numberOrNull(record.prepTime),
+    cookTime: numberOrNull(record.cookTime),
+    ingredients,
+    steps,
+    imageUrl,
+  };
+}
+
+/** Asks the model to read the recipe from a page's text. Throws if the service cannot be reached. */
+export async function recipeFromText(text: string, imageUrl: string | null, { apiKey, model }: Options): Promise<ImportedDraft | null> {
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(25_000),
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nPAGE TEXT:\n${text}` }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+    }),
+  });
+  if (!response.ok) throw new Error(`The model service answered ${response.status}`);
+  const body = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const answer = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
+  return draftFromModelAnswer(answer, imageUrl);
+}

@@ -1,6 +1,7 @@
 import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 
 import { HeaderActions, IconButton, useCompact } from '@/components/ui';
@@ -13,10 +14,27 @@ import { colors, fontFiles, fonts, pagePadding } from '@/theme';
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
 
+const noSubscription = () => () => {};
+
+/**
+ * False while the web build renders on the server (its output is "server", for the link import's API routes) and while
+ * the browser takes over that page; true right after. The app depends on the window (its width, the stored language,
+ * IndexedDB), which the server doesn't have, so on the web it starts in the browser instead of taking over the
+ * server's version, which would never match. Always true on iOS and Android.
+ */
+function useInBrowser() {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => Platform.OS !== 'web',
+  );
+}
+
 export default function RootLayout() {
   // Loaded at runtime (not embedded via the config plugin), so the native build stays unchanged
   const [fontsLoaded, fontError] = useFonts(fontFiles);
-  if (!fontsLoaded && !fontError) return null;
+  const inBrowser = useInBrowser();
+  if (!inBrowser || (!fontsLoaded && !fontError)) return null;
 
   return (
     <LanguageProvider>
@@ -81,6 +99,7 @@ function AppStack() {
       <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
+      <Stack.Screen name="recipe/import" options={{ title: t('importLink.title'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
     </Stack>

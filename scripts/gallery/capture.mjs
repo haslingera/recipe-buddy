@@ -2,10 +2,11 @@
 //
 //   npm run screenshots                    local run into .screenshots-local (not committed)
 //   node scripts/gallery/capture.mjs --out screenshots [--only list,detail]   what CI does
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createReadStream } from 'node:fs';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { extname, join, normalize, resolve } from 'node:path';
+import { createServer, request as httpRequest } from 'node:http';
+import { join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 import { photos, recipes } from './fixtures.mjs';
@@ -21,14 +22,24 @@ const only = option('only', '')?.split(',').filter(Boolean);
 // Very tall pages are cut here so a screenshot stays a reasonable size.
 const MAX_HEIGHT = 12000;
 
-const types = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.png': 'image/png', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.otf': 'font/otf', '.svg': 'image/svg+xml',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json',
-};
+// The web build renders its pages on the server (`web.output: "server"`, for the link import's API routes), so the
+// exported build runs in `expo serve`. Requests go through a small server of our own that adds the fixtures' photos.
+async function startExpoServe() {
+  const port = 8000 + Math.floor(Math.random() * 1000);
+  const child = spawn('npx', ['expo', 'serve', distDir, '--port', String(port)], { stdio: 'ignore' });
+  for (let tries = 0; tries < 120; tries++) {
+    try {
+      await fetch(`http://127.0.0.1:${port}/`);
+      return { child, port };
+    } catch {
+      await new Promise((done) => setTimeout(done, 500));
+    }
+  }
+  child.kill();
+  throw new Error('expo serve did not start');
+}
 
-// A static server with the single-page-app fallback the app is deployed with.
-function serve() {
+function serve(appPort) {
   const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     // The cover photos of the fixtures
@@ -37,10 +48,15 @@ function serve() {
       createReadStream(join(photosDir, path.slice('/__photos/'.length))).pipe(response);
       return;
     }
-    let file = join(distDir, path);
-    if (!file.startsWith(distDir) || !existsSync(file) || statSync(file).isDirectory()) file = join(distDir, 'index.html');
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
-    createReadStream(file).pipe(response);
+    const upstream = httpRequest(
+      { host: '127.0.0.1', port: appPort, path: request.url, method: request.method, headers: request.headers },
+      (answer) => {
+        response.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.pipe(response);
+      },
+    );
+    upstream.on('error', () => response.writeHead(502).end());
+    request.pipe(upstream);
   });
   return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)));
 }
@@ -85,7 +101,8 @@ async function settle(page) {
   await page.waitForTimeout(300);
 }
 
-const server = await serve();
+const expoServe = await startExpoServe();
+const server = await serve(expoServe.port);
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 if (!only?.length) await rm(outDir, { recursive: true, force: true });
@@ -144,5 +161,6 @@ for (const viewport of viewports) {
 
 await browser.close();
 server.close();
+expoServe.child.kill();
 await writeFile(join(outDir, 'README.md'), renderGallery({ pages: pages.filter(wanted), viewports, shots }));
 console.log(`\n${shots.length} screenshots and README.md in ${outDir}`);

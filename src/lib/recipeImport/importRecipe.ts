@@ -1,0 +1,41 @@
+// The whole import on the server: fetch the page, read the recipe from its data, or from its text if it has none.
+import { recipeFromJsonLd, type ImportedDraft } from './jsonLd';
+import { recipeFromText } from './llm';
+import { fetchPage, openGraphImage, pageText, publicUrl, type ImportError } from './page';
+
+export type ImportResult = { draft: ImportedDraft; sourceUrl: string } | { error: ImportError };
+
+type Env = {
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+};
+
+/** The model used when `GEMINI_MODEL` is not set. Small and cheap; reading a recipe off a page does not need more. */
+export const defaultModel = 'gemini-2.5-flash-lite';
+
+export async function importRecipe(address: string, env: Env): Promise<ImportResult> {
+  const url = publicUrl(address);
+  if (!url) return { error: 'invalid_url' };
+
+  let page: { html: string; finalUrl: string };
+  try {
+    page = await fetchPage(url);
+  } catch (error) {
+    return { error: typeof error === 'string' ? (error as ImportError) : 'unreachable' };
+  }
+
+  // The page's own recipe data comes first: exact, and free
+  const fromData = recipeFromJsonLd(page.html, page.finalUrl);
+  if (fromData) return { draft: { ...fromData, imageUrl: fromData.imageUrl ?? openGraphImage(page.html, page.finalUrl) }, sourceUrl: page.finalUrl };
+
+  if (!env.GEMINI_API_KEY) return { error: 'no_recipe' };
+  try {
+    const fromText = await recipeFromText(pageText(page.html), openGraphImage(page.html, page.finalUrl), {
+      apiKey: env.GEMINI_API_KEY,
+      model: env.GEMINI_MODEL || defaultModel,
+    });
+    return fromText ? { draft: fromText, sourceUrl: page.finalUrl } : { error: 'no_recipe' };
+  } catch {
+    return { error: 'unavailable' };
+  }
+}

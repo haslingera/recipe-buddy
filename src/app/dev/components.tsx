@@ -32,6 +32,7 @@ import {
   ListGroup,
   ListRow,
   MediaRow,
+  Notice,
   Menu,
   PageHeader,
   Presence,
@@ -109,6 +110,7 @@ export default function ComponentsScreen() {
         <Specimen name="Button hint">
           <Button label={t('form.save')} hint="⌘ Enter" onPress={noop} />
           <Button fit label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+          <Button busy label={t('importLink.reading')} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -172,6 +174,9 @@ export default function ComponentsScreen() {
       </Section>
 
       <Section title={t('catalog.cards')}>
+        <Specimen name="Notice">
+          <Notice icon={LinkIcon} title={t('importLink.importedFrom', { site: 'example.com' })} text={t('importLink.importedHint')} />
+        </Specimen>
         <Specimen name="Card">
           <Card>
             <Text>{t('catalog.sampleStep')}</Text>
