@@ -28,6 +28,14 @@ look shows the changed images in "Files changed" (2-up, swipe, onion skin); merg
 <a href="add.tablet.png"><img src="add.tablet.png" alt="Add recipe, Tablet 768px" title="Add recipe, Tablet 768px" width="384"></a>
 <a href="add.desktop.png"><img src="add.desktop.png" alt="Add recipe, Desktop 1280px" title="Add recipe, Desktop 1280px" width="640"></a>
 
+## From a photo, opened directly
+
+`/from-photo`, widths 390, 768, 1280 px
+
+<a href="from-photo.mobile.png"><img src="from-photo.mobile.png" alt="From a photo, opened directly, Mobile 390px" title="From a photo, opened directly, Mobile 390px" width="195"></a>
+<a href="from-photo.tablet.png"><img src="from-photo.tablet.png" alt="From a photo, opened directly, Tablet 768px" title="From a photo, opened directly, Tablet 768px" width="384"></a>
+<a href="from-photo.desktop.png"><img src="from-photo.desktop.png" alt="From a photo, opened directly, Desktop 1280px" title="From a photo, opened directly, Desktop 1280px" width="640"></a>
+
 ## Recipe form, new
 
 `/recipe/new`, widths 390, 768, 1280 px
