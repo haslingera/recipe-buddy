@@ -162,3 +162,15 @@ test('a source that is a website can be opened', async () => {
   assert.equal(sourceLink(null, null), null);
   assert.equal(sourceLink('My notes', 'javascript:alert(1)'), null);
 });
+
+test('an ingredient line: a range after the amount, and spaces before commas', async () => {
+  const { splitRangeEnd, tidyName } = await import('../src/lib/ingredientText.ts');
+  assert.deepEqual(splitRangeEnd(' -3 EL Tomatemark'), { end: '3', rest: ' EL Tomatemark' });
+  assert.deepEqual(splitRangeEnd('–4 Zehen Knoblauch'), { end: '4', rest: ' Zehen Knoblauch' });
+  assert.deepEqual(splitRangeEnd(' - 1/2 TL Salz'), { end: '1/2', rest: ' TL Salz' });
+  assert.deepEqual(splitRangeEnd('-1,5 kg Mehl'), { end: '1,5', rest: ' kg Mehl' });
+  assert.equal(splitRangeEnd(' Eier'), null);
+  assert.equal(splitRangeEnd('-Minuten-Ei'), null);
+  assert.equal(tidyName('Fisolen , TK'), 'Fisolen, TK');
+  assert.equal(tidyName('Salz  &  Pfeffer ; nach Geschmack'), 'Salz & Pfeffer; nach Geschmack');
+});
