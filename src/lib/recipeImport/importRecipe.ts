@@ -11,8 +11,12 @@ type Env = {
   GEMINI_MODEL?: string;
 };
 
-/** The model used when `GEMINI_MODEL` is not set. Small and cheap; reading a recipe off a page does not need more. */
-export const defaultModel = 'gemini-2.5-flash-lite';
+/**
+ * The model used when `GEMINI_MODEL` is not set. Small and cheap; reading a recipe off a page does not need more.
+ * Google closes older models to new keys before it shuts them down (2.5 Flash-Lite answered 404 for a new key), so
+ * when the import starts failing with a 404, the error names the model to move to; set it here or in `GEMINI_MODEL`.
+ */
+export const defaultModel = 'gemini-3.5-flash-lite';
 
 export async function importRecipe(address: string, env: Env): Promise<ImportResult> {
   const url = publicUrl(address);
