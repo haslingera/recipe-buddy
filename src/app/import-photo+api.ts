@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   try {
     response = await fetch(url, {
       signal: AbortSignal.timeout(10_000),
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; RecipeBuddy)', accept: 'image/*' },
+      // Some sites only hand out their photos to their own pages
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; RecipeBuddy)', accept: 'image/*', referer: `${url.origin}/` },
     });
   } catch {
     return new Response('Image not reachable', { status: 502 });
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   const type = response.headers.get('content-type') ?? '';
   const length = Number(response.headers.get('content-length') ?? 0);
   if (!response.ok || !type.startsWith('image/') || type.includes('svg') || length > maxImageBytes) {
-    return new Response('Not a usable image', { status: 422 });
+    return new Response(`Not a usable image: the site answered ${response.status} with ${type || 'no type'}, ${length || 'unknown'} bytes`, { status: 422 });
   }
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength > maxImageBytes) return new Response('Image too large', { status: 422 });

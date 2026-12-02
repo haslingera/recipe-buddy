@@ -9,12 +9,12 @@ type Options = {
 
 const prompt = `You read the text of a web page and copy out the recipe on it. Do not invent anything.
 Answer with one JSON object and nothing else, in exactly this shape:
-{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "ingredients": string[], "steps": string[]}
+{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[]}
 - "found" is false if the page does not contain one recipe.
 - Keep the page's language. Do not translate.
 - "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil".
 - "steps": one entry per preparation step, without numbering.
-- "prepTime" and "cookTime" are minutes, or null if the page does not say.
+- "prepTime", "cookTime" and "totalTime" are minutes, or null if the page does not say. Leave a time null rather than guess it.
 - "description" is at most two sentences taken from the page, or null.`;
 
 function numberOrNull(value: unknown): number | null {
@@ -42,12 +42,17 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
   const steps = lines(record.steps);
   if (!title || (ingredients.length === 0 && steps.length === 0)) return null;
 
+  const prepTime = numberOrNull(record.prepTime);
+  const cookTime = numberOrNull(record.cookTime);
+  // A page that only gives the total time: shown as cooking time rather than lost, as with the page's own data
+  const totalTime = prepTime === null && cookTime === null ? numberOrNull(record.totalTime) : null;
+
   return {
     title,
     description: typeof record.description === 'string' && record.description.trim() ? record.description.trim() : null,
     servings: numberOrNull(record.servings),
-    prepTime: numberOrNull(record.prepTime),
-    cookTime: numberOrNull(record.cookTime),
+    prepTime,
+    cookTime: cookTime ?? totalTime,
     ingredients,
     steps,
     imageUrl,

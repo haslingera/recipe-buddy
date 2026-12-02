@@ -1,8 +1,12 @@
 // Run with `npm test`. Checks the JSON-LD reader of the link import against typical shapes of recipe pages.
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import { test } from 'node:test';
 
-import { parseDuration, recipeFromJsonLd } from '../src/lib/recipeImport/jsonLd.ts';
+register('./tsResolve.mjs', import.meta.url);
+const { parseDuration, recipeFromJsonLd } = await import('../src/lib/recipeImport/jsonLd.ts');
+const { pageImage } = await import('../src/lib/recipeImport/page.ts');
+const { draftFromModelAnswer } = await import('../src/lib/recipeImport/llm.ts');
 
 const page = (json) => `<html><head><script type="application/ld+json">${JSON.stringify(json)}</script></head><body></body></html>`;
 const url = 'https://example.com/recipes/lemon-pasta';
@@ -103,4 +107,34 @@ test('an image address that is not http(s) is dropped', () => {
     url,
   );
   assert.equal(draft?.imageUrl, null);
+});
+
+test('the page photo: sharing tags first, then the first large photo of the content', () => {
+  assert.equal(
+    pageImage('<meta content="/a.jpg" property="og:image"><img src="/b.jpg" width="800">', url),
+    'https://example.com/a.jpg',
+  );
+  assert.equal(pageImage('<meta name="twitter:image" content="https://cdn.example.com/t.jpg">', url), 'https://cdn.example.com/t.jpg');
+  const content =
+    '<header><img src="/logo.png" width="400"></header>' +
+    '<img src="/wp-content/uploads/avatar-gloria.jpg" width="400">' +
+    '<img src="/thumb.jpg" width="150" height="150">' +
+    '<img class="lazyload" src="data:image/gif;base64,R0l" data-lazy-src="/wp-content/uploads/fisolengulasch.jpg" width="1200" height="800">';
+  assert.equal(pageImage(content, url), 'https://example.com/wp-content/uploads/fisolengulasch.jpg');
+  assert.equal(pageImage('<img srcset="/s-800.jpg 800w, /s-1600.jpg 1600w" alt="">', url), 'https://example.com/s-800.jpg');
+  assert.equal(pageImage('<p>No pictures</p>', url), null);
+});
+
+test("the model's answer: a total time alone becomes the cooking time", () => {
+  const answer = (times) =>
+    JSON.stringify({ found: true, title: 'Fisolengulasch', ingredients: ['500 g Fisolen'], steps: ['Kochen.'], ...times });
+  const onlyTotal = draftFromModelAnswer(answer({ prepTime: null, cookTime: null, totalTime: 30 }), null);
+  assert.equal(onlyTotal?.prepTime, null);
+  assert.equal(onlyTotal?.cookTime, 30);
+  const both = draftFromModelAnswer(answer({ prepTime: 10, cookTime: 20, totalTime: 30 }), null);
+  assert.deepEqual([both?.prepTime, both?.cookTime], [10, 20]);
+  const prepOnly = draftFromModelAnswer(answer({ prepTime: 15, cookTime: null, totalTime: 45 }), null);
+  assert.deepEqual([prepOnly?.prepTime, prepOnly?.cookTime], [15, null]);
+  assert.equal(draftFromModelAnswer('{"found": false}', null), null);
+  assert.equal(draftFromModelAnswer('not json', null), null);
 });

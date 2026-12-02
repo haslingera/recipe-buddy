@@ -66,20 +66,55 @@ export async function fetchPage(url: URL): Promise<{ html: string; finalUrl: str
   return { html: new TextDecoder('utf-8').decode(bytes), finalUrl: response.url || url.toString() };
 }
 
-/** The page's address for its cover photo from the `og:image` tag, if there is one. */
-export function openGraphImage(html: string, pageUrl: string): string | null {
-  const tags = html.matchAll(/<meta\b[^>]*>/gi);
-  for (const [tag] of tags) {
-    if (!/property\s*=\s*["']og:image(:secure_url)?["']/i.test(tag)) continue;
-    const content = tag.match(/content\s*=\s*"([^"]*)"|content\s*=\s*'([^']*)'/i);
-    const address = content?.[1] ?? content?.[2];
-    if (!address) continue;
-    try {
-      const url = new URL(decodeEntities(address).trim(), pageUrl);
-      if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
-    } catch {
-      // Try the next tag
+function absoluteImage(address: string | undefined, pageUrl: string): string | null {
+  if (!address) return null;
+  try {
+    const url = new URL(decodeEntities(address).trim(), pageUrl);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function attribute(tag: string, name: string): string | undefined {
+  const match = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return match ? (match[1] ?? match[2] ?? match[3]) : undefined;
+}
+
+// Pictures in a page that are not the dish: the site's logo, icons, people's avatars, tracking pixels
+const notAPhoto = /logo|icon|avatar|gravatar|emoji|sprite|badge|banner|placeholder|pixel|spinner|loading|\.svg|\.gif|data:/i;
+
+/**
+ * The page's photo of the dish, for pages whose recipe data has none (or that have no recipe data). First what the
+ * page names as its picture for sharing (`og:image`, `twitter:image`, `image_src`), then the first large photo in its
+ * content.
+ */
+export function pageImage(html: string, pageUrl: string): string | null {
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const key = (attribute(tag, 'property') ?? attribute(tag, 'name') ?? '').toLowerCase();
+    if (key === 'og:image' || key === 'og:image:secure_url' || key === 'og:image:url' || key === 'twitter:image' || key === 'twitter:image:src') {
+      const found = absoluteImage(attribute(tag, 'content'), pageUrl);
+      if (found) return found;
     }
+  }
+  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+    if ((attribute(tag, 'rel') ?? '').toLowerCase() === 'image_src') {
+      const found = absoluteImage(attribute(tag, 'href'), pageUrl);
+      if (found) return found;
+    }
+  }
+  // The content's photos, often loaded lazily: the real address is then in a data attribute or the srcset
+  const body = html.replace(/<(header|nav|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ');
+  for (const [tag] of body.matchAll(/<img\b[^>]*>/gi)) {
+    const srcset = attribute(tag, 'data-lazy-srcset') ?? attribute(tag, 'data-srcset') ?? attribute(tag, 'srcset');
+    const address =
+      attribute(tag, 'data-lazy-src') ?? attribute(tag, 'data-src') ?? attribute(tag, 'data-orig-file') ?? srcset?.split(',')[0]?.trim().split(/\s+/)[0] ?? attribute(tag, 'src');
+    if (!address || notAPhoto.test(address) || notAPhoto.test(attribute(tag, 'class') ?? '')) continue;
+    const width = Number(attribute(tag, 'width') ?? 0);
+    const height = Number(attribute(tag, 'height') ?? 0);
+    if ((width && width < 300) || (height && height < 200)) continue;
+    const found = absoluteImage(address, pageUrl);
+    if (found) return found;
   }
   return null;
 }
