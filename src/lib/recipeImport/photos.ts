@@ -1,6 +1,6 @@
 // Reading a recipe from photos (a cookbook page, a card, a handwritten note) with a vision model. Server only.
 import type { ImportedDraft } from './jsonLd';
-import { answerShape, askModel, draftFromModelAnswer, type Options } from './llm';
+import { answerShape, askModel, draftFromModelAnswer, inOwnWords, RecitationError, type Options } from './llm';
 import { maxImages, maxPhotos, type DishBox, type PhotoImportError } from './photoTypes';
 
 export { maxPhotos, type DishBox, type PhotoImportError };
@@ -55,14 +55,18 @@ export function photosFromBody(body: unknown): string[] | null {
 }
 
 export async function recipeFromPhotos(photos: string[], options: Options): Promise<PhotoImportResult> {
+  const images = photos.flatMap((data, index) => [{ text: `PHOTO ${index + 1}:` }, { inlineData: { mimeType: 'image/jpeg', data } }]);
+  // Photos take the model longer than a page's text
+  const ask = (question: string) => askModel([{ text: question }, ...images], options, 45_000);
   let answer: string;
   try {
-    answer = await askModel(
-      [{ text: prompt }, ...photos.flatMap((data, index) => [{ text: `PHOTO ${index + 1}:` }, { inlineData: { mimeType: 'image/jpeg', data } }])],
-      options,
-      // Photos take the model longer than a page's text
-      45_000,
-    );
+    try {
+      answer = await ask(prompt);
+    } catch (error) {
+      // A recipe printed in a book or on a big site: Gemini won't copy it word for word, so it writes the steps itself
+      if (!(error instanceof RecitationError)) throw error;
+      answer = await ask(`${prompt}\n${inOwnWords}`);
+    }
   } catch (error) {
     return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
   }
