@@ -11,9 +11,10 @@ import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
-import { formatPartQuantity, formatScaledQuantity } from '@/lib/ingredient';
+import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
+import { useUnitSystem } from '@/lib/unitPreference';
 import { sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
@@ -41,6 +42,7 @@ export default function RecipeDetailScreen() {
   // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
   // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
+  const unitSystem = useUnitSystem();
   // Where there is no share sheet the list is copied, and the button says so for a moment
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -90,6 +92,9 @@ export default function RecipeDetailScreen() {
   const shownServings = servings ?? recipe.servings;
   const factor = recipe.servings && shownServings ? shownServings / recipe.servings : 1;
   const wide = sideBySide;
+  // In the unit system chosen in Settings, where an amount converts
+  const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
+  const converted = quantities.some((quantity) => quantity.converted);
 
   const ingredients = (
     <View>
@@ -102,12 +107,18 @@ export default function RecipeDetailScreen() {
           <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
         </View>
       ) : null}
+      {/* Only when something on the list really is in other units than the recipe's */}
+      {converted ? (
+        <Text variant="hint" style={styles.controls}>
+          {unitSystem === 'us' ? t('detail.shownInUs') : t('detail.shownInMetric')}
+        </Text>
+      ) : null}
       {recipe.ingredients.length ? (
         recipe.ingredients.map((ingredient, index) => (
           <CheckRow
             key={index}
             size="small"
-            value={formatScaledQuantity(ingredient, language, factor)}
+            value={quantities[index].text}
             label={ingredient.name}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
@@ -128,7 +139,7 @@ export default function RecipeDetailScreen() {
             onPress={async () => {
               const outcome = await shareText({
                 title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
-                text: ingredientListText(recipe.ingredients, language, factor),
+                text: ingredientListText(recipe.ingredients, language, factor, unitSystem),
               });
               if (outcome === 'copied') setCopied(true);
             }}
@@ -172,8 +183,8 @@ export default function RecipeDetailScreen() {
                         size="small"
                         value={
                           link.amount != null && ingredient.amount !== null
-                            ? formatPartQuantity(ingredient.unit, link.amount, language, factor)
-                            : formatScaledQuantity(ingredient, language, factor)
+                            ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                            : formatShownQuantity(ingredient, language, factor, unitSystem).text
                         }
                         label={ingredient.name}
                         checked={Boolean(stepTicks[key])}

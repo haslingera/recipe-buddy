@@ -212,6 +212,27 @@ test('the cover cut out around the dish', () => {
   assert.deepEqual(whole, { x: 0, y: 438, width: 1500, height: 1125 });
 });
 
+const { convertAmount, roundAmount } = await import('../src/lib/unitConversion.ts');
+
+test('converting units', () => {
+  assert.deepEqual(convertAmount(2, 'cup', 'metric'), { amount: 475, unit: 'ml' });
+  assert.deepEqual(convertAmount(2, 'oz', 'metric'), { amount: 55, unit: 'g' });
+  assert.deepEqual(convertAmount(3, 'lb', 'metric'), { amount: 1.25, unit: 'kg' });
+  assert.deepEqual(convertAmount(5, 'cup', 'metric'), { amount: 1.25, unit: 'l' });
+  assert.equal(convertAmount(200, 'g', 'metric'), null, 'already metric');
+  assert.equal(convertAmount(2, 'tbsp', 'metric'), null, 'spoons stay');
+  assert.deepEqual(convertAmount(200, 'g', 'us'), { amount: 7, unit: 'oz' });
+  assert.deepEqual(convertAmount(1, 'kg', 'us'), { amount: 2.25, unit: 'lb' });
+  assert.deepEqual(convertAmount(250, 'ml', 'us'), { amount: 1, unit: 'cup' });
+  assert.deepEqual(convertAmount(30, 'ml', 'us'), { amount: 2, unit: 'tbsp' });
+  assert.deepEqual(convertAmount(5, 'ml', 'us'), { amount: 1, unit: 'tsp' });
+  assert.equal(convertAmount(2, 'cup', 'us'), null, 'already US');
+  assert.equal(convertAmount(2, 'cup', 'written'), null);
+  assert.equal(convertAmount(1, 'piece', 'metric'), null);
+  assert.equal(roundAmount(0.01, 'g'), 0.25);
+  assert.equal(roundAmount(473.2, 'ml'), 475);
+});
+
 const { fold, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
 
