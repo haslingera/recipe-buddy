@@ -40,6 +40,7 @@ import {
   Photo,
   PhotoField,
   PhotoTiles,
+  TagField,
   RowList,
   Screen,
   Sheet,
@@ -51,9 +52,10 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
+import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
@@ -161,6 +163,19 @@ export default function ComponentsScreen() {
             <Chip label={t('detail.servings', { count: 2 })} tone="peach" />
             <Chip label={t('catalog.sampleTitle')} tone="green" />
           </View>
+        </Specimen>
+        <Specimen name='Chip tone="quiet" (the tags on a recipe)'>
+          <View style={styles.row}>
+            {sampleTags.map((tag) => (
+              <Chip key={tag} label={tag} tone="quiet" />
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="ChoiceChips selectedKeys (several to choose, e.g. tag filters)">
+          <TagFiltersCatalog />
+        </Specimen>
+        <Specimen name="ChoiceChips selectedKeys scroll (one row that scrolls sideways, on a phone)">
+          <TagFiltersCatalog scroll />
         </Specimen>
       </Section>
 
@@ -278,6 +293,12 @@ export default function ComponentsScreen() {
         </Specimen>
         <Specimen name="TextField label multiline">
           <TextField label={t('form.description')} placeholder={t('form.optional')} multiline />
+        </Specimen>
+        <Specimen name="TextField icon trailing (search, with a button to clear it once something is typed)">
+          <SearchFieldCatalog />
+        </Specimen>
+        <Specimen name="TagField (tags as chips; Enter or a comma adds one, Backspace takes the last one back; suggestions under it)">
+          <TagFieldCatalog />
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
@@ -414,6 +435,53 @@ export default function ComponentsScreen() {
 
 const buttonVariants: ButtonVariant[] = ['primary', 'secondary', 'text'];
 const controlSizes: ControlSize[] = ['default', 'small'];
+
+const sampleTags = ['quick', 'vegetarian', 'brunch', 'baking', 'pasta', 'soup', 'bread'];
+
+function TagFiltersCatalog({ scroll }: { scroll?: boolean }) {
+  const [chosen, setChosen] = useState<string[]>(['vegetarian']);
+  return (
+    <ChoiceChips
+      scroll={scroll}
+      options={sampleTags.map((tag) => ({ key: tag, label: tag }))}
+      selectedKeys={chosen}
+      onSelect={(tag) => setChosen((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag]))}
+    />
+  );
+}
+
+function SearchFieldCatalog() {
+  const { t } = useLanguage();
+  const [query, setQuery] = useState('');
+  return (
+    <TextField
+      accessibilityLabel={t('list.search')}
+      placeholder={t('list.search')}
+      icon={MagnifierIcon}
+      value={query}
+      onChangeText={setQuery}
+      trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+    />
+  );
+}
+
+function TagFieldCatalog() {
+  const { t } = useLanguage();
+  const [tags, setTags] = useState<string[]>(['quick', 'vegetarian']);
+  return (
+    <TagField
+      label={t('form.tags')}
+      hint={t('form.optionalHint')}
+      tags={tags}
+      onChange={setTags}
+      addTags={addTags}
+      suggestionsFor={(typed) => tagSuggestions(sampleTags, tags, typed)}
+      placeholder={t('form.tagsPlaceholder')}
+      removeLabel={(tag) => t('form.removeTag', { tag })}
+      note={t('form.tagsNote')}
+    />
+  );
+}
 
 /** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
 function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: boolean }) {

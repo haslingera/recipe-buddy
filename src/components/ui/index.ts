@@ -36,6 +36,7 @@ export { Sheet } from './Sheet';
 export { type ControlSize } from './size';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
+export { TagField } from './TagField';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { TextLink } from './TextLink';

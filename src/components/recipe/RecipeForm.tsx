@@ -3,13 +3,14 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, Button, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { clearlyMentioned, startingAmount } from '@/lib/stepIngredients';
+import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
@@ -64,6 +65,12 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  // The tags of every recipe, to offer while typing
+  const [knownTags, setKnownTags] = useState<string[]>([]);
+  useEffect(() => {
+    repository.list().then((recipes) => setKnownTags(allTags(recipes)));
+  }, [repository]);
   // The cover photo: untouched, a newly picked one (a file that is only stored when the recipe is saved), or removed
   const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(initialPhoto ?? null);
   const storedPhoto = usePhotoUri(initial?.imagePath ?? null);
@@ -270,7 +277,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         imagePath,
         sourceNote: sourceNote.trim() || null,
         sourceUrl: initial?.sourceUrl ?? null,
-        tags: initial?.tags ?? [],
+        tags,
       });
       haptics.success();
     } catch {
@@ -580,6 +587,19 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
           ) : null}
           <GridCell column={1} span={12}>
             <View style={styles.basics}>{extras}</View>
+          </GridCell>
+          <GridCell column={1} span={12}>
+            <TagField
+              label={t('form.tags')}
+              hint={t('form.optionalHint')}
+              tags={tags}
+              onChange={setTags}
+              addTags={addTags}
+              suggestionsFor={(typed) => tagSuggestions(knownTags, tags, typed)}
+              placeholder={t('form.tagsPlaceholder')}
+              removeLabel={(tag) => t('form.removeTag', { tag })}
+              note={hasTouch ? t('form.tagsNoteTouch') : t('form.tagsNote')}
+            />
           </GridCell>
           <GridCell column={1} span={half}>
             <View style={styles.nextBlock}>{ingredientsSection}</View>

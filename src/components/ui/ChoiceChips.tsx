@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { colors, pagePadding, radius, spacing } from '@/theme';
 
 import { fillStyle } from './surface';
 import { haptics } from './haptics';
@@ -13,6 +13,10 @@ type Props = {
   options: ChoiceOption[];
   /** Key of the chosen option. Leave out when the chips are suggestions rather than a choice. */
   selected?: string;
+  /** Several can be chosen (filters): the keys of the chosen ones. Instead of `selected`. */
+  selectedKeys?: string[];
+  /** One row that scrolls sideways instead of wrapping, e.g. filters on a phone. */
+  scroll?: boolean;
   onSelect: (key: string) => void;
   /** Adds a first chip that selects the empty key, e.g. "none". */
   noneLabel?: string;
@@ -21,38 +25,47 @@ type Props = {
 };
 
 /** Options to pick from, as a row of pills that wraps. */
-export function ChoiceChips({ options, selected, onSelect, noneLabel, onTouchStart }: Props) {
+export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false }: Props) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
+  const choosing = selected !== undefined || selectedKeys !== undefined;
 
-  return (
-    <View style={styles.row}>
-      {all.map((option) => {
-        const isSelected = selected === option.key;
-        return (
-          <Pressable
-            key={option.key || 'none'}
-            {...instantPress}
-            accessibilityRole="button"
-            aria-pressed={selected === undefined ? undefined : isSelected}
-            onPressIn={onTouchStart}
-            onPress={() => {
-              haptics.select();
-              onSelect(option.key);
-            }}
-            style={(state) => [styles.chip, isSelected ? styles.selected : fillStyle(interaction(state))]}
-          >
-            <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={styles.label}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+  const chips = all.map((option) => {
+    const isSelected = selectedKeys ? selectedKeys.includes(option.key) : selected === option.key;
+    return (
+      <Pressable
+        key={option.key || 'none'}
+        {...instantPress}
+        accessibilityRole="button"
+        aria-pressed={choosing ? isSelected : undefined}
+        onPressIn={onTouchStart}
+        onPress={() => {
+          haptics.select();
+          onSelect(option.key);
+        }}
+        style={(state) => [styles.chip, isSelected ? styles.selected : fillStyle(interaction(state))]}
+      >
+        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={styles.label}>
+          {option.label}
+        </Text>
+      </Pressable>
+    );
+  });
+
+  return scroll ? (
+    // Runs to the page's edges, so a chip cut off there shows the row goes on; its first chip is on the content's edge
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={[styles.row, styles.scrollRow]}>
+      {chips}
+    </ScrollView>
+  ) : (
+    <View style={styles.row}>{chips}</View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
+  // Room above and below inside the scroller, so a keyboard focus ring isn't cut off
+  scroller: { marginHorizontal: -pagePadding, marginVertical: -spacing.s, flexGrow: 0 },
+  scrollRow: { flexWrap: 'nowrap', paddingHorizontal: pagePadding, paddingVertical: spacing.s },
   chip: {
     minHeight: 36,
     paddingHorizontal: 14,
