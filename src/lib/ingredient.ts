@@ -2,6 +2,7 @@ import type { Language } from '@/i18n';
 
 import { formatAmount } from './format';
 import { splitRangeEnd, tidyName } from './ingredientText';
+import { convertAmount, roundAmount, type UnitSystem } from './unitConversion';
 import { findUnitKey, unitLabel } from './units';
 
 export type IngredientParts = { amount: number | null; unit: string; name: string };
@@ -91,10 +92,7 @@ const quarters = ['', '¼', '½', '¾'];
  */
 export function scaleAmount(amount: number | null, unit: string, factor: number): number | null {
   if (amount === null || factor === 1) return amount;
-  const scaled = amount * factor;
-  if (scaled >= 50 && ['g', 'ml'].includes(unit)) return Math.round(scaled / 5) * 5;
-  if (scaled >= 10) return Math.round(scaled);
-  return Math.max(0.25, Math.round(scaled * 4) / 4);
+  return roundAmount(amount * factor, unit);
 }
 
 /** A scaled amount as a person writes it: "1½", "¾", "12". */
@@ -127,4 +125,26 @@ export function formatScaledQuantity(
 export function formatPartQuantity(unit: string, amount: number, language: Language, factor = 1): string {
   const scaled = factor === 1 ? amount : (scaleAmount(amount, unit, factor) ?? amount);
   return [formatScaledAmount(scaled, language), unitLabel(unit, language, scaled)].filter(Boolean).join(' ');
+}
+
+/**
+ * The quantity as shown on the recipe page: for `factor` times the servings, and in the chosen unit system where it
+ * converts (`converted` then says so). Otherwise exactly as `formatScaledQuantity`.
+ */
+export function formatShownQuantity(
+  { amount, unit }: Pick<IngredientParts, 'amount' | 'unit'>,
+  language: Language,
+  factor: number,
+  system: UnitSystem,
+): { text: string; converted: boolean } {
+  const other = amount === null ? null : convertAmount(amount * factor, unit, system);
+  if (!other) return { text: formatScaledQuantity({ amount, unit }, language, factor), converted: false };
+  return { text: [formatScaledAmount(other.amount, language), unitLabel(other.unit, language, other.amount)].join(' '), converted: true };
+}
+
+/** The part of an ingredient a step uses, like `formatPartQuantity`, in the chosen unit system where it converts. */
+export function formatShownPart(unit: string, amount: number, language: Language, factor: number, system: UnitSystem): string {
+  const other = convertAmount(amount * factor, unit, system);
+  if (!other) return formatPartQuantity(unit, amount, language, factor);
+  return [formatScaledAmount(other.amount, language), unitLabel(other.unit, language, other.amount)].join(' ');
 }

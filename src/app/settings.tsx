@@ -6,11 +6,19 @@ import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
+import type { UnitSystem } from '@/lib/unitConversion';
+import { setUnitSystem, useUnitSystem } from '@/lib/unitPreference';
 import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const { t, language, preference, setPreference } = useLanguage();
   const repository = useRecipeRepository();
+  const unitSystem = useUnitSystem();
+  const unitChoices: { value: UnitSystem; label: string; hint: string }[] = [
+    { value: 'written', label: t('settings.unitsWritten'), hint: t('settings.unitsWrittenHint') },
+    { value: 'metric', label: t('settings.unitsMetric'), hint: t('settings.unitsMetricHint') },
+    { value: 'us', label: t('settings.unitsUs'), hint: t('settings.unitsUsHint') },
+  ];
 
   const choices: { value: LanguagePreference; label: string; hint?: string }[] = [
     { value: 'system', label: t('settings.system'), hint: t('settings.systemHint') },
@@ -33,6 +41,23 @@ export default function SettingsScreen() {
           />
         ))}
       </ListGroup>
+
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.units')}
+      </Text>
+      <ListGroup accessibilityRole="radiogroup">
+        {unitChoices.map((choice) => (
+          <ListRow
+            key={choice.value}
+            title={choice.label}
+            description={choice.hint}
+            accessory="radio"
+            selected={unitSystem === choice.value}
+            onPress={() => setUnitSystem(choice.value)}
+          />
+        ))}
+      </ListGroup>
+      <Text variant="hint">{t('settings.unitsNote')}</Text>
 
       <Text variant="eyebrow" style={styles.section}>
         {t('settings.developer')}
