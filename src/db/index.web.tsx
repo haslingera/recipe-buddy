@@ -188,6 +188,8 @@ const repository: RecipeRepository = {
       const local = await recipes.get(recipe.id);
       // A change on this device that is newer wins, and goes up with the next upload
       if (local?.changed && local.updatedAt >= recipe.updatedAt) return false;
+      // Nothing new: this version is here already, or a delete of something this device never had
+      if (local ? !local.changed && local.updatedAt === recipe.updatedAt : recipe.deletedAt) return false;
       if (recipe.deletedAt) await recipes.delete(recipe.id);
       else await recipes.put({ ...recipe, deletedAt: null, changed: 0, onAccount: 1 });
       if (local?.imagePath && local.imagePath !== recipe.imagePath) await removePhoto(local.imagePath);

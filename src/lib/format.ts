@@ -36,3 +36,17 @@ export function totalTime(prepTime: number | null, cookTime: number | null): num
   if (prepTime === null && cookTime === null) return null;
   return (prepTime ?? 0) + (cookTime ?? 0);
 }
+
+/** When something last happened, as a sync status says it: "just now", "5 min ago", "today, 18:40", or a date. */
+export function formatSyncedTime(time: string, language: Language, t: Translate, now = new Date()): string {
+  const then = new Date(time);
+  const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+  if (minutes < 1) return t('account.justNow');
+  if (minutes < 60) return t('account.minutesAgo', { minutes });
+  const clock = then.toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' });
+  const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const days = Math.round((day(now) - day(then)) / 86_400_000);
+  if (days === 0) return t('account.today', { time: clock });
+  if (days === 1) return t('account.yesterday', { time: clock });
+  return then.toLocaleString(localeFor(language), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
