@@ -44,6 +44,8 @@ Any change to the data model must be made in both implementations. Fields of a r
 
 In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; schema changes only through new migrations in `src/db/migrations.ts` (`PRAGMA user_version`). In IndexedDB, recipes are stored as whole objects; index changes need a new `version()` in `index.web.tsx`.
 
+Sync bookkeeping (phase 6) sits beside the recipe in storage, never in `Recipe`: `deletedAt` (a deleted recipe the account has stays as a mark without its contents until sync passes the delete on; one only on this device is simply gone), `changed` (needs uploading; every create, update and delete sets it) and `onAccount` (the account has it). SQLite has them as the columns `deleted_at`, `changed`, `on_account` (migration 2), IndexedDB as fields with `changed` indexed (Dexie `version(3)`). Screens never see them: `list` and `get` skip delete marks. Sync uses only `repository.sync` (`SyncStore` in `src/db/repository.ts`): `changed`, `markUploaded` (only if the recipe wasn't changed again meanwhile), `applyRemote` (the newer `updatedAt` wins; a local change that is newer stays and goes up next), `forgetAccount` (on sign-out: all changed again, none on an account, marks dropped) and the photo bytes. Photos are named `<uuid>.jpg` on every platform (older web photos have no `.jpg`), so a synced photo keeps its name everywhere.
+
 ## Phases
 
 1. **Foundation** (done): overview, an add button beside its title leading to a choice (link, photo, write it yourself), manual form, recipe detail, local storage, a cover photo per recipe (camera or gallery, fixed 4:3 ratio), and the motion foundation in the UI kit (animations, haptics, image component with fade-in, transitions)

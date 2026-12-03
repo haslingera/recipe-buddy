@@ -32,3 +32,21 @@ export function removePhoto(imagePath: string | null) {
     // A photo that cannot be deleted is only wasted space
   }
 }
+
+export async function photoBytes(imagePath: string): Promise<Uint8Array | null> {
+  const file = new File(folder(), imagePath);
+  return file.exists ? await file.bytes() : null;
+}
+
+export function hasPhoto(imagePath: string): boolean {
+  return new File(folder(), imagePath).exists;
+}
+
+/** Stores a photo downloaded from the account under the name it has there. */
+export async function storePhoto(imagePath: string, bytes: Uint8Array) {
+  const directory = folder();
+  directory.create({ intermediates: true, idempotent: true });
+  const file = new File(directory, imagePath);
+  if (!file.exists) file.create();
+  await file.write(bytes);
+}

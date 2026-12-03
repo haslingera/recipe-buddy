@@ -2,11 +2,22 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useMemo, type ReactNode } from 'react';
 
 import { migrateDb } from './migrations';
-import { photoUrl, removePhoto, savePhoto } from './photos';
-import { createRecipe, deleteRecipe, getRecipe, listRecipes, updateRecipe } from './recipes';
+import { hasPhoto, photoBytes, photoUrl, removePhoto, savePhoto, storePhoto } from './photos';
+import {
+  changedRecipes,
+  createRecipe,
+  deleteRecipe,
+  forgetAccount,
+  getRecipe,
+  getRow,
+  listRecipes,
+  markUploaded,
+  updateRecipe,
+  writeRemote,
+} from './recipes';
 import type { RecipeRepository } from './repository';
 
-export type { RecipeRepository } from './repository';
+export type { RecipeRepository, SyncRecipe, SyncStore } from './repository';
 
 const listeners = new Set<() => void>();
 
@@ -53,6 +64,26 @@ export function useRecipeRepository(): RecipeRepository {
         return () => {
           listeners.delete(listener);
         };
+      },
+      sync: {
+        changed: () => changedRecipes(db),
+        markUploaded: (id, updatedAt) => markUploaded(db, id, updatedAt),
+        applyRemote: async (recipe) => {
+          const local = await getRow(db, recipe.id);
+          // A change on this device that is newer wins, and goes up with the next upload
+          if (local?.changed && local.updatedAt >= recipe.updatedAt) return false;
+          await writeRemote(db, recipe);
+          if (local?.imagePath && local.imagePath !== recipe.imagePath) removePhoto(local.imagePath);
+          notify();
+          return true;
+        },
+        forgetAccount: async () => {
+          await forgetAccount(db);
+          notify();
+        },
+        photoBytes,
+        hasPhoto: async (imagePath) => hasPhoto(imagePath),
+        storePhoto,
       },
     }),
     [db],
