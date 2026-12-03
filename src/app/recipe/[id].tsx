@@ -5,7 +5,8 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
 import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
+import { useHasTouch } from '@/components/ui/interaction';
+import { ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -43,7 +44,8 @@ export default function RecipeDetailScreen() {
   // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
   const unitSystem = useUnitSystem();
-  // Where there is no share sheet the list is copied, and the button says so for a moment
+  // A computer copies the list (as does a browser with no share sheet), and the button says so for a moment
+  const hasTouch = useHasTouch();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -134,10 +136,12 @@ export default function RecipeDetailScreen() {
             variant="secondary"
             size="small"
             fit
-            icon={ShareIcon}
-            label={copied ? t('detail.shareCopied') : t('detail.share')}
+            // A touch device hands the list to the share sheet; a computer copies it
+            icon={hasTouch ? ShareIcon : CopyIcon}
+            label={copied ? t('detail.shareCopied') : hasTouch ? t('detail.share') : t('detail.copy')}
             onPress={async () => {
               const outcome = await shareText({
+                sheet: hasTouch,
                 title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
                 text: ingredientListText(recipe.ingredients, language, factor, unitSystem),
               });

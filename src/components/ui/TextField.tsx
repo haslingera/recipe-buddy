@@ -82,26 +82,12 @@ function heightFor(lines: number) {
  * a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is something to scroll to.
  */
 function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
-  const { style } = element;
-  style.overflowY = 'hidden';
+  element.style.height = 'auto';
+  element.style.overflowY = 'hidden';
   // The border the screen really draws: a 1.5px border is 1px on a normal screen
-  const borders = element.offsetHeight - element.clientHeight;
-  const computed = getComputedStyle(element);
-  const padding = parseFloat(computed.paddingTop) + parseFloat(computed.paddingBottom);
-  // Only the text is measured, with no padding and no min height: browsers don't agree on how much of a textarea's
-  // padding its scrollHeight counts, so the padding (with a footer's room in it) is added here
-  const { paddingTop, paddingBottom, minHeight } = style;
-  style.height = '0px';
-  style.minHeight = '0px';
-  style.paddingTop = '0px';
-  style.paddingBottom = '0px';
-  const text = element.scrollHeight;
-  style.paddingTop = paddingTop;
-  style.paddingBottom = paddingBottom;
-  style.minHeight = minHeight;
-  const natural = text + padding + borders;
-  style.height = `${natural}px`;
-  if (maxHeight !== undefined && natural > maxHeight + 2) style.overflowY = 'auto';
+  const natural = element.scrollHeight + element.offsetHeight - element.clientHeight;
+  element.style.height = `${natural}px`;
+  if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
 }
 
 export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
@@ -251,7 +237,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
           {kept ? (
             <Animated.View
               pointerEvents="box-none"
-              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, rest === null ? { height: room, opacity: shown } : { height: rest, opacity: 1 }]}
+              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.footerWithTrailing : null, rest === null ? { height: room, opacity: shown } : { height: rest, opacity: 1 }]}
             >
               <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
                 <Divider tight />
@@ -318,6 +304,9 @@ const styles = StyleSheet.create({
   // From the top of its room down, so it stays under the text as the room opens; a hairline between it and the text
   footerContent: { position: 'absolute', top: 0, start: 0, end: 0, paddingTop: spacing.s, gap: spacing.s },
   footerWithLeading: { start: leadingStart + 25 },
+  // Ends where the text ends, which keeps the control's room free; padding wouldn't do, as the footer's content is
+  // positioned
+  footerWithTrailing: { end: trailingInset + trailingSize + spacing.s },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   input: {
     minHeight: controlHeight,
