@@ -27,6 +27,7 @@ export { PageHeader } from './PageHeader';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';
 export { PhotoField } from './PhotoField';
+export { PhotoTiles } from './PhotoTiles';
 export { Presence, type PresenceItem } from './Presence';
 export { Radio } from './Radio';
 export { RowList } from './RowList';

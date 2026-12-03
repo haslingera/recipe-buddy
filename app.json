@@ -29,13 +29,18 @@
       "output": "server"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "origin": "https://recipe-buddy.expo.app"
+        }
+      ],
       "expo-sqlite",
       [
         "expo-image-picker",
         {
-          "photosPermission": "RecipeBuddy needs your photos so you can pick a cover photo for a recipe.",
-          "cameraPermission": "RecipeBuddy needs the camera so you can take a cover photo for a recipe.",
+          "photosPermission": "RecipeBuddy needs your photos so you can pick a cover photo or read a recipe from a photo.",
+          "cameraPermission": "RecipeBuddy needs the camera so you can take a cover photo or photograph a recipe.",
           "microphonePermission": false
         }
       ],

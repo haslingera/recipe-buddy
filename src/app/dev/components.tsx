@@ -39,6 +39,7 @@ import {
   Presence,
   Photo,
   PhotoField,
+  PhotoTiles,
   RowList,
   Screen,
   Sheet,
@@ -210,6 +211,18 @@ export default function ComponentsScreen() {
           <View style={styles.fillFrame}>
             <PhotoFieldCatalog fill />
           </View>
+        </Specimen>
+        <Specimen name="PhotoTiles (the add tile adds the sample photo, up to 4; the cross removes one; on the web, drop photos on them)">
+          <PhotoTilesCatalog count={2} />
+        </Specimen>
+        <Specimen name="PhotoTiles empty">
+          <PhotoTilesCatalog count={0} />
+        </Specimen>
+        <Specimen name="PhotoTiles dragOver (image files dragged over them)">
+          <PhotoTilesCatalog count={1} dragOver />
+        </Specimen>
+        <Specimen name="PhotoTiles without onAdd and onRemove (while the photos are read)">
+          <PhotoTilesCatalog count={2} still />
         </Specimen>
       </Section>
 
@@ -420,6 +433,30 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
       onRemove={() => setPhoto(null)}
       // Shown as it is, uncropped: the field crops it to fit anyway
       onDropFile={(file) => setPhoto(URL.createObjectURL(file))}
+      dragOver={dragOver}
+    />
+  );
+}
+
+/** Photos of a recipe's pages with live state: the add tile adds the sample photo, the cross removes one. */
+function PhotoTilesCatalog({ count, dragOver, still }: { count: number; dragOver?: boolean; still?: boolean }) {
+  const { t } = useLanguage();
+  const [photos, setPhotos] = useState<{ key: string; source: string | number }[]>(() =>
+    Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
+  );
+
+  return (
+    <PhotoTiles
+      photos={photos}
+      photoLabel={(n) => t('importPhoto.photoLabel', { n })}
+      removeLabel={(n) => t('importPhoto.remove', { n })}
+      addLabel={t('importPhoto.add')}
+      max={4}
+      onAdd={still ? undefined : () => setPhotos((current) => [...current, { key: String(Date.now()), source: sampleDish }])}
+      onRemove={still ? undefined : (index) => setPhotos((current) => current.filter((_, at) => at !== index))}
+      onDropFiles={
+        still ? undefined : (files) => setPhotos((current) => [...current, ...files.map((file) => ({ key: `${file.name}${Date.now()}`, source: URL.createObjectURL(file) }))].slice(0, 4))
+      }
       dragOver={dragOver}
     />
   );

@@ -1,7 +1,7 @@
 // The fallback for pages without schema.org data: a language model reads the page's text. Server only.
 import type { ImportedDraft } from './jsonLd';
 
-type Options = {
+export type Options = {
   apiKey: string;
   /** The model's name, as the provider's API lists it */
   model: string;
@@ -18,7 +18,7 @@ name, not the post's first line.`,
 
 export type Source = keyof typeof intro;
 
-const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
+export const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
 {"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[]}
 - "found" is false if the page does not contain one recipe.
 - Keep the page's language. Do not translate.
@@ -70,14 +70,23 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
 }
 
 /** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
-export async function recipeFromText(text: string, imageUrl: string | null, { apiKey, model }: Options, source: Source = 'page'): Promise<ImportedDraft | null> {
+export async function recipeFromText(text: string, imageUrl: string | null, options: Options, source: Source = 'page'): Promise<ImportedDraft | null> {
   const prompt = `${intro[source]}\n${answerShape}`;
+  const answer = await askModel([{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }], options);
+  return draftFromModelAnswer(answer, imageUrl);
+}
+
+/** A piece of the question: text, or an image as base64. */
+export type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
+
+/** Sends one question to Gemini and gives back its JSON answer as text. Throws if the service cannot be reached. */
+export async function askModel(parts: Part[], { apiKey, model }: Options, timeoutMs = 25_000): Promise<string> {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(timeoutMs),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }] }],
+      contents: [{ role: 'user', parts }],
       generationConfig: { responseMimeType: 'application/json', temperature: 0 },
     }),
   });
@@ -92,6 +101,5 @@ export async function recipeFromText(text: string, imageUrl: string | null, { ap
     throw new Error(`Gemini answered ${response.status} for ${model}${message ? `: ${message.slice(0, 300)}` : ''}`);
   }
   const body = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  const answer = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
-  return draftFromModelAnswer(answer, imageUrl);
+  return body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
 }
