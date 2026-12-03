@@ -144,11 +144,11 @@ export const LinkIcon = icon(
   </>,
 );
 
-export const MagniferIcon = icon(
+export const MagnifierIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
       <Circle cx="11.5" cy="11.5" r="9.5" />
-      <Path d="M18.5 18.5L22 22" />
+      <Path d="M18.2168 18.2178L21.9994 22.0004" />
     </G>
   </>,
 );

@@ -52,7 +52,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, MagniferIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -457,7 +457,7 @@ function SearchFieldCatalog() {
     <TextField
       accessibilityLabel={t('list.search')}
       placeholder={t('list.search')}
-      icon={MagniferIcon}
+      icon={MagnifierIcon}
       value={query}
       onChangeText={setQuery}
       trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}

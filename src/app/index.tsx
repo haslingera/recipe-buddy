@@ -20,7 +20,7 @@ import {
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { ChefHatIcon, MagniferIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { matchesRecipe, searchWords } from '@/lib/search';
@@ -93,7 +93,7 @@ export default function RecipeListScreen() {
             <TextField
               accessibilityLabel={t('list.search')}
               placeholder={t('list.search')}
-              icon={MagniferIcon}
+              icon={MagnifierIcon}
               value={query}
               onChangeText={setQuery}
               autoCapitalize="none"
