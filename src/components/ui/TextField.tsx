@@ -5,6 +5,7 @@ import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme
 
 import { useReduceMotion } from './Appear';
 import { Divider } from './Divider';
+import type { Icon } from './icons';
 
 import { keyOf, noAutofill } from './interaction';
 import { Field } from './Field';
@@ -43,6 +44,8 @@ type Props = TextInputProps & {
    * with `label` or `accessibilityLabel`.
    */
   leading?: string;
+  /** An icon at the left end inside the field, in the muted color, e.g. a magnifier in a search field. Not with `leading`. */
+  icon?: Icon;
   /** A unit at the right end inside the field, e.g. "min". Single-line fields only. */
   suffix?: string;
   /**
@@ -87,7 +90,7 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
 }
 
-export function TextField({ label, hint, error, note, leading, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
@@ -176,6 +179,7 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
               multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
               multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
               leading ? styles.withLeading : null,
+              IconComponent ? styles.withIcon : null,
               suffix ? styles.withSuffix : null,
               trailing ? styles.withTrailing : null,
               kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
@@ -211,6 +215,11 @@ export function TextField({ label, hint, error, note, leading, suffix, trailing,
               <Text variant="bodyStrong">
                 {leading}
               </Text>
+            </View>
+          ) : null}
+          {IconComponent ? (
+            <View pointerEvents="none" aria-hidden style={styles.icon}>
+              <IconComponent size={iconSize} color={colors.muted} />
             </View>
           ) : null}
           {suffix ? (
@@ -265,10 +274,14 @@ const trailingInset = (controlHeight - trailingSize) / 2;
 // Puts a digit as far from the field's left edge as from its top and bottom, about 19px: digits are lower than they
 // are far in, because of the room their line keeps above and below them
 const leadingStart = 17.5;
+const iconSize = 20;
 
 const styles = StyleSheet.create({
   // Room for two digits and a little air before the text
   withLeading: { paddingStart: leadingStart + 25 },
+  // The icon as far in as the text otherwise starts, and the text after it with a little air
+  withIcon: { paddingStart: 14 + iconSize + spacing.s },
+  icon: { position: 'absolute', start: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
   invalid: { borderColor: colors.accent },
   // Takes back the field's own gap, which would otherwise be there with no note
