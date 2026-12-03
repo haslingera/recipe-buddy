@@ -50,8 +50,8 @@ In SQLite, lists (`ingredients`, `steps`, `tags`) are JSON columns in the row; s
 2. **Cooking mode** (done): a switch on the recipe page that shows the preparation in large type and keeps the screen on, ingredients to tick off, scaling the servings, and linking ingredients to steps (shown under each step while cooking)
 3. Import from a link (done): schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo (done): camera or gallery, vision model, the same review screen
-5. Comfort (**current**): search, tags, sharing the ingredients to any app (the system's share sheet, e.g. to a shopping list app like Bring!; no shopping list of our own), optional metric/US view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
-6. Account and sync
+5. Comfort (done): search, tags, sharing the ingredients to any app (the system's share sheet, e.g. to a shopping list app like Bring!; no shopping list of our own), optional metric/US view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
+6. Account and sync (**current**)
 7. Sharing with partner and friends
 
 Rule: only build the current phase, don't get ahead of it.
