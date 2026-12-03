@@ -40,7 +40,7 @@ const AnimatedText = Animated.createAnimatedComponent(NativeText);
 const mark = 24;
 const checkSize = 20;
 // A rounded square: soft corners like the rest of the kit, but clearly a box to tick
-const markRadius = 7;
+const markRadius = 9;
 const markBorder = 2;
 // The fill grows quickly and then settles; the line is drawn with an ease in and out
 const growCurve = Easing.bezier(0.2, 0.7, 0.3, 1);
@@ -68,8 +68,9 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
     const id = draw.addListener(({ value }) => setDrawn(value));
     return () => draw.removeListener(id);
   }, [draw]);
-  // The mark's room on the left, so a hover reaches as far past the mark as it does above and below it
-  const room = small ? (height - mark) / 2 : Tappable.inset;
+  // The mark's room on the left, as much as above and below it, so a hover reaches equally far past the mark on every
+  // side and its corners run alongside the mark's
+  const room = (height - mark) / 2;
 
   useEffect(() => {
     if (reduce) {
@@ -156,8 +157,9 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
       {...press}
       style={(state) => [
         styles.row,
-        // A pill pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row)
-        { minHeight: height, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset },
+        // Pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row). Its
+        // corners are the mark's plus the room around it
+        { minHeight: height, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset, borderRadius: markRadius + room },
         fillStyle(interaction(state), fills),
       ]}
     >
@@ -179,7 +181,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.m,
     paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
   },
   mark: {
     width: mark,
@@ -195,7 +196,14 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill, borderRadius: markRadius - markBorder, backgroundColor: colors.green },
   check: { width: checkSize, height: checkSize },
   content: { flex: 1 },
-  withTrailing: { paddingEnd: trailingInset, borderRadius: radius.small + trailingInset },
+  // The corners at the start follow the mark, those at the end the control, each with the room around it
+  withTrailing: {
+    paddingEnd: trailingInset,
+    borderTopLeftRadius: markRadius + rowRoom,
+    borderBottomLeftRadius: markRadius + rowRoom,
+    borderTopRightRadius: radius.small + trailingInset,
+    borderBottomRightRadius: radius.small + trailingInset,
+  },
   checkPart: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.m, alignSelf: 'stretch' },
   text: { fontSize: 17, lineHeight: 24 },
   value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 24 },

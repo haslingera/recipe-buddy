@@ -82,12 +82,24 @@ function heightFor(lines: number) {
  * a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is something to scroll to.
  */
 function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
-  element.style.height = 'auto';
-  element.style.overflowY = 'hidden';
+  const { style } = element;
+  style.overflowY = 'hidden';
   // The border the screen really draws: a 1.5px border is 1px on a normal screen
-  const natural = element.scrollHeight + element.offsetHeight - element.clientHeight;
-  element.style.height = `${natural}px`;
-  if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
+  const borders = element.offsetHeight - element.clientHeight;
+  const computed = getComputedStyle(element);
+  const padding = parseFloat(computed.paddingTop) + parseFloat(computed.paddingBottom);
+  // Only the text is measured, with no padding: browsers don't agree on how much of a textarea's padding its
+  // scrollHeight counts, so the padding (with a footer's room in it) is added here
+  const { paddingTop, paddingBottom } = style;
+  style.height = '0px';
+  style.paddingTop = '0px';
+  style.paddingBottom = '0px';
+  const text = element.scrollHeight;
+  style.paddingTop = paddingTop;
+  style.paddingBottom = paddingBottom;
+  const natural = text + padding + borders;
+  style.height = `${natural}px`;
+  if (maxHeight !== undefined && natural > maxHeight + 2) style.overflowY = 'auto';
 }
 
 export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
