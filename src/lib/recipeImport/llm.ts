@@ -35,8 +35,11 @@ function lines(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean) : [];
 }
 
-/** Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. */
-export function draftFromModelAnswer(answer: string, imageUrl: string | null): ImportedDraft | null {
+/**
+ * Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. With `partial`
+ * (photos, which may show only a page of a recipe) a draft without a title is kept: the form asks for one.
+ */
+export function draftFromModelAnswer(answer: string, imageUrl: string | null, partial = false): ImportedDraft | null {
   let data: unknown;
   try {
     data = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, ''));
@@ -50,7 +53,7 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
   const title = typeof record.title === 'string' ? record.title.trim() : '';
   const ingredients = lines(record.ingredients);
   const steps = lines(record.steps);
-  if (!title || (ingredients.length === 0 && steps.length === 0)) return null;
+  if ((!title && !partial) || (ingredients.length === 0 && steps.length === 0)) return null;
 
   const prepTime = numberOrNull(record.prepTime);
   const cookTime = numberOrNull(record.cookTime);
@@ -71,25 +74,50 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
 
 /** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
 export async function recipeFromText(text: string, imageUrl: string | null, options: Options, source: Source = 'page'): Promise<ImportedDraft | null> {
+  const ask = (prompt: string) => askModel([{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }], options);
   const prompt = `${intro[source]}\n${answerShape}`;
-  const answer = await askModel([{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }], options);
+  let answer: string;
+  try {
+    answer = await ask(prompt);
+  } catch (error) {
+    if (!(error instanceof RecitationError)) throw error;
+    answer = await ask(`${prompt}\n${inOwnWords}`);
+  }
   return draftFromModelAnswer(answer, imageUrl);
 }
+
+/**
+ * Gemini refuses to repeat text it knows from the web word for word (its finish reason RECITATION), such as a recipe
+ * from a big cooking site, and then answers nothing. Asked again with `inOwnWords`, it writes the steps itself.
+ */
+export class RecitationError extends Error {}
+
+/** Added to a question that was refused as a recitation: the steps in the model's own words, every fact kept. */
+export const inOwnWords = `- Copying the steps word for word is not possible here. Write each step in your own words instead: short and clear,
+  in the same order and language, keeping every ingredient, amount, time, temperature and tool the step itself names, and
+  adding none it doesn't name (no amounts from the ingredient list). Copy the title and the ingredient lines as written.`;
 
 /** A piece of the question: text, or an image as base64. */
 export type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 /** Sends one question to Gemini and gives back its JSON answer as text. Throws if the service cannot be reached. */
 export async function askModel(parts: Part[], { apiKey, model }: Options, timeoutMs = 25_000): Promise<string> {
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(timeoutMs),
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-    }),
-  });
+  const send = () =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+      }),
+    });
+  let response = await send();
+  // "The model is currently experiencing high demand": usually gone a moment later, so asked once more
+  if (response.status === 503) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    response = await send();
+  }
   if (!response.ok) {
     // Google's error message says what is wrong (a key without access, a model that's gone, the free quota used up)
     let message = '';
@@ -100,6 +128,11 @@ export async function askModel(parts: Part[], { apiKey, model }: Options, timeou
     }
     throw new Error(`Gemini answered ${response.status} for ${model}${message ? `: ${message.slice(0, 300)}` : ''}`);
   }
-  const body = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-  return body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
+  const body = (await response.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[] };
+  const candidate = body.candidates?.[0];
+  const text = candidate?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
+  if (candidate?.finishReason === 'RECITATION') throw new RecitationError(`Gemini refused to copy the text word for word (RECITATION) for ${model}`);
+  // Blocked or cut off without an answer: an error with the reason, rather than looking like a page without a recipe
+  if (!text && candidate?.finishReason && candidate.finishReason !== 'STOP') throw new Error(`Gemini gave no answer (${candidate.finishReason}) for ${model}`);
+  return text;
 }

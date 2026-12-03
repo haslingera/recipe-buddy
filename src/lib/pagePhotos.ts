@@ -3,10 +3,12 @@
 // pagePhotos.web.ts.
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'react-native';
 
 import { photoAspectRatio } from '@/theme';
 
 import { coverRect, type FractionBox } from './coverRect';
+import { photoPieces, type Piece } from './photoPieces';
 import type { PhotoSource } from './photoPicker';
 
 export type PagePhotosResult = { uri: string }[] | 'cancelled' | 'denied';
@@ -38,10 +40,30 @@ export function pagePhotosFromFiles(_files: File[]): { uri: string }[] {
   return [];
 }
 
-/** The photo as base64 JPEG for the server, at most 2000px on its long side: sharp enough to read, small enough to send. */
-export async function encodePagePhoto(uri: string): Promise<string> {
-  // Decoded at the smaller size straight away, so a large camera photo is never held in memory in full
-  const image = await ImageManipulator.manipulate(uri, { maxWidth: maxSide, maxHeight: maxSide }).renderAsync();
+/**
+ * The photo as base64 JPEGs for the server, at most 2000px on their long side: sharp enough to read, small enough to
+ * send. One for most photos; a long screenshot in overlapping pieces (`photoPieces`), as its text would be too small.
+ */
+export async function encodePagePhoto(uri: string): Promise<{ data: string; piece: Piece }[]> {
+  const { width, height } = await Image.getSize(uri);
+  const pieces = photoPieces(width, height);
+  if (pieces.length === 1) {
+    // Decoded at the smaller size straight away, so a large camera photo is never held in memory in full
+    const image = await ImageManipulator.manipulate(uri, { maxWidth: maxSide, maxHeight: maxSide }).renderAsync();
+    return [{ data: await base64Of(image), piece: pieces[0] }];
+  }
+  return Promise.all(
+    pieces.map(async (piece) => {
+      const originY = Math.round(piece.top * height);
+      const context = ImageManipulator.manipulate(uri).crop({ originX: 0, originY, width, height: Math.round(piece.bottom * height) - originY });
+      const side = Math.max(width, (piece.bottom - piece.top) * height);
+      if (side > maxSide) context.resize({ width: Math.round((width * maxSide) / side), height: null });
+      return { data: await base64Of(await context.renderAsync()), piece };
+    }),
+  );
+}
+
+async function base64Of(image: Awaited<ReturnType<ReturnType<typeof ImageManipulator.manipulate>['renderAsync']>>): Promise<string> {
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!saved.base64) throw new Error('No image data');
   return saved.base64;
