@@ -51,7 +51,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatIcon, ClockIcon, LinkIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { suggestUnits } from '@/lib/units';
@@ -114,6 +114,10 @@ export default function ComponentsScreen() {
           <Button label={t('form.save')} hint="⌘ Enter" onPress={noop} />
           <Button fit label={t('form.save')} hint="⌘ Enter" onPress={noop} />
           <Button busy label={t('importLink.reading')} onPress={noop} />
+        </Specimen>
+        <Specimen name='Button variant="secondary" size="small" fit icon (sharing the ingredients; where there is no share sheet the label says it was copied)'>
+          <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.share')} onPress={noop} />
+          <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.shareCopied')} onPress={noop} />
         </Specimen>
       </Section>
 

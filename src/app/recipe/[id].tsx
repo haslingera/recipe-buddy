@@ -4,14 +4,16 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { Appear, Button, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatPartQuantity, formatScaledQuantity } from '@/lib/ingredient';
+import { ingredientListText } from '@/lib/ingredientList';
+import { shareText } from '@/lib/shareText';
 import { sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
@@ -39,6 +41,13 @@ export default function RecipeDetailScreen() {
   // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
   // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
+  // Where there is no share sheet the list is copied, and the button says so for a moment
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   // Ticks of the ingredients under the steps are their own, by step: "2:<ingredient id>"
   const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; stepTicks: Record<string, boolean>; servings: number | null }>({
     ticks: {},
@@ -107,6 +116,25 @@ export default function RecipeDetailScreen() {
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
+      {recipe.ingredients.length ? (
+        // To any app: a shopping list, a note, a message. For the servings shown
+        <View style={styles.share}>
+          <Button
+            variant="secondary"
+            size="small"
+            fit
+            icon={ShareIcon}
+            label={copied ? t('detail.shareCopied') : t('detail.share')}
+            onPress={async () => {
+              const outcome = await shareText({
+                title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
+                text: ingredientListText(recipe.ingredients, language, factor),
+              });
+              if (outcome === 'copied') setCopied(true);
+            }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 
@@ -278,6 +306,7 @@ const styles = StyleSheet.create({
   // The room under a heading, which the controls and then the list come after
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
+  share: { marginTop: spacing.m },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });
