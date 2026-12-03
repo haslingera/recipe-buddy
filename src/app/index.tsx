@@ -1,13 +1,31 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { RecipeRow } from '@/components/recipe/RecipeRow';
-import { Appear, Card, EmptyState, HeaderActions, IconButton, PageHeader, pageScroll, RowList, useCollapsingTitle, useCompact, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import {
+  Appear,
+  Card,
+  ChoiceChips,
+  EmptyState,
+  HeaderActions,
+  IconButton,
+  PageHeader,
+  pageScroll,
+  RowList,
+  Text,
+  TextField,
+  TextLink,
+  useCollapsingTitle,
+  useCompact,
+  useScreenVisit,
+} from '@/components/ui';
+import { ChefHatIcon, MagniferIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { colors, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { matchesRecipe, searchWords } from '@/lib/search';
+import { allTags } from '@/lib/tags';
+import { colors, labelGap, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -16,6 +34,20 @@ export default function RecipeListScreen() {
   const repository = useRecipeRepository();
   const { t } = useLanguage();
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  // Only while the list is open: nothing about a search is stored
+  const [query, setQuery] = useState('');
+  const [chosenTags, setChosenTags] = useState<string[]>([]);
+  const tags = useMemo(() => allTags(recipes ?? []), [recipes]);
+  // A tag no recipe has any more (its last one was changed) no longer filters
+  const filterTags = useMemo(() => chosenTags.filter((tag) => tags.includes(tag)), [chosenTags, tags]);
+  const shown = useMemo(() => {
+    const words = searchWords(query);
+    return (recipes ?? []).filter((recipe) => matchesRecipe(recipe, words, filterTags));
+  }, [recipes, query, filterTags]);
+  const clearSearch = () => {
+    setQuery('');
+    setChosenTags([]);
+  };
 
   const load = useCallback(() => {
     repository.list().then(setRecipes);
@@ -57,8 +89,42 @@ export default function RecipeListScreen() {
         />,
         )}
         {recipes?.length ? (
+          <View style={styles.finding}>
+            <TextField
+              accessibilityLabel={t('list.search')}
+              placeholder={t('list.search')}
+              icon={MagniferIcon}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              inputMode="search"
+              trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+            />
+            {tags.length ? (
+              <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
+                <ChoiceChips
+                  scroll={compact}
+                  options={tags.map((tag) => ({ key: tag, label: tag }))}
+                  selectedKeys={filterTags}
+                  onSelect={(tag) => setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])}
+                />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+        {recipes?.length && !shown.length ? (
+          <View style={styles.noMatch} accessibilityLiveRegion="polite">
+            <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
+            <Text variant="hint">
+              {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={clearSearch} />.
+            </Text>
+          </View>
+        ) : null}
+        {shown.length ? (
           <RowList
-            items={recipes}
+            items={shown}
             keyOf={(recipe) => recipe.id}
             // Rows come in one after the other each time the list shows
             replay={visit}
@@ -84,5 +150,7 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  finding: { gap: spacing.m, paddingBottom: spacing.xs },
+  noMatch: { gap: labelGap, paddingTop: spacing.s },
   list: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

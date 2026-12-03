@@ -4,16 +4,18 @@ import { colors, radius } from '@/theme';
 
 import { Text } from './Text';
 
-export type ChipTone = 'neutral' | 'mustard' | 'peach' | 'green';
+export type ChipTone = 'neutral' | 'mustard' | 'peach' | 'green' | 'quiet';
 
 const backgrounds: Record<ChipTone, string> = {
   neutral: colors.surface,
   mustard: colors.mustard,
   peach: colors.peach,
   green: colors.green,
+  // A recipe's tags: there, but not asking to be looked at
+  quiet: colors.track,
 };
 
-/** A small label for facts such as time or servings. */
+/** A small label for facts such as time or servings, or a recipe's tags (`quiet`). */
 export function Chip({ label, tone = 'neutral' }: { label: string; tone?: ChipTone }) {
   return (
     <View style={[styles.chip, { backgroundColor: backgrounds[tone] }, tone === 'neutral' && styles.outlined]}>
