@@ -137,6 +137,11 @@ test("the model's answer: a total time alone becomes the cooking time", () => {
   assert.deepEqual([prepOnly?.prepTime, prepOnly?.cookTime], [15, null]);
   assert.equal(draftFromModelAnswer('{"found": false}', null), null);
   assert.equal(draftFromModelAnswer('not json', null), null);
+  // Photos may show only a page of steps, without the title: kept there, not for a web page
+  const stepsOnly = '{"found": true, "title": "", "ingredients": [], "steps": ["Add the beans.", "Stir in the parsley."]}';
+  assert.equal(draftFromModelAnswer(stepsOnly, null), null);
+  assert.deepEqual(draftFromModelAnswer(stepsOnly, null, true)?.steps, ['Add the beans.', 'Stir in the parsley.']);
+  assert.equal(draftFromModelAnswer('{"found": true, "title": "", "ingredients": [], "steps": []}', null, true), null);
 });
 
 test('Instagram and TikTok links are told apart from websites', async () => {

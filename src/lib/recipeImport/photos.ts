@@ -8,10 +8,14 @@ export type PhotoImportResult = { draft: ImportedDraft; dish: DishBox | null } |
 
 const prompt = `You read photos of a recipe: a page of a cookbook or magazine, a recipe card, a handwritten note or a
 screenshot. The photos are in order and together show one recipe (for example two pages of a book, or both sides of a
-card). Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
+card), and they may overlap: copy what two photos both show only once. Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
 written there. Read handwriting carefully. If the photos show more than one recipe, take the one shown most completely.
-"found" is false if the photos show no recipe with ingredients or steps. In the rules below, "the page" means the photos.
+In the rules below, "the page" means the photos.
 ${answerShape}
+- The photos may show only part of a recipe, for example a page with only some of its steps, or only its ingredients.
+  That still counts as a recipe: copy out what is there, and "found" is true. "found" is false only if the photos show
+  no ingredients and no preparation steps at all. This replaces the rule about "found" above.
+- "title" is the recipe's title as written on the photos, or "" if they don't show it. Never make one up.
 - Also add "dish": where a photograph or drawing of the finished dish is printed on the photos, as
   {"photo": <number of the photo, starting at 1>, "box": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000
   relative to that photo. If a photo shows the dish itself rather than a page, the box is the dish on it.
@@ -61,7 +65,7 @@ export async function recipeFromPhotos(photos: string[], options: Options): Prom
   } catch (error) {
     return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
   }
-  const draft = draftFromModelAnswer(answer, null);
+  const draft = draftFromModelAnswer(answer, null, true);
   if (!draft) return { error: 'no_recipe_in_photo', reason: 'The model found no recipe on the photos' };
   return { draft, dish: dishFromModelAnswer(answer, photos.length) };
 }

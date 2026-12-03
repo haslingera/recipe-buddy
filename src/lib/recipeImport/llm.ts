@@ -35,8 +35,11 @@ function lines(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean) : [];
 }
 
-/** Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. */
-export function draftFromModelAnswer(answer: string, imageUrl: string | null): ImportedDraft | null {
+/**
+ * Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. With `partial`
+ * (photos, which may show only a page of a recipe) a draft without a title is kept: the form asks for one.
+ */
+export function draftFromModelAnswer(answer: string, imageUrl: string | null, partial = false): ImportedDraft | null {
   let data: unknown;
   try {
     data = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, ''));
@@ -50,7 +53,7 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null): I
   const title = typeof record.title === 'string' ? record.title.trim() : '';
   const ingredients = lines(record.ingredients);
   const steps = lines(record.steps);
-  if (!title || (ingredients.length === 0 && steps.length === 0)) return null;
+  if ((!title && !partial) || (ingredients.length === 0 && steps.length === 0)) return null;
 
   const prepTime = numberOrNull(record.prepTime);
   const cookTime = numberOrNull(record.cookTime);
