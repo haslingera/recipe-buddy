@@ -88,15 +88,17 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   const borders = element.offsetHeight - element.clientHeight;
   const computed = getComputedStyle(element);
   const padding = parseFloat(computed.paddingTop) + parseFloat(computed.paddingBottom);
-  // Only the text is measured, with no padding: browsers don't agree on how much of a textarea's padding its
-  // scrollHeight counts, so the padding (with a footer's room in it) is added here
-  const { paddingTop, paddingBottom } = style;
+  // Only the text is measured, with no padding and no min height: browsers don't agree on how much of a textarea's
+  // padding its scrollHeight counts, so the padding (with a footer's room in it) is added here
+  const { paddingTop, paddingBottom, minHeight } = style;
   style.height = '0px';
+  style.minHeight = '0px';
   style.paddingTop = '0px';
   style.paddingBottom = '0px';
   const text = element.scrollHeight;
   style.paddingTop = paddingTop;
   style.paddingBottom = paddingBottom;
+  style.minHeight = minHeight;
   const natural = text + padding + borders;
   style.height = `${natural}px`;
   if (maxHeight !== undefined && natural > maxHeight + 2) style.overflowY = 'auto';
