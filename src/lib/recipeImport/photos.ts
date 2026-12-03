@@ -1,14 +1,15 @@
 // Reading a recipe from photos (a cookbook page, a card, a handwritten note) with a vision model. Server only.
 import type { ImportedDraft } from './jsonLd';
 import { answerShape, askModel, draftFromModelAnswer, type Options } from './llm';
-import { maxPhotos, type DishBox, type PhotoImportError } from './photoTypes';
+import { maxImages, maxPhotos, type DishBox, type PhotoImportError } from './photoTypes';
 
 export { maxPhotos, type DishBox, type PhotoImportError };
 export type PhotoImportResult = { draft: ImportedDraft; dish: DishBox | null } | { error: PhotoImportError; reason?: string };
 
 const prompt = `You read photos of a recipe: a page of a cookbook or magazine, a recipe card, a handwritten note or a
 screenshot. The photos are in order and together show one recipe (for example two pages of a book, or both sides of a
-card), and they may overlap: copy what two photos both show only once. Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
+card), and they may overlap: copy what two photos both show only once. A long screenshot comes as several photos cut
+from it from top to bottom, each overlapping the next a little. Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
 written there. Read handwriting carefully. If the photos show more than one recipe, take the one shown most completely.
 In the rules below, "the page" means the photos.
 ${answerShape}
@@ -48,7 +49,7 @@ const maxPhotoChars = 4_000_000;
 /** The photos from a request body, or null if they aren't what the app sends. */
 export function photosFromBody(body: unknown): string[] | null {
   const photos = (body as { photos?: unknown } | null)?.photos;
-  if (!Array.isArray(photos) || photos.length === 0 || photos.length > maxPhotos) return null;
+  if (!Array.isArray(photos) || photos.length === 0 || photos.length > maxImages) return null;
   if (!photos.every((photo) => typeof photo === 'string' && photo.length > 100 && photo.length <= maxPhotoChars && base64.test(photo))) return null;
   return photos as string[];
 }

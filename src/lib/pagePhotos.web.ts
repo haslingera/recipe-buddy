@@ -3,6 +3,7 @@
 import { photoAspectRatio } from '@/theme';
 
 import { coverRect, type FractionBox } from './coverRect';
+import { photoPieces, type Piece } from './photoPieces';
 import type { PhotoSource } from './photoPicker';
 
 export type PagePhotosResult = { uri: string }[] | 'cancelled' | 'denied';
@@ -45,17 +46,29 @@ function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No image'))), 'image/jpeg', quality));
 }
 
-/** The photo as base64 JPEG for the server, at most 2000px on its long side: sharp enough to read, small enough to send. */
-export async function encodePagePhoto(uri: string): Promise<string> {
+/**
+ * The photo as base64 JPEGs for the server, at most 2000px on their long side: sharp enough to read, small enough to
+ * send. One for most photos; a long screenshot in overlapping pieces (`photoPieces`), as its text would be too small.
+ */
+export async function encodePagePhoto(uri: string): Promise<{ data: string; piece: Piece }[]> {
   const bitmap = await bitmapOf(uri);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  try {
+    return await Promise.all(photoPieces(bitmap.width, bitmap.height).map(async (piece) => ({ data: await encodePiece(bitmap, piece), piece })));
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function encodePiece(bitmap: ImageBitmap, piece: Piece): Promise<string> {
+  const y = Math.round(piece.top * bitmap.height);
+  const height = Math.round(piece.bottom * bitmap.height) - y;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.height = Math.round(height * scale);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('No canvas');
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  context.drawImage(bitmap, 0, y, bitmap.width, height, 0, 0, canvas.width, canvas.height);
   const blob = await canvasBlob(canvas, 0.8);
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

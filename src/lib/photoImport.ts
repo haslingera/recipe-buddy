@@ -4,6 +4,7 @@ import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { DishBox, PhotoImportError } from './recipeImport/photoTypes';
 import { recipeFromDraft, setPendingImport } from './linkImport';
 import { cropCover, encodePagePhoto } from './pagePhotos';
+import { boxInPhoto, type Piece } from './photoPieces';
 
 export { maxPhotos } from './recipeImport/photoTypes';
 
@@ -11,9 +12,11 @@ export type PhotoImportProblem = PhotoImportError | 'offline' | 'unreadable';
 
 /** Reads the recipe on the photos (in order) and leaves it for the form as a draft. Gives back what went wrong, if anything. */
 export async function importFromPhotos(uris: string[]): Promise<PhotoImportProblem | null> {
-  let photos: string[];
+  // Every image sent, with the photo it comes from and its part of it (a long screenshot is sent in pieces)
+  let images: { data: string; photo: number; piece: Piece }[];
   try {
-    photos = await Promise.all(uris.map(encodePagePhoto));
+    const encoded = await Promise.all(uris.map(encodePagePhoto));
+    images = encoded.flatMap((pieces, photo) => pieces.map(({ data, piece }) => ({ data, photo, piece })));
   } catch (error) {
     console.warn(`Photo import: a photo could not be prepared: ${error instanceof Error ? error.message : String(error)}`);
     return 'unreadable';
@@ -24,7 +27,7 @@ export async function importFromPhotos(uris: string[]): Promise<PhotoImportProbl
     response = await fetch('/import-photos', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ photos }),
+      body: JSON.stringify({ photos: images.map((image) => image.data) }),
     });
   } catch {
     return 'offline';
@@ -43,7 +46,9 @@ export async function importFromPhotos(uris: string[]): Promise<PhotoImportProbl
   }
 
   const dish = body.dish;
-  const cover = dish && uris[dish.photo] ? await cropCover(uris[dish.photo], { top: dish.top / 1000, left: dish.left / 1000, bottom: dish.bottom / 1000, right: dish.right / 1000 }) : null;
+  const image = dish ? images[dish.photo] : undefined;
+  const cover =
+    dish && image ? await cropCover(uris[image.photo], boxInPhoto(image.piece, { top: dish.top / 1000, left: dish.left / 1000, bottom: dish.bottom / 1000, right: dish.right / 1000 })) : null;
   setPendingImport({ recipe: recipeFromDraft(body.draft, null), photo: cover, photos: uris.length });
   return null;
 }
