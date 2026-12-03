@@ -46,6 +46,7 @@ export const recipes = [
       cookTime: 25,
       sourceNote: 'Sample recipe',
       imagePath: 'gallery-dish',
+      tags: ['vegetarian', 'brunch', 'one pan'],
       updatedAt: '2026-01-03T12:00:00.000Z',
     },
     [
@@ -69,7 +70,7 @@ export const recipes = [
   ),
   recipe(
     'gallery-simple',
-    { title: 'Buttered toast', updatedAt: '2026-01-02T12:00:00.000Z' },
+    { title: 'Buttered toast', tags: ['quick', 'vegetarian'], updatedAt: '2026-01-02T12:00:00.000Z' },
     [
       [2, 'slice', 'bread'],
       [null, '', 'butter'],
@@ -80,6 +81,7 @@ export const recipes = [
     'gallery-long',
     {
       title: 'Slow-braised lamb shoulder with preserved lemon, green olives and a very long name that has to wrap',
+      tags: ['sunday', 'slow cooking'],
       description: 'A long, lazy Sunday dish. '.repeat(8).trim(),
       servings: 6,
       prepTime: 30,

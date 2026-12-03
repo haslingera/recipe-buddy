@@ -232,3 +232,33 @@ test('converting units', () => {
   assert.equal(roundAmount(0.01, 'g'), 0.25);
   assert.equal(roundAmount(473.2, 'ml'), 475);
 });
+
+const { fold, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
+const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
+
+test('searching recipes', () => {
+  const recipe = {
+    title: 'Pasta al limone',
+    description: 'Mit Crème fraîche',
+    ingredients: [{ id: '1', amount: 1, unit: '', name: 'Zitronensaft' }, { id: '2', amount: 200, unit: 'g', name: 'Spaghetti' }],
+    tags: ['quick', 'pasta'],
+  };
+  assert.equal(fold('Crème Fraîche Straße'), 'creme fraiche strasse');
+  assert.deepEqual(searchWords('  Zitrone  pasta '), ['zitrone', 'pasta']);
+  assert.ok(matchesRecipe(recipe, searchWords('zitrone')), 'part of an ingredient');
+  assert.ok(matchesRecipe(recipe, searchWords('creme')), 'description, without accents');
+  assert.ok(matchesRecipe(recipe, searchWords('quick spaghetti')), 'every word somewhere');
+  assert.ok(!matchesRecipe(recipe, searchWords('zitrone risotto')), 'one word missing');
+  assert.ok(matchesRecipe(recipe, [], ['quick', 'pasta']), 'all chosen tags');
+  assert.ok(!matchesRecipe(recipe, [], ['quick', 'soup']), 'a chosen tag missing');
+  assert.ok(matchesRecipe(recipe, []), 'no search');
+});
+
+test('tags', () => {
+  assert.equal(cleanTag('  #Quick   Dinner '), 'quick dinner');
+  assert.equal(cleanTag('#'), '');
+  assert.deepEqual(addTags(['quick'], 'Vegetarian, quick, , brunch'), ['quick', 'vegetarian', 'brunch']);
+  assert.deepEqual(allTags([{ tags: ['soup', 'quick'] }, { tags: ['quick'] }, { tags: ['baking'] }]), ['quick', 'baking', 'soup']);
+  assert.deepEqual(tagSuggestions(['quick', 'brunch', 'bread', 'soup'], ['bread'], 'BR'), ['brunch']);
+  assert.deepEqual(tagSuggestions(['quick', 'soup'], [], ''), ['quick', 'soup']);
+});

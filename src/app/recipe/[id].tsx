@@ -4,7 +4,7 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, CheckRow, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -212,7 +212,7 @@ export default function RecipeDetailScreen() {
   ) : null;
 
   const sourceUrl = sourceLink(recipe.sourceNote, recipe.sourceUrl);
-  // What the recipe is: title, description, source and times
+  // What the recipe is: title, description, source, times and tags
   const intro = (
     <View style={styles.intro}>
       <View style={styles.header}>
@@ -230,6 +230,13 @@ export default function RecipeDetailScreen() {
         ) : null}
       </View>
       {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
+      {recipe.tags.length ? (
+        <View style={styles.tags} accessibilityLabel={t('form.tags')}>
+          {recipe.tags.map((tag) => (
+            <Chip key={tag} label={tag} tone="quiet" />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -310,6 +317,7 @@ const styles = StyleSheet.create({
   content: { gap: spacing.l },
   // The times follow the source note closely: they belong to the same block of facts about the recipe
   intro: { gap: spacing.s },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingTop: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
   coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
   // The title, description and source belong together

@@ -102,17 +102,23 @@ textarea:focus-visible {
     scrollbar-gutter: stable both-edges;
   }
 }
-/* A stepper is one frame with a field inside: the frame shows hover and focus, the field inside none of its own */
-[data-stepper="true"]:hover {
+/* A stepper and a tag field are one frame with a field inside: the frame shows hover and focus, the field inside none
+   of its own */
+[data-stepper="true"]:hover,
+[data-tag-field="true"]:hover {
   border-color: ${colors.borderStrong};
 }
-[data-stepper="true"]:has(input:focus-visible) {
+[data-stepper="true"]:has(input:focus-visible),
+[data-tag-field="true"]:has(input:focus-visible) {
   border-color: ${colors.accent};
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
 [data-stepper="true"] input,
 [data-stepper="true"] input:hover,
-[data-stepper="true"] input:focus-visible {
+[data-stepper="true"] input:focus-visible,
+[data-tag-field="true"] input,
+[data-tag-field="true"] input:hover,
+[data-tag-field="true"] input:focus-visible {
   border-color: transparent !important;
   box-shadow: none !important;
 }
