@@ -4,7 +4,7 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -18,7 +18,7 @@ import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { coverMaxHeight, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
+import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
@@ -44,14 +44,21 @@ export default function RecipeDetailScreen() {
   // servings start over once the recipe has been edited (they were made for what it was)
   const [cooking, setCooking] = useState(false);
   const unitSystem = useUnitSystem();
-  // A computer copies the list (as does a browser with no share sheet), and the button says so for a moment
+  // A computer copies the list (as does a browser with no share sheet). The button's icon answers with a check for a
+  // moment, and a toast says what was copied for a little longer
   const hasTouch = useHasTouch();
+  const [copies, setCopies] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState(false);
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
+    if (!copies) return;
+    const button = setTimeout(() => setCopied(false), 2000);
+    const message = setTimeout(() => setToast(false), motion.toast);
+    return () => {
+      clearTimeout(button);
+      clearTimeout(message);
+    };
+  }, [copies]);
   // Ticks of the ingredients under the steps are their own, by step: "2:<ingredient id>"
   const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; stepTicks: Record<string, boolean>; servings: number | null }>({
     ticks: {},
@@ -138,14 +145,19 @@ export default function RecipeDetailScreen() {
             fit
             // A touch device hands the list to the share sheet; a computer copies it
             icon={hasTouch ? ShareIcon : CopyIcon}
-            label={copied ? t('detail.shareCopied') : hasTouch ? t('detail.share') : t('detail.copy')}
+            confirmed={copied}
+            label={hasTouch ? t('detail.share') : t('detail.copy')}
             onPress={async () => {
               const outcome = await shareText({
                 sheet: hasTouch,
                 title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
                 text: ingredientListText(recipe.ingredients, language, factor, unitSystem),
               });
-              if (outcome === 'copied') setCopied(true);
+              if (outcome === 'copied') {
+                setCopied(true);
+                setToast(true);
+                setCopies((count) => count + 1);
+              }
             }}
           />
         </View>
@@ -313,6 +325,11 @@ export default function RecipeDetailScreen() {
           </>
         )}
       </Screen>
+      <Toast
+        visible={toast}
+        title={recipe.ingredients.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: recipe.ingredients.length })}
+        text={t('detail.copiedHint')}
+      />
     </>
   );
 }

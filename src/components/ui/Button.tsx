@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type View, ty
 
 import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
+import { ConfirmIcon } from './ConfirmIcon';
 import { withTap } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
@@ -18,6 +19,8 @@ type Props = {
   /** primary: the one main action of a screen. secondary: other actions. text: small inline actions. */
   variant?: ButtonVariant;
   icon?: Icon;
+  /** The icon is answered by a drawn check, in the same place (copied, saved). The label stays, so the button keeps its length. */
+  confirmed?: boolean;
   disabled?: boolean;
   /** Working on it: a spinner in place of the icon, and the button can't be pressed again meanwhile. */
   busy?: boolean;
@@ -32,7 +35,7 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, disabled, busy, hint, size = 'default', fit, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, size = 'default', fit, style, ref }: Props) {
   const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -66,7 +69,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       {busy ? (
         <ActivityIndicator size="small" color={color} />
       ) : IconComponent ? (
-        <IconComponent size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} />
+        <ConfirmIcon icon={IconComponent} size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} confirmed={Boolean(confirmed)} />
       ) : null}
       <Text style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]} color={color}>
         {label}
