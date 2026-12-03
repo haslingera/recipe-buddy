@@ -39,6 +39,9 @@ const AnimatedText = Animated.createAnimatedComponent(NativeText);
 
 const mark = 24;
 const checkSize = 20;
+// A rounded square: soft corners like the rest of the kit, but clearly a box to tick
+const markRadius = 7;
+const markBorder = 2;
 // The fill grows quickly and then settles; the line is drawn with an ease in and out
 const growCurve = Easing.bezier(0.2, 0.7, 0.3, 1);
 const drawCurve = Easing.bezier(0.45, 0, 0.25, 1);
@@ -48,7 +51,7 @@ const drawDelay = 80;
 const clear = 'rgba(62, 90, 59, 0)';
 
 /**
- * A row to tick off: a round mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
+ * A row to tick off: a rounded square mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
  * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
@@ -181,14 +184,15 @@ const styles = StyleSheet.create({
   mark: {
     width: mark,
     height: mark,
-    borderRadius: mark / 2,
-    borderWidth: 2,
+    borderRadius: markRadius,
+    borderWidth: markBorder,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   // The green, growing from the middle of the mark
-  fill: { ...StyleSheet.absoluteFill, borderRadius: mark / 2, backgroundColor: colors.green },
+  // Inside the border, so its corners follow the mark's inner curve
+  fill: { ...StyleSheet.absoluteFill, borderRadius: markRadius - markBorder, backgroundColor: colors.green },
   check: { width: checkSize, height: checkSize },
   content: { flex: 1 },
   withTrailing: { paddingEnd: trailingInset, borderRadius: radius.small + trailingInset },
