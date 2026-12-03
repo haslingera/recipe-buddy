@@ -100,6 +100,14 @@ look shows the changed images in "Files changed" (2-up, swipe, onion skin); merg
 <a href="settings.tablet.png"><img src="settings.tablet.png" alt="Settings, Tablet 768px" title="Settings, Tablet 768px" width="384"></a>
 <a href="settings.desktop.png"><img src="settings.desktop.png" alt="Settings, Desktop 1280px" title="Settings, Desktop 1280px" width="640"></a>
 
+## Sign in
+
+`/sign-in`, widths 390, 768, 1280 px
+
+<a href="sign-in.mobile.png"><img src="sign-in.mobile.png" alt="Sign in, Mobile 390px" title="Sign in, Mobile 390px" width="195"></a>
+<a href="sign-in.tablet.png"><img src="sign-in.tablet.png" alt="Sign in, Tablet 768px" title="Sign in, Tablet 768px" width="384"></a>
+<a href="sign-in.desktop.png"><img src="sign-in.desktop.png" alt="Sign in, Desktop 1280px" title="Sign in, Desktop 1280px" width="640"></a>
+
 ## Component catalog
 
 `/dev/components`, widths 390, 768, 1280 px
