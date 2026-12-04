@@ -1,3 +1,4 @@
+import { withinImportLimit } from '@/lib/recipeImport/importLimit';
 import { importRecipe } from '@/lib/recipeImport/importRecipe';
 
 // POST /import with { "url": "https://…" }. Answers { draft, sourceUrl } or { error }.
@@ -12,10 +13,14 @@ export async function POST(request: Request) {
   if (typeof url !== 'string' || url.length > 2048) return Response.json({ error: 'invalid_url' }, { status: 400 });
 
   try {
-    const result = await importRecipe(url, { GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_MODEL: process.env.GEMINI_MODEL });
+    const result = await importRecipe(url, {
+      GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      GEMINI_MODEL: process.env.GEMINI_MODEL,
+      withinLimit: () => withinImportLimit(request, { SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }),
+    });
     // Shows in the Expo Hosting logs of the deployment
     if ('error' in result) console.warn(`Import of ${url} failed: ${result.error}${result.reason ? ` (${result.reason})` : ''}`);
-    return Response.json(result, { status: 'error' in result ? (result.error === 'invalid_url' ? 400 : 422) : 200 });
+    return Response.json(result, { status: 'error' in result ? (result.error === 'invalid_url' ? 400 : result.error === 'limit' ? 429 : 422) : 200 });
   } catch (error) {
     // Anything unexpected still answers in our format, with what went wrong
     const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

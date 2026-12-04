@@ -7,6 +7,7 @@ import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
+import { useAccount } from '@/lib/account';
 import { pagePhotosFromFiles } from '@/lib/pagePhotos';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
 import { spacing } from '@/theme';
@@ -28,6 +29,7 @@ export default function FromPhotoScreen() {
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
 
   function add(picked: { uri: string }[]) {
@@ -60,7 +62,11 @@ export default function FromPhotoScreen() {
         ? t('importPhoto.errorUnreadable')
         : problem === 'unavailable'
           ? t('importPhoto.errorUnavailable')
-          : pickError;
+          : problem === 'limit'
+            ? signedIn
+              ? t('importLink.errorLimitSignedIn')
+              : t('importLink.errorLimit')
+            : pickError;
   const canDrop = Platform.OS === 'web' && !hasTouch;
   const note = busy
     ? t('importPhoto.readingHint')

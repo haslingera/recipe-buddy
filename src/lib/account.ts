@@ -95,3 +95,13 @@ export async function verifyCode(email: string, code: string): Promise<SignInPro
     return 'offline';
   }
 }
+
+/** The session to send to the app's own server, so it knows who imports (the daily import limit). */
+export async function sessionHeaders(): Promise<Record<string, string>> {
+  try {
+    const { data } = await supabase().auth.getSession();
+    return data.session ? { authorization: `Bearer ${data.session.access_token}` } : {};
+  } catch {
+    return {};
+  }
+}

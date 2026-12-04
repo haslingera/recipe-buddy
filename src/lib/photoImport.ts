@@ -1,5 +1,6 @@
 // The app's side of reading a recipe from photos: sends them to the server (src/app/import-photos+api.ts), cuts the
 // dish out of its photo as the cover, and hands the draft to the form.
+import { sessionHeaders } from './account';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { DishBox, PhotoImportError } from './recipeImport/photoTypes';
 import { recipeFromDraft, setPendingImport } from './linkImport';
@@ -26,7 +27,7 @@ export async function importFromPhotos(uris: string[]): Promise<PhotoImportProbl
   try {
     response = await fetch('/import-photos', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
       body: JSON.stringify({ photos: images.map((image) => image.data) }),
     });
   } catch {
