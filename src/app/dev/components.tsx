@@ -6,6 +6,7 @@ import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
+import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
@@ -643,18 +644,23 @@ function CookingCatalog() {
         <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
         <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
       </Specimen>
+      <Specimen name="ScaleAmountsLine (under the form's ingredients heading: scale when the servings changed, then undo)">
+        <ScaleAmountsLine state="offer" servings={8} onPress={() => {}} />
+        <ScaleAmountsLine state="scaled" servings={8} onPress={() => {}} />
+      </Specimen>
       <Specimen name="TextLink role=link (a website, like the source of a recipe)">
         <Text variant="hint">
           {t('detail.sourceLabel')} <TextLink role="link" label="example.com" onPress={noop} />
         </Text>
       </Specimen>
-      <Specimen name="Highlight (words just added by themselves: into the text color and back)">
+      <Specimen name="Highlight (words just added by themselves: into the text color and back; tone=&quot;text&quot; for an amount just scaled, into the accent, as IngredientRow amountChanged)">
         <Text variant="hint">
           <Highlight key={flash} play={flash > 0}>
             {t('catalog.sampleIngredient')}
           </Highlight>
           {`, ${t('catalog.sampleStep')}`}
         </Text>
+        <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} amountChanged={flash > 0} key={`row${flash}`} />
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
       </Specimen>
       <Specimen name="TextField footer (under a hairline; its room opens and closes; onFooterPress: a tap anywhere under the hairline)">

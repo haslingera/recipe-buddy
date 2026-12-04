@@ -340,3 +340,35 @@ test('the shared ingredient list: an ingredient listed twice is one line', async
     line(null, 'g', 'Zucker'),
   ]);
 });
+
+test('scaling the amounts in the form', async () => {
+  const { scaleAmounts, unscaleAmounts } = await import('../src/lib/formScaling.ts');
+  const ingredients = [
+    { id: 'a', amount: 1000, unit: 'g', name: 'Kartoffeln' },
+    { id: 'b', amount: 8, unit: '', name: 'Eier' },
+    { id: 'c', amount: 3, unit: 'tbsp', name: 'Öl' },
+    { id: 'd', amount: null, unit: '', name: 'Salz' },
+  ];
+  const steps = [{ key: 's1', text: 'Fry.', ingredients: [{ ingredientId: 'c', amount: 1 }, { ingredientId: 'b' }] }];
+
+  const down = scaleAmounts(ingredients, steps, 8, 2, null);
+  assert.deepEqual(down.ingredients.map((item) => item.amount), [250, 2, 0.75, null]);
+  assert.deepEqual(down.steps[0].ingredients, [{ ingredientId: 'c', amount: 0.25 }, { ingredientId: 'b' }]);
+
+  // Up again from as written, not from the rounded amounts: 8 → 3 → 8 gives back what was there
+  const odd = scaleAmounts(ingredients, steps, 8, 3, null);
+  const back = scaleAmounts(odd.ingredients, odd.steps, 3, 8, odd.scaling);
+  assert.deepEqual(back.ingredients.map((item) => item.amount), [1000, 8, 3, null]);
+  assert.deepEqual(back.steps[0].ingredients[0].amount, 1);
+
+  // Undo, except what was changed by hand since
+  const edited = down.ingredients.map((item) => (item.id === 'b' ? { ...item, amount: 3 } : item));
+  const undone = unscaleAmounts(edited, down.steps, down.scaling);
+  assert.deepEqual(undone.ingredients.map((item) => item.amount), [1000, 3, 3, null]);
+  assert.deepEqual(undone.steps[0].ingredients[0].amount, 1);
+
+  // Scaling on after a change by hand: the changed one counts as written for the servings it was changed at
+  const again = scaleAmounts(edited, down.steps, 2, 4, down.scaling);
+  assert.deepEqual(again.ingredients.map((item) => item.amount), [500, 6, 1.5, null]);
+  assert.equal(again.scaling.from, 8);
+});

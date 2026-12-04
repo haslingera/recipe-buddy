@@ -9,6 +9,7 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
+import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit } from '@/lib/units';
@@ -19,6 +20,7 @@ import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
+import { ScaleAmountsLine } from './ScaleAmountsLine';
 import { StepIngredientsLine } from './StepIngredientsLine';
 import { StepIngredientsSheet } from './StepIngredientsSheet';
 
@@ -62,6 +64,12 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [servings, setServings] = useState<number | null>(initial ? initial.servings : defaultServings);
+  // The servings the amounts are written for. The stepper only changes the number; the amounts follow only when asked
+  const [writtenFor, setWrittenFor] = useState<number | null>(initial ? initial.servings : defaultServings);
+  // The last scaling, kept for Undo and for scaling again from the amounts as written
+  const [scaling, setScaling] = useState<Scaling | null>(null);
+  // Ingredients whose amount was just scaled, by id: they light up for a moment
+  const [scaledNow, setScaledNow] = useState<ReadonlySet<string>>(() => new Set());
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
@@ -427,6 +435,39 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     </View>
   );
 
+  /** Puts in the amounts for another number of servings, or back as written, and lights up the ones that changed. */
+  function applyAmounts(next: { ingredients: Ingredient[]; steps: StepDraft[] }) {
+    const changedIds = next.ingredients.filter((item, index) => item.amount !== ingredients[index]?.amount).map((item) => item.id);
+    setIngredients(next.ingredients);
+    setSteps(next.steps);
+    const marks = new Set(changedIds);
+    setScaledNow(marks);
+    setTimeout(() => setScaledNow((current) => (current === marks ? new Set() : current)), freshFor);
+  }
+
+  function scaleToServings() {
+    if (servings === null || writtenFor === null) return;
+    const result = scaleAmounts(ingredients, steps, writtenFor, servings, scaling);
+    applyAmounts(result);
+    setScaling(result.scaling);
+    setWrittenFor(servings);
+  }
+
+  function undoScaling() {
+    if (!scaling) return;
+    applyAmounts(unscaleAmounts(ingredients, steps, scaling));
+    setWrittenFor(scaling.from);
+    setScaling(null);
+  }
+
+  // The line under the ingredients heading: undo right after scaling, or scaling while the servings differ
+  const scaleLine =
+    scaling && servings === scaling.to && writtenFor === scaling.to ? (
+      <ScaleAmountsLine state="scaled" servings={scaling.from} onPress={undoScaling} />
+    ) : servings !== null && writtenFor !== null && servings > 0 && servings !== writtenFor && hasAmounts(ingredients) ? (
+      <ScaleAmountsLine state="offer" servings={writtenFor} onPress={scaleToServings} />
+    ) : null;
+
   const ingredientsSection = (
     <FormSection
       title={t('form.ingredients')}
@@ -435,12 +476,20 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         <ServingsControl
           ref={servingsInput}
           value={servings}
-          onChange={setServings}
+          onChange={(value) => {
+            setServings(value);
+            // Before there are amounts, the number simply says what they will be written for
+            if (!hasAmounts(ingredients)) setWrittenFor(value);
+          }}
           onEnter={() => ingredientEditor.current?.startAdding()}
         />
       }
     >
-      <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
+      <View>
+        {/* Its room opens and closes with it; the space under it is inside, so nothing jumps */}
+        <Presence items={scaleLine ? [{ key: 'scale', node: <View style={styles.scaleLine}>{scaleLine}</View> }] : []} />
+        <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} changed={scaledNow} />
+      </View>
     </FormSection>
   );
 
@@ -632,6 +681,7 @@ const styles = StyleSheet.create({
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row' },
   unlinked: { marginTop: spacing.s },
+  scaleLine: { paddingBottom: spacing.s },
   extra: { paddingBottom: spacing.l },
   // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
   step: { paddingBottom: spacing.m },

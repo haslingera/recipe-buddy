@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Tappable, Text, type ControlSize } from '@/components/ui';
+import { Highlight, Tappable, Text, type ControlSize } from '@/components/ui';
 import { hoverGroup } from '@/components/ui/interaction';
 import { SurfaceContext } from '@/components/ui/surface';
 import { controlMetrics } from '@/components/ui/size';
@@ -20,11 +20,13 @@ type Props = {
   trailing?: ReactNode;
   /** The height of a button row. Use small with a small trailing IconButton for a dense list. */
   size?: ControlSize;
+  /** The amount just changed by itself (scaled): it lights up for a moment. */
+  amountChanged?: boolean;
 };
 
 
 /** One ingredient: the quantity in bold, then the name. */
-export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default' }: Props) {
+export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default', amountChanged = false }: Props) {
   const metrics = controlMetrics(size);
   // An icon button at the end has empty space around its icon. The row reaches out by that much, so the icon itself
   // ends on the content's right edge, in line with the fields.
@@ -33,7 +35,13 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
   const content = (
     <View style={styles.content}>
       <Text style={styles.line}>
-        {amount ? <Text style={styles.amount}>{`${amount} `}</Text> : null}
+        {amount ? (
+          <Text style={styles.amount}>
+            <Highlight tone="text" play={amountChanged}>
+              {amount}
+            </Highlight>{' '}
+          </Text>
+        ) : null}
         {name}
       </Text>
     </View>

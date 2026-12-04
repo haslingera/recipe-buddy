@@ -27,6 +27,8 @@ type Props = {
   onChange: (ingredients: Ingredient[]) => void;
   /** Enter on an empty line: the ingredients are done, move on. */
   onDone?: () => void;
+  /** Ingredients whose amount just changed by itself (scaled), by id: their amounts light up for a moment. */
+  changed?: ReadonlySet<string>;
   ref?: Ref<IngredientEditorHandle>;
 };
 
@@ -45,7 +47,7 @@ const rowEditor: 'text' | 'sheet' = 'text';
  * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
  * recognized while typing. A row is one button that turns into that line again (or opens a sheet, see `rowEditor`).
  */
-export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
+export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }: Props) {
   const { t, language } = useLanguage();
   const hasTouch = useHasTouch();
   const [open, setOpen] = useState(false);
@@ -355,6 +357,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                     <IngredientRow
                       amount={formatQuantity(item, language)}
                       name={item.name}
+                      amountChanged={Boolean(changed?.has(item.id))}
                       label={t('form.editIngredient', { name: item.name })}
                       onPress={() => editRow(item)}
                       trailing={
