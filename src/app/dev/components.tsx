@@ -49,17 +49,18 @@ import {
   Text,
   TextLink,
   TextField,
+  Toast,
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
-import { colors, radius, spacing, textStyles, type TextVariant } from '@/theme';
+import { colors, motion, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 import sampleDish from '../../../assets/samples/dish.jpg';
 
@@ -74,8 +75,10 @@ const iconTones = ['default', 'muted'] as const;
  */
 export default function ComponentsScreen() {
   const { t, language, setPreference } = useLanguage();
+  const [toast, setToast] = useState(false);
 
   return (
+    <>
     <Screen contentContainerStyle={styles.content}>
       <Text variant="hint">{t('catalog.intro')}</Text>
       <ListGroup accessibilityRole="radiogroup">
@@ -117,10 +120,20 @@ export default function ComponentsScreen() {
           <Button fit label={t('form.save')} hint="⌘ Enter" onPress={noop} />
           <Button busy label={t('importLink.reading')} onPress={noop} />
         </Specimen>
-        <Specimen name='Button variant="secondary" size="small" fit icon (sharing the ingredients; where there is no share sheet the label says it was copied)'>
+        <Specimen name='Button variant="secondary" size="small" fit icon (sharing the ingredients; on a computer it copies them instead)'>
           <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.share')} onPress={noop} />
-          <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.shareCopied')} onPress={noop} />
+          <Button variant="secondary" size="small" fit icon={CopyIcon} label={t('detail.copy')} onPress={noop} />
         </Specimen>
+        <ConfirmedButton />
+      </Section>
+
+      <Section title={t('catalog.toast')}>
+        <ToastPlayground
+          onShow={() => {
+            setToast(true);
+            setTimeout(() => setToast(false), motion.toast);
+          }}
+        />
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
@@ -459,6 +472,8 @@ export default function ComponentsScreen() {
         </Specimen>
       </Section>
     </Screen>
+    <Toast visible={toast} title={t('detail.copiedTitle', { count: 6 })} text={t('detail.copiedHint')} />
+    </>
   );
 }
 
@@ -858,6 +873,38 @@ function FormCatalog() {
 }
 
 /** One Button whose props can be switched, to see every combination. */
+/** The button after it has done its thing: the icon is answered by a drawn check, the label and the length stay. */
+function ConfirmedButton() {
+  const { t } = useLanguage();
+  const [confirmed, setConfirmed] = useState(false);
+  return (
+    <Specimen name="Button confirmed (press it: the icon turns into a check for two seconds)">
+      <Button
+        variant="secondary"
+        size="small"
+        fit
+        icon={CopyIcon}
+        confirmed={confirmed}
+        label={t('detail.copy')}
+        onPress={() => {
+          setConfirmed(true);
+          setTimeout(() => setConfirmed(false), 2000);
+        }}
+      />
+    </Specimen>
+  );
+}
+
+/** The toast itself floats at the bottom of the page (see ComponentsScreen) and stays for `motion.toast`. */
+function ToastPlayground({ onShow }: { onShow: () => void }) {
+  const { t } = useLanguage();
+  return (
+    <Specimen name={`Toast title text (stays ${motion.toast / 1000} s, then sinks away)`}>
+      <Button variant="secondary" size="small" fit label={t('catalog.toastShow')} onPress={onShow} />
+    </Specimen>
+  );
+}
+
 function ButtonPlayground() {
   const { t } = useLanguage();
   const [variant, setVariant] = useState<ButtonVariant>('primary');

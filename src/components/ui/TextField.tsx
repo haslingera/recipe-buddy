@@ -112,21 +112,25 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
   const [footerHeight, setFooterHeight] = useState<number | null>(null);
   const [room] = useState(() => new Animated.Value(0));
   const [shown] = useState(() => new Animated.Value(1));
+  // The room the footer should have: its height, or none once it goes; unknown until it has been measured
+  const target = footerHeight === null ? null : footer ? footerHeight : 0;
+  // The room it has while nothing moves, as a plain number. On iOS and Android a value set on an Animated.Value without
+  // an animation never reaches the layout, so a footer that is there from the start (an imported or saved recipe) lay
+  // over the text. The animated value only leads while the room opens or closes. A footer that is there from the start
+  // is simply there (null until it is measured); one that comes later opens its room from none
+  const [still, setStill] = useState<number | null>(footer ? null : 0);
+  if (target !== null && target !== still && (reduce || still === null)) setStill(target);
+  const rest = target !== null && target === still ? target : null;
   // The footer last given, kept while it fades out and its room closes
   const [kept, setKept] = useState<ReactNode>(footer ?? null);
   if (footer && footer !== kept) setKept(footer);
   // With nothing to animate, it goes at once
-  else if (!footer && kept && (reduce || footerHeight === null)) setKept(null);
-  // A footer that is there from the start is simply there; one that comes later opens its room
-  const settled = useRef(!footer);
+  else if (!footer && kept && (reduce || footerHeight === null || still === 0)) setKept(null);
   const opened = useRef(0);
 
   useEffect(() => {
-    if (footerHeight === null) return;
-    const target = footer ? footerHeight : 0;
-    // Already there when the field first appears: no opening then
-    if (!settled.current || reduce) {
-      settled.current = true;
+    if (target === null) return;
+    if (target === still) {
       room.setValue(target);
       opened.current = target;
       shown.setValue(1);
@@ -138,10 +142,12 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
       Animated.timing(value, { toValue, duration: roomTime, easing: roomCurve, useNativeDriver: false });
     const animation = Animated.parallel([timing(room, target), timing(shown, footer ? 1 : 0)]);
     animation.start(({ finished }) => {
-      if (finished && !footer) setKept(null);
+      if (!finished) return;
+      setStill(target);
+      if (!footer) setKept(null);
     });
     return () => animation.stop();
-  }, [footer, footerHeight, reduce, room, shown]);
+  }, [footer, target, still, room, shown]);
 
   const setRefs = useCallback(
     (node: Input | null) => {
@@ -159,7 +165,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
     const element = input.current as unknown as HTMLTextAreaElement | null;
     if (!element?.style) return;
     fitTextarea(element, maxLines ? heightFor(maxLines) : undefined);
-  }, [multiline, maxLines, props.value, width, footerHeight]);
+  }, [multiline, maxLines, props.value, width, footerHeight, rest]);
 
   // While the footer's room opens or closes, the web textarea is measured again on every frame
   useEffect(() => {
@@ -195,7 +201,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
               IconComponent ? styles.withIcon : null,
               suffix ? styles.withSuffix : null,
               trailing ? styles.withTrailing : null,
-              kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
+              kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
               code ? styles.code : null,
               error ? styles.invalid : null,
               style,
@@ -245,7 +251,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
           {kept ? (
             <Animated.View
               pointerEvents="box-none"
-              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, { height: room, opacity: shown }]}
+              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.footerWithTrailing : null, rest === null ? { height: room, opacity: shown } : { height: rest, opacity: 1 }]}
             >
               <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
                 <Divider tight />
@@ -313,6 +319,9 @@ const styles = StyleSheet.create({
   // From the top of its room down, so it stays under the text as the room opens; a hairline between it and the text
   footerContent: { position: 'absolute', top: 0, start: 0, end: 0, paddingTop: spacing.s, gap: spacing.s },
   footerWithLeading: { start: leadingStart + 25 },
+  // Ends where the text ends, which keeps the control's room free; padding wouldn't do, as the footer's content is
+  // positioned
+  footerWithTrailing: { end: trailingInset + trailingSize + spacing.s },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   input: {
     minHeight: controlHeight,
