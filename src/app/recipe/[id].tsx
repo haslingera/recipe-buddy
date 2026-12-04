@@ -10,7 +10,7 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { canEdit, type Collection, homeCollection, useCollections } from '@/lib/collections';
+import { addedByName, canEdit, type Collection, homeCollection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import type { Recipe } from '@/types/recipe';
 
@@ -20,7 +20,7 @@ export default function RecipeDetailScreen() {
   const { t } = useLanguage();
   const account = useAccount();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
-  const { collections } = useCollections();
+  const { collections, userId } = useCollections();
   // Moving or copying to another collection: which of the two, while its sheet is open
   const [picking, setPicking] = useState<'move' | 'copy' | null>(null);
   const [sending, setSending] = useState(false);
@@ -36,7 +36,7 @@ export default function RecipeDetailScreen() {
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
     if (!recipe) return;
-    const { id: _id, collectionId: _collection, createdAt: _created, updatedAt: _updated, ...input } = recipe;
+    const { id: _id, collectionId: _collection, addedBy: _addedBy, createdAt: _created, updatedAt: _updated, ...input } = recipe;
     await repository.update(recipe.id, { ...input, ...mine });
   }
 
@@ -106,7 +106,12 @@ export default function RecipeDetailScreen() {
           ),
         }}
       />
-      <RecipeView recipe={recipe} photo={photo} mine={{ editable, onSave: saveMine }} />
+      <RecipeView
+        recipe={recipe}
+        photo={photo}
+        mine={{ editable, onSave: saveMine }}
+        addedBy={addedByName(recipe, collections, userId)}
+      />
       {picking ? (
         <CollectionPickerSheet
           mode={picking}
