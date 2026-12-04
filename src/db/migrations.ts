@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -28,6 +28,18 @@ export async function migrateDb(db: SQLiteDatabase) {
       );
     `);
     version = 1;
+  }
+
+  if (version === 1) {
+    // Sync bookkeeping: `deleted_at` keeps a deleted recipe as a mark until the account has it too, `changed` says it
+    // needs uploading, `on_account` that the account has it (only those need a delete mark). Every recipe so far is
+    // only on this device.
+    await db.execAsync(`
+      ALTER TABLE recipes ADD COLUMN deleted_at TEXT;
+      ALTER TABLE recipes ADD COLUMN changed INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE recipes ADD COLUMN on_account INTEGER NOT NULL DEFAULT 0;
+    `);
+    version = 2;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

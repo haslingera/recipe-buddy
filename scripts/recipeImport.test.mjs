@@ -137,6 +137,11 @@ test("the model's answer: a total time alone becomes the cooking time", () => {
   assert.deepEqual([prepOnly?.prepTime, prepOnly?.cookTime], [15, null]);
   assert.equal(draftFromModelAnswer('{"found": false}', null), null);
   assert.equal(draftFromModelAnswer('not json', null), null);
+  // Photos may show only a page of steps, without the title: kept there, not for a web page
+  const stepsOnly = '{"found": true, "title": "", "ingredients": [], "steps": ["Add the beans.", "Stir in the parsley."]}';
+  assert.equal(draftFromModelAnswer(stepsOnly, null), null);
+  assert.deepEqual(draftFromModelAnswer(stepsOnly, null, true)?.steps, ['Add the beans.', 'Stir in the parsley.']);
+  assert.equal(draftFromModelAnswer('{"found": true, "title": "", "ingredients": [], "steps": []}', null, true), null);
 });
 
 test('Instagram and TikTok links are told apart from websites', async () => {
@@ -194,7 +199,8 @@ test('photos in a request', () => {
   const photo = 'A'.repeat(200);
   assert.deepEqual(photosFromBody({ photos: [photo, photo] }), [photo, photo]);
   assert.equal(photosFromBody({ photos: [] }), null);
-  assert.equal(photosFromBody({ photos: [photo, photo, photo, photo, photo] }), null, 'more than 4');
+  assert.equal(photosFromBody({ photos: Array(16).fill(photo) })?.length, 16, 'a long screenshot comes in pieces');
+  assert.equal(photosFromBody({ photos: Array(17).fill(photo) }), null, 'more than 4 photos of 4 pieces');
   assert.equal(photosFromBody({ photos: ['data:image/jpeg;base64,' + photo] }), null, 'raw base64 only');
   assert.equal(photosFromBody({ photos: [42] }), null);
   assert.equal(photosFromBody(null), null);
@@ -261,4 +267,20 @@ test('tags', () => {
   assert.deepEqual(allTags([{ tags: ['soup', 'quick'] }, { tags: ['quick'] }, { tags: ['baking'] }]), ['quick', 'baking', 'soup']);
   assert.deepEqual(tagSuggestions(['quick', 'brunch', 'bread', 'soup'], ['bread'], 'BR'), ['brunch']);
   assert.deepEqual(tagSuggestions(['quick', 'soup'], [], ''), ['quick', 'soup']);
+});
+
+const { boxInPhoto, maxPieces, photoPieces } = await import('../src/lib/photoPieces.ts');
+
+test('cutting long screenshots into pieces', () => {
+  assert.deepEqual(photoPieces(1080, 2400), [{ top: 0, bottom: 1 }], 'a phone screenshot stays whole');
+  assert.deepEqual(photoPieces(4000, 3000), [{ top: 0, bottom: 1 }], 'a camera photo stays whole');
+  const pieces = photoPieces(1080, 6500);
+  assert.equal(pieces.length, maxPieces);
+  assert.equal(pieces[0].top, 0);
+  assert.equal(pieces.at(-1).bottom, 1);
+  for (let index = 1; index < pieces.length; index++) assert.ok(pieces[index].top < pieces[index - 1].bottom, 'neighbours overlap');
+  assert.equal(photoPieces(1000, 3000).length, 2);
+  assert.equal(photoPieces(500, 20000).length, maxPieces, 'never more than the limit');
+  const box = boxInPhoto({ top: 0.5, bottom: 1 }, { top: 0.2, left: 0.1, bottom: 0.6, right: 0.9 });
+  assert.deepEqual(box, { top: 0.6, left: 0.1, bottom: 0.8, right: 0.9 });
 });

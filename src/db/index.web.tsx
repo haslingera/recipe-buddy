@@ -4,15 +4,21 @@ import type { ReactNode } from 'react';
 
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
-import type { PhotoFile, RecipeRepository } from './repository';
+import type { PhotoFile, RecipeRepository, SyncRecipe } from './repository';
 
-export type { RecipeRepository } from './repository';
+export type { RecipeRepository, SyncRecipe, SyncStore } from './repository';
 
 // IndexedDB instead of SQLite on the web: SQLite's browser storage locks the file to one tab,
 // IndexedDB works in any number of tabs at once.
 
 type PhotoRecord = { id: string; blob: Blob };
-type RecipeDatabase = Dexie & { recipes: EntityTable<Recipe, 'id'>; images: EntityTable<PhotoRecord, 'id'> };
+/**
+ * A recipe as stored, with the sync bookkeeping: `deletedAt` keeps a deleted recipe as a mark until the account has it
+ * too, `changed` (1 or 0, as IndexedDB can't index booleans) says it needs uploading, `onAccount` that the account has
+ * it (only those need a delete mark).
+ */
+type StoredRecipe = SyncRecipe & { changed: 0 | 1; onAccount: 0 | 1 };
+type RecipeDatabase = Dexie & { recipes: EntityTable<StoredRecipe, 'id'>; images: EntityTable<PhotoRecord, 'id'> };
 
 // Created lazily so static rendering at build time (Node, no IndexedDB) never touches them.
 let database: RecipeDatabase | null = null;
@@ -26,6 +32,20 @@ function getDatabase(): RecipeDatabase {
     database.version(1).stores({ recipes: 'id, updatedAt' });
     // Cover photos, as image files. A recipe's `imagePath` is the id of its photo.
     database.version(2).stores({ recipes: 'id, updatedAt', images: 'id' });
+    // Sync bookkeeping. Every recipe so far is only on this device.
+    database
+      .version(3)
+      .stores({ recipes: 'id, updatedAt, changed', images: 'id' })
+      .upgrade((transaction) =>
+        transaction
+          .table('recipes')
+          .toCollection()
+          .modify((recipe) => {
+            recipe.deletedAt = null;
+            recipe.changed = 1;
+            recipe.onAccount = 0;
+          }),
+      );
   }
   return database;
 }
@@ -48,7 +68,8 @@ const photoUrls = new Map<string, string>();
 
 async function savePhoto(photo: PhotoFile): Promise<string> {
   const blob = await (await fetch(photo.uri)).blob();
-  const id = Crypto.randomUUID();
+  // Named like the photo files on iOS and Android, so a synced photo has the same name everywhere
+  const id = `${Crypto.randomUUID()}.jpg`;
   await getDatabase().images.add({ id, blob });
   return id;
 }
@@ -71,26 +92,74 @@ async function photoUrl(id: string): Promise<string | null> {
   return url;
 }
 
+/** The recipe without the bookkeeping, as screens see it. */
+function toRecipe({ deletedAt, changed, onAccount, ...recipe }: StoredRecipe): Recipe {
+  return recipe;
+}
+
+function toSyncRecipe({ changed, onAccount, ...recipe }: StoredRecipe): SyncRecipe {
+  return recipe;
+}
+
+async function getLive(id: string): Promise<StoredRecipe | null> {
+  const recipe = await getDatabase().recipes.get(id);
+  return recipe && !recipe.deletedAt ? recipe : null;
+}
+
 const repository: RecipeRepository = {
-  list: () => getDatabase().recipes.orderBy('updatedAt').reverse().toArray(),
-  get: async (id) => (await getDatabase().recipes.get(id)) ?? null,
+  list: async () =>
+    (await getDatabase().recipes.orderBy('updatedAt').reverse().toArray())
+      .filter((recipe) => !recipe.deletedAt)
+      .map(toRecipe),
+  get: async (id) => {
+    const recipe = await getLive(id);
+    return recipe ? toRecipe(recipe) : null;
+  },
   create: async (input: RecipeInput) => {
     const id = Crypto.randomUUID();
     const now = new Date().toISOString();
-    await getDatabase().recipes.add({ ...input, id, createdAt: now, updatedAt: now });
+    await getDatabase().recipes.add({
+      ...input,
+      id,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      changed: 1,
+      onAccount: 0,
+    });
     notify();
     return id;
   },
   update: async (id, input) => {
-    const before = await getDatabase().recipes.get(id);
-    await getDatabase().recipes.update(id, { ...input, updatedAt: new Date().toISOString() });
-    if (before?.imagePath && before.imagePath !== input.imagePath) await removePhoto(before.imagePath);
+    const before = await getLive(id);
+    if (!before) return;
+    await getDatabase().recipes.update(id, { ...input, updatedAt: new Date().toISOString(), changed: 1 });
+    if (before.imagePath && before.imagePath !== input.imagePath) await removePhoto(before.imagePath);
     notify();
   },
   remove: async (id) => {
-    const before = await getDatabase().recipes.get(id);
-    await getDatabase().recipes.delete(id);
-    await removePhoto(before?.imagePath ?? null);
+    const before = await getLive(id);
+    if (!before) return;
+    if (before.onAccount) {
+      // The account has it: kept as a delete mark (without its contents) until sync passes the delete on
+      const now = new Date().toISOString();
+      await getDatabase().recipes.put({
+        ...before,
+        description: null,
+        ingredients: [],
+        steps: [],
+        tags: [],
+        imagePath: null,
+        sourceNote: null,
+        sourceUrl: null,
+        deletedAt: now,
+        updatedAt: now,
+        changed: 1,
+      });
+    } else {
+      await getDatabase().recipes.delete(id);
+    }
+    await removePhoto(before.imagePath);
     notify();
   },
   savePhoto,
@@ -101,6 +170,46 @@ const repository: RecipeRepository = {
     return () => {
       listeners.delete(listener);
     };
+  },
+  sync: {
+    changed: async () => (await getDatabase().recipes.where('changed').equals(1).sortBy('updatedAt')).map(toSyncRecipe),
+    markUploaded: async (id, updatedAt) => {
+      const recipes = getDatabase().recipes;
+      await getDatabase().transaction('rw', recipes, async () => {
+        const recipe = await recipes.get(id);
+        // Changed again since this version went up: stays changed
+        if (!recipe || recipe.updatedAt !== updatedAt) return;
+        if (recipe.deletedAt) await recipes.delete(id);
+        else await recipes.update(id, { changed: 0, onAccount: 1 });
+      });
+    },
+    applyRemote: async (recipe) => {
+      const recipes = getDatabase().recipes;
+      const local = await recipes.get(recipe.id);
+      // A change on this device that is newer wins, and goes up with the next upload
+      if (local?.changed && local.updatedAt >= recipe.updatedAt) return false;
+      if (recipe.deletedAt) await recipes.delete(recipe.id);
+      else await recipes.put({ ...recipe, deletedAt: null, changed: 0, onAccount: 1 });
+      if (local?.imagePath && local.imagePath !== recipe.imagePath) await removePhoto(local.imagePath);
+      notify();
+      return true;
+    },
+    forgetAccount: async () => {
+      const recipes = getDatabase().recipes;
+      await getDatabase().transaction('rw', recipes, async () => {
+        await recipes.filter((recipe) => !!recipe.deletedAt).delete();
+        await recipes.toCollection().modify({ changed: 1, onAccount: 0 });
+      });
+      notify();
+    },
+    photoBytes: async (imagePath) => {
+      const record = await getDatabase().images.get(imagePath);
+      return record ? new Uint8Array(await record.blob.arrayBuffer()) : null;
+    },
+    hasPhoto: async (imagePath) => (await getDatabase().images.where('id').equals(imagePath).count()) > 0,
+    storePhoto: async (imagePath, bytes) => {
+      await getDatabase().images.put({ id: imagePath, blob: new Blob([bytes as BlobPart], { type: 'image/jpeg' }) });
+    },
   },
 };
 

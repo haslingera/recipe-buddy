@@ -4,7 +4,10 @@
 /** At most this many photos of one recipe (a spread over two pages, both sides of a card). */
 export const maxPhotos = 4;
 
-/** Where the picture of the dish is: on which photo (0-based), and its box in thousandths of the photo's size. */
+/** A long screenshot is sent in up to 4 pieces (src/lib/photoPieces.ts), so the server takes this many images. */
+export const maxImages = maxPhotos * 4;
+
+/** Where the picture of the dish is: on which image sent (0-based), and its box in thousandths of the photo's size. */
 export type DishBox = { photo: number; top: number; left: number; bottom: number; right: number };
 
 export type PhotoImportError = 'invalid_photos' | 'no_recipe_in_photo' | 'unavailable';
