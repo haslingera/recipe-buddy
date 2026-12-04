@@ -10,6 +10,7 @@ import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { SyncProvider } from '@/lib/sync';
+import { useTestLogin } from '@/lib/testLogin';
 import { colors, fontFiles, fonts, pagePadding } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
@@ -57,6 +58,7 @@ const noTitle = () => null;
 const listLeft = Platform.OS === 'web' ? () => <View style={{ width: pagePadding - 4 }} /> : () => null;
 
 function AppStack() {
+  useTestLogin();
   const { t } = useLanguage();
   // A phone has the page's title in the bar; from 640px it is large in the content (PageHeader) and the bar has none
   const barTitle = useCompact() ? undefined : noTitle;
