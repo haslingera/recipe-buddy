@@ -1,3 +1,4 @@
+import { withinImportLimit } from '@/lib/recipeImport/importLimit';
 import { defaultModel } from '@/lib/recipeImport/importRecipe';
 import { photosFromBody, recipeFromPhotos } from '@/lib/recipeImport/photos';
 
@@ -17,6 +18,10 @@ export async function POST(request: Request) {
   if (!apiKey) {
     console.warn('Photo import failed: GEMINI_API_KEY is not set');
     return Response.json({ error: 'unavailable', reason: 'GEMINI_API_KEY is not set' }, { status: 503 });
+  }
+
+  if (!(await withinImportLimit(request, { SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }))) {
+    return Response.json({ error: 'limit' }, { status: 429 });
   }
 
   try {

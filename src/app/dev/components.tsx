@@ -53,7 +53,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, ChefHatIcon, ClockIcon, CopyIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -299,6 +299,14 @@ export default function ComponentsScreen() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
+          <ListGroup>
+            <ListRow icon={CloudUploadIcon} title={t('account.syncTitle')} description={t('account.syncHint')} accessory="chevron" onPress={noop} />
+            <ListRow icon={CheckCircleIcon} iconColor="green" title="anna@example.com" description={t('account.synced', { when: t('account.justNow') })} />
+            <ListRow icon={DangerCircleIcon} title="anna@example.com" description={t('account.notSince', { when: t('account.yesterday', { time: '18:40' }) })} descriptionAlert />
+            <ListRow title={t('account.deleteAccount')} destructive onPress={noop} />
+          </ListGroup>
+        </Specimen>
         <Specimen name="Divider label (between two ways of doing the same thing)">
           <Divider label={t('add.or')} />
         </Specimen>
@@ -319,6 +327,23 @@ export default function ComponentsScreen() {
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
+        </Specimen>
+        <Specimen name='TextField autofill="email" (offered saved addresses; every other field opts out)'>
+          <TextField label={t('signIn.email')} placeholder={t('signIn.emailPlaceholder')} autofill="email" />
+        </Specimen>
+        <Specimen name='TextField code autofill="one-time-code" maxLength · error note'>
+          <>
+            <TextField label={t('signIn.code')} code maxLength={6} autofill="one-time-code" defaultValue="482916" />
+            <TextField
+              label={t('signIn.code')}
+              code
+              maxLength={6}
+              autofill="one-time-code"
+              defaultValue="48291"
+              error={t('signIn.codeWrong')}
+              note={t('signIn.codeWrongNote')}
+            />
+          </>
         </Specimen>
         <Specimen name="TextField label hint suffix numeric">
           <TextField label={t('form.prepTime')} hint={t('form.optionalHint')} suffix={t('form.minutes')} numeric maxLength={4} />

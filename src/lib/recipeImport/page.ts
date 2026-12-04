@@ -11,7 +11,9 @@ export type ImportError =
   /** An Instagram or TikTok post whose caption the platform doesn't show */
   | 'no_caption'
   /** A post whose caption has no recipe (it may only be in the video) */
-  | 'no_recipe_in_post';
+  | 'no_recipe_in_post'
+  /** Today's model imports are used up for this visitor (importLimit.ts) */
+  | 'limit';
 
 const maxPageBytes = 2 * 1024 * 1024;
 const fetchTimeoutMs = 10_000;

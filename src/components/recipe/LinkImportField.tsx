@@ -4,13 +4,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
+import { useAccount } from '@/lib/account';
 import { importPhoto } from '@/lib/importPhoto';
 import { recipeFromDraft, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { spacing } from '@/theme';
 
 // Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
 type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'no_caption' | 'no_recipe_in_post';
-type Problem = 'unreachable' | 'unavailable' | 'offline';
+type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
 const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
 
 /**
@@ -20,6 +21,7 @@ const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'n
 export function LinkImportField() {
   const { t } = useLanguage();
   const compact = useCompact();
+  const signedIn = useAccount().status === 'signedIn';
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
@@ -43,6 +45,7 @@ export function LinkImportField() {
     unreachable: t('importLink.errorUnreachable'),
     unavailable: t('importLink.errorUnavailable'),
     offline: t('importLink.errorOffline'),
+    limit: signedIn ? t('importLink.errorLimitSignedIn') : t('importLink.errorLimit'),
   };
 
   async function submit() {

@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 
 import type { RecipeInput } from '@/types/recipe';
 
+import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
 import { clearlyMentioned } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
@@ -26,7 +27,7 @@ export async function requestImport(url: string): Promise<LinkImportResult> {
   try {
     response = await fetch('/import', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
       body: JSON.stringify({ url }),
     });
   } catch {

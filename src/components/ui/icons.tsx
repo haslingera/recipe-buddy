@@ -75,6 +75,15 @@ export function CheckDrawing({ size = 24, color, progress }: IconProps & { progr
   );
 }
 
+export const CheckCircleIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="12" cy="12" r="10" />
+      <Path strokeLinejoin="round" d="M8.5 12.5L10.5 14.5L15.5 9.5" />
+    </G>
+  </>,
+);
+
 export const ChefHatIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -102,6 +111,25 @@ export const CopyIcon = icon(
     <G fill="none" stroke="currentColor" strokeWidth={line}>
       <Path d="M6 11C6 8.17157 6 6.75736 6.87868 5.87868C7.75736 5 9.17157 5 12 5H15C17.8284 5 19.2426 5 20.1213 5.87868C21 6.75736 21 8.17157 21 11V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H12C9.17157 22 7.75736 22 6.87868 21.1213C6 20.2426 6 18.8284 6 16V11Z" />
       <Path d="M6 19C4.34315 19 3 17.6569 3 16V10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H15C16.6569 2 18 3.34315 18 5" />
+    </G>
+  </>,
+);
+
+export const CloudUploadIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M6.28571 19C3.91878 19 2 17.1038 2 14.7647C2 12.4256 3.91878 10.5294 6.28571 10.5294C6.56983 10.5294 6.8475 10.5567 7.11616 10.6089M17.5 18.8722C20.0726 18.3221 22 16.0599 22 13.3529C22 10.8811 20.393 8.78024 18.1551 8.01498C17.5693 7.81468 16.9404 7.70588 16.2857 7.70588C15.6178 7.70588 14.9767 7.81911 14.381 8.02721M7.11616 10.6089C6.88706 9.9978 6.7619 9.33687 6.7619 8.64706C6.7619 5.52827 9.32028 3 12.4762 3C15.4159 3 17.8371 5.19371 18.1551 8.01498M7.11616 10.6089C7.68058 10.7184 8.20528 10.9374 8.66667 11.2426" />
+      <Path strokeLinejoin="round" d="M12 16V22M10 18L12 16L14 18" />
+    </G>
+  </>,
+);
+
+export const DangerCircleIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="12" cy="12" r="10" />
+      <Path d="M12 7V13" />
+      <Path strokeLinejoin="round" d="M12 16H12.0001" />
     </G>
   </>,
 );
