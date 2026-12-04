@@ -390,7 +390,7 @@ export default function ComponentsScreen() {
             <ListRow avatar="Andreas" title={t('sharing.you', { name: 'Andreas' })} badge={t('sharing.owner')} />
             <ListRow avatar="Lena" title="Lena" badge={t('sharing.editor')} accessory="chevron" onPress={noop} />
             <ListRow avatar="Max" title="Max" badge={t('sharing.viewer')} accessory="chevron" onPress={noop} />
-            <ListRow icon={LinkIcon} title={t('sharing.inviteLinkTitle', { role: t('sharing.viewer') })} description={t('sharing.inviteLinkDays', { days: 6 })} onPress={noop} />
+            <ListRow icon={LinkIcon} title={t('sharing.inviteLinkTitle', { role: t('sharing.viewer') })} description={t('sharing.inviteLinkHint')} onPress={noop} />
           </ListGroup>
         </Specimen>
         <Specimen name='Avatar · Avatar size="small" · AvatarStack (a shared collection, at most 3)'>

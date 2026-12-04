@@ -1,9 +1,11 @@
--- Phase 7, part 2: one open invite link per collection and role. Inviting again shares the same link until someone has
--- joined with it (or it ran out or was cancelled), so its owner can copy it again instead of making a new one each
--- time. The link's code is now kept for the owner to share again; looking a link up still goes by its hash. Run once
--- after 20261206120000_sharing.sql.
+-- Phase 7, part 2: invite links work like a group link in other apps. There is one link per collection and role, anyone
+-- who opens it can join (up to the 10 people a collection holds), and it works until its owner cancels it; inviting
+-- again shares the same link. Its code is now kept for the owner to share again; looking a link up still goes by its
+-- hash. Run once after 20261206120000_sharing.sql.
 
 alter table public.invites add column token text;
+-- A link no longer runs out
+alter table public.invites alter column expires_at set default 'infinity';
 
 -- Links made before this can't be shared again (only their hash was kept), so they go
 delete from public.invites where token is null and used_at is null;
@@ -31,15 +33,13 @@ begin
   if token is not null then
     return token;
   end if;
-  -- Old ones are only kept a while, so a used or expired link can still say what became of it
-  delete from public.invites where collection_id = p_collection and expires_at < now() - interval '30 days';
   token := translate(encode(extensions.gen_random_bytes(24), 'base64'), '+/', '-_');
   insert into public.invites (collection_id, token_hash, token, role)
   values (p_collection, public.invite_hash(token), token, p_role);
   return token;
 end $$;
 
--- Once used, a link's code is no longer needed
+-- Joins the collection of a link; the link stays for others. Someone in it already keeps their role.
 create or replace function public.accept_invite(p_token text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -56,6 +56,7 @@ begin
   if exists (select 1 from public.collection_members where collection_id = invite.collection_id and user_id = me) then
     return invite.collection_id;
   end if;
+  -- Links made before this were used once and ran out after 7 days
   if invite.used_at is not null then
     raise exception 'invite_used' using errcode = 'P0001';
   end if;
@@ -66,6 +67,5 @@ begin
     raise exception 'member_limit' using errcode = 'P0001';
   end if;
   insert into public.collection_members (collection_id, user_id, role) values (invite.collection_id, me, invite.role);
-  update public.invites set used_at = now(), used_by = me, token = null where id = invite.id;
   return invite.collection_id;
 end $$;

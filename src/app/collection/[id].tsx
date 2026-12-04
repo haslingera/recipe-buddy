@@ -20,7 +20,6 @@ import {
 import { confirmDestructive } from '@/lib/confirm';
 import {
   collectionPeople,
-  daysLeftOf,
   type Invite,
   type MemberRole,
   type Person,
@@ -60,8 +59,6 @@ export default function CollectionScreen() {
   // Who is in it and the open invites, asked from the server each time the page shows
   const [people, setPeople] = useState<Person[] | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
-  // When the invites were loaded, for how long each has left
-  const [loadedAt, setLoadedAt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   // The invite sheet, open with the role it starts at (a link's row opens it with that link's role)
   const [inviting, setInviting] = useState<MemberRole | null>(null);
@@ -75,11 +72,7 @@ export default function CollectionScreen() {
       if (answer.data) setPeople(answer.data);
     });
     if (owner) {
-      openInvites(id).then((answer) => {
-        if (!answer.data) return;
-        setInvites(answer.data);
-        setLoadedAt(Date.now());
-      });
+      openInvites(id).then((answer) => answer.data && setInvites(answer.data));
     }
   }, [id, owner]);
   useFocusEffect(load);
@@ -203,10 +196,6 @@ export default function CollectionScreen() {
         : t('sharing.youNoName')
       : (person.name ?? t('sharing.noName'));
 
-  const daysLeft = (invite: Invite) => {
-    const days = daysLeftOf(invite, loadedAt);
-    return days ? t('sharing.inviteLinkDays', { days }) : t('sharing.inviteLinkDay');
-  };
 
   return (
     <Screen>
@@ -256,7 +245,7 @@ export default function CollectionScreen() {
                   key={invite.id}
                   icon={LinkIcon}
                   title={t('sharing.inviteLinkTitle', { role: t(`sharing.${invite.role}`) })}
-                  description={daysLeft(invite)}
+                  description={t('sharing.inviteLinkHint')}
                   accessory="chevron"
                   onPress={() => setInviting(invite.role)}
                 />
@@ -311,7 +300,6 @@ export default function CollectionScreen() {
         <InviteSheet
           initialRole={inviting}
           openLinks={invites}
-          loadedAt={loadedAt}
           userId={userId}
           collectionId={collection.id}
           collectionName={shownName}

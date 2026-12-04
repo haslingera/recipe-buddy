@@ -6,7 +6,7 @@ import { useHasTouch } from '@/components/ui/interaction';
 import { CopyIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
-import { cancelInvite, createInvite, daysLeftOf, type Invite, type MemberRole, setMyName, type SharingProblem } from '@/lib/sharing';
+import { cancelInvite, createInvite, type Invite, type MemberRole, setMyName, type SharingProblem } from '@/lib/sharing';
 import { shareText } from '@/lib/shareText';
 import { labelGap, spacing } from '@/theme';
 
@@ -15,8 +15,6 @@ type Props = {
   initialRole: MemberRole;
   /** The collection's open links, at most one per role: inviting with that role shares it again. */
   openLinks: Invite[];
-  /** When `openLinks` were loaded, for the days they have left. */
-  loadedAt: number;
   userId: string;
   collectionName: string;
   collectionId: string;
@@ -29,10 +27,10 @@ type Props = {
 
 /**
  * Inviting someone to a collection: what they may do, then the link through the system's share sheet (Messages,
- * WhatsApp, mail). A computer copies it instead, and the button says so. There is one open link per role: sharing again
- * shares the same one until someone joins with it, and it can be cancelled here.
+ * WhatsApp, mail). A computer copies it instead, and the button says so. There is one link per role, which anyone who
+ * has it can join with: sharing again shares the same one, until it is cancelled here.
  */
-export function InviteSheet({ initialRole, openLinks, loadedAt, userId, collectionName, collectionId, myName, onInvited, onClose }: Props) {
+export function InviteSheet({ initialRole, openLinks, userId, collectionName, collectionId, myName, onInvited, onClose }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const [role, setRole] = useState<MemberRole>(initialRole);
@@ -88,7 +86,6 @@ export function InviteSheet({ initialRole, openLinks, loadedAt, userId, collecti
     onInvited();
   }
 
-  const days = open ? daysLeftOf(open, loadedAt) : 0;
 
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
@@ -139,9 +136,9 @@ export function InviteSheet({ initialRole, openLinks, loadedAt, userId, collecti
         ) : copied ? (
           <Text variant="hint">{t('sharing.linkCopiedHint')}</Text>
         ) : open ? (
-          // The same link as before, until someone joins with it
+          // The same link as before, until it is cancelled
           <Text variant="hint">
-            {days ? t('sharing.linkOpen', { days }) : t('sharing.linkOpenToday')}{' '}
+            {t('sharing.linkOpen')}{' '}
             <TextLink label={t('sharing.cancelInviteAction')} onPress={cancel} />
           </Text>
         ) : (
