@@ -68,6 +68,14 @@ look shows the changed images in "Files changed" (2-up, swipe, onion skin); merg
 <a href="detail.tablet.png"><img src="detail.tablet.png" alt="Recipe detail, Tablet 768px" title="Recipe detail, Tablet 768px" width="384"></a>
 <a href="detail.desktop.png"><img src="detail.desktop.png" alt="Recipe detail, Desktop 1280px" title="Recipe detail, Desktop 1280px" width="640"></a>
 
+## Recipe detail, writing notes
+
+`/recipe/gallery-full`, widths 390, 768, 1280 px
+
+<a href="detail-notes-sheet.mobile.png"><img src="detail-notes-sheet.mobile.png" alt="Recipe detail, writing notes, Mobile 390px" title="Recipe detail, writing notes, Mobile 390px" width="195"></a>
+<a href="detail-notes-sheet.tablet.png"><img src="detail-notes-sheet.tablet.png" alt="Recipe detail, writing notes, Tablet 768px" title="Recipe detail, writing notes, Tablet 768px" width="384"></a>
+<a href="detail-notes-sheet.desktop.png"><img src="detail-notes-sheet.desktop.png" alt="Recipe detail, writing notes, Desktop 1280px" title="Recipe detail, writing notes, Desktop 1280px" width="640"></a>
+
 ## Recipe detail, minimal
 
 `/recipe/gallery-simple`, widths 390, 768, 1280 px

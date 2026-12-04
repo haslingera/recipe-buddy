@@ -8,6 +8,7 @@ import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
+import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
@@ -45,6 +46,7 @@ import {
   RowList,
   Screen,
   Sheet,
+  StarRating,
   Stepper,
   Tappable,
   Text,
@@ -567,6 +569,9 @@ function CookingCatalog() {
   const [amount, setAmount] = useState<number | null>(1.5);
   const [links, setLinks] = useState<StepIngredient[]>([{ ingredientId: 'c-oil', amount: 1 }, { ingredientId: 'c-onion' }]);
   const [sheet, setSheet] = useState(false);
+  const [notesSheet, setNotesSheet] = useState(false);
+  const [notes, setNotes] = useState<string | null>(t('catalog.sampleNotes'));
+  const [rating, setRating] = useState<number | null>(3);
   const [flash, setFlash] = useState(0);
   const [footerShown, setFooterShown] = useState(true);
 
@@ -677,6 +682,40 @@ function CookingCatalog() {
             onClose={() => setSheet(false)}
           />
         ) : null}
+      </Specimen>
+      <Specimen name="Notes (plain text under a heading, with the small secondary button below it: Edit, or Add a note with a plus while there are none) · NotesSheet">
+        <View style={{ gap: spacing.s }}>
+          <Text variant="heading">{t('detail.notes')}</Text>
+          {notes ? <Text>{notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
+          <View style={{ marginTop: spacing.xs }}>
+            <Button
+              variant="secondary"
+              size="small"
+              fit
+              icon={notes ? PencilSimpleIcon : PlusIcon}
+              label={notes ? t('detail.edit') : t('detail.notesAdd')}
+              onPress={() => setNotesSheet(true)}
+            />
+          </View>
+        </View>
+        {notesSheet ? (
+          <NotesSheet
+            initial={notes}
+            onSave={(next) => {
+              setNotes(next);
+              setNotesSheet(false);
+            }}
+            onClose={() => setNotesSheet(false)}
+          />
+        ) : null}
+      </Specimen>
+      <Specimen name="StarRating (five stars; the current star again clears it) · without onChange: shown only, small, as in the overview's rows">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }}>
+          <Text variant="label">{t('detail.rating')}</Text>
+          <StarRating value={rating} onChange={setRating} label={t('detail.rating')} starLabel={(count) => t('detail.ratingStar', { count })} />
+        </View>
+        <StarRating value={rating} label={t('detail.ratingShown', { count: rating ?? 0 })} />
+        <StarRating value={null} label={t('detail.ratingShown', { count: 0 })} />
       </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />

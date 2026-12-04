@@ -3,10 +3,11 @@ import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'reac
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
+import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
+import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, StarRating, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { ChefHatIcon, ClockIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -58,13 +59,23 @@ export default function RecipeDetailScreen() {
     stepTicks: {},
     servings: null,
   });
-  const updatedAt = recipe?.updatedAt;
-  const current = view.stamp === updatedAt ? view : { ticks: {}, stepTicks: {}, servings: null };
+  // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
+  // from them (and from `updatedAt`, which a sync can change without the recipe changing)
+  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, updatedAt: null }) : undefined;
+  const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
   const { ticks, stepTicks, servings } = current;
-  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
+  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
+  const [writingNotes, setWritingNotes] = useState(false);
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
+
+  // The person's own notes and rating are saved straight from this page, without the form
+  async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
+    if (!recipe) return;
+    const { id: _id, createdAt: _created, updatedAt: _updated, ...input } = recipe;
+    await repository.update(recipe.id, { ...input, ...mine });
+  }
 
   async function remove() {
     if (!recipe) return;
@@ -206,6 +217,39 @@ export default function RecipeDetailScreen() {
     </View>
   );
 
+  // The person's own rating and notes, under the ingredients. The rating has a label of its own, so it isn't read as part
+  // of the notes. Without notes the block says so; the button under them is the same quiet one for adding and editing,
+  // as writing a note is not done all the time
+  const rating = (
+    <View style={styles.rating}>
+      <Text variant="label">{t('detail.rating')}</Text>
+      <StarRating
+        value={recipe.rating}
+        onChange={(value) => saveMine({ rating: value })}
+        label={t('detail.rating')}
+        starLabel={(count) => t('detail.ratingStar', { count })}
+      />
+    </View>
+  );
+  const notes = (
+    <View>
+      <Text variant="heading" style={styles.section}>
+        {t('detail.notes')}
+      </Text>
+      {recipe.notes ? <Text>{recipe.notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
+      <View style={styles.share}>
+        <Button
+          variant="secondary"
+          size="small"
+          fit
+          icon={recipe.notes ? PencilSimpleIcon : PlusIcon}
+          label={recipe.notes ? t('detail.edit') : t('detail.notesAdd')}
+          onPress={() => setWritingNotes(true)}
+        />
+      </View>
+    </View>
+  );
+
   // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
   // phone); wider, it keeps this height and is cropped to a banner
   const coverHeight = Math.min((Math.min(width, pageWidth) - 2 * pagePadding) / photoAspectRatio, coverMaxHeight);
@@ -298,7 +342,16 @@ export default function RecipeDetailScreen() {
           // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap
           <Grid columns={12} columnGap={spacing.xxl}>
             <GridCell column={1} span={4}>
-              {arrive(4, ingredients)}
+              {/* Notes belong with what is read before cooking, so they sit under the ingredients */}
+              {arrive(
+                4,
+                <View style={styles.column}>
+                  {ingredients}
+                  <Divider />
+                  {rating}
+                  {notes}
+                </View>,
+              )}
             </GridCell>
             <GridCell column={5} span={8}>
               {arrive(5, steps)}
@@ -307,12 +360,19 @@ export default function RecipeDetailScreen() {
         ) : (
           <>
             {arrive(4, ingredients)}
-            {/* Sets the two sections apart where they are one below the other */}
+            {/* Hairlines set the sections apart where they are one below the other */}
             {arrive(4, <Divider />)}
-            {arrive(5, steps)}
+            {arrive(5, rating)}
+            {arrive(5, notes)}
+            {arrive(5, <Divider />)}
+            {arrive(6, steps)}
           </>
         )}
       </Screen>
+      {writingNotes ? <NotesSheet initial={recipe.notes} onSave={(notes) => {
+            setWritingNotes(false);
+            saveMine({ notes });
+          }} onClose={() => setWritingNotes(false)} /> : null}
     </>
   );
 }
@@ -330,6 +390,9 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
   share: { marginTop: spacing.m },
+  column: { gap: spacing.l },
+  // The label, then the stars beside it; the stars' own room is part of their height
+  rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

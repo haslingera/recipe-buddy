@@ -82,6 +82,8 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null):
     sourceNote: sourceUrl ? siteName(sourceUrl) : null,
     sourceUrl,
     tags: [],
+    notes: null,
+    rating: null,
   };
 }
 
