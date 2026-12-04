@@ -62,7 +62,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -233,6 +233,14 @@ export default function ComponentsScreen() {
       <Section title={t('catalog.cards')}>
         <Specimen name="Notice">
           <Notice icon={LinkIcon} title={t('importLink.importedFrom', { site: 'example.com' })} text={t('importLink.importedHint')} />
+        </Specimen>
+        <Specimen name="Notice avatar action">
+          <Notice
+            avatar="Andreas"
+            title={t('send.from', { name: 'Andreas' })}
+            text={t('send.saveHint')}
+            action={<Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} onPress={noop} />}
+          />
         </Specimen>
         <Specimen name="Card">
           <Card>
