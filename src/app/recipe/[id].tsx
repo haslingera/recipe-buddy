@@ -325,7 +325,15 @@ export default function RecipeDetailScreen() {
           // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap
           <Grid columns={12} columnGap={spacing.xxl}>
             <GridCell column={1} span={4}>
-              {arrive(4, ingredients)}
+              {/* Notes belong with what is read before cooking, so they sit under the ingredients */}
+              {arrive(
+                4,
+                <View style={styles.column}>
+                  {ingredients}
+                  <Divider />
+                  {notes}
+                </View>,
+              )}
             </GridCell>
             <GridCell column={5} span={8}>
               {arrive(5, steps)}
@@ -334,14 +342,14 @@ export default function RecipeDetailScreen() {
         ) : (
           <>
             {arrive(4, ingredients)}
-            {/* Sets the two sections apart where they are one below the other */}
+            {/* Sets the sections apart where they are one below the other */}
             {arrive(4, <Divider />)}
-            {arrive(5, steps)}
+            {arrive(5, notes)}
+            {arrive(5, <Divider />)}
+            {arrive(6, steps)}
           </>
         )}
 
-        {arrive(6, <Divider />)}
-        {arrive(7, notes)}
       </Screen>
       {writingNotes ? <NotesSheet initial={recipe.notes} onSave={saveNotes} onClose={() => setWritingNotes(false)} /> : null}
     </>
@@ -361,6 +369,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
   share: { marginTop: spacing.m },
+  column: { gap: spacing.l },
   notesHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.s },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
