@@ -2,11 +2,11 @@
 // into a recipe the form can open as a draft.
 import * as Crypto from 'expo-crypto';
 
-import type { RecipeInput } from '@/types/recipe';
+import type { Ingredient, RecipeInput, Step } from '@/types/recipe';
 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
-import { clearlyMentioned } from './stepIngredients';
+import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { ImportError } from './recipeImport/page';
 
@@ -71,17 +71,30 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null):
     prepTime: draft.prepTime,
     cookTime: draft.cookTime,
     ingredients,
-    // Each step uses the ingredients its text mentions, linked the way the form links them while typing. The form
-    // takes what an opened recipe's steps mention as seen and links nothing by itself, so an import does it here
-    steps: draft.steps.map((text) => {
-      const used = [...clearlyMentioned(text, ingredients)];
-      return used.length ? { text, ingredients: used.map((ingredientId) => ({ ingredientId })) } : { text };
-    }),
+    steps: stepsWithIngredients(draft, ingredients),
     imagePath: null,
     sourceNote: sourceUrl ? siteName(sourceUrl) : null,
     sourceUrl,
     tags: [],
   };
+}
+
+/**
+ * The draft's steps with the ingredients each uses: as the model read them, when it did, or else those its text
+ * mentions, linked the way the form links them while typing. The form takes what an opened recipe's steps mention as
+ * seen and links nothing by itself, so an import does it here.
+ */
+function stepsWithIngredients(draft: ImportedDraft, ingredients: Ingredient[]): Step[] {
+  const fromModel = draft.stepIngredients;
+  const links: StepLinks = [];
+  return draft.steps.map((text, index) => {
+    const used = fromModel
+      ? (fromModel[index] ?? []).flatMap((place) => (ingredients[place] ? [ingredients[place].id] : []))
+      : [...clearlyMentioned(text, ingredients, usedBefore(links, index))];
+    const step: Step = used.length ? { text, ingredients: used.map((ingredientId) => ({ ingredientId })) } : { text };
+    links.push(step.ingredients);
+    return step;
+  });
 }
 
 // The draft waits here while the app moves from the import screen to the form. Only in memory: a reload of the form

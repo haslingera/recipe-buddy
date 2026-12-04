@@ -657,7 +657,7 @@ function CookingCatalog() {
         </Text>
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
       </Specimen>
-      <Specimen name="TextField footer (under a hairline; its room opens and closes)">
+      <Specimen name="TextField footer (under a hairline; its room opens and closes; onFooterPress: a tap anywhere under the hairline)">
         <Toggle size="small" label={t('catalog.visible')} value={footerShown} onChange={setFooterShown} />
         <TextField
           multiline
@@ -665,6 +665,7 @@ function CookingCatalog() {
           accessibilityLabel={t('form.stepLabel', { number: 1 })}
           defaultValue={t('catalog.sampleStep')}
           footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+          onFooterPress={() => setSheet(true)}
         />
       </Specimen>
       <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">

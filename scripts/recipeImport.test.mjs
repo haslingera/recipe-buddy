@@ -284,3 +284,59 @@ test('cutting long screenshots into pieces', () => {
   const box = boxInPhoto({ top: 0.5, bottom: 1 }, { top: 0.2, left: 0.1, bottom: 0.6, right: 0.9 });
   assert.deepEqual(box, { top: 0.6, left: 0.1, bottom: 0.8, right: 0.9 });
 });
+
+test('step ingredients: compound words, and an ingredient listed twice', async () => {
+  const { clearlyMentioned, mentions } = await import('../src/lib/stepIngredients.ts');
+  const item = (id, name) => ({ id, amount: null, unit: '', name });
+  const linked = (text, list, before) => [...clearlyMentioned(text, list, before)].sort();
+
+  // The end or the start of a German compound
+  assert.deepEqual(linked('Das Öl erhitzen.', [item('a', 'Olivenöl'), item('b', 'Zwiebel')]), ['a']);
+  assert.deepEqual(linked('Mehl und Salz mischen.', [item('a', 'Weizenmehl'), item('b', 'Meersalz')]), ['a', 'b']);
+  assert.deepEqual(linked('Den Knoblauch hacken.', [item('a', 'Knoblauchzehen')]), ['a']);
+  assert.equal(mentions('Das Öl erhitzen.', item('a', 'Rapsöl')), true);
+  // A word that fits fully wins over a compound; two compounds that fit link neither
+  assert.deepEqual(linked('Add the milk.', [item('a', 'milk'), item('b', 'buttermilk')]), ['a']);
+  assert.deepEqual(linked('Das Öl erhitzen.', [item('a', 'Olivenöl'), item('b', 'Sesamöl')]), []);
+  // English words that merely end alike are no compounds
+  assert.deepEqual(linked('Add ice.', [item('a', 'rice')]), []);
+  assert.deepEqual(linked('Add the ale.', [item('a', 'kale')]), []);
+  assert.deepEqual(linked('Eine Prise Salz.', [item('a', 'Eis')]), []);
+
+  // Listed twice: the first one no earlier step uses, once per step
+  const sugar = [item('a', 'Zucker'), item('b', 'Mehl'), item('c', 'Zucker')];
+  assert.deepEqual(linked('Zucker und Mehl verrühren, dann noch mehr Zucker.', sugar), ['a', 'b']);
+  assert.deepEqual(linked('Zucker aufkochen.', sugar, new Set(['a'])), ['c']);
+  assert.deepEqual(linked('Zucker darüberstreuen.', sugar, new Set(['a', 'c'])), []);
+});
+
+test("the model's answer: casing and which ingredients each step uses", () => {
+  const answer = (extra) =>
+    JSON.stringify({ found: true, title: 'SPAGHETTI CARBONARA', ingredients: ['200 g spaghetti', '', '2 eggs'], steps: ['Cook.', 'Mix.'], ...extra });
+  const draft = draftFromModelAnswer(answer({ stepIngredients: [[1], [3, 1, 3, 9]] }), null);
+  assert.equal(draft.title, 'Spaghetti carbonara');
+  // The empty line is left out, so the eggs are the second ingredient; a number that isn't there is dropped
+  assert.deepEqual(draft.stepIngredients, [[0], [1, 0]]);
+  // An answer that doesn't fit the steps is ignored, and the app links what the text mentions
+  assert.equal(draftFromModelAnswer(answer({ stepIngredients: [[1]] }), null).stepIngredients, undefined);
+  assert.equal(draftFromModelAnswer(answer({}), null).stepIngredients, undefined);
+});
+
+test('titles in capitals only', async () => {
+  const { unshout } = await import('../src/lib/recipeImport/jsonLd.ts');
+  assert.equal(unshout('APFELKUCHEN VOM BLECH'), 'Apfelkuchen vom blech');
+  assert.equal(unshout('„ÖFEN-GERICHT“'), '„Öfen-gericht“');
+  assert.equal(unshout('BBQ chicken'), 'BBQ chicken');
+  assert.equal(unshout('BLT'), 'BLT');
+});
+
+test('the shared ingredient list: an ingredient listed twice is one line', async () => {
+  const { combined } = await import('../src/lib/combinedIngredients.ts');
+  const line = (amount, unit, name) => ({ amount, unit, name });
+  assert.deepEqual(combined([line(100, 'g', 'Zucker'), line(1, 'tbsp', 'Öl'), line(50, 'g', 'zucker '), line(null, '', 'Salz'), line(null, '', 'Salz'), line(2, 'tbsp', 'Öl'), line(null, 'g', 'Zucker')]), [
+    line(150, 'g', 'Zucker'),
+    line(3, 'tbsp', 'Öl'),
+    line(null, '', 'Salz'),
+    line(null, 'g', 'Zucker'),
+  ]);
+});

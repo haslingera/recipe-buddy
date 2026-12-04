@@ -9,7 +9,7 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
-import { clearlyMentioned, startingAmount } from '@/lib/stepIngredients';
+import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
@@ -99,12 +99,12 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
   );
   const [steps, setSteps] = useState<StepDraft[]>(() =>
-    (initial?.steps ?? []).map((step) => ({
+    (initial?.steps ?? []).map((step, index, all) => ({
       key: Crypto.randomUUID(),
       text: step.text,
       ingredients: step.ingredients,
       // What a saved step already mentions isn't new, so opening a recipe links nothing by itself
-      seen: [...clearlyMentioned(step.text, initial?.ingredients ?? [])],
+      seen: [...clearlyMentioned(step.text, initial?.ingredients ?? [], usedBefore(all.map((item) => item.ingredients), index))],
     })),
   );
   // Ingredients just linked by themselves, as "step key:ingredient id"
@@ -157,7 +157,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     if (index < 0) return;
     const step = list[index];
     const named = all.filter((item) => item.name.trim());
-    const now = clearlyMentioned(step.text, named);
+    const now = clearlyMentioned(
+      step.text,
+      named,
+      usedBefore(
+        list.map((item) => item.ingredients),
+        index,
+      ),
+    );
     const seen = new Set(step.seen ?? []);
     const links = [...(step.ingredients ?? [])];
     const added: string[] = [];
@@ -482,6 +489,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
                         onOpen={() => setLinkingStep(step.key)} />
                     ) : undefined
                   }
+                  onFooterPress={() => setLinkingStep(step.key)}
                   onSubmit={() => addStepAfter(step.key)}
                   onBackspaceEmpty={() => removeEmptyStep(step.key)}
                   onFocus={() => setFocusedStep(step.key)}

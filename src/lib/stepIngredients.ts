@@ -21,12 +21,25 @@ function stems(name: string): string[] {
 }
 
 /**
- * Whether a word of a step's text is a word of a name. A long one matches the start of a word (Zwiebel, Zwiebeln,
- * Zwiebelringe); a short one (Ei, Öl) only the whole word or the word plus a plural ending (Eier), not "eine".
+ * How well a word of a step's text fits a word of a name: 2 when it is that word, 1 when it is only part of a compound,
+ * 0 when not at all. A long word matches the start of a word (Zwiebel, Zwiebeln, Zwiebelringe); a short one (Ei, Öl)
+ * only the whole word or the word plus a plural ending (Eier), not "eine". German joins words, so a word of the text
+ * that ends a name's word (Öl in Olivenöl, Mehl in Weizenmehl) or begins it (Knoblauch in Knoblauchzehen) fits too, but
+ * less: an ingredient that fits fully wins over it ("milk" with milk and buttermilk).
  */
+function fit(stem: string, word: string): 0 | 1 | 2 {
+  if (stem.length > 3 ? word.startsWith(stem) : word === stem || (word.startsWith(stem) && word.length - stem.length <= 2 && endings.test(word))) return 2;
+  const cut = word.replace(endings, '');
+  const base = cut.length >= 3 ? cut : word;
+  // What the compound adds in front is a word of its own (three letters at least), so "rice" is no compound of "ice"
+  if (base.length >= 2 && stem.length - base.length >= 3 && stem.endsWith(base)) return 1;
+  // ...and what it adds behind as well, from a word long enough to be one (Knoblauch, not "Ei" in "Eis")
+  if (base.length >= 5 && stem.length - base.length >= 3 && stem.startsWith(base)) return 1;
+  return 0;
+}
+
 function fits(stem: string, word: string): boolean {
-  if (stem.length > 3) return word.startsWith(stem);
-  return word === stem || (word.startsWith(stem) && word.length - stem.length <= 2 && endings.test(word));
+  return fit(stem, word) > 0;
 }
 
 /**
@@ -41,16 +54,29 @@ export function mentions(text: string, ingredient: Ingredient): boolean {
 /**
  * The ingredients a step's text clearly mentions, by id, to link them by themselves. A word that fits more than one
  * ingredient links none of them ("pepper" with red peppers and black pepper), unless the words around it settle it
- * ("red peppers").
+ * ("red peppers"), or they are the same ingredient listed twice (sugar for the dough and for the glaze): then the first
+ * one no earlier step uses (`usedBefore`), as a recipe uses them in order.
  */
-export function clearlyMentioned(text: string, ingredients: Ingredient[]): Set<string> {
+export function clearlyMentioned(text: string, ingredients: Ingredient[], usedBefore: ReadonlySet<string> = new Set()): Set<string> {
   const words = wordsOf(text);
-  const named = ingredients.map((item) => ({ id: item.id, stems: stems(item.name) })).filter((item) => item.stems.length);
+  const named = ingredients
+    .map((item) => ({ id: item.id, stems: stems(item.name), same: wordsOf(item.name).join(' ') }))
+    .filter((item) => item.stems.length);
   const found = new Set<string>();
   words.forEach((word, index) => {
-    const fitting = named.filter((item) => item.stems.some((stem) => fits(stem, word)));
+    const strength = named.map((item) => Math.max(...item.stems.map((stem) => fit(stem, word))));
+    const best = Math.max(0, ...strength);
+    if (!best) return;
+    const fitting = named.filter((_, at) => strength[at] === best);
     if (fitting.length === 1) {
       found.add(fitting[0].id);
+      return;
+    }
+    if (fitting.every((item) => item.same === fitting[0].same)) {
+      // Said twice in one step, it is still the one ingredient
+      if (fitting.some((item) => found.has(item.id))) return;
+      const next = fitting.find((item) => !usedBefore.has(item.id));
+      if (next) found.add(next.id);
       return;
     }
     const near = words.slice(Math.max(0, index - 2), index + 3);
@@ -58,6 +84,11 @@ export function clearlyMentioned(text: string, ingredients: Ingredient[]): Set<s
     if (settled.length === 1) found.add(settled[0].id);
   });
   return found;
+}
+
+/** The ingredients the steps before a step use, by id: for telling apart an ingredient listed twice. */
+export function usedBefore(links: StepLinks, stepIndex: number): Set<string> {
+  return new Set(links.slice(0, stepIndex).flatMap((list) => (list ?? []).map((link) => link.ingredientId)));
 }
 
 /** How much of an ingredient the other steps use, and which steps those are. An amount of null means all of it. */

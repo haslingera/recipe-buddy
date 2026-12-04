@@ -1,5 +1,5 @@
 // The fallback for pages without schema.org data: a language model reads the page's text. Server only.
-import type { ImportedDraft } from './jsonLd';
+import { unshout, type ImportedDraft } from './jsonLd';
 
 export type Options = {
   apiKey: string;
@@ -19,12 +19,22 @@ name, not the post's first line.`,
 export type Source = keyof typeof intro;
 
 export const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
-{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[]}
+{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[], "stepIngredients": number[][]}
 - "found" is false if the page does not contain one recipe.
 - Keep the page's language. Do not translate.
+- Write everything in the normal capitalization of its language, never in capital letters only, even where the page
+  prints it that way: "SPAGHETTI CARBONARA" is "Spaghetti carbonara", "APFELKUCHEN VOM BLECH" is "Apfelkuchen vom Blech".
 - "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil".
 - "steps": one entry per preparation step, without numbering.
+- "stepIngredients": one entry per step, in the same order: the numbers of the ingredients that step uses, counting the
+  entries of "ingredients" from 1, or [] for a step that uses none. Count an ingredient the step means without naming
+  it exactly too ("the oil" for olive oil, "the vegetables" for the carrots and leeks). If an ingredient is listed
+  twice (sugar for the dough and for the glaze), give the entry the step means.
 - "prepTime", "cookTime" and "totalTime" are minutes, or null if the page does not say. Leave a time null rather than guess it.
+  "prepTime" is the work before and besides the cooking: Vorbereitung, Vorbereitungszeit, Arbeitszeit, active or hands-on
+  time. "cookTime" is the time on the stove or in the oven: Kochzeit, Garzeit, Backzeit, Backen, cook or bake time.
+  "totalTime" is the time for the whole dish: Gesamtzeit, total time. German "Zubereitung" or "Zubereitungszeit" is the
+  work besides the cooking ("prepTime") only next to a cooking or baking time; given on its own it is "totalTime".
 - "description" is at most two sentences taken from the page, or null.`;
 
 function numberOrNull(value: unknown): number | null {
@@ -50,7 +60,7 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null, pa
   const record = data as Record<string, unknown>;
   if (record.found === false) return null;
 
-  const title = typeof record.title === 'string' ? record.title.trim() : '';
+  const title = typeof record.title === 'string' ? unshout(record.title.trim()) : '';
   const ingredients = lines(record.ingredients);
   const steps = lines(record.steps);
   if ((!title && !partial) || (ingredients.length === 0 && steps.length === 0)) return null;
@@ -68,8 +78,34 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null, pa
     cookTime: cookTime ?? totalTime,
     ingredients,
     steps,
+    ...stepLinks(record, steps.length),
     imageUrl,
   };
+}
+
+/**
+ * Which ingredients each step uses, from the model's numbers (counting from 1) as places in the ingredients (from 0),
+ * or nothing when its answer doesn't fit the recipe: one list per step, each number an ingredient that is there.
+ */
+function stepLinks(record: Record<string, unknown>, stepCount: number): { stepIngredients?: number[][] } {
+  // The places of the ingredients that are kept, as an empty or broken entry is left out of the list
+  const given = Array.isArray(record.ingredients) ? record.ingredients : [];
+  const places = new Map<number, number>();
+  given.forEach((item, index) => {
+    if (typeof item === 'string' && item.trim()) places.set(index + 1, places.size);
+  });
+  const links = record.stepIngredients;
+  if (!Array.isArray(links) || links.length !== stepCount || stepCount === 0) return {};
+  const result: number[][] = [];
+  for (const list of links) {
+    if (!Array.isArray(list)) return {};
+    const step = list.filter((number): number is number => typeof number === 'number').flatMap((number) => {
+      const place = places.get(number);
+      return place === undefined ? [] : [place];
+    });
+    result.push([...new Set(step)]);
+  }
+  return { stepIngredients: result };
 }
 
 /** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
