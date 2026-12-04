@@ -5,7 +5,7 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { AddButton, Appear, Button, Card, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -213,24 +213,21 @@ export default function RecipeDetailScreen() {
     </View>
   );
 
-  // The person's own notes, in a block of their own under the recipe. Empty, it is one add button
-  const notes = (
+  // The person's own notes: plain text under the ingredients. Without any there is no block at all, only a quiet link,
+  // as writing one is not something done all the time
+  const notes = recipe.notes ? (
     <View>
       <View style={styles.notesHeading}>
         <Text variant="heading">{t('detail.notes')}</Text>
-        {recipe.notes ? <Button variant="secondary" size="small" fit icon={PencilSimpleIcon} label={t('detail.edit')} onPress={() => setWritingNotes(true)} /> : null}
+        <Button variant="secondary" size="small" fit icon={PencilSimpleIcon} label={t('detail.edit')} onPress={() => setWritingNotes(true)} />
       </View>
-      {recipe.notes ? (
-        <Card>
-          <Text>{recipe.notes}</Text>
-        </Card>
-      ) : (
-        <>
-          <Text variant="hint">{t('detail.notesHint')}</Text>
-          <AddButton label={t('detail.notesAdd')} onPress={() => setWritingNotes(true)} />
-        </>
-      )}
+      <Text>{recipe.notes}</Text>
     </View>
+  ) : null;
+  const addNote = (
+    <Text variant="hint">
+      <TextLink label={t('detail.notesAdd')} onPress={() => setWritingNotes(true)} />
+    </Text>
   );
 
   // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
@@ -330,8 +327,14 @@ export default function RecipeDetailScreen() {
                 4,
                 <View style={styles.column}>
                   {ingredients}
-                  <Divider />
-                  {notes}
+                  {notes ? (
+                    <>
+                      <Divider />
+                      {notes}
+                    </>
+                  ) : (
+                    addNote
+                  )}
                 </View>,
               )}
             </GridCell>
@@ -342,14 +345,19 @@ export default function RecipeDetailScreen() {
         ) : (
           <>
             {arrive(4, ingredients)}
-            {/* Sets the sections apart where they are one below the other */}
-            {arrive(4, <Divider />)}
-            {arrive(5, notes)}
+            {/* Hairlines set the sections apart where they are one below the other */}
+            {notes ? (
+              <>
+                {arrive(4, <Divider />)}
+                {arrive(5, notes)}
+              </>
+            ) : (
+              arrive(4, addNote)
+            )}
             {arrive(5, <Divider />)}
             {arrive(6, steps)}
           </>
         )}
-
       </Screen>
       {writingNotes ? <NotesSheet initial={recipe.notes} onSave={saveNotes} onClose={() => setWritingNotes(false)} /> : null}
     </>
