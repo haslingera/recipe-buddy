@@ -39,6 +39,8 @@ export type Recipe = {
   sourceNote: string | null;
   sourceUrl: string | null;
   tags: string[];
+  /** The person's own notes on the recipe (what they thought of it, what they changed). Plain text with line breaks. */
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 };

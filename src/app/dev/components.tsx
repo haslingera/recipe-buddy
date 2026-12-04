@@ -7,6 +7,7 @@ import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
+import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
@@ -574,6 +575,8 @@ function CookingCatalog() {
   const [amount, setAmount] = useState<number | null>(1.5);
   const [links, setLinks] = useState<StepIngredient[]>([{ ingredientId: 'c-oil', amount: 1 }, { ingredientId: 'c-onion' }]);
   const [sheet, setSheet] = useState(false);
+  const [notesSheet, setNotesSheet] = useState(false);
+  const [notes, setNotes] = useState<string | null>(t('catalog.sampleNotes'));
   const [flash, setFlash] = useState(0);
   const [footerShown, setFooterShown] = useState(true);
 
@@ -677,6 +680,34 @@ function CookingCatalog() {
             allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
             onChange={setLinks}
             onClose={() => setSheet(false)}
+          />
+        ) : null}
+      </Specimen>
+      <Specimen name="Notes block (a Card with the person's notes and an Edit button; empty: a hint and AddButton) · NotesSheet">
+        <View style={{ gap: spacing.s }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="heading">{t('detail.notes')}</Text>
+            {notes ? <Button variant="secondary" size="small" fit icon={PencilSimpleIcon} label={t('detail.edit')} onPress={() => setNotesSheet(true)} /> : null}
+          </View>
+          {notes ? (
+            <Card>
+              <Text>{notes}</Text>
+            </Card>
+          ) : (
+            <>
+              <Text variant="hint">{t('detail.notesHint')}</Text>
+              <AddButton label={t('detail.notesAdd')} onPress={() => setNotesSheet(true)} />
+            </>
+          )}
+        </View>
+        {notesSheet ? (
+          <NotesSheet
+            initial={notes}
+            onSave={(next) => {
+              setNotes(next);
+              setNotesSheet(false);
+            }}
+            onClose={() => setNotesSheet(false)}
           />
         ) : null}
       </Specimen>

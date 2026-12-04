@@ -2,9 +2,10 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { AddButton, Appear, Button, Card, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -56,13 +57,23 @@ export default function RecipeDetailScreen() {
     stepTicks: {},
     servings: null,
   });
-  const updatedAt = recipe?.updatedAt;
-  const current = view.stamp === updatedAt ? view : { ticks: {}, stepTicks: {}, servings: null };
+  // Writing a note while cooking must not clear what was ticked, so the stamp is what the recipe holds apart from its
+  // notes (and from `updatedAt`, which a sync can change without the recipe changing)
+  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, updatedAt: null }) : undefined;
+  const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
   const { ticks, stepTicks, servings } = current;
-  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp: updatedAt });
+  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
+  const [writingNotes, setWritingNotes] = useState(false);
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
+
+  async function saveNotes(notes: string | null) {
+    if (!recipe) return;
+    const { id: _id, createdAt: _created, updatedAt: _updated, ...input } = recipe;
+    setWritingNotes(false);
+    await repository.update(recipe.id, { ...input, notes });
+  }
 
   async function remove() {
     if (!recipe) return;
@@ -202,6 +213,26 @@ export default function RecipeDetailScreen() {
     </View>
   );
 
+  // The person's own notes, in a block of their own under the recipe. Empty, it is one add button
+  const notes = (
+    <View>
+      <View style={styles.notesHeading}>
+        <Text variant="heading">{t('detail.notes')}</Text>
+        {recipe.notes ? <Button variant="secondary" size="small" fit icon={PencilSimpleIcon} label={t('detail.edit')} onPress={() => setWritingNotes(true)} /> : null}
+      </View>
+      {recipe.notes ? (
+        <Card>
+          <Text>{recipe.notes}</Text>
+        </Card>
+      ) : (
+        <>
+          <Text variant="hint">{t('detail.notesHint')}</Text>
+          <AddButton label={t('detail.notesAdd')} onPress={() => setWritingNotes(true)} />
+        </>
+      )}
+    </View>
+  );
+
   // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
   // phone); wider, it keeps this height and is cropped to a banner
   const coverHeight = Math.min((Math.min(width, pageWidth) - 2 * pagePadding) / photoAspectRatio, coverMaxHeight);
@@ -308,7 +339,11 @@ export default function RecipeDetailScreen() {
             {arrive(5, steps)}
           </>
         )}
+
+        {arrive(6, <Divider />)}
+        {arrive(7, notes)}
       </Screen>
+      {writingNotes ? <NotesSheet initial={recipe.notes} onSave={saveNotes} onClose={() => setWritingNotes(false)} /> : null}
     </>
   );
 }
@@ -326,6 +361,7 @@ const styles = StyleSheet.create({
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
   share: { marginTop: spacing.m },
+  notesHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.s },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

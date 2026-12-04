@@ -14,6 +14,7 @@ function recipe(id, fields, ingredients, steps) {
     sourceNote: null,
     sourceUrl: null,
     tags: [],
+    notes: null,
     createdAt: at,
     updatedAt: at,
     ...fields,
@@ -47,6 +48,7 @@ export const recipes = [
       sourceNote: 'Sample recipe',
       imagePath: 'gallery-dish',
       tags: ['vegetarian', 'brunch', 'one pan'],
+      notes: 'Made it with half the feta and it was plenty. Add the eggs a minute later so the yolks stay runny.\n\nNext time: a pinch of cumin.',
       updatedAt: '2026-01-03T12:00:00.000Z',
     },
     [

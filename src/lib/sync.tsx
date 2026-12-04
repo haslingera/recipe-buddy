@@ -138,6 +138,8 @@ async function download(store: SyncStore, userId: string) {
       }
       await store.applyRemote({
         ...row.data,
+        // Recipes saved by an older version have no notes
+        notes: row.data.notes ?? null,
         id: row.id,
         imagePath: row.image_path,
         createdAt: iso(row.created_at),

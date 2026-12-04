@@ -20,6 +20,7 @@ export const pages = [
   { name: 'form-edit', label: 'Recipe form, filled', path: `/recipe/edit/${FULL_ID}`, seeded: true },
   { name: 'form-step-ingredients', label: "Recipe form, a step's ingredients", path: `/recipe/edit/${FULL_ID}`, seeded: true, click: ['Change ingredients'] },
   { name: 'detail', label: 'Recipe detail', path: `/recipe/${FULL_ID}`, seeded: true },
+  { name: 'detail-notes-sheet', label: 'Recipe detail, writing notes', path: `/recipe/${FULL_ID}`, seeded: true, click: ['Edit'] },
   { name: 'detail-simple', label: 'Recipe detail, minimal', path: '/recipe/gallery-simple', seeded: true },
   { name: 'detail-long', label: 'Recipe detail, long texts', path: '/recipe/gallery-long', seeded: true },
   { name: 'detail-cooking', label: 'Recipe detail, cooking mode', path: `/recipe/${FULL_ID}`, seeded: true, click: [{ switch: 'Cooking mode' }] },
