@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
+import { Avatar } from './Avatar';
 import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
 import { fillStyle } from './surface';
@@ -34,6 +35,8 @@ type RowProps = {
   title: string;
   description?: string;
   icon?: Icon;
+  /** A person's name: their avatar takes the icon's place (people in a shared collection). */
+  avatar?: string;
   /** The icon's color: accent (default), or green for something that is fine, like a synced account. */
   iconColor?: 'accent' | 'green';
   /** The description in the accent color, for a problem the row reports. */
@@ -49,7 +52,7 @@ type RowProps = {
   disabled?: boolean;
 };
 
-export function ListRow({ title, description, icon: IconComponent, iconColor = 'accent', descriptionAlert, destructive, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
+export function ListRow({ title, description, icon: IconComponent, avatar, iconColor = 'accent', descriptionAlert, destructive, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
   const radio = accessory === 'radio';
 
   return (
@@ -63,7 +66,9 @@ export function ListRow({ title, description, icon: IconComponent, iconColor = '
       onPress={withTap(onPress)}
       style={(state) => [styles.row, fillStyle(interaction(state)), disabled && styles.disabled]}
     >
-      {IconComponent ? (
+      {avatar !== undefined ? (
+        <Avatar name={avatar} />
+      ) : IconComponent ? (
         <View style={styles.icon}>
           <IconComponent size={22} color={iconColor === 'green' ? colors.green : colors.accent} />
         </View>

@@ -49,14 +49,14 @@ export type SyncStore = {
    */
   applyRemote: (recipe: SyncRecipe) => Promise<boolean>;
   /**
-   * Before an upload, with the collections the account is in: a changed recipe in no collection yet goes into the
-   * default one; a changed recipe in a collection the account doesn't have (signed in to another account) becomes a
-   * new recipe there, under a new id. Delete marks of such recipes go.
+   * Before an upload, with the collections the account may add to: a changed recipe in no collection yet goes into the
+   * default one; a changed recipe in a collection the account doesn't have (signed in to another account) or may only
+   * view becomes a new recipe there, under a new id. Delete marks of such recipes go. Returns how many were moved so.
    */
-  adopt: (defaultId: string, known: string[]) => Promise<void>;
+  adopt: (defaultId: string, known: string[]) => Promise<number>;
   /**
    * After a download: unchanged recipes of collections the account is no longer in (deleted, or left) go from this
-   * device, with their photos.
+   * device, with their photos (unless another recipe uses the same photo).
    */
   dropOutside: (known: string[]) => Promise<void>;
   /**

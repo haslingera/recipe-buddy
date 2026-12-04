@@ -19,6 +19,10 @@ export type Collection = {
   isDefault: boolean;
   role: CollectionRole;
   ownerId: string;
+  /** The owner's name, as they chose it (null if they never did). */
+  ownerName: string | null;
+  /** Everyone else in it, the owner first: empty for a collection shared with nobody. */
+  others: string[];
 };
 
 /** What the overview shows: one collection, or every recipe of every collection. */
@@ -99,7 +103,7 @@ export function useCollections() {
     () => signedOut,
   );
   const collections = entry.collections;
-  const fallback = collections?.find((collection) => collection.isDefault) ?? collections?.[0] ?? null;
+  const fallback = homeCollection(collections) ?? collections?.[0] ?? null;
   const chosen = collections?.find((collection) => collection.id === entry.current) ?? fallback;
   // "All recipes" only means something with more than one collection
   const choice: CollectionChoice | null = !collections
@@ -122,16 +126,55 @@ export function useCollections() {
   };
 }
 
+/** The account's own default collection, where new recipes go while all are shown. */
+export function homeCollection(collections: Collection[] | null): Collection | null {
+  return collections?.find((collection) => collection.isDefault && collection.role === 'owner') ?? null;
+}
+
 export function canEdit(collection: Collection): boolean {
   return collection.role !== 'viewer';
 }
 
-/** The default collection is named like the overview always was ("My recipes"), in the reader's language. */
+/**
+ * The default collection is named like the overview always was ("My recipes"), in the reader's language; someone
+ * else's default collection after its owner ("Andreas's recipes").
+ */
 export function collectionName(collection: Collection, t: ReturnType<typeof useLanguage>['t']): string {
-  return collection.name ?? t('list.title');
+  if (collection.name) return collection.name;
+  return collection.role === 'owner' || !collection.ownerName
+    ? t('list.title')
+    : t('collections.defaultOf', { name: collection.ownerName });
 }
 
-type Row = { id: string; name: string | null; is_default: boolean; role: CollectionRole; owner_id: string };
+/** Names in a line, as people read them: "Lena", "Lena and Max", "Lena, Max and Tom". */
+export function namesLine(names: string[], t: ReturnType<typeof useLanguage>['t']): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return t('sharing.names', { first: names.slice(0, -1).join(', '), last: names[names.length - 1] });
+}
+
+/** Who a collection is shared with, for the line under its name: "With Lena", "From Max · you can view", "Only you". */
+export function sharedLine(collection: Collection, t: ReturnType<typeof useLanguage>['t']): string {
+  if (collection.role === 'owner') {
+    return collection.others.length ? t('sharing.with', { names: namesLine(collection.others, t) }) : t('sharing.onlyYou');
+  }
+  const from = t('sharing.from', { name: collection.ownerName ?? '?' });
+  return collection.role === 'viewer' ? `${from} · ${t('sharing.youView')}` : from;
+}
+
+type Row = {
+  id: string;
+  name: string | null;
+  is_default: boolean;
+  role: CollectionRole;
+  owner_id: string;
+  owner_name: string | null;
+  others: string[] | null;
+};
+
+/** The ids of the collections this device last knew of the account, before a sync fetches them again. */
+export function knownCollectionIds(userId: string): string[] {
+  return (stored(userId).collections ?? []).map((collection) => collection.id);
+}
 
 /** Fetches the account's collections (creating its default one the first time) and keeps them. Used by sync. */
 export async function fetchCollections(userId: string): Promise<Collection[]> {
@@ -143,9 +186,16 @@ export async function fetchCollections(userId: string): Promise<Collection[]> {
     isDefault: row.is_default,
     role: row.role,
     ownerId: row.owner_id,
+    ownerName: row.owner_name,
+    others: row.others ?? [],
   }));
   update(userId, { collections });
   return collections;
+}
+
+/** The list as kept, after a change that only this device knows of (another collection was chosen to show). */
+export function showCollection(userId: string, id: string | null) {
+  update(userId, { current: id });
 }
 
 /** After signing out or deleting the account. */

@@ -13,7 +13,7 @@ import { ChefHatIcon, ClockIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, P
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
-import { canEdit, type Collection, useCollections } from '@/lib/collections';
+import { canEdit, type Collection, useCollections, homeCollection } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
@@ -111,10 +111,12 @@ export default function RecipeDetailScreen() {
 
   // Signed in, a recipe can move or be copied to another collection the account may add to. One in no collection
   // yet (not synced) is on its way into the default one.
-  const home = collections?.find((collection) => collection.isDefault) ?? null;
+  const home = homeCollection(collections);
   const inside = collections?.find((collection) => collection.id === (recipe.collectionId ?? home?.id)) ?? null;
   const targets = (collections ?? []).filter((collection) => collection.id !== inside?.id && canEdit(collection));
   const movable = !!inside && canEdit(inside) && targets.length > 0;
+  // In a collection the account may only view, the recipe is read only: copying it out is all there is
+  const editable = !inside || canEdit(inside);
 
   async function moveTo(collection: Collection) {
     if (!recipe) return;
@@ -266,7 +268,7 @@ export default function RecipeDetailScreen() {
       <Text variant="label">{t('detail.rating')}</Text>
       <StarRating
         value={recipe.rating}
-        onChange={(value) => saveMine({ rating: value })}
+        onChange={editable ? (value) => saveMine({ rating: value }) : undefined}
         label={t('detail.rating')}
         starLabel={(count) => t('detail.ratingStar', { count })}
       />
@@ -278,16 +280,18 @@ export default function RecipeDetailScreen() {
         {t('detail.notes')}
       </Text>
       {recipe.notes ? <Text>{recipe.notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
-      <View style={styles.share}>
-        <Button
-          variant="secondary"
-          size="small"
-          fit
-          icon={recipe.notes ? PencilSimpleIcon : PlusIcon}
-          label={recipe.notes ? t('detail.edit') : t('detail.notesAdd')}
-          onPress={() => setWritingNotes(true)}
-        />
-      </View>
+      {editable ? (
+        <View style={styles.share}>
+          <Button
+            variant="secondary"
+            size="small"
+            fit
+            icon={recipe.notes ? PencilSimpleIcon : PlusIcon}
+            label={recipe.notes ? t('detail.edit') : t('detail.notesAdd')}
+            onPress={() => setWritingNotes(true)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 
@@ -345,16 +349,18 @@ export default function RecipeDetailScreen() {
         options={{
           headerRight: () => (
             <HeaderActions>
-              <Menu
-                label={t('detail.more')}
-                closeLabel={t('common.close')}
-                actions={[
-                  { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
-                  ...(movable ? [{ label: t('collections.move'), icon: MoveToFolderIcon, onPress: () => setPicking('move') }] : []),
-                  ...(targets.length ? [{ label: t('collections.copy'), icon: CopyIcon, onPress: () => setPicking('copy') }] : []),
-                  { label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true },
-                ]}
-              />
+              {editable || targets.length ? (
+                <Menu
+                  label={t('detail.more')}
+                  closeLabel={t('common.close')}
+                  actions={[
+                    ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
+                    ...(movable ? [{ label: t('collections.move'), icon: MoveToFolderIcon, onPress: () => setPicking('move') }] : []),
+                    ...(targets.length ? [{ label: t('collections.copy'), icon: CopyIcon, onPress: () => setPicking('copy') }] : []),
+                    ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true }] : []),
+                  ]}
+                />
+              ) : null}
             </HeaderActions>
           ),
         }}

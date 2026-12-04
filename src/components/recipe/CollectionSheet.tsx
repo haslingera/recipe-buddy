@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, ListGroup, ListRow, Sheet, Text, TextField } from '@/components/ui';
-import { PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { PlusIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { type Collection, type CollectionChoice, type CollectionProblem, collectionName, createCollection } from '@/lib/collections';
+import { type Collection, type CollectionChoice, type CollectionProblem, collectionName, createCollection, sharedLine } from '@/lib/collections';
 import { labelGap, spacing } from '@/theme';
 
 type Props = {
@@ -27,6 +27,12 @@ export function CollectionSheet({ userId, collections, choice, counts, onChoose,
   const [step, setStep] = useState<'choose' | 'new'>('choose');
   const count = (n: number) => (n === 1 ? t('collections.countOne') : t('collections.countMany', { count: n }));
   const shown = choice.kind === 'collection' ? choice.collection : null;
+  // Who a collection is shared with only says something once one of them is shared ("Only you" beside "With Lena")
+  const anyShared = collections.some((collection) => collection.others.length > 0);
+  const describe = (collection: Collection) => {
+    const recipes = count(counts.get(collection.id) ?? 0);
+    return anyShared ? `${sharedLine(collection, t)} · ${recipes}` : recipes;
+  };
 
   if (step === 'new') return <NewCollection userId={userId} onClose={onClose} />;
 
@@ -54,7 +60,7 @@ export function CollectionSheet({ userId, collections, choice, counts, onChoose,
             <ListRow
               key={collection.id}
               title={collectionName(collection, t)}
-              description={count(counts.get(collection.id) ?? 0)}
+              description={describe(collection)}
               accessory="radio"
               selected={shown?.id === collection.id}
               onPress={() => {
@@ -65,11 +71,11 @@ export function CollectionSheet({ userId, collections, choice, counts, onChoose,
           ))}
         </ListGroup>
         <ListGroup>
-          {shown && shown.role === 'owner' ? (
+          {shown ? (
             <ListRow
-              icon={SlidersHorizontalIcon}
-              title={t('collections.manage', { name: collectionName(shown, t) })}
-              description={t('collections.manageHint')}
+              icon={UsersGroupIcon}
+              title={t(shown.role === 'owner' ? 'collections.share' : 'collections.people', { name: collectionName(shown, t) })}
+              description={t(shown.role === 'owner' ? 'collections.shareHint' : 'collections.peopleHint')}
               accessory="chevron"
               onPress={() => {
                 onClose();
