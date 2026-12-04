@@ -23,6 +23,7 @@ type RecipeRow = {
   deleted_at: string | null;
   changed: number;
   on_account: number;
+  collection_id: string | null;
 };
 
 function toRecipe(row: RecipeRow): Recipe {
@@ -39,6 +40,7 @@ function toRecipe(row: RecipeRow): Recipe {
     sourceNote: row.source_note,
     sourceUrl: row.source_url,
     tags: JSON.parse(row.tags),
+    collectionId: row.collection_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -72,17 +74,26 @@ export async function getRecipe(db: SQLiteDatabase, id: string): Promise<Recipe 
   return row ? toRecipe(row) : null;
 }
 
-export async function createRecipe(db: SQLiteDatabase, input: RecipeInput): Promise<string> {
+export async function createRecipe(db: SQLiteDatabase, input: RecipeInput, collectionId: string | null): Promise<string> {
   const id = Crypto.randomUUID();
   const now = new Date().toISOString();
   await db.runAsync(
     `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, created_at, updated_at, changed, on_account)
+       image_path, source_note, source_url, tags, created_at, updated_at, changed, on_account, collection_id)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $now, $now, 1, 0)`,
-    { ...toParams(input), $id: id, $now: now },
+       $image_path, $source_note, $source_url, $tags, $now, $now, 1, 0, $collection_id)`,
+    { ...toParams(input), $id: id, $now: now, $collection_id: collectionId },
   );
   return id;
+}
+
+export async function moveRecipe(db: SQLiteDatabase, id: string, collectionId: string) {
+  await db.runAsync(
+    'UPDATE recipes SET collection_id = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+    collectionId,
+    new Date().toISOString(),
+    id,
+  );
 }
 
 export async function updateRecipe(db: SQLiteDatabase, id: string, input: RecipeInput) {
@@ -137,11 +148,53 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
   }
   await db.runAsync(
     `INSERT OR REPLACE INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, created_at, updated_at, deleted_at, changed, on_account)
+       image_path, source_note, source_url, tags, created_at, updated_at, deleted_at, changed, on_account, collection_id)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $created_at, $updated_at, NULL, 0, 1)`,
-    { ...toParams(recipe), $id: recipe.id, $created_at: recipe.createdAt, $updated_at: recipe.updatedAt },
+       $image_path, $source_note, $source_url, $tags, $created_at, $updated_at, NULL, 0, 1, $collection_id)`,
+    {
+      ...toParams(recipe),
+      $id: recipe.id,
+      $created_at: recipe.createdAt,
+      $updated_at: recipe.updatedAt,
+      $collection_id: recipe.collectionId,
+    },
   );
+}
+
+/** See `SyncStore.adopt`. */
+export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known: string[]) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE recipes SET collection_id = ? WHERE changed = 1 AND collection_id IS NULL', defaultId);
+    const strangers = (
+      await db.getAllAsync<RecipeRow>('SELECT * FROM recipes WHERE changed = 1 AND collection_id IS NOT NULL')
+    ).filter((row) => !known.includes(row.collection_id!));
+    for (const row of strangers) {
+      await db.runAsync('DELETE FROM recipes WHERE id = ?', row.id);
+      if (row.deleted_at) continue;
+      await db.runAsync(
+        `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
+           image_path, source_note, source_url, tags, created_at, updated_at, changed, on_account, collection_id)
+         VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
+           $image_path, $source_note, $source_url, $tags, $created_at, $updated_at, 1, 0, $collection_id)`,
+        {
+          ...toParams(toRecipe(row)),
+          $id: Crypto.randomUUID(),
+          $created_at: row.created_at,
+          $updated_at: row.updated_at,
+          $collection_id: defaultId,
+        },
+      );
+    }
+  });
+}
+
+/** See `SyncStore.dropOutside`. Returns the recipes that went. */
+export async function dropOutside(db: SQLiteDatabase, known: string[]): Promise<Recipe[]> {
+  const gone = (
+    await db.getAllAsync<RecipeRow>('SELECT * FROM recipes WHERE changed = 0 AND collection_id IS NOT NULL')
+  ).filter((row) => !known.includes(row.collection_id!));
+  for (const row of gone) await db.runAsync('DELETE FROM recipes WHERE id = ?', row.id);
+  return gone.map(toRecipe);
 }
 
 export async function forgetAccount(db: SQLiteDatabase) {

@@ -39,8 +39,14 @@ export type Recipe = {
   sourceNote: string | null;
   sourceUrl: string | null;
   tags: string[];
+  /**
+   * The collection the recipe is in (phase 7), or null while it is on no account (signed out, or not synced yet).
+   * Changed only through the repository's `move`.
+   */
+  collectionId: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-export type RecipeInput = Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>;
+/** What the form edits. The collection is chosen when the recipe is created and changed by moving it. */
+export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'createdAt' | 'updatedAt'>;

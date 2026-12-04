@@ -13,6 +13,7 @@ import {
   AddButton,
   Appear,
   BarTitle,
+  BarTitleButton,
   Button,
   type ButtonVariant,
   type ControlSize,
@@ -52,7 +53,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -134,6 +135,19 @@ export default function ComponentsScreen() {
         </Specimen>
         <Specimen name="PageHeader title action (shortLabel on a narrow window)">
           <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} forceShow />
+        </Specimen>
+        <Specimen name="PageHeader titleMenu (the title opens a choice, like the overview's collections)">
+          <PageHeader
+            title={t('collections.all')}
+            titleMenu={{ label: t('collections.choose'), onPress: noop }}
+            action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }}
+            forceShow
+          />
+        </Specimen>
+        <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
+          <View style={styles.row}>
+            <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />
+          </View>
         </Specimen>
       </Section>
 
@@ -404,6 +418,8 @@ export default function ComponentsScreen() {
               closeLabel={t('common.close')}
               actions={[
                 { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
+                { label: t('collections.move'), icon: MoveToFolderIcon, onPress: noop },
+                { label: t('collections.copy'), icon: CopyIcon, onPress: noop },
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />

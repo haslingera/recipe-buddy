@@ -2,9 +2,11 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
   Appear,
+  BarTitleButton,
   Card,
   ChoiceChips,
   EmptyState,
@@ -23,6 +25,7 @@ import {
 import { ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
+import { collectionName, useCollections } from '@/lib/collections';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { colors, labelGap, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -33,7 +36,34 @@ export default function RecipeListScreen() {
   const compact = useCompact();
   const repository = useRecipeRepository();
   const { t } = useLanguage();
-  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  const [stored, setStored] = useState<Recipe[] | null>(null);
+  // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
+  const { userId, collections, choice, choose } = useCollections();
+  const [choosing, setChoosing] = useState(false);
+  const home = collections?.find((collection) => collection.isDefault) ?? null;
+  // A recipe in no collection yet (made while signed out, not synced yet) is on its way into the default one
+  const collectionOf = useCallback((recipe: Recipe) => recipe.collectionId ?? home?.id ?? null, [home]);
+  const recipes = useMemo(
+    () =>
+      choice?.kind === 'collection' && stored
+        ? stored.filter((recipe) => collectionOf(recipe) === choice.collection.id)
+        : stored,
+    [stored, choice, collectionOf],
+  );
+  const counts = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const recipe of stored ?? []) {
+      const id = collectionOf(recipe);
+      if (id) result.set(id, (result.get(id) ?? 0) + 1);
+    }
+    return result;
+  }, [stored, collectionOf]);
+  const names = useMemo(
+    () => new Map((collections ?? []).map((collection) => [collection.id, collectionName(collection, t)])),
+    [collections, t],
+  );
+  const title = !choice ? t('list.title') : choice.kind === 'all' ? t('collections.all') : collectionName(choice.collection, t);
+  const titleMenu = choice ? { label: t('collections.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
   const [query, setQuery] = useState('');
   const [chosenTags, setChosenTags] = useState<string[]>([]);
@@ -50,7 +80,7 @@ export default function RecipeListScreen() {
   };
 
   const load = useCallback(() => {
-    repository.list().then(setRecipes);
+    repository.list().then(setStored);
   }, [repository]);
 
   useFocusEffect(load);
@@ -65,6 +95,9 @@ export default function RecipeListScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
+          title,
+          // On a phone the title is in the bar, so there it is the button that switches collections
+          ...(compact && titleMenu ? { headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} /> } : null),
           headerRight: () => (
             <HeaderActions>
               <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={() => router.push('/settings')} />
@@ -83,7 +116,8 @@ export default function RecipeListScreen() {
       >
         {collapsing.wrap(
         <PageHeader
-          title={t('list.title')}
+          title={title}
+          titleMenu={titleMenu}
           // While the list is empty, the button in the empty state takes over
           action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
         />,
@@ -128,7 +162,13 @@ export default function RecipeListScreen() {
             keyOf={(recipe) => recipe.id}
             // Rows come in one after the other each time the list shows
             replay={visit}
-            renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={() => router.push(`/recipe/${recipe.id}`)} />}
+            renderItem={(recipe) => (
+              <RecipeRow
+                recipe={recipe}
+                place={choice?.kind === 'all' ? names.get(collectionOf(recipe) ?? '') : undefined}
+                onPress={() => router.push(`/recipe/${recipe.id}`)}
+              />
+            )}
           />
         ) : null}
         {recipes && !recipes.length ? (
@@ -144,6 +184,16 @@ export default function RecipeListScreen() {
           </Appear>
         ) : null}
       </ScrollView>
+      {choosing && userId && collections && choice ? (
+        <CollectionSheet
+          userId={userId}
+          collections={collections}
+          choice={choice}
+          counts={counts}
+          onChoose={choose}
+          onClose={() => setChoosing(false)}
+        />
+      ) : null}
     </View>
   );
 }

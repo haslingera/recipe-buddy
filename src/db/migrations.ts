@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -40,6 +40,12 @@ export async function migrateDb(db: SQLiteDatabase) {
       ALTER TABLE recipes ADD COLUMN on_account INTEGER NOT NULL DEFAULT 0;
     `);
     version = 2;
+  }
+
+  if (version === 2) {
+    // The collection a recipe is in (phase 7). Null while it is on no account; sync fills it in.
+    await db.execAsync('ALTER TABLE recipes ADD COLUMN collection_id TEXT;');
+    version = 3;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

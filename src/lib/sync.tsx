@@ -5,6 +5,7 @@ import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
 import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
+import { fetchCollections, forgetCollections } from './collections';
 import { supabase } from './supabase';
 
 // Sync between this device and the account (Supabase, see supabase/migrations). The device stays the source: every
@@ -54,7 +55,8 @@ function write(key: string, value: string | null) {
 
 type RemoteRow = {
   id: string;
-  data: Omit<Recipe, 'id' | 'imagePath' | 'createdAt' | 'updatedAt'>;
+  collection_id: string;
+  data: Omit<Recipe, 'id' | 'collectionId' | 'imagePath' | 'createdAt' | 'updatedAt'>;
   image_path: string | null;
   created_at: string;
   updated_at: string;
@@ -65,7 +67,7 @@ type RemoteRow = {
 /** Postgres answers with microseconds and an offset; the app keeps times as JavaScript writes them. */
 const iso = (time: string) => new Date(time).toISOString();
 
-function toData({ id, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
+function toData({ id, collectionId, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
   return data;
 }
 
@@ -87,24 +89,26 @@ function fail(error: { message?: string; code?: string; name?: string } | unknow
   throw new SyncError('failed', error);
 }
 
-const photoPath = (userId: string, imagePath: string) => `${userId}/${imagePath}`;
-
-async function uploadPhoto(store: SyncStore, userId: string, imagePath: string) {
+// Photos are stored by their name alone (a new uuid each), so a recipe keeps its photo when it moves between collections
+async function uploadPhoto(store: SyncStore, imagePath: string) {
   const storage = supabase().storage.from(bucket);
   const bytes = await store.photoBytes(imagePath);
   if (!bytes) return;
   // A photo never changes under its name (a new one gets a new name), so one that is there already is done
-  const { error } = await storage.upload(photoPath(userId, imagePath), bytes, { contentType: 'image/jpeg', upsert: false });
+  const { error } = await storage.upload(imagePath, bytes, { contentType: 'image/jpeg', upsert: false });
   if (error && !/exists|duplicate/i.test(error.message) && (error as { statusCode?: string }).statusCode !== '409') {
     fail(error);
   }
 }
 
-async function upload(store: SyncStore, userId: string) {
+async function upload(store: SyncStore) {
   for (const recipe of await store.changed()) {
-    if (recipe.imagePath && !recipe.deletedAt) await uploadPhoto(store, userId, recipe.imagePath);
+    // Every changed recipe has its collection by now (`adopt`)
+    if (!recipe.collectionId) continue;
+    if (recipe.imagePath && !recipe.deletedAt) await uploadPhoto(store, recipe.imagePath);
     const { data, error } = await supabase().rpc('save_recipe', {
       p_id: recipe.id,
+      p_collection_id: recipe.collectionId,
       p_data: toData(recipe),
       p_image_path: recipe.imagePath,
       p_created_at: recipe.createdAt,
@@ -115,7 +119,7 @@ async function upload(store: SyncStore, userId: string) {
     const [result] = (data ?? []) as { saved: boolean; unused_photo: string | null }[];
     // Not saved: the account has a newer change of it, which the download brings and which then wins here too
     if (result?.saved) await store.markUploaded(recipe.id, recipe.updatedAt);
-    if (result?.unused_photo) await supabase().storage.from(bucket).remove([photoPath(userId, result.unused_photo)]);
+    if (result?.unused_photo) await supabase().storage.from(bucket).remove([result.unused_photo]);
   }
 }
 
@@ -131,7 +135,7 @@ async function download(store: SyncStore, userId: string) {
     const rows = (data ?? []) as RemoteRow[];
     for (const row of rows) {
       if (row.image_path && !row.deleted_at && !(await store.hasPhoto(row.image_path))) {
-        const photo = await supabase().storage.from(bucket).download(photoPath(userId, row.image_path));
+        const photo = await supabase().storage.from(bucket).download(row.image_path);
         // A photo that can't be loaded leaves the recipe without one here; the recipe itself still comes
         if (photo.data) await store.storePhoto(row.image_path, new Uint8Array(await photo.data.arrayBuffer()));
         else console.warn('A synced photo could not be loaded', photo.error?.message);
@@ -139,6 +143,7 @@ async function download(store: SyncStore, userId: string) {
       await store.applyRemote({
         ...row.data,
         id: row.id,
+        collectionId: row.collection_id,
         imagePath: row.image_path,
         createdAt: iso(row.created_at),
         updatedAt: iso(row.updated_at),
@@ -204,8 +209,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         again.current = false;
         try {
           applying.current = true;
-          await upload(store, userId);
+          // The collections first: a recipe made while signed out goes into the default one, and the recipes of a
+          // collection the account is no longer in leave this device
+          const collections = await fetchCollections(userId).catch(fail);
+          const known = collections.map((collection) => collection.id);
+          const home = collections.find((collection) => collection.isDefault);
+          if (home) await store.adopt(home.id, known);
+          await upload(store);
           await download(store, userId);
+          await store.dropOutside(known);
           const now = new Date().toISOString();
           write(lastSyncedKey(userId), now);
           setStatus({ lastSynced: now, problem: null });
@@ -278,6 +290,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     async (forgottenUserId: string) => {
       await running.current;
       await store.forgetAccount();
+      forgetCollections(forgottenUserId);
       write(cursorKey(forgottenUserId), null);
       write(lastSyncedKey(forgottenUserId), null);
     },
@@ -309,15 +322,17 @@ export async function signOut(forget: SyncContext['forget'], userId: string) {
   await forget(userId);
 }
 
-/** Deletes the account and everything in it online: photos first, then the account with its recipes. */
+/**
+ * Deletes the account and everything in it online: the photos of its own collections first, then the account with
+ * those collections and their recipes.
+ */
 export async function deleteAccount(forget: SyncContext['forget'], userId: string): Promise<boolean> {
   try {
-    const storage = supabase().storage.from(bucket);
-    for (;;) {
-      const { data, error } = await storage.list(userId, { limit: 1000 });
-      if (error) throw error;
-      if (!data?.length) break;
-      const { error: removeError } = await storage.remove(data.map((file) => `${userId}/${file.name}`));
+    const { data, error: listError } = await supabase().rpc('my_photos');
+    if (listError) throw listError;
+    const photos = ((data ?? []) as { image_path: string }[]).map((row) => row.image_path);
+    for (let start = 0; start < photos.length; start += 500) {
+      const { error: removeError } = await supabase().storage.from(bucket).remove(photos.slice(start, start + 500));
       if (removeError) throw removeError;
     }
     const { error } = await supabase().rpc('delete_account');

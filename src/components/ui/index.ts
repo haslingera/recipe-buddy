@@ -2,13 +2,13 @@
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
 export { Appear, useReduceMotion } from './Appear';
-export { BarTitle } from './BarTitle';
+export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { CheckRow } from './CheckRow';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-export { LargeTitle, useCollapsingTitle } from './CollapsingTitle';
+export { LargeTitle, useCollapsingTitle, type TitleMenu } from './CollapsingTitle';
 export { Divider } from './Divider';
 export { EmptyState } from './EmptyState';
 export { Field } from './Field';

@@ -2,13 +2,15 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { CollectionPickerSheet } from '@/components/recipe/CollectionPickerSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
 import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
-import { ChefHatIcon, ClockIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
+import { ChefHatIcon, ClockIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
+import { canEdit, type Collection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
@@ -30,6 +32,9 @@ export default function RecipeDetailScreen() {
   const repository = useRecipeRepository();
   const { t, language } = useLanguage();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+  const { collections } = useCollections();
+  // Moving or copying to another collection: which of the two, while its sheet is open
+  const [picking, setPicking] = useState<'move' | 'copy' | null>(null);
 
   const load = useCallback(() => {
     repository.get(id).then(setRecipe);
@@ -81,6 +86,26 @@ export default function RecipeDetailScreen() {
 
   if (recipe === undefined) return null;
   if (recipe === null) return <EmptyState title={t('detail.missing')} />;
+
+  // Signed in, a recipe can move or be copied to another collection the account may add to. One in no collection
+  // yet (not synced) is on its way into the default one.
+  const home = collections?.find((collection) => collection.isDefault) ?? null;
+  const inside = collections?.find((collection) => collection.id === (recipe.collectionId ?? home?.id)) ?? null;
+  const targets = (collections ?? []).filter((collection) => collection.id !== inside?.id && canEdit(collection));
+  const movable = !!inside && canEdit(inside) && targets.length > 0;
+
+  async function moveTo(collection: Collection) {
+    if (!recipe) return;
+    haptics.success();
+    await repository.move(recipe.id, collection.id);
+  }
+
+  async function copyTo(collection: Collection) {
+    if (!recipe) return;
+    haptics.success();
+    const copyId = await repository.copy(recipe.id, collection.id);
+    if (copyId) router.push(`/recipe/${copyId}`);
+  }
 
   const times = [
     recipe.prepTime ? { value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
@@ -261,6 +286,8 @@ export default function RecipeDetailScreen() {
                 closeLabel={t('common.close')}
                 actions={[
                   { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) },
+                  ...(movable ? [{ label: t('collections.move'), icon: MoveToFolderIcon, onPress: () => setPicking('move') }] : []),
+                  ...(targets.length ? [{ label: t('collections.copy'), icon: CopyIcon, onPress: () => setPicking('copy') }] : []),
                   { label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true },
                 ]}
               />
@@ -309,6 +336,16 @@ export default function RecipeDetailScreen() {
           </>
         )}
       </Screen>
+      {picking ? (
+        <CollectionPickerSheet
+          mode={picking}
+          recipeTitle={recipe.title}
+          from={inside}
+          targets={targets}
+          onPick={picking === 'move' ? moveTo : copyTo}
+          onClose={() => setPicking(null)}
+        />
+      ) : null}
     </>
   );
 }

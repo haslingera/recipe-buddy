@@ -1,11 +1,13 @@
 import { Stack } from 'expo-router';
 import { createContext, type ComponentRef, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Platform, useWindowDimensions, View, type ScrollView, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View, type ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 
-import { pagePadding, pageWidth } from '@/theme';
+import { colors, pagePadding, pageWidth } from '@/theme';
 
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
+import { CaretDownIcon } from './icons';
+import { Tappable } from './Tappable';
 import { Text } from './Text';
 
 type ViewHandle = ComponentRef<typeof View>;
@@ -69,11 +71,16 @@ type Props = {
   title: string;
   /** Off where it isn't the page's title, as in the catalog. */
   watch?: boolean;
+  /** Makes the title a button that opens a choice (a caret after it), like the overview's collections. */
+  menu?: TitleMenu;
   style?: StyleProp<ViewStyle>;
 };
 
+/** A title that opens a choice: `label` is its accessible name, e.g. "Choose a collection". */
+export type TitleMenu = { label: string; onPress: () => void };
+
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
 
@@ -84,9 +91,27 @@ export function LargeTitle({ title, watch = true, style }: Props) {
 
   return (
     <View ref={ref} collapsable={false} style={style}>
-      <Text variant="title" accessibilityRole="header">
-        {title}
-      </Text>
+      {menu ? (
+        // The fill's room sits outside the text, so the title stays on the content's left edge
+        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
+          <View style={styles.menuRow}>
+            <Text variant="title" accessibilityRole="header" style={styles.menuText} numberOfLines={1}>
+              {title}
+            </Text>
+            <CaretDownIcon size={26} color={colors.muted} />
+          </View>
+        </Tappable>
+      ) : (
+        <Text variant="title" accessibilityRole="header">
+          {title}
+        </Text>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  menu: { alignSelf: 'flex-start', maxWidth: '100%', marginHorizontal: -Tappable.inset },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  menuText: { flexShrink: 1 },
+});

@@ -46,12 +46,14 @@ type Props = {
   /** A short note above the form, like where an imported recipe came from (`Notice`). */
   notice?: ReactNode;
   submitLabel: string;
+  /** A quiet line under the Save button, like which collection a new recipe goes into. */
+  submitHint?: string;
   onSubmit: (input: RecipeInput) => Promise<void>;
 };
 
 type Extra = 'description' | 'source';
 
-export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel, onSubmit }: Props) {
+export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel, submitHint, onSubmit }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
@@ -547,6 +549,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         onPress={submit}
         disabled={saving}
       />
+      {submitHint ? <Text variant="hint">{submitHint}</Text> : null}
       {error ? <Text variant="error">{error}</Text> : null}
     </View>
   );
