@@ -7,6 +7,7 @@ import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/compone
 import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
+import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
 import { useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
@@ -77,36 +78,40 @@ export default function SettingsScreen() {
 
       <RecipesSection />
 
-      <Text variant="eyebrow" style={styles.section}>
-        {t('settings.developer')}
-      </Text>
-      <ListGroup>
-        <ListRow
-          title={t('settings.catalog')}
-          description={t('settings.catalogHint')}
-          accessory="chevron"
-          onPress={() => router.push('/dev/components')}
-        />
-        <ListRow
-          title={t('settings.sample')}
-          description={t('settings.sampleHint')}
-          accessory="chevron"
-          onPress={async () => {
-            const id = await repository.create(sampleRecipe(language), newRecipeCollection?.id ?? null);
-            router.push(`/recipe/${id}`);
-          }}
-        />
-        <ListRow
-          title={t('settings.photoSample')}
-          description={t('settings.photoSampleHint')}
-          accessory="chevron"
-          onPress={async () => {
-            const imagePath = await repository.savePhoto(await samplePhoto());
-            const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath }, newRecipeCollection?.id ?? null);
-            router.push(`/recipe/${id}`);
-          }}
-        />
-      </ListGroup>
+      {showDevTools && (
+        <>
+          <Text variant="eyebrow" style={styles.section}>
+            {t('settings.developer')}
+          </Text>
+          <ListGroup>
+            <ListRow
+              title={t('settings.catalog')}
+              description={t('settings.catalogHint')}
+              accessory="chevron"
+              onPress={() => router.push('/dev/components')}
+            />
+            <ListRow
+              title={t('settings.sample')}
+              description={t('settings.sampleHint')}
+              accessory="chevron"
+              onPress={async () => {
+                const id = await repository.create(sampleRecipe(language), newRecipeCollection?.id ?? null);
+                router.push(`/recipe/${id}`);
+              }}
+            />
+            <ListRow
+              title={t('settings.photoSample')}
+              description={t('settings.photoSampleHint')}
+              accessory="chevron"
+              onPress={async () => {
+                const imagePath = await repository.savePhoto(await samplePhoto());
+                const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath }, newRecipeCollection?.id ?? null);
+                router.push(`/recipe/${id}`);
+              }}
+            />
+          </ListGroup>
+        </>
+      )}
 
       {/* The icons' license (CC BY 4.0) asks for this credit */}
       <Text variant="hint" style={styles.section}>
