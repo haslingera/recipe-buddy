@@ -6,6 +6,7 @@ import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
 import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds } from './collections';
+import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
 import { supabase } from './supabase';
 
@@ -334,11 +335,13 @@ export async function signOut(forget: SyncContext['forget'], userId: string) {
 }
 
 /**
- * Deletes the account and everything in it online: the photos of its own collections first, then the account with
- * those collections and their recipes.
+ * Deletes the account and everything in it online: the photos of its own collections and of the recipes it sent first,
+ * then the account with those collections, their recipes and its sent links.
  */
 export async function deleteAccount(forget: SyncContext['forget'], userId: string): Promise<boolean> {
   try {
+    // The photos of the recipes it sent as links, which go with the account
+    await removeSentPhotos();
     const { data, error: listError } = await supabase().rpc('my_photos');
     if (listError) throw listError;
     const photos = ((data ?? []) as { image_path: string }[]).map((row) => row.image_path);
