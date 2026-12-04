@@ -683,20 +683,21 @@ function CookingCatalog() {
           />
         ) : null}
       </Specimen>
-      <Specimen name="Notes (plain text under a heading with a small Edit button; without notes only a quiet TextLink) · NotesSheet">
-        {notes ? (
-          <View style={{ gap: spacing.s }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text variant="heading">{t('detail.notes')}</Text>
-              <Button variant="secondary" size="small" fit icon={PencilSimpleIcon} label={t('detail.edit')} onPress={() => setNotesSheet(true)} />
-            </View>
-            <Text>{notes}</Text>
+      <Specimen name="Notes (plain text under a heading; the small secondary button at the end of its line is Edit, or Add a note with a plus while there are none) · NotesSheet">
+        <View style={{ gap: spacing.s }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text variant="heading">{t('detail.notes')}</Text>
+            <Button
+              variant="secondary"
+              size="small"
+              fit
+              icon={notes ? PencilSimpleIcon : PlusIcon}
+              label={notes ? t('detail.edit') : t('detail.notesAdd')}
+              onPress={() => setNotesSheet(true)}
+            />
           </View>
-        ) : (
-          <Text variant="hint">
-            <TextLink label={t('detail.notesAdd')} onPress={() => setNotesSheet(true)} />
-          </Text>
-        )}
+          {notes ? <Text>{notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
+        </View>
         {notesSheet ? (
           <NotesSheet
             initial={notes}
