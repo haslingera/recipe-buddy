@@ -167,6 +167,8 @@ export const motion = {
   /** Things appearing: content, sheets, images. */
   base: 250,
   slow: 400,
+  /** How long a toast stays: long enough to read a title and a line under it without hurrying. */
+  toast: 4000,
 };
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */

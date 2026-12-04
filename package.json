@@ -11,6 +11,7 @@
     "expo-asset": "~58.0.20",
     "expo-constants": "~58.0.15",
     "expo-crypto": "~58.0.7",
+    "expo-document-picker": "~58.0.4",
     "expo-file-system": "~58.0.14",
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.8",
@@ -21,9 +22,11 @@
     "expo-linking": "~58.0.16",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.30",
+    "expo-sharing": "~58.0.22",
     "expo-sqlite": "~58.0.15",
     "expo-status-bar": "~58.0.4",
     "expo-updates": "~58.0.21",
+    "fflate": "^0.8.3",
     "i18n-js": "^4.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -46,7 +49,6 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "screenshots": "expo export -p web && node scripts/gallery/capture.mjs",
     "test": "node --test scripts/recipeImport.test.mjs"
   },
   "private": true

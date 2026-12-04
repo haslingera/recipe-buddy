@@ -39,6 +39,10 @@ export type Recipe = {
   sourceNote: string | null;
   sourceUrl: string | null;
   tags: string[];
+  /** The person's own notes on the recipe (what they thought of it, what they changed). Plain text with line breaks. */
+  notes: string | null;
+  /** The person's own rating, 1 to 5 whole stars, or null when not rated. */
+  rating: number | null;
   /**
    * The collection the recipe is in (phase 7), or null while it is on no account (signed out, or not synced yet).
    * Changed only through the repository's `move`.

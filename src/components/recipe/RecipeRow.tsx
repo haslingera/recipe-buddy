@@ -1,11 +1,11 @@
-import { MediaRow, Photo } from '@/components/ui';
+import { MediaRow, Photo, StarRating } from '@/components/ui';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { formatMinutes, totalTime } from '@/lib/format';
 import type { Recipe } from '@/types/recipe';
 
 type Props = {
-  recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath'>>;
+  recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath' | 'rating'>>;
   /** The collection it is in, where the list shows more than one (All recipes). */
   place?: string;
   onPress: () => void;
@@ -22,6 +22,7 @@ export function RecipeRow({ recipe, place, onPress }: Props) {
     <MediaRow
       title={recipe.title}
       description={meta}
+      descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
       media={recipe.imagePath ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
       onPress={onPress}
     />
