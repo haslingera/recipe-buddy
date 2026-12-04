@@ -61,12 +61,12 @@ function serve(appPort) {
   return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)));
 }
 
-// IndexedDB with the layout `src/db/index.web.tsx` expects (Dexie version 3 is IndexedDB version 30): the recipes with
+// IndexedDB with the layout `src/db/index.web.tsx` expects (Dexie version 4 is IndexedDB version 40): the recipes with
 // their sync bookkeeping, and the cover photos as image files.
 async function seed({ records, images }) {
   const blobs = await Promise.all(images.map(async ({ id, url }) => ({ id, blob: await (await fetch(url)).blob() })));
   await new Promise((done, fail) => {
-    const open = indexedDB.open('recipebuddy', 30);
+    const open = indexedDB.open('recipebuddy', 40);
     open.onupgradeneeded = () => {
       const store = open.result.createObjectStore('recipes', { keyPath: 'id' });
       store.createIndex('updatedAt', 'updatedAt');
@@ -77,7 +77,7 @@ async function seed({ records, images }) {
     open.onsuccess = () => {
       const transaction = open.result.transaction(['recipes', 'images'], 'readwrite');
       records.forEach((record) =>
-        transaction.objectStore('recipes').put({ ...record, deletedAt: null, changed: 1, onAccount: 0 }),
+        transaction.objectStore('recipes').put({ ...record, collectionId: null, deletedAt: null, changed: 1, onAccount: 0 }),
       );
       blobs.forEach((record) => transaction.objectStore('images').put(record));
       transaction.oncomplete = () => (open.result.close(), done());
