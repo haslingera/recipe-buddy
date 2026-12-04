@@ -66,10 +66,22 @@ type Props = TextInputProps & {
   beside?: ReactNode;
   /** Whole numbers only: anything else is dropped as it is typed, and phones show the number keypad. */
   numeric?: boolean;
+  /**
+   * Opts back in to the browser's and the phone's autofill, which every other field turns off (`noAutofill`): "email"
+   * offers saved addresses, "one-time-code" the code from a message that just came in.
+   */
+  autofill?: 'email' | 'one-time-code';
+  /** A one-time code: digits only, large and spaced out, for a code from an email. Use with `maxLength`. */
+  code?: boolean;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
   onEnter?: () => void;
   ref?: Ref<Input>;
 };
+
+const autofillProps = {
+  email: { autoComplete: 'email', textContentType: 'emailAddress', keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false },
+  'one-time-code': { autoComplete: 'one-time-code', textContentType: 'oneTimeCode' },
+} as const;
 
 function heightFor(lines: number) {
   return lines * lineHeight + 2 * (verticalPadding + border);
@@ -90,7 +102,8 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
 }
 
-export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+  const numeric = numericOnly || code;
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
@@ -183,10 +196,11 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
               suffix ? styles.withSuffix : null,
               trailing ? styles.withTrailing : null,
               kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
+              code ? styles.code : null,
               error ? styles.invalid : null,
               style,
             ]}
-            {...noAutofill}
+            {...(autofill ? autofillProps[autofill] : noAutofill)}
             aria-invalid={error ? true : undefined}
             {...props}
             onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
@@ -284,6 +298,7 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', start: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
   invalid: { borderColor: colors.accent },
+  code: { fontFamily: fonts.bodySemiBold, fontSize: 22, letterSpacing: 8, fontVariant: ['tabular-nums'] },
   // Takes back the field's own gap, which would otherwise be there with no note
   notePlace: { marginTop: -labelGap },
   besideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },

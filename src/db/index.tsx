@@ -72,6 +72,8 @@ export function useRecipeRepository(): RecipeRepository {
           const local = await getRow(db, recipe.id);
           // A change on this device that is newer wins, and goes up with the next upload
           if (local?.changed && local.updatedAt >= recipe.updatedAt) return false;
+          // Nothing new: this version is here already, or a delete of something this device never had
+          if (local ? !local.changed && local.updatedAt === recipe.updatedAt : recipe.deletedAt) return false;
           await writeRemote(db, recipe);
           if (local?.imagePath && local.imagePath !== recipe.imagePath) removePhoto(local.imagePath);
           notify();

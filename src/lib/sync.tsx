@@ -1,0 +1,332 @@
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
+
+import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
+import type { Recipe } from '@/types/recipe';
+
+import { useAccount } from './account';
+import { supabase } from './supabase';
+
+// Sync between this device and the account (Supabase, see supabase/migrations). The device stays the source: every
+// change is stored here first, and sync uploads what changed and downloads what changed elsewhere. A recipe is the
+// unit, and its most recent change wins. It runs by itself while signed in: at start, after every change, when the
+// app comes back to the front and when the connection returns.
+
+/** Why the last sync didn't finish. */
+export type SyncProblem = 'offline' | 'failed' | 'limit';
+
+export type SyncStatus = {
+  syncing: boolean;
+  /** When the last sync finished, or null if it never did on this device. */
+  lastSynced: string | null;
+  problem: SyncProblem | null;
+  /** Local changes not yet uploaded. */
+  waiting: number;
+};
+
+const bucket = 'photos';
+/** Downloads look this far back before the last one, so a change saved while that one ran is never missed. */
+const overlapMs = 60_000;
+const pageSize = 200;
+/** A change is uploaded this long after it was made, so a few quick edits go up together. */
+const changeDelayMs = 1500;
+
+// Kept in localStorage per account: where the downloads stopped, and when a sync last finished
+const cursorKey = (userId: string) => `sync.cursor.${userId}`;
+const lastSyncedKey = (userId: string) => `sync.lastSynced.${userId}`;
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Without storage, the next sync just looks further back
+  }
+}
+
+type RemoteRow = {
+  id: string;
+  data: Omit<Recipe, 'id' | 'imagePath' | 'createdAt' | 'updatedAt'>;
+  image_path: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  synced_at: string;
+};
+
+/** Postgres answers with microseconds and an offset; the app keeps times as JavaScript writes them. */
+const iso = (time: string) => new Date(time).toISOString();
+
+function toData({ id, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
+  return data;
+}
+
+class SyncError extends Error {
+  constructor(public problem: SyncProblem, cause?: unknown) {
+    super(problem);
+    this.cause = cause;
+  }
+}
+
+/** A failed request: no connection, the account is full, or something else. */
+function fail(error: { message?: string; code?: string; name?: string } | unknown): never {
+  const { message = '', code = '', name = '' } = (error ?? {}) as { message?: string; code?: string; name?: string };
+  if (message.includes('recipe_limit')) throw new SyncError('limit', error);
+  if (/fetch|network|load failed/i.test(`${message} ${name}`) || name === 'StorageUnknownError') {
+    throw new SyncError('offline', error);
+  }
+  console.warn('Sync failed', code, message);
+  throw new SyncError('failed', error);
+}
+
+const photoPath = (userId: string, imagePath: string) => `${userId}/${imagePath}`;
+
+async function uploadPhoto(store: SyncStore, userId: string, imagePath: string) {
+  const storage = supabase().storage.from(bucket);
+  const bytes = await store.photoBytes(imagePath);
+  if (!bytes) return;
+  // A photo never changes under its name (a new one gets a new name), so one that is there already is done
+  const { error } = await storage.upload(photoPath(userId, imagePath), bytes, { contentType: 'image/jpeg', upsert: false });
+  if (error && !/exists|duplicate/i.test(error.message) && (error as { statusCode?: string }).statusCode !== '409') {
+    fail(error);
+  }
+}
+
+async function upload(store: SyncStore, userId: string) {
+  for (const recipe of await store.changed()) {
+    if (recipe.imagePath && !recipe.deletedAt) await uploadPhoto(store, userId, recipe.imagePath);
+    const { data, error } = await supabase().rpc('save_recipe', {
+      p_id: recipe.id,
+      p_data: toData(recipe),
+      p_image_path: recipe.imagePath,
+      p_created_at: recipe.createdAt,
+      p_updated_at: recipe.updatedAt,
+      p_deleted_at: recipe.deletedAt,
+    });
+    if (error) fail(error);
+    const [result] = (data ?? []) as { saved: boolean; unused_photo: string | null }[];
+    // Not saved: the account has a newer change of it, which the download brings and which then wins here too
+    if (result?.saved) await store.markUploaded(recipe.id, recipe.updatedAt);
+    if (result?.unused_photo) await supabase().storage.from(bucket).remove([photoPath(userId, result.unused_photo)]);
+  }
+}
+
+async function download(store: SyncStore, userId: string) {
+  const stored = read(cursorKey(userId));
+  let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
+  let newest = stored;
+  for (;;) {
+    let query = supabase().from('recipes').select('*').order('synced_at').limit(pageSize);
+    if (after) query = query.gt('synced_at', after);
+    const { data, error } = await query;
+    if (error) fail(error);
+    const rows = (data ?? []) as RemoteRow[];
+    for (const row of rows) {
+      if (row.image_path && !row.deleted_at && !(await store.hasPhoto(row.image_path))) {
+        const photo = await supabase().storage.from(bucket).download(photoPath(userId, row.image_path));
+        // A photo that can't be loaded leaves the recipe without one here; the recipe itself still comes
+        if (photo.data) await store.storePhoto(row.image_path, new Uint8Array(await photo.data.arrayBuffer()));
+        else console.warn('A synced photo could not be loaded', photo.error?.message);
+      }
+      await store.applyRemote({
+        ...row.data,
+        id: row.id,
+        imagePath: row.image_path,
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
+        deletedAt: row.deleted_at ? iso(row.deleted_at) : null,
+      });
+      newest = row.synced_at;
+    }
+    if (rows.length < pageSize) break;
+    after = rows[rows.length - 1].synced_at;
+  }
+  if (newest) write(cursorKey(userId), newest);
+}
+
+// The status, as a small store the settings screen reads
+let status: SyncStatus = { syncing: false, lastSynced: null, problem: null, waiting: 0 };
+const statusListeners = new Set<() => void>();
+
+function setStatus(update: Partial<SyncStatus>) {
+  status = { ...status, ...update };
+  statusListeners.forEach((listener) => listener());
+}
+
+function subscribeStatus(listener: () => void) {
+  statusListeners.add(listener);
+  return () => {
+    statusListeners.delete(listener);
+  };
+}
+
+type SyncContext = {
+  /** Syncs now, for the "Sync now" row after a problem. */
+  syncNow: () => Promise<void>;
+  /** After signing out or deleting the account: the recipes stay, as if never on an account. */
+  forget: (userId: string) => Promise<void>;
+};
+
+const Context = createContext<SyncContext | null>(null);
+
+/** Runs sync while someone is signed in. Inside DatabaseProvider. */
+export function SyncProvider({ children }: { children: ReactNode }) {
+  const repository = useRecipeRepository();
+  const store = repository.sync;
+  const account = useAccount();
+  const userId = account.status === 'signedIn' ? account.userId : null;
+  const running = useRef<Promise<void> | null>(null);
+  const again = useRef(false);
+  // Changes that sync itself makes (downloads) are not new local changes to upload
+  const applying = useRef(false);
+  // The latest syncNow, for a follow-up run it schedules for itself
+  const followUp = useRef<() => void>(() => {});
+
+  const countWaiting = useCallback(async () => setStatus({ waiting: (await store.changed()).length }), [store]);
+
+  const syncNow = useCallback(async () => {
+    if (!userId) return;
+    if (running.current) {
+      again.current = true;
+      return running.current;
+    }
+    const run = async () => {
+      setStatus({ syncing: true });
+      do {
+        again.current = false;
+        try {
+          applying.current = true;
+          await upload(store, userId);
+          await download(store, userId);
+          const now = new Date().toISOString();
+          write(lastSyncedKey(userId), now);
+          setStatus({ lastSynced: now, problem: null });
+        } catch (error) {
+          setStatus({ problem: error instanceof SyncError ? error.problem : 'failed' });
+          if (!(error instanceof SyncError)) console.warn('Sync failed', error);
+        } finally {
+          applying.current = false;
+        }
+      } while (again.current);
+      await countWaiting();
+      setStatus({ syncing: false });
+      // A change made while this ran (its notice was taken for the download's) goes up next
+      if (status.waiting > 0 && !status.problem) setTimeout(() => followUp.current(), changeDelayMs);
+    };
+    running.current = run().finally(() => {
+      running.current = null;
+    });
+    return running.current;
+  }, [userId, store, countWaiting]);
+
+  useEffect(() => {
+    followUp.current = syncNow;
+  }, [syncNow]);
+
+  // Signed in (or at start, still signed in): sync once, with this account's last time shown meanwhile
+  useEffect(() => {
+    if (!userId) {
+      setStatus({ syncing: false, lastSynced: null, problem: null, waiting: 0 });
+      return;
+    }
+    setStatus({ lastSynced: read(lastSyncedKey(userId)), problem: null });
+    syncNow();
+  }, [userId, syncNow]);
+
+  // After every change made here, a moment later
+  useEffect(() => {
+    if (!userId) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const unsubscribe = repository.subscribe(() => {
+      if (applying.current) return;
+      countWaiting();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(syncNow, changeDelayMs);
+    });
+    return () => {
+      unsubscribe();
+      if (timer) clearTimeout(timer);
+    };
+  }, [userId, repository, syncNow, countWaiting]);
+
+  // Back in front, and (web) back online
+  useEffect(() => {
+    if (!userId) return;
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncNow();
+    });
+    if (Platform.OS !== 'web') return () => appState.remove();
+    const onVisible = () => document.visibilityState === 'visible' && syncNow();
+    window.addEventListener('online', syncNow);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      appState.remove();
+      window.removeEventListener('online', syncNow);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId, syncNow]);
+
+  const forget = useCallback(
+    async (forgottenUserId: string) => {
+      await running.current;
+      await store.forgetAccount();
+      write(cursorKey(forgottenUserId), null);
+      write(lastSyncedKey(forgottenUserId), null);
+    },
+    [store],
+  );
+
+  const value = useMemo(() => ({ syncNow, forget }), [syncNow, forget]);
+  return <Context value={value}>{children}</Context>;
+}
+
+export function useSyncStatus(): SyncStatus {
+  return useSyncExternalStore(
+    subscribeStatus,
+    () => status,
+    () => status,
+  );
+}
+
+export function useSync(): SyncContext {
+  const context = use(Context);
+  if (!context) throw new Error('useSync needs SyncProvider');
+  return context;
+}
+
+/** Signs out on this device. The recipes stay here, as if they had never been on an account. */
+export async function signOut(forget: SyncContext['forget'], userId: string) {
+  // Only this device: works offline too, and other devices stay signed in
+  await supabase().auth.signOut({ scope: 'local' });
+  await forget(userId);
+}
+
+/** Deletes the account and everything in it online: photos first, then the account with its recipes. */
+export async function deleteAccount(forget: SyncContext['forget'], userId: string): Promise<boolean> {
+  try {
+    const storage = supabase().storage.from(bucket);
+    for (;;) {
+      const { data, error } = await storage.list(userId, { limit: 1000 });
+      if (error) throw error;
+      if (!data?.length) break;
+      const { error: removeError } = await storage.remove(data.map((file) => `${userId}/${file.name}`));
+      if (removeError) throw removeError;
+    }
+    const { error } = await supabase().rpc('delete_account');
+    if (error) throw error;
+  } catch (error) {
+    console.warn('Deleting the account failed', error);
+    return false;
+  }
+  await supabase().auth.signOut({ scope: 'local' });
+  await forget(userId);
+  return true;
+}

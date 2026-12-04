@@ -34,6 +34,12 @@ type RowProps = {
   title: string;
   description?: string;
   icon?: Icon;
+  /** The icon's color: accent (default), or green for something that is fine, like a synced account. */
+  iconColor?: 'accent' | 'green';
+  /** The description in the accent color, for a problem the row reports. */
+  descriptionAlert?: boolean;
+  /** A row that removes something for good, like deleting the account: its title is in the accent color. */
+  destructive?: boolean;
   onPress?: () => void;
   /** chevron: opens something. radio: one choice of several (use with selected). */
   accessory?: 'chevron' | 'radio' | 'none';
@@ -43,7 +49,7 @@ type RowProps = {
   disabled?: boolean;
 };
 
-export function ListRow({ title, description, icon: IconComponent, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
+export function ListRow({ title, description, icon: IconComponent, iconColor = 'accent', descriptionAlert, destructive, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
   const radio = accessory === 'radio';
 
   return (
@@ -59,12 +65,18 @@ export function ListRow({ title, description, icon: IconComponent, onPress, acce
     >
       {IconComponent ? (
         <View style={styles.icon}>
-          <IconComponent size={22} color={colors.accent} />
+          <IconComponent size={22} color={iconColor === 'green' ? colors.green : colors.accent} />
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
-        {description ? <Text variant="hint">{description}</Text> : null}
+        <Text style={styles.title} color={destructive ? colors.accent : undefined}>
+          {title}
+        </Text>
+        {description ? (
+          <Text variant="hint" color={descriptionAlert ? colors.accent : undefined}>
+            {description}
+          </Text>
+        ) : null}
       </View>
       {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
       {radio ? <Radio selected={selected} /> : null}

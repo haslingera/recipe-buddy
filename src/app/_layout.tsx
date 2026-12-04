@@ -9,6 +9,7 @@ import { WebStyles } from '@/components/WebStyles';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
+import { SyncProvider } from '@/lib/sync';
 import { colors, fontFiles, fonts, pagePadding } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
@@ -39,9 +40,11 @@ export default function RootLayout() {
   return (
     <LanguageProvider>
       <DatabaseProvider>
-        <StatusBar style="dark" />
-        <WebStyles />
-        <AppStack />
+        <SyncProvider>
+          <StatusBar style="dark" />
+          <WebStyles />
+          <AppStack />
+        </SyncProvider>
       </DatabaseProvider>
     </LanguageProvider>
   );
@@ -98,6 +101,7 @@ function AppStack() {
       <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerTitle: barTitle }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle }} />
+      <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />

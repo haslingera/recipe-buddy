@@ -1,9 +1,15 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
+import { useAccount } from '@/lib/account';
+import { confirmDestructive } from '@/lib/confirm';
+import { formatSyncedTime } from '@/lib/format';
+import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import type { UnitSystem } from '@/lib/unitConversion';
@@ -28,7 +34,11 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <PageHeader title={t('settings.title')} />
-      <Text variant="eyebrow">{t('settings.language')}</Text>
+      <AccountSection />
+
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.language')}
+      </Text>
       <ListGroup accessibilityRole="radiogroup">
         {choices.map((choice) => (
           <ListRow
@@ -95,6 +105,110 @@ export default function SettingsScreen() {
         {t('settings.iconCredit')}
       </Text>
     </Screen>
+  );
+}
+
+/** Signing in to sync, or the account and how its sync is doing. */
+function AccountSection() {
+  const { t, language } = useLanguage();
+  const account = useAccount();
+  const status = useSyncStatus();
+  const { syncNow, forget } = useSync();
+  const [deleteFailed, setDeleteFailed] = useState(false);
+
+  // While the stored session is read at start, the section keeps its place without guessing
+  if (account.status === 'unknown') return <Text variant="eyebrow">{t('account.section')}</Text>;
+
+  if (account.status === 'signedOut') {
+    return (
+      <>
+        <Text variant="eyebrow">{t('account.section')}</Text>
+        <ListGroup>
+          <ListRow
+            icon={CloudUploadIcon}
+            title={t('account.syncTitle')}
+            description={t('account.syncHint')}
+            accessory="chevron"
+            onPress={() => router.push('/sign-in')}
+          />
+        </ListGroup>
+        <Text variant="hint">{t('account.optional')}</Text>
+      </>
+    );
+  }
+
+  const { userId, email } = account;
+  const when = status.lastSynced ? formatSyncedTime(status.lastSynced, language, t) : null;
+  const problem = status.problem && !status.syncing ? status.problem : null;
+  const line = status.syncing
+    ? t('account.syncing')
+    : problem
+      ? when
+        ? t('account.notSince', { when })
+        : t('account.notYet')
+      : when
+        ? t('account.synced', { when })
+        : t('account.notYet');
+
+  return (
+    <>
+      <Text variant="eyebrow">{t('account.section')}</Text>
+      <ListGroup>
+        <ListRow
+          icon={problem ? DangerCircleIcon : CheckCircleIcon}
+          iconColor={problem ? 'accent' : 'green'}
+          title={email}
+          description={line}
+          descriptionAlert={!!problem}
+        />
+        {problem && problem !== 'limit' ? (
+          <ListRow
+            title={t('account.syncNow')}
+            description={
+              status.waiting === 1
+                ? t('account.waitingOne')
+                : status.waiting > 1
+                  ? t('account.waitingMany', { count: status.waiting })
+                  : undefined
+            }
+            onPress={syncNow}
+          />
+        ) : null}
+        <ListRow
+          title={t('account.signOut')}
+          description={t('account.signOutHint')}
+          onPress={async () => {
+            const confirmed = await confirmDestructive({
+              title: t('account.signOutTitle'),
+              message: t('account.signOutMessage'),
+              actionLabel: t('account.signOut'),
+              cancelLabel: t('common.cancel'),
+            });
+            if (confirmed) await signOut(forget, userId);
+          }}
+        />
+        <ListRow
+          title={t('account.deleteAccount')}
+          destructive
+          onPress={async () => {
+            setDeleteFailed(false);
+            haptics.warning();
+            const confirmed = await confirmDestructive({
+              title: t('account.deleteTitle'),
+              message: t('account.deleteMessage'),
+              actionLabel: t('account.deleteAccount'),
+              cancelLabel: t('common.cancel'),
+            });
+            if (confirmed && !(await deleteAccount(forget, userId))) setDeleteFailed(true);
+          }}
+        />
+      </ListGroup>
+      {deleteFailed ? (
+        <Text variant="error">{t('account.deleteFailed')}</Text>
+      ) : problem ? (
+        <Text variant="hint">{t(`account.${problem}`)}</Text>
+      ) : null}
+    </>
   );
 }
 
