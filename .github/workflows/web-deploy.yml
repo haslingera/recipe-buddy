@@ -63,6 +63,16 @@ jobs:
           npx eas-cli@latest deploy --json --non-interactive $flags | tee deploy.json
           url=$(grep -oE 'https://[^" ]+\.expo\.app[^" ]*' deploy.json | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Check the app links file
+        # Android only trusts the app with the links if the site serves it
+        run: |
+          if [ ! -f public/.well-known/assetlinks.json ]; then exit 0; fi
+          status=$(curl -s -o served.json -w '%{http_code}' "${{ steps.deploy.outputs.url }}/.well-known/assetlinks.json")
+          if [ "$status" = "200" ] && jq -e '.[0].target.sha256_cert_fingerprints[0]' served.json > /dev/null; then
+            echo "assetlinks.json is served"
+          else
+            echo "::warning::assetlinks.json is not served (HTTP $status), so Android links open in the browser"
+          fi
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
