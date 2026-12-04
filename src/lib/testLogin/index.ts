@@ -6,16 +6,16 @@ import { useEffect } from 'react';
 import { useAccount } from '../account';
 import { setMyName } from '../sharing';
 import { supabase } from '../supabase';
-import { testProfile } from '../testProfile';
+import { takeResetRequest, testProfile } from '../testProfile';
 
 let tried = false;
 
-async function signInAsProfile(profile: string) {
+async function signInAsProfile(profile: string, reset: boolean) {
   try {
     const response = await fetch('/test-login', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: profile }),
+      body: JSON.stringify({ name: profile, reset }),
     });
     if (!response.ok) return null;
     const { tokenHash } = (await response.json()) as { tokenHash: string };
@@ -34,7 +34,7 @@ export function useTestLogin() {
   useEffect(() => {
     if (!profile || !signedOut || tried) return;
     tried = true;
-    signInAsProfile(profile).then((userId) => {
+    signInAsProfile(profile, takeResetRequest()).then((userId) => {
       // The test user is called by its profile's name ("Lena"), so nothing asks for one
       if (userId) void setMyName(userId, profile.charAt(0).toUpperCase() + profile.slice(1));
     });

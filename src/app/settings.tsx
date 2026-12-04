@@ -16,6 +16,7 @@ import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
+import { resetTestProfile, testProfile } from '@/lib/testProfile';
 import type { UnitSystem } from '@/lib/unitConversion';
 import { setUnitSystem, useUnitSystem } from '@/lib/unitPreference';
 import { spacing } from '@/theme';
@@ -105,6 +106,22 @@ export default function SettingsScreen() {
             router.push(`/recipe/${id}`);
           }}
         />
+        {testProfile() ? (
+          <ListRow
+            title={t('settings.resetTestProfile', { name: testProfile() })}
+            description={t('settings.resetTestProfileHint')}
+            accessory="chevron"
+            onPress={async () => {
+              const confirmed = await confirmDestructive({
+                title: t('settings.resetTestProfileConfirmTitle', { name: testProfile() }),
+                message: t('settings.resetTestProfileConfirmMessage'),
+                actionLabel: t('settings.resetTestProfileAction'),
+                cancelLabel: t('common.cancel'),
+              });
+              if (confirmed) resetTestProfile();
+            }}
+          />
+        ) : null}
       </ListGroup>
 
       {/* The icons' license (CC BY 4.0) asks for this credit */}

@@ -40,3 +40,17 @@ export async function sessionFor(name: string, secret: string): Promise<Session>
   const { access_token: accessToken } = (await response.json()) as { access_token: string };
   return { userId: link.userId, accessToken };
 }
+
+/**
+ * Deletes the test user `name` with everything of theirs (their collections and the recipes in them, their
+ * memberships, their name). Never any other account: it must be on the test domain.
+ */
+export async function deleteTestUser(name: string, secret: string) {
+  const link = await generateLink(name, secret);
+  if (!link || !link.email.endsWith(`@${testDomain}`)) return;
+  const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${link.userId}`, {
+    method: 'DELETE',
+    headers: { apikey: secret, authorization: `Bearer ${secret}` },
+  });
+  if (!response.ok) throw new Error(`deleting ${name}: ${response.status}`);
+}

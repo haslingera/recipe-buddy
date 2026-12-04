@@ -1,12 +1,15 @@
 // A test profile turns a browser tab into a device of its own, for trying things with several accounts at once:
 // open the app with `?testProfile=lena` and that tab keeps its own recipes, sign-in and settings, apart from every
 // other tab. The profile is kept for the tab (sessionStorage), so it stays through navigating and reloading;
-// `?testProfile=` (empty) leaves it. Without the parameter nothing changes.
+// `?testProfile=` (empty) leaves it. With `&testReset=1` the profile starts over: its stored data goes and, where test
+// login is on, so do its test user and the test world's other users, which are made again (see src/lib/testLogin).
+// Without the parameters nothing changes.
 
 const parameter = 'testProfile';
 const tabKey = 'recipebuddy.testProfile';
 
 let cached: string | null | undefined;
+let resetRequested = false;
 
 /** The tab's test profile (lower case letters, digits and hyphens), or null for the browser's own data. */
 export function testProfile(): string | null {
@@ -48,6 +51,10 @@ export function installTestProfile() {
   if (!profile) return;
   const real = window.localStorage;
   const prefix = profiled('');
+  // Only when the address was opened (typed, a link, our own button), not when the page is reloaded or gone back to,
+  // so the parameter staying in the address (the router keeps it) doesn't reset again
+  const opened = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
+  const reset = opened && new URLSearchParams(window.location.search).get('testReset') === '1';
   const ownKeys = () => {
     const keys: string[] = [];
     for (let index = 0; index < real.length; index++) {
@@ -68,6 +75,13 @@ export function installTestProfile() {
   };
   Object.defineProperty(window, 'localStorage', { configurable: true, get: () => storage });
 
+  if (reset) {
+    // Before anything opens them: the profile's session, settings and recipes. The test user itself goes at sign-in.
+    storage.clear();
+    indexedDB.deleteDatabase(profiled('recipebuddy'));
+    resetRequested = true;
+  }
+
   // Which tab is which: "lena · RecipeBuddy". The router sets the title on every page, so it is put back each time.
   const mark = `${profile} · `;
   const keepMark = () => {
@@ -78,4 +92,18 @@ export function installTestProfile() {
   };
   keepMark();
   new MutationObserver(keepMark).observe(document.head, { subtree: true, childList: true, characterData: true });
+}
+
+/** Whether this start was a reset (once): the sign-in then also makes the test user and its world new. */
+export function takeResetRequest(): boolean {
+  const requested = resetRequested;
+  resetRequested = false;
+  return requested;
+}
+
+/** Reloads the tab as a reset of its profile. */
+export function resetTestProfile() {
+  const profile = testProfile();
+  if (!profile) return;
+  window.location.assign(`/?${parameter}=${profile}&testReset=1`);
 }

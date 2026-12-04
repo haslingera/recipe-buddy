@@ -8,3 +8,9 @@ export function profiled(name: string): string {
 }
 
 export function installTestProfile() {}
+
+export function takeResetRequest(): boolean {
+  return false;
+}
+
+export function resetTestProfile() {}
