@@ -101,7 +101,15 @@ export const inOwnWords = `- Copying the steps word for word is not possible her
 export type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 /** Sends one question to Gemini and gives back its JSON answer as text. Throws if the service cannot be reached. */
-export async function askModel(parts: Part[], { apiKey, model }: Options, timeoutMs = 25_000): Promise<string> {
+/**
+ * Asked when the chosen model stays overloaded (503 twice): the bigger Flash, which has its own capacity. It costs a bit
+ * more per call, and is only used for calls that would otherwise fail.
+ */
+export const overloadFallbackModel = 'gemini-3.5-flash';
+
+export async function askModel(parts: Part[], options: Options, timeoutMs = 25_000): Promise<string> {
+  const { apiKey } = options;
+  let model = options.model;
   const send = () =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -112,11 +120,21 @@ export async function askModel(parts: Part[], { apiKey, model }: Options, timeou
         generationConfig: { responseMimeType: 'application/json', temperature: 0 },
       }),
     });
-  let response = await send();
-  // "The model is currently experiencing high demand": usually gone a moment later, so asked once more
-  if (response.status === 503) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+  // Google's models are overloaded now and then ("high demand", 503), each at its own moments and only briefly, so a
+  // 503 is asked again: once more, then the bigger model, then once more after a longer pause
+  const attempts = [
+    { model: options.model, wait: 0 },
+    { model: options.model, wait: 1500 },
+    { model: overloadFallbackModel, wait: 0 },
+    { model: options.model, wait: 3000 },
+  ];
+  let response!: Response;
+  for (const attempt of attempts) {
+    if (attempt.wait) await new Promise((resolve) => setTimeout(resolve, attempt.wait));
+    if (attempt.model !== model) console.warn(`${model} is overloaded; asking ${attempt.model}`);
+    model = attempt.model;
     response = await send();
+    if (response.status !== 503) break;
   }
   if (!response.ok) {
     // Google's error message says what is wrong (a key without access, a model that's gone, the free quota used up)
