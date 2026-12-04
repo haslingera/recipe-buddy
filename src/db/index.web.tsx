@@ -136,6 +136,7 @@ const repository: RecipeRepository = {
       ...input,
       id,
       collectionId,
+      addedBy: null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -163,6 +164,7 @@ const repository: RecipeRepository = {
       id: copyId,
       imagePath,
       collectionId,
+      addedBy: null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -237,7 +239,8 @@ const repository: RecipeRepository = {
       // Nothing new: this version is here already, or a delete of something this device never had
       if (
         local
-          ? !local.changed && local.updatedAt === recipe.updatedAt && local.collectionId === recipe.collectionId
+          ? !local.changed && local.updatedAt === recipe.updatedAt && local.collectionId === recipe.collectionId &&
+            local.addedBy === recipe.addedBy
           : recipe.deletedAt
       ) {
         return false;
@@ -259,7 +262,7 @@ const repository: RecipeRepository = {
             // From another account: a new recipe in this one's default collection, under a new id
             moved += 1;
             await recipes.delete(recipe.id);
-            if (!recipe.deletedAt) await recipes.add({ ...recipe, id: Crypto.randomUUID(), collectionId: defaultId, onAccount: 0 });
+            if (!recipe.deletedAt) await recipes.add({ ...recipe, id: Crypto.randomUUID(), collectionId: defaultId, addedBy: null, onAccount: 0 });
           }
         }
       });

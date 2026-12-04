@@ -99,7 +99,8 @@ export function useRecipeRepository(): RecipeRepository {
           // Nothing new: this version is here already, or a delete of something this device never had
           if (
             local
-              ? !local.changed && local.updatedAt === recipe.updatedAt && local.collectionId === recipe.collectionId
+              ? !local.changed && local.updatedAt === recipe.updatedAt && local.collectionId === recipe.collectionId &&
+                local.addedBy === recipe.addedBy
               : recipe.deletedAt
           ) {
             return false;

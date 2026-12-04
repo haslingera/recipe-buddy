@@ -48,9 +48,14 @@ export type Recipe = {
    * Changed only through the repository's `move`.
    */
   collectionId: string | null;
+  /**
+   * Who added it to its collection: the account's user id as sync brings it, or null for one added on this device (or
+   * by an account that is gone). Shown in a shared collection ("Added by Lena"). Not changed by the app.
+   */
+  addedBy: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
 /** What the form edits. The collection is chosen when the recipe is created and changed by moving it. */
-export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'createdAt' | 'updatedAt'>;
+export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'createdAt' | 'updatedAt'>;

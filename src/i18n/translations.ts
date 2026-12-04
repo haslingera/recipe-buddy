@@ -1,5 +1,6 @@
 const de = {
   list: {
+    addedBy: 'von %{name}',
     title: 'Meine Rezepte',
     emptyTitle: 'Noch keine Rezepte',
     emptyText: 'Füge dein erstes Rezept per Link oder Foto hinzu oder schreib es selbst.',
@@ -317,6 +318,7 @@ const de = {
     photoFailed: 'Dieses Foto lässt sich nicht verwenden. Bitte versuch ein anderes.',
   },
   detail: {
+    addedBy: 'Hinzugefügt von %{name}',
     edit: 'Bearbeiten',
     more: 'Weitere Aktionen',
     source: 'Quelle: %{source}',
@@ -554,6 +556,7 @@ export type Translations = typeof de;
 
 const en: Translations = {
   list: {
+    addedBy: 'by %{name}',
     title: 'My recipes',
     emptyTitle: 'No recipes yet',
     emptyText: 'Add your first recipe from a link or a photo, or write it yourself.',
@@ -871,6 +874,7 @@ const en: Translations = {
     photoFailed: 'This photo could not be used. Please try another one.',
   },
   detail: {
+    addedBy: 'Added by %{name}',
     edit: 'Edit',
     more: 'More actions',
     source: 'Source: %{source}',

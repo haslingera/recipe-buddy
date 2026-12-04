@@ -26,6 +26,7 @@ type RecipeRow = {
   changed: number;
   on_account: number;
   collection_id: string | null;
+  added_by: string | null;
 };
 
 function toRecipe(row: RecipeRow): Recipe {
@@ -45,6 +46,7 @@ function toRecipe(row: RecipeRow): Recipe {
     notes: row.notes,
     rating: row.rating,
     collectionId: row.collection_id,
+    addedBy: row.added_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -154,15 +156,18 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
   }
   await db.runAsync(
     `INSERT OR REPLACE INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, deleted_at, changed, on_account, collection_id)
+       image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, deleted_at, changed, on_account, collection_id,
+       added_by)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $notes, $rating, $created_at, $updated_at, NULL, 0, 1, $collection_id)`,
+       $image_path, $source_note, $source_url, $tags, $notes, $rating, $created_at, $updated_at, NULL, 0, 1, $collection_id,
+       $added_by)`,
     {
       ...toParams(recipe),
       $id: recipe.id,
       $created_at: recipe.createdAt,
       $updated_at: recipe.updatedAt,
       $collection_id: recipe.collectionId,
+      $added_by: recipe.addedBy,
     },
   );
 }

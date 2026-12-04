@@ -108,6 +108,7 @@ export async function readSentRecipe(
       notes: null,
       rating: null,
       collectionId: null,
+      addedBy: null,
       createdAt: row.created_at,
       updatedAt: row.created_at,
     };
@@ -142,7 +143,7 @@ export async function saveSentRecipe(
       // Saved without its photo
     }
   }
-  const { id: _id, collectionId: _collection, createdAt: _created, updatedAt: _updated, ...input } = sent.recipe;
+  const { id: _id, collectionId: _collection, addedBy: _addedBy, createdAt: _created, updatedAt: _updated, ...input } = sent.recipe;
   const hasSource = !!(input.sourceNote || input.sourceUrl);
   return repository.create({ ...input, imagePath, sourceNote: hasSource ? input.sourceNote : fromSender }, collectionId);
 }
