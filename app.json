@@ -22,7 +22,29 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.ahaslinger.recipebuddy"
+      "package": "com.ahaslinger.recipebuddy",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "recipe-buddy.expo.app",
+              "pathPrefix": "/invite/"
+            },
+            {
+              "scheme": "https",
+              "host": "recipe-buddy.expo.app",
+              "pathPrefix": "/sent/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
