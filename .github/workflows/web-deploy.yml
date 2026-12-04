@@ -61,7 +61,8 @@ jobs:
             const body = [
               marker,
               `**Web preview:** ${url}`,
-              `**Test users:** [Lena](${url}/?testProfile=lena) · [Max](${url}/?testProfile=max) (signed in, each in its own tab)`,
+              `**Test users** (signed in, each in its own tab, with shared collections between them): [Lena](${url}/?testProfile=lena) · [Max](${url}/?testProfile=max)`,
+              `**Join by invite link** as a new user who has nothing yet: [Anna](${url}/test-invite?as=anna) (another name, e.g. \`?as=anna2\`, is a fresh user)`,
               `Deployed from \`${sha}\`.`,
             ].join('\n\n');
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
