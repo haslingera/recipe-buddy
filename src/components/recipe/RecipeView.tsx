@@ -38,6 +38,8 @@ type Props = {
   mine?: RecipeMine;
   /** A block above everything else, like the note on a recipe someone sent. */
   top?: ReactNode;
+  /** Who added it, in a collection shared with others ("Added by Lena"); none for the account's own. */
+  addedBy?: string | null;
 };
 
 /**
@@ -45,7 +47,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -277,6 +279,7 @@ export function RecipeView({ recipe, photo, mine, top }: Props) {
             <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text>
           )
         ) : null}
+        {addedBy ? <Text variant="hint">{t('detail.addedBy', { name: addedBy })}</Text> : null}
       </View>
       {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
       {recipe.tags.length ? (

@@ -35,7 +35,8 @@ const pageSize = 200;
 const changeDelayMs = 1500;
 
 // Kept in localStorage per account: where the downloads stopped, and when a sync last finished
-const cursorKey = (userId: string) => `sync.cursor.${userId}`;
+// v2: every recipe came down once more for who added it (addedBy)
+const cursorKey = (userId: string) => `sync.cursor.v2.${userId}`;
 const lastSyncedKey = (userId: string) => `sync.lastSynced.${userId}`;
 
 function read(key: string): string | null {
@@ -58,7 +59,9 @@ function write(key: string, value: string | null) {
 type RemoteRow = {
   id: string;
   collection_id: string;
-  data: Omit<Recipe, 'id' | 'collectionId' | 'imagePath' | 'createdAt' | 'updatedAt'>;
+  /** Who added it; null once that account is gone. */
+  user_id: string | null;
+  data: Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'imagePath' | 'createdAt' | 'updatedAt'>;
   image_path: string | null;
   created_at: string;
   updated_at: string;
@@ -69,7 +72,7 @@ type RemoteRow = {
 /** Postgres answers with microseconds and an offset; the app keeps times as JavaScript writes them. */
 const iso = (time: string) => new Date(time).toISOString();
 
-function toData({ id, collectionId, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
+function toData({ id, collectionId, addedBy, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
   return data;
 }
 
@@ -149,6 +152,7 @@ async function download(store: SyncStore, userId: string) {
         rating: row.data.rating ?? null,
         id: row.id,
         collectionId: row.collection_id,
+        addedBy: row.user_id,
         imagePath: row.image_path,
         createdAt: iso(row.created_at),
         updatedAt: iso(row.updated_at),
