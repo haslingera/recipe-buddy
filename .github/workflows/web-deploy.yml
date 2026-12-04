@@ -32,6 +32,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Android app links
+        # Invite and recipe links open in the Android app once Android finds the app's signing certificate here
+        # (public/.well-known/assetlinks.json). Its fingerprint comes from the app's EAS credentials; without it the
+        # links simply keep opening in the browser.
+        run: |
+          query='{ app { byFullName(fullName: "@ahaslinger/recipe-buddy") { androidAppCredentials(filter: { applicationIdentifier: "com.ahaslinger.recipebuddy" }) { androidAppBuildCredentialsList { isDefault androidKeystore { sha256CertificateFingerprint } } } } } }'
+          answer=$(curl -s https://api.expo.dev/graphql -H "Authorization: Bearer $EXPO_TOKEN" -H 'content-type: application/json' \
+            -d "$(jq -n --arg query "$query" '{query: $query}')")
+          fingerprints=$(echo "$answer" | jq -c '[.data.app.byFullName.androidAppCredentials[]?.androidAppBuildCredentialsList[]?.androidKeystore.sha256CertificateFingerprint // empty] | unique')
+          if [ -z "$fingerprints" ] || [ "$fingerprints" = "[]" ] || [ "$fingerprints" = "null" ]; then
+            echo "::warning::No Android signing fingerprint from EAS, so no app links: $(echo "$answer" | head -c 300)"
+            exit 0
+          fi
+          echo "Android signing fingerprints: $fingerprints"
+          mkdir -p public/.well-known
+          jq -n --argjson fingerprints "$fingerprints" '[{
+            relation: ["delegate_permission/common.handle_all_urls"],
+            target: { namespace: "android_app", package_name: "com.ahaslinger.recipebuddy", sha256_cert_fingerprints: $fingerprints }
+          }]' > public/.well-known/assetlinks.json
       - run: npx expo export --platform web
       - id: deploy
         name: Deploy to EAS Hosting
