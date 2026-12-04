@@ -45,6 +45,7 @@ import {
   RowList,
   Screen,
   Sheet,
+  StarRating,
   Stepper,
   Tappable,
   Text,
@@ -577,6 +578,7 @@ function CookingCatalog() {
   const [sheet, setSheet] = useState(false);
   const [notesSheet, setNotesSheet] = useState(false);
   const [notes, setNotes] = useState<string | null>(t('catalog.sampleNotes'));
+  const [rating, setRating] = useState<number | null>(3);
   const [flash, setFlash] = useState(0);
   const [footerShown, setFooterShown] = useState(true);
 
@@ -708,6 +710,14 @@ function CookingCatalog() {
             onClose={() => setNotesSheet(false)}
           />
         ) : null}
+      </Specimen>
+      <Specimen name="StarRating (five stars; the current star again clears it) · without onChange: shown only, small, as in the overview's rows">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }}>
+          <Text variant="label">{t('detail.rating')}</Text>
+          <StarRating value={rating} onChange={setRating} label={t('detail.rating')} starLabel={(count) => t('detail.ratingStar', { count })} />
+        </View>
+        <StarRating value={rating} label={t('detail.ratingShown', { count: rating ?? 0 })} />
+        <StarRating value={null} label={t('detail.ratingShown', { count: 0 })} />
       </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />

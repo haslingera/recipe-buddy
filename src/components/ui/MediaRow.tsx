@@ -12,6 +12,8 @@ import { Text } from './Text';
 type Props = {
   title: string;
   description?: string;
+  /** Small, after the description on its line, e.g. a rating. */
+  descriptionEnd?: ReactNode;
   /** A small 4:3 picture at the start of the row. Without one a placeholder takes its place, so the titles stay in line. */
   media?: ReactNode;
   onPress: () => void;
@@ -22,7 +24,7 @@ type Props = {
  * the next. Its hover fill reaches past the content's edges, so
  * the text stays on them.
  */
-export function MediaRow({ title, description, media, onPress }: Props) {
+export function MediaRow({ title, description, descriptionEnd, media, onPress }: Props) {
   return (
     <Pressable
       {...instantPress}
@@ -35,10 +37,15 @@ export function MediaRow({ title, description, media, onPress }: Props) {
         <Text variant="cardTitle" numberOfLines={1}>
           {title}
         </Text>
-        {description ? (
-          <Text variant="hint" numberOfLines={1}>
-            {description}
-          </Text>
+        {description || descriptionEnd ? (
+          <View style={styles.meta}>
+            {description ? (
+              <Text variant="hint" numberOfLines={1} style={styles.description}>
+                {description}
+              </Text>
+            ) : null}
+            {descriptionEnd}
+          </View>
         ) : null}
       </View>
     </Pressable>
@@ -59,6 +66,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.small + inset,
   },
   text: { flex: 1, minWidth: 0 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  description: { flexShrink: 1 },
   media: {
     width: 64,
     aspectRatio: photoAspectRatio,

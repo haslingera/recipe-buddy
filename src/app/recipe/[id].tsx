@@ -5,7 +5,7 @@ import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, EmptyState, Grid, GridCell, haptics, HeaderActions, IconFacts, LargeTitle, Menu, Photo, Screen, StarRating, Text, TextLink, Toggle, useScreenVisit } from '@/components/ui';
 import { ChefHatIcon, ClockIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -57,9 +57,9 @@ export default function RecipeDetailScreen() {
     stepTicks: {},
     servings: null,
   });
-  // Writing a note while cooking must not clear what was ticked, so the stamp is what the recipe holds apart from its
-  // notes (and from `updatedAt`, which a sync can change without the recipe changing)
-  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, updatedAt: null }) : undefined;
+  // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
+  // from them (and from `updatedAt`, which a sync can change without the recipe changing)
+  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, updatedAt: null }) : undefined;
   const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
   const { ticks, stepTicks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
@@ -68,11 +68,11 @@ export default function RecipeDetailScreen() {
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
 
-  async function saveNotes(notes: string | null) {
+  // The person's own notes and rating are saved straight from this page, without the form
+  async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
     if (!recipe) return;
     const { id: _id, createdAt: _created, updatedAt: _updated, ...input } = recipe;
-    setWritingNotes(false);
-    await repository.update(recipe.id, { ...input, notes });
+    await repository.update(recipe.id, { ...input, ...mine });
   }
 
   async function remove() {
@@ -213,8 +213,20 @@ export default function RecipeDetailScreen() {
     </View>
   );
 
-  // The person's own notes: plain text under the ingredients. Without any the block says so. The button under them is
-  // the same quiet one for adding and editing, as writing a note is not done all the time
+  // The person's own rating and notes, under the ingredients. The rating has a label of its own, so it isn't read as part
+  // of the notes. Without notes the block says so; the button under them is the same quiet one for adding and editing,
+  // as writing a note is not done all the time
+  const rating = (
+    <View style={styles.rating}>
+      <Text variant="label">{t('detail.rating')}</Text>
+      <StarRating
+        value={recipe.rating}
+        onChange={(value) => saveMine({ rating: value })}
+        label={t('detail.rating')}
+        starLabel={(count) => t('detail.ratingStar', { count })}
+      />
+    </View>
+  );
   const notes = (
     <View>
       <Text variant="heading" style={styles.section}>
@@ -332,6 +344,7 @@ export default function RecipeDetailScreen() {
                 <View style={styles.column}>
                   {ingredients}
                   <Divider />
+                  {rating}
                   {notes}
                 </View>,
               )}
@@ -345,13 +358,17 @@ export default function RecipeDetailScreen() {
             {arrive(4, ingredients)}
             {/* Hairlines set the sections apart where they are one below the other */}
             {arrive(4, <Divider />)}
+            {arrive(5, rating)}
             {arrive(5, notes)}
             {arrive(5, <Divider />)}
             {arrive(6, steps)}
           </>
         )}
       </Screen>
-      {writingNotes ? <NotesSheet initial={recipe.notes} onSave={saveNotes} onClose={() => setWritingNotes(false)} /> : null}
+      {writingNotes ? <NotesSheet initial={recipe.notes} onSave={(notes) => {
+            setWritingNotes(false);
+            saveMine({ notes });
+          }} onClose={() => setWritingNotes(false)} /> : null}
     </>
   );
 }
@@ -370,6 +387,8 @@ const styles = StyleSheet.create({
   controls: { marginBottom: spacing.xs },
   share: { marginTop: spacing.m },
   column: { gap: spacing.l },
+  // The label, then the stars beside it; the stars' own room is part of their height
+  rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

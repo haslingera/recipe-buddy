@@ -34,6 +34,7 @@ export { RowList } from './RowList';
 export { Screen } from './Screen';
 export { Sheet } from './Sheet';
 export { type ControlSize } from './size';
+export { StarRating } from './StarRating';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { TagField } from './TagField';

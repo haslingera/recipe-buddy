@@ -153,6 +153,7 @@ const repository: RecipeRepository = {
         sourceNote: null,
         sourceUrl: null,
         notes: null,
+        rating: null,
         deletedAt: now,
         updatedAt: now,
         changed: 1,

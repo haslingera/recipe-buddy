@@ -280,6 +280,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         tags,
         // Written on the recipe page, not here, but kept through an edit
         notes: initial?.notes ?? null,
+        rating: initial?.rating ?? null,
       });
       haptics.success();
     } catch {

@@ -19,6 +19,7 @@ type RecipeRow = {
   source_url: string | null;
   tags: string;
   notes: string | null;
+  rating: number | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -41,6 +42,7 @@ function toRecipe(row: RecipeRow): Recipe {
     sourceUrl: row.source_url,
     tags: JSON.parse(row.tags),
     notes: row.notes,
+    rating: row.rating,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -60,6 +62,7 @@ function toParams(input: RecipeInput) {
     $source_url: input.sourceUrl,
     $tags: JSON.stringify(input.tags),
     $notes: input.notes,
+    $rating: input.rating,
   };
 }
 
@@ -80,9 +83,9 @@ export async function createRecipe(db: SQLiteDatabase, input: RecipeInput): Prom
   const now = new Date().toISOString();
   await db.runAsync(
     `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, notes, created_at, updated_at, changed, on_account)
+       image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, changed, on_account)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $notes, $now, $now, 1, 0)`,
+       $image_path, $source_note, $source_url, $tags, $notes, $rating, $now, $now, 1, 0)`,
     { ...toParams(input), $id: id, $now: now },
   );
   return id;
@@ -92,7 +95,7 @@ export async function updateRecipe(db: SQLiteDatabase, id: string, input: Recipe
   await db.runAsync(
     `UPDATE recipes SET title = $title, description = $description, servings = $servings,
        prep_time = $prep_time, cook_time = $cook_time, ingredients = $ingredients, steps = $steps,
-       image_path = $image_path, source_note = $source_note, source_url = $source_url, tags = $tags, notes = $notes,
+       image_path = $image_path, source_note = $source_note, source_url = $source_url, tags = $tags, notes = $notes, rating = $rating,
        updated_at = $now, changed = 1
      WHERE id = $id AND deleted_at IS NULL`,
     { ...toParams(input), $id: id, $now: new Date().toISOString() },
@@ -104,7 +107,7 @@ export async function deleteRecipe(db: SQLiteDatabase, id: string) {
   const now = new Date().toISOString();
   await db.runAsync(
     `UPDATE recipes SET deleted_at = $now, updated_at = $now, changed = 1, image_path = NULL,
-       description = NULL, ingredients = '[]', steps = '[]', tags = '[]', source_note = NULL, source_url = NULL, notes = NULL
+       description = NULL, ingredients = '[]', steps = '[]', tags = '[]', source_note = NULL, source_url = NULL, notes = NULL, rating = NULL
      WHERE id = $id AND on_account = 1`,
     { $id: id, $now: now },
   );
@@ -140,9 +143,9 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
   }
   await db.runAsync(
     `INSERT OR REPLACE INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, notes, created_at, updated_at, deleted_at, changed, on_account)
+       image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, deleted_at, changed, on_account)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $notes, $created_at, $updated_at, NULL, 0, 1)`,
+       $image_path, $source_note, $source_url, $tags, $notes, $rating, $created_at, $updated_at, NULL, 0, 1)`,
     { ...toParams(recipe), $id: recipe.id, $created_at: recipe.createdAt, $updated_at: recipe.updatedAt },
   );
 }
