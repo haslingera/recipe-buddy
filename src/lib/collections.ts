@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 
 import type { useLanguage } from '@/i18n';
+import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
 import { supabase } from './supabase';
@@ -23,6 +24,11 @@ export type Collection = {
   ownerName: string | null;
   /** Everyone else in it, the owner first: empty for a collection shared with nobody. */
   others: string[];
+  /**
+   * The names of the people in it, and of anyone who added one of its recipes, by user id (people without a name are
+   * left out). Missing in a list kept by an older version, until the next sync.
+   */
+  names?: Record<string, string>;
 };
 
 /** What the overview shows: one collection, or every recipe of every collection. */
@@ -171,6 +177,36 @@ type Row = {
   others: string[] | null;
 };
 
+/** Who is who in each collection, for "Added by Lena". Null when they couldn't be loaded. */
+async function fetchNames(): Promise<Map<string, Record<string, string>> | null> {
+  const byCollection = new Map<string, Record<string, string>>();
+  try {
+    const { data, error } = await supabase().rpc('collection_names');
+    if (error) throw error;
+    for (const row of (data ?? []) as { collection_id: string; user_id: string; name: string }[]) {
+      byCollection.set(row.collection_id, { ...byCollection.get(row.collection_id), [row.user_id]: row.name });
+    }
+  } catch (error) {
+    console.warn('The names in the collections could not be loaded', error);
+    return null;
+  }
+  return byCollection;
+}
+
+/**
+ * Who added a recipe, in a collection shared with others: their name, or null for the account's own recipes, one in a
+ * collection of its own alone, and anyone whose name isn't known.
+ */
+export function addedByName(
+  recipe: Pick<Recipe, 'addedBy' | 'collectionId'>,
+  collections: Collection[] | null,
+  userId: string | null,
+): string | null {
+  if (!recipe.addedBy || !userId || recipe.addedBy === userId) return null;
+  const collection = collections?.find((candidate) => candidate.id === recipe.collectionId);
+  return collection?.names?.[recipe.addedBy] ?? null;
+}
+
 /** The ids of the collections this device last knew of the account, before a sync fetches them again. */
 export function knownCollectionIds(userId: string): string[] {
   return (stored(userId).collections ?? []).map((collection) => collection.id);
@@ -178,7 +214,7 @@ export function knownCollectionIds(userId: string): string[] {
 
 /** Fetches the account's collections (creating its default one the first time) and keeps them. Used by sync. */
 export async function fetchCollections(userId: string): Promise<Collection[]> {
-  const { data, error } = await supabase().rpc('my_collections');
+  const [{ data, error }, names] = await Promise.all([supabase().rpc('my_collections'), fetchNames()]);
   if (error) throw error;
   const collections = ((data ?? []) as Row[]).map((row) => ({
     id: row.id,
@@ -188,6 +224,8 @@ export async function fetchCollections(userId: string): Promise<Collection[]> {
     ownerId: row.owner_id,
     ownerName: row.owner_name,
     others: row.others ?? [],
+    // Kept as they were when they couldn't be loaded
+    names: names ? (names.get(row.id) ?? {}) : stored(userId).collections?.find((kept) => kept.id === row.id)?.names,
   }));
   update(userId, { collections });
   return collections;

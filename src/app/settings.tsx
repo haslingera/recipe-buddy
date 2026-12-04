@@ -4,9 +4,10 @@ import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
 import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
-import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
+import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
 import { useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
@@ -14,6 +15,7 @@ import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
+import { useSentLinks } from '@/lib/useSentLinks';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { resetTestProfile, testProfile } from '@/lib/testProfile';
@@ -77,52 +79,56 @@ export default function SettingsScreen() {
 
       <RecipesSection />
 
-      <Text variant="eyebrow" style={styles.section}>
-        {t('settings.developer')}
-      </Text>
-      <ListGroup>
-        <ListRow
-          title={t('settings.catalog')}
-          description={t('settings.catalogHint')}
-          accessory="chevron"
-          onPress={() => router.push('/dev/components')}
-        />
-        <ListRow
-          title={t('settings.sample')}
-          description={t('settings.sampleHint')}
-          accessory="chevron"
-          onPress={async () => {
-            const id = await repository.create(sampleRecipe(language), newRecipeCollection?.id ?? null);
-            router.push(`/recipe/${id}`);
-          }}
-        />
-        <ListRow
-          title={t('settings.photoSample')}
-          description={t('settings.photoSampleHint')}
-          accessory="chevron"
-          onPress={async () => {
-            const imagePath = await repository.savePhoto(await samplePhoto());
-            const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath }, newRecipeCollection?.id ?? null);
-            router.push(`/recipe/${id}`);
-          }}
-        />
-        {testProfile() ? (
-          <ListRow
-            title={t('settings.resetTestProfile', { name: testProfile() })}
-            description={t('settings.resetTestProfileHint')}
-            accessory="chevron"
-            onPress={async () => {
-              const confirmed = await confirmDestructive({
-                title: t('settings.resetTestProfileConfirmTitle', { name: testProfile() }),
-                message: t('settings.resetTestProfileConfirmMessage'),
-                actionLabel: t('settings.resetTestProfileAction'),
-                cancelLabel: t('common.cancel'),
-              });
-              if (confirmed) resetTestProfile();
-            }}
-          />
-        ) : null}
-      </ListGroup>
+      {showDevTools && (
+        <>
+          <Text variant="eyebrow" style={styles.section}>
+            {t('settings.developer')}
+          </Text>
+          <ListGroup>
+            <ListRow
+              title={t('settings.catalog')}
+              description={t('settings.catalogHint')}
+              accessory="chevron"
+              onPress={() => router.push('/dev/components')}
+            />
+            <ListRow
+              title={t('settings.sample')}
+              description={t('settings.sampleHint')}
+              accessory="chevron"
+              onPress={async () => {
+                const id = await repository.create(sampleRecipe(language), newRecipeCollection?.id ?? null);
+                router.push(`/recipe/${id}`);
+              }}
+            />
+            <ListRow
+              title={t('settings.photoSample')}
+              description={t('settings.photoSampleHint')}
+              accessory="chevron"
+              onPress={async () => {
+                const imagePath = await repository.savePhoto(await samplePhoto());
+                const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath }, newRecipeCollection?.id ?? null);
+                router.push(`/recipe/${id}`);
+              }}
+            />
+            {testProfile() ? (
+              <ListRow
+                title={t('settings.resetTestProfile', { name: testProfile() })}
+                description={t('settings.resetTestProfileHint')}
+                accessory="chevron"
+                onPress={async () => {
+                  const confirmed = await confirmDestructive({
+                    title: t('settings.resetTestProfileConfirmTitle', { name: testProfile() }),
+                    message: t('settings.resetTestProfileConfirmMessage'),
+                    actionLabel: t('settings.resetTestProfileAction'),
+                    cancelLabel: t('common.cancel'),
+                  });
+                  if (confirmed) resetTestProfile();
+                }}
+              />
+            ) : null}
+          </ListGroup>
+        </>
+      )}
 
       {/* The icons' license (CC BY 4.0) asks for this credit */}
       <Text variant="hint" style={styles.section}>
@@ -138,7 +144,11 @@ type ExportState = { name: 'idle' } | { name: 'packing'; done: number; total: nu
 function RecipesSection() {
   const { t } = useLanguage();
   const repository = useRecipeRepository();
+  const account = useAccount();
   const [exporting, setExporting] = useState<ExportState>({ name: 'idle' });
+  // Once a recipe was sent as a link, the list of them is here (stopped ones don't count as links)
+  const { links: sent } = useSentLinks(account.status === 'signedIn');
+  const sentCount = sent?.filter((link) => !link.stoppedAt).length ?? 0;
 
   async function exportAll() {
     if (exporting.name === 'packing') return;
@@ -183,6 +193,15 @@ function RecipesSection() {
           descriptionAlert={exporting.name === 'failed'}
           onPress={exportAll}
         />
+        {sent?.length ? (
+          <ListRow
+            icon={LinkIcon}
+            title={t('settings.sentRecipes')}
+            description={t(sentCount === 1 ? 'settings.sentRecipesOne' : 'settings.sentRecipesCount', { count: sentCount })}
+            accessory="chevron"
+            onPress={() => router.push('/sent-recipes')}
+          />
+        ) : null}
       </ListGroup>
       <Text variant="hint">{t('settings.recipesNote')}</Text>
     </>

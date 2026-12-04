@@ -50,3 +50,14 @@ export function formatSyncedTime(time: string, language: Language, t: Translate,
   if (days === 1) return t('account.yesterday', { time: clock });
   return then.toLocaleString(localeFor(language), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Whether a time is on the same day as now. */
+export function isToday(time: string, now = new Date()): boolean {
+  const then = new Date(time);
+  return then.getFullYear() === now.getFullYear() && then.getMonth() === now.getMonth() && then.getDate() === now.getDate();
+}
+
+/** A day as a short date: "2 Dec", "2. Dez.". */
+export function formatShortDate(time: string, language: Language): string {
+  return new Date(time).toLocaleDateString(localeFor(language), { day: 'numeric', month: 'short' });
+}

@@ -77,20 +77,31 @@ export async function sendRecipe(
   }
 }
 
-type SentRow = { sender_name: string; data: Partial<SentData> | null; image_path: string | null; created_at: string };
+type SentRow = {
+  sender_name: string;
+  data: Partial<SentData> | null;
+  image_path: string | null;
+  created_at: string;
+  stopped: boolean;
+};
 
-/** The recipe a link opens, or null for a link that opens none. Works signed out too. */
-export async function readSentRecipe(
-  token: string,
-): Promise<{ sent: SentRecipe | null; problem: null } | { sent: null; problem: 'offline' | 'failed' }> {
+/** What a link opens: the recipe, nothing (no such link), or who sent it once they have stopped it. */
+export type SentAnswer =
+  | { sent: SentRecipe | null; stoppedBy: null; problem: null }
+  | { sent: null; stoppedBy: string; problem: null }
+  | { sent: null; stoppedBy: null; problem: 'offline' | 'failed' };
+
+/** The recipe a link opens. Works signed out too. */
+export async function readSentRecipe(token: string): Promise<SentAnswer> {
   try {
     const { data, error } = await supabase().rpc('sent_recipe', { p_token: token });
     if (error) {
       const problem = problemOf(error);
-      return { sent: null, problem: problem === 'offline' ? 'offline' : 'failed' };
+      return { sent: null, stoppedBy: null, problem: problem === 'offline' ? 'offline' : 'failed' };
     }
     const row = (data as SentRow[] | null)?.[0];
-    if (!row) return { sent: null, problem: null };
+    if (!row) return { sent: null, stoppedBy: null, problem: null };
+    if (row.stopped) return { sent: null, stoppedBy: row.sender_name, problem: null };
     const stored = row.data ?? {};
     const recipe: Recipe = {
       id: token,
@@ -108,14 +119,15 @@ export async function readSentRecipe(
       notes: null,
       rating: null,
       collectionId: null,
+      addedBy: null,
       createdAt: row.created_at,
       updatedAt: row.created_at,
     };
     const photo = row.image_path ? supabase().storage.from(bucket).getPublicUrl(row.image_path).data.publicUrl : null;
-    return { sent: { senderName: row.sender_name, recipe, photo }, problem: null };
+    return { sent: { senderName: row.sender_name, recipe, photo }, stoppedBy: null, problem: null };
   } catch (error) {
     const problem = problemOf(error as Error);
-    return { sent: null, problem: problem === 'offline' ? 'offline' : 'failed' };
+    return { sent: null, stoppedBy: null, problem: problem === 'offline' ? 'offline' : 'failed' };
   }
 }
 
@@ -142,9 +154,63 @@ export async function saveSentRecipe(
       // Saved without its photo
     }
   }
-  const { id: _id, collectionId: _collection, createdAt: _created, updatedAt: _updated, ...input } = sent.recipe;
+  const { id: _id, collectionId: _collection, addedBy: _addedBy, createdAt: _created, updatedAt: _updated, ...input } = sent.recipe;
   const hasSource = !!(input.sourceNote || input.sourceUrl);
   return repository.create({ ...input, imagePath, sourceNote: hasSource ? input.sourceNote : fromSender }, collectionId);
+}
+
+/** A recipe the account sent, as the list of sent recipes shows it. */
+export type SentLink = {
+  id: string;
+  /** The link's code, to share it again; missing for links made before codes were kept, and for stopped ones. */
+  link: string | null;
+  title: string;
+  /** Where its photo loads from, if it has one. */
+  photo: string | null;
+  sentAt: string;
+  /** Set once the sender stopped it: it opens nothing any more. */
+  stoppedAt: string | null;
+};
+
+type LinkRow = {
+  id: string;
+  token: string | null;
+  title: string | null;
+  image_path: string | null;
+  created_at: string;
+  stopped_at: string | null;
+};
+
+/** The account's sent recipes, newest first (a stopped one stays for 30 days). */
+export async function mySentLinks(): Promise<{ links: SentLink[]; problem: null } | { links: null; problem: SendProblem }> {
+  try {
+    const { data, error } = await supabase().rpc('my_sent_recipes');
+    if (error) return { links: null, problem: problemOf(error) };
+    const links = ((data ?? []) as LinkRow[]).map((row) => ({
+      id: row.id,
+      link: row.token ? sentLink(row.token) : null,
+      title: row.title ?? '',
+      photo: row.image_path ? supabase().storage.from(bucket).getPublicUrl(row.image_path).data.publicUrl : null,
+      sentAt: row.created_at,
+      stoppedAt: row.stopped_at,
+    }));
+    return { links, problem: null };
+  } catch (error) {
+    return { links: null, problem: problemOf(error as Error) };
+  }
+}
+
+/** Stops a link: the recipe and its photo are removed from the server, and the link opens nothing any more. */
+export async function stopSentLink(id: string): Promise<SendProblem | null> {
+  try {
+    const { data, error } = await supabase().rpc('stop_sent_recipe', { p_id: id });
+    if (error) return problemOf(error);
+    // The photo is the bucket's to remove; one that stays behind is only an unlisted file nobody has the name of
+    if (typeof data === 'string') await supabase().storage.from(bucket).remove([data]).catch(() => undefined);
+    return null;
+  } catch (error) {
+    return problemOf(error as Error);
+  }
 }
 
 /** The photos of the account's sent recipes, removed before the account is deleted (the links go with it). */
