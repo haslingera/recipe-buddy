@@ -213,12 +213,15 @@ export default function RecipeDetailScreen() {
     </View>
   );
 
-  // The person's own notes: plain text under the ingredients. Without any the block says so, and the button at the end
-  // of the heading's line is the same quiet one as for editing, as writing a note is not done all the time
+  // The person's own notes: plain text under the ingredients. Without any the block says so. The button under them is
+  // the same quiet one for adding and editing, as writing a note is not done all the time
   const notes = (
     <View>
-      <View style={styles.notesHeading}>
-        <Text variant="heading">{t('detail.notes')}</Text>
+      <Text variant="heading" style={styles.section}>
+        {t('detail.notes')}
+      </Text>
+      {recipe.notes ? <Text>{recipe.notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
+      <View style={styles.share}>
         <Button
           variant="secondary"
           size="small"
@@ -228,7 +231,6 @@ export default function RecipeDetailScreen() {
           onPress={() => setWritingNotes(true)}
         />
       </View>
-      {recipe.notes ? <Text>{recipe.notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
     </View>
   );
 
@@ -368,7 +370,6 @@ const styles = StyleSheet.create({
   controls: { marginBottom: spacing.xs },
   share: { marginTop: spacing.m },
   column: { gap: spacing.l },
-  notesHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.s },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

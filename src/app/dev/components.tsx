@@ -683,10 +683,11 @@ function CookingCatalog() {
           />
         ) : null}
       </Specimen>
-      <Specimen name="Notes (plain text under a heading; the small secondary button at the end of its line is Edit, or Add a note with a plus while there are none) · NotesSheet">
+      <Specimen name="Notes (plain text under a heading, with the small secondary button below it: Edit, or Add a note with a plus while there are none) · NotesSheet">
         <View style={{ gap: spacing.s }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="heading">{t('detail.notes')}</Text>
+          <Text variant="heading">{t('detail.notes')}</Text>
+          {notes ? <Text>{notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
+          <View style={{ marginTop: spacing.xs }}>
             <Button
               variant="secondary"
               size="small"
@@ -696,7 +697,6 @@ function CookingCatalog() {
               onPress={() => setNotesSheet(true)}
             />
           </View>
-          {notes ? <Text>{notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
         </View>
         {notesSheet ? (
           <NotesSheet
