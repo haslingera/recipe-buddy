@@ -1,10 +1,10 @@
-// Hands text to another app: the browser's share sheet where it has one (phones, and some computers), otherwise the
-// text is copied to the clipboard.
+// Hands text to another app: the browser's share sheet on a touch device that has one, otherwise the text is copied to
+// the clipboard. A computer's share sheet (Safari on a Mac) offers little for a list and previews it oddly.
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled';
 
-export async function shareText({ title, text }: { title: string; text: string }): Promise<ShareOutcome> {
+export async function shareText({ title, text, sheet = true }: { title: string; text: string; sheet?: boolean }): Promise<ShareOutcome> {
   const data = { title, text };
-  if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
+  if (sheet && typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
     try {
       await navigator.share(data);
       return 'shared';

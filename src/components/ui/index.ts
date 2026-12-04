@@ -43,6 +43,7 @@ export { TagField } from './TagField';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { TextLink } from './TextLink';
+export { Toast } from './Toast';
 export { Toggle } from './Toggle';
 export { useCompact } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';

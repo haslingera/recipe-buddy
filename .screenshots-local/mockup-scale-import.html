@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling and app import</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a product mockup for the owner to approve
+   IDEA the app's own screens, as phones laid out on the cream page
+   PICTURE rows of 390px phone screens, one flow per section
+   COLOUR the app's theme: cream, surface, terracotta accent, muted brown
+   TYPE Playfair Display + Source Sans 3, as in the app
+   LAYOUT section title and notes, then the phones in a row that wraps; one column on a phone */
+:root{color-scheme:light;--bg:#F5EDE0;--surface:#FBF6EC;--track:#E9DCC6;--ink:#2A1D16;--muted:#6B5645;--border:#E4D5BE;--strong:#CDB99B;--accent:#B23F25;--wash:rgba(178,63,37,.16);--hover:#F1E8D6;--green:#3E5A3B}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
+h1,h2,.title,.h{font-family:"Playfair Display",Georgia,serif;font-weight:600;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.02em}
+.lead{max-width:68ch;color:var(--muted);margin:12px 0 0}
+h2{font-size:28px;line-height:1.15;margin-top:8px}
+.sec{border-top:1px solid var(--border)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;margin:16px 0 28px;max-width:1100px}
+.notes p{margin:0;color:var(--ink)}
+.notes b{font-weight:600}
+.phones{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.ph{width:340px;max-width:100%}
+.cap{font-weight:600;font-size:14px;margin:0 0 4px}
+.capn{font-size:14px;color:var(--muted);margin:0 0 10px;min-height:40px}
+.scr{background:var(--bg);border:1px solid var(--strong);border-radius:28px;padding:14px 18px 22px;box-shadow:0 1px 0 #fff8 inset}
+.bar{display:flex;align-items:center;gap:14px;height:40px;margin-bottom:8px}
+.bar .h{font-size:20px}
+.bar svg{flex:none}
+.lbl{font-weight:600;font-size:14px;margin:12px 0 6px}
+.hint{font-size:14px;color:var(--muted);line-height:19px}
+.link{color:var(--accent);font-weight:600}
+.secH{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.secH .h{font-size:24px}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--border);background:var(--surface);border-radius:10px;height:36px}
+.step span{width:34px;text-align:center;color:var(--ink);font-size:20px;line-height:1}
+.step b{width:28px;text-align:center;font-weight:400}
+.row{display:flex;justify-content:space-between;align-items:center;height:42px;border-bottom:1px solid var(--border);font-size:16px}
+.row:last-child{border-bottom:0}
+.row .x{color:var(--muted)}
+.amt{font-weight:600}
+.new{background:var(--wash);border-radius:4px;padding:0 3px;margin:0 -3px}
+.line{margin:2px 0 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.opt:last-child{border-bottom:0}
+.opt .ic{width:40px;height:40px;border-radius:50%;background:var(--hover);display:grid;place-items:center;flex:none}
+.opt .t{font-size:17px}
+.opt .d{font-size:14px;color:var(--muted)}
+.opt .grow{flex:1}
+.opt.hi{background:var(--hover)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin:18px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--border)}
+.field{height:48px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted);display:flex;align-items:center;padding:0 14px}
+.btn{height:48px;border-radius:24px;background:var(--accent);color:#F5EDE0;font-weight:600;display:grid;place-items:center;margin-top:16px}
+.btn.sec2{background:transparent;color:var(--ink);border:1.5px solid var(--strong)}
+.btn.dim{opacity:.55}
+.drop{border:1.5px dashed var(--strong);border-radius:18px;background:var(--surface);padding:22px 16px;text-align:center;margin-top:14px}
+.drop .c{width:56px;height:56px;border-radius:50%;background:var(--hover);display:grid;place-items:center;margin:0 auto 10px}
+.apps{display:grid;gap:10px;margin-top:14px}
+.how{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.how b{display:block;font-weight:600;margin-bottom:2px}
+.chk{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--border)}
+.chk:last-child{border-bottom:0}
+.chk .m{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--strong);flex:none;display:grid;place-items:center}
+.chk.on .m{background:var(--accent);border-color:var(--accent)}
+.chk .ph2{width:44px;height:33px;border-radius:6px;flex:none}
+.chk .nm{flex:1;line-height:1.2}
+.chk .nm small{display:block;color:var(--muted);font-size:13px}
+.chk.off .nm{color:var(--muted)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.pill{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--track);color:var(--ink)}
+.prog{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:14px 0 8px}
+.prog i{display:block;height:100%;width:62%;background:var(--accent);border-radius:4px}
+.done{text-align:center;padding:26px 8px 6px}
+.done .c{width:72px;height:72px;border-radius:50%;background:var(--wash);display:grid;place-items:center;margin:0 auto 14px}
+.q{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:32px;max-width:1100px}
+.q h3{margin:0 0 8px;font-size:17px;font-weight:600}
+.q ol{margin:0;padding-left:20px}
+.q li{margin:4px 0}
+.alt{display:inline-block;font-size:13px;font-weight:600;color:var(--green);background:#e3e8d8;border-radius:10px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.sample{font-size:13px;color:var(--muted);margin-top:24px}
+@media(max-width:600px){.ph{width:100%}.capn{min-height:0}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Scaling while editing, and importing from Paprika or Crouton</h1>
+<p class="lead">Mockups for the two open papercuts: 6 (scale the amounts in the form, only when asked) and 7 (bring a whole collection over from another app). Shown on a phone; from 640px the same pieces sit in the wider layout like the existing pages.</p>
+</div></header>
+
+<section class="band sec"><div class="wrap">
+<h2>6 · Scale the amounts, only when you ask</h2>
+<div class="notes">
+<p>The servings stepper keeps doing what it does today: it changes the number, never the amounts. So if you forgot to set the servings before typing the ingredients, you just fix the number and nothing else moves.</p>
+<p>Once the number differs from what the amounts were written for, one quiet line appears under the heading: <b>“Written for 8 · Scale amounts”</b>. Tapping the link scales every amount (and the parts the steps use), rounded the way the recipe page rounds.</p>
+<p>After scaling, the line says <b>“Scaled from 8 servings · Undo”</b>. Undo returns the exact amounts as written, because scaling always works from them and never from a rounded result, so 8 → 2 → 8 loses nothing.</p>
+<p>The line comes and goes with <code>Presence</code> like the other hints. Lines without an amount (“salt, to taste”) stay as they are. Saving keeps whatever is shown, so a scaled recipe is simply saved for 2.</p>
+</div>
+<div class="phones">
+<div class="ph"><p class="cap">1 · Scanned, for 8</p><p class="capn">The draft opens as it was read: 8 servings, the amounts as printed.</p>
+<div class="scr">
+<div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div>
+<div class="row"><span><span class="amt">1000 g</span> Kartoffeln</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">400 ml</span> Sahne</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">8</span> Eier</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">200 g</span> Bergkäse</span><span class="x">✕</span></div>
+<div class="row"><span>Salz, Muskat</span><span class="x">✕</span></div>
+</div></div>
+
+<div class="ph"><p class="cap">2 · Stepped down to 2</p><p class="capn">Only the number changed. The line offers to scale; ignoring it is fine.</p>
+<div class="scr">
+<div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>2</b><span>+</span></span><span class="hint">servings</span></div>
+<p class="hint line">Written for 8 · <span class="link">Scale amounts</span></p>
+<div class="row"><span><span class="amt">1000 g</span> Kartoffeln</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">400 ml</span> Sahne</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">8</span> Eier</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt">200 g</span> Bergkäse</span><span class="x">✕</span></div>
+<div class="row"><span>Salz, Muskat</span><span class="x">✕</span></div>
+</div></div>
+
+<div class="ph"><p class="cap">3 · Scaled</p><p class="capn">Amounts for 2; each one that changed lights up for a moment (the existing <code>Highlight</code>).</p>
+<div class="scr">
+<div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>2</b><span>+</span></span><span class="hint">servings</span></div>
+<p class="hint line">Scaled from 8 servings · <span class="link">Undo</span></p>
+<div class="row"><span><span class="amt new">250 g</span> Kartoffeln</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt new">100 ml</span> Sahne</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt new">2</span> Eier</span><span class="x">✕</span></div>
+<div class="row"><span><span class="amt new">50 g</span> Bergkäse</span><span class="x">✕</span></div>
+<div class="row"><span>Salz, Muskat</span><span class="x">✕</span></div>
+</div></div>
+</div>
+<div class="q"><h3>Decide for 6</h3><ol>
+<li>“Written for 8” counts from the servings the form opened with (or the last scaling). In a new, empty recipe the line only shows once there are amounts. OK?</li>
+<li>Should the line stay until you save, or leave once you type into an ingredient? I'd keep it until you save, so you can scale after fixing one line by hand.</li>
+</ol></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>7 · Import from Paprika or Crouton</h2>
+<div class="notes">
+<p>A fourth way on the Add page. Both apps export your whole collection as one file. The app reads it itself, with no model, so it never counts against the import limit, and photos, sources, servings, times and categories (as tags) come along.</p>
+<p>Unlike the other imports there's no form to review for each recipe, since a hundred forms help nobody. Instead you see a list with every recipe ticked. A recipe that's already here (same title and source) starts unticked.</p>
+<p><b>Start on the web:</b> a file input and drag and drop work there today. iOS and Android need <code>expo-document-picker</code>, a native library and so a new Android build. That can follow once the web version works, or ship together if you'd rather.</p>
+<p>Formats: Paprika's <code>.paprikarecipes</code> is a zip of gzipped JSON per recipe with the photo inside. Crouton's export is <code>.crumb</code> files (JSON per recipe, photos as base64), usually zipped together. Both are read in the browser, one recipe after another.</p>
+</div>
+<div class="phones">
+<div class="ph"><p class="cap">1 · Add page</p><p class="capn">The new row sits under Photo, before “or” and the link field.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">Add recipe</span></div>
+<div class="card">
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></span><span class="grow"><div class="t">Write it yourself</div><div class="d">Type in your own recipe</div></span><span class="link">›</span></div>
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="grow"><div class="t">Photo</div><div class="d">Snap a recipe from a cookbook or a card</div></span><span class="link">›</span></div>
+<div class="opt hi"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8Zm0 0 2-4h12l2 4M12 11v6m-3-3 3 3 3-3"/></svg></span><span class="grow"><div class="t">From another app</div><div class="d">All your recipes from Paprika or Crouton</div></span><span class="link">›</span></div>
+</div>
+<div class="or">or</div>
+<div class="lbl">From a link</div>
+<div class="field">https://…</div>
+</div></div>
+
+<div class="ph"><p class="cap">2 · Pick the export</p><p class="capn">How to export in each app, then one place to drop or pick the file.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">From another app</span></div>
+<p class="hint">Export your recipes in the other app, then choose the file here. Nothing is saved until you say so.</p>
+<div class="apps">
+<div class="how"><b>Paprika</b><span class="hint">Select all recipes › Share › Export, as a Paprika file (.paprikarecipes)</span></div>
+<div class="how"><b>Crouton</b><span class="hint">Settings › Export recipes (.zip of .crumb files)</span></div>
+</div>
+<div class="drop"><div class="c"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div><div>Drop the file here</div><div class="hint">.paprikarecipes, .crumb or .zip</div></div>
+<div class="btn">Choose file</div>
+</div></div>
+
+<div class="ph"><p class="cap">3 · Choose what comes over</p><p class="capn">Everything ticked except what's already here. A tick per recipe, plus Select all / none.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">124 recipes found</span></div>
+<div class="sum"><span class="pill">from Paprika</span><span class="pill">118 with photos</span><span class="pill">3 already here</span></div>
+<p class="hint" style="margin:0 0 6px"><span class="link">Select none</span></p>
+<div id="list"></div>
+<p class="hint" style="margin-top:8px">… and 116 more</p>
+<div class="btn">Import 121 recipes</div>
+</div></div>
+
+<div class="ph"><p class="cap">4 · Importing, then done</p><p class="capn">Real progress while photos are stored, then a way to the list.</p>
+<div class="scr">
+<div class="bar"><span class="h">From another app</span></div>
+<div class="lbl" style="margin-top:4px">Importing 76 of 121</div>
+<div class="prog"><i></i></div>
+<p class="hint">Keep this page open. Recipes already imported stay if you leave.</p>
+<div style="height:1px;background:var(--border);margin:22px 0 4px"></div>
+<div class="done"><div class="c"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+<div class="h" style="font-size:24px">121 recipes imported</div>
+<p class="hint" style="margin:6px 0 0">With their photos, sources and tags. They sync to your account like any other.</p></div>
+<div class="btn">Show my recipes</div>
+</div></div>
+</div>
+
+<div class="q"><h3>Decide for 7</h3><ol>
+<li>Web first, native file picking (new Android build) later? Or both in one go?</li>
+<li>Paprika categories and Crouton folders become tags. Ratings, notes and nutrition have no place in a recipe here: drop them, or put notes in the description?</li>
+<li>When signed in, the account takes at most 2000 recipes. An import that would go over it says so on step 3 before anything is saved. OK?</li>
+<li>One new screen (<code>/from-app</code>) and new kit pieces: a file drop zone (the photo field's drop behaviour, as its own component) and a progress bar. Both go into the catalog first.</li>
+</ol></div>
+<p class="sample">Recipe names, counts and amounts are sample content.</p>
+</div></section>
+
+<script>
+{
+const rows=[
+  ["Kaiserschmarrn","Desserts · chefkoch.de",1,"#E3A93C"],
+  ["Linsen-Dal","Curries · Ottolenghi",1,"#B23F25"],
+  ["Shakshuka","Brunch · nytimes.com",0,"#C8553A"],
+  ["Zitronenkuchen","Backen · Oma",1,"#EBC3A8"],
+  ["Ofengemüse","Beilagen · eigene",0,"#3E5A3B"],
+  ["Pho Bo","Suppen · seriouseats.com",1,"#6B5645"]
+];
+const already=new Set(["Shakshuka","Ofengemüse"]);
+const check='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F5EDE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const list=document.getElementById('list');
+list.className='card';list.style.padding='0 12px';
+list.innerHTML=rows.map(([n,m,_,c])=>{const off=already.has(n);return `<div class="chk ${off?'off':'on'}"><span class="m">${off?'':check}</span><span class="ph2" style="background:${c}"></span><span class="nm">${n}<small>${off?'Already in your collection':m}</small></span></div>`}).join('');
+}
+</script>
+</body>
+</html>
