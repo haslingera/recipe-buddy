@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
-import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
@@ -357,46 +356,23 @@ export default function ComponentsScreen() {
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
         </Specimen>
-        <Specimen name="IngredientRow">
-          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
-        </Specimen>
-        <Specimen name="IngredientRow group (a group's title in the form: a button to edit it, a remove button)">
-          <IngredientRow
-            group
-            amount=""
-            name={t('catalog.sampleGroup')}
-            onPress={noop}
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} />}
-          />
-        </Specimen>
         <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
           <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
-          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={false} onChange={noop} />
           <IngredientGroupTitle title={t('catalog.sampleGroup')} />
-          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={false} onChange={noop} />
         </Specimen>
-        <Specimen name="IngredientRow onPress trailing (with a mouse, trailing shows on hover or keyboard focus; on touch always)">
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} />}
-          />
-        </Specimen>
-        <Specimen name='IngredientRow size="small" (a dense list)'>
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            size="small"
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
-          />
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            size="small"
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+        <Specimen name="TextField strong trailing (a group's title among the ingredients: semibold, add and remove at its end)">
+          <TextField
+            strong
+            accessibilityLabel={t('form.groupTitle')}
+            defaultValue={t('catalog.sampleGroup')}
+            trailing={
+              <>
+                <IconButton size="small" icon={PlusIcon} tone="muted" label={t('form.addToGroup', { name: t('catalog.sampleGroup') })} onPress={noop} />
+                <IconButton size="small" icon={XIcon} tone="muted" label={t('form.removeGroup', { name: t('catalog.sampleGroup') })} onPress={noop} />
+              </>
+            }
           />
         </Specimen>
         <Specimen name="StepRow">
@@ -669,14 +645,13 @@ function CookingCatalog() {
           {t('detail.sourceLabel')} <TextLink role="link" label="example.com" onPress={noop} />
         </Text>
       </Specimen>
-      <Specimen name="Highlight (words just added by themselves: into the text color and back; tone=&quot;text&quot; for an amount just scaled, into the accent, as IngredientRow amountChanged)">
+      <Specimen name="Highlight (words just added by themselves: into the text color and back)">
         <Text variant="hint">
           <Highlight key={flash} play={flash > 0}>
             {t('catalog.sampleIngredient')}
           </Highlight>
           {`, ${t('catalog.sampleStep')}`}
         </Text>
-        <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} amountChanged={flash > 0} key={`row${flash}`} />
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
       </Specimen>
       <Specimen name="TextField footer (under a hairline; its room opens and closes; onFooterPress: a tap anywhere under the hairline)">
@@ -874,7 +849,7 @@ function FormCatalog() {
           </Sheet>
         ) : null}
       </Specimen>
-      <Specimen name="IngredientEditor (a line ending in a colon starts a group)">
+      <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
       </Specimen>
     </>

@@ -1,35 +1,29 @@
 import * as Crypto from 'expo-crypto';
-import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, Divider, IconButton, Presence, Tappable, Text, TextField, type TextFieldRef } from '@/components/ui';
-import { XIcon } from '@/components/ui/icons';
-import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
+import { AddButton, ChoiceChips, IconButton, Presence, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { PlusIcon, XIcon } from '@/components/ui/icons';
+import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
-import { formatAmount } from '@/lib/format';
-import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
+import { formatIngredientLine, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
 import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
-import { colors, controlHeight, fonts, labelGap, spacing } from '@/theme';
+import { labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
-import { IngredientRow } from './IngredientRow';
-import { IngredientSheet } from './IngredientSheet';
-
 export type IngredientEditorHandle = {
-  /** Takes in a line that is still being typed and returns the final list. Call before saving. */
+  /** Takes in what is still being typed (a group's title) and returns the final list. Call before saving. */
   commitPending: () => Ingredient[];
-  /** Opens the line for a new ingredient and puts the cursor in it. */
+  /** Puts the cursor in a new ingredient at the end, or in the empty one already there. */
   startAdding: () => void;
 };
 
 type Props = {
   ingredients: Ingredient[];
   onChange: (ingredients: Ingredient[]) => void;
-  /** Enter on an empty line: the ingredients are done, move on. */
+  /** Enter in an empty ingredient: the ingredients are done, move on. */
   onDone?: () => void;
-  /** Ingredients whose amount just changed by itself (scaled), by id: their amounts light up for a moment. */
-  changed?: ReadonlySet<string>;
   ref?: Ref<IngredientEditorHandle>;
 };
 
@@ -38,569 +32,438 @@ function ownUnitsOf(list: Ingredient[]): string[] {
   return [...new Set(list.map((item) => item.unit).filter((unit) => unit && !findUnitKey(unit)))];
 }
 
-/**
- * How a press on a row changes it: 'text' turns the row into the text field it was typed in; 'sheet' opens
- * IngredientSheet (name, amount and unit as separate fields). The sheet is kept for later, switch it here.
- */
-const rowEditor: 'text' | 'sheet' = 'text';
-
-// The line edits a group's title when what it edits has this id: the prefix and the id of the group's first ingredient
+// A group's title field has this key: the prefix and the id of the group's first ingredient
 const groupPrefix = 'group:';
 
+const emptyIngredient = (group?: string): Ingredient => ({ id: Crypto.randomUUID(), amount: null, unit: '', name: '', ...(group ? { group } : {}) });
+
 /**
- * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
- * recognized while typing. A row is one button that turns into that line again (or opens a sheet, see `rowEditor`).
- * A line ending in a colon ("Für die Glasur:") starts a group: the ingredients typed after it are in it, under its
- * title, which is a row like an ingredient's, to edit or remove. A group without ingredients goes with the line.
+ * The ingredients of a recipe, each a text field typed as one line ("2 tbsp olive oil", the amount and unit are
+ * recognized as it is typed) with its remove button at the end, like the steps. Enter adds the next ingredient right
+ * under it; Enter in an empty one means the list is done. Groups ("Für den Teig") have a field of their own for their
+ * title, with a button to add to the group and one to remove it; "Add group" starts one at the end, and so does Enter
+ * in a line ending in a colon ("Für die Glasur:").
  */
-export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }: Props) {
+export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
   const { t, language } = useLanguage();
   const hasTouch = useHasTouch();
-  const [open, setOpen] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [sheetId, setSheetId] = useState<string | null>(null);
-  // The ingredient being edited as text: its row is the field. It stays in the list, as steps may point at it
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraftState] = useState('');
-  const [session, setSession] = useState(0);
-  // How tall the line is, and how much of the next line's room is open from the start: what the old line leaves
-  // beyond the row made of it, so nothing below moves backwards
-  const [lineHeight, setLineHeight] = useState(0);
-  const [openFrom, setOpenFrom] = useState(0);
-  const input = useRef<TextFieldRef>(null);
-  // Only takes a field that appears: one going away must not clear the ref the new one already has
-  const attach = useCallback((node: TextFieldRef | null) => {
-    if (node) input.current = node;
-  }, []);
-  const sessionRef = useRef(0);
-  // A group just typed, waiting for its first ingredient, and the id that ingredient will have, so the group's title
-  // keeps its place in the list when the ingredient arrives
+  // What the fields being typed in hold, by key; the others show the ingredient as it is understood
+  const [drafts, setDraftsState] = useState<Record<string, string>>({});
+  const draftsRef = useRef(drafts);
+  const [focused, setFocused] = useState<string | null>(null);
+  // A group started with "Add group", whose title is being typed: it has no ingredients yet
   const [pendingGroup, setPendingGroupState] = useState<string | null>(null);
-  const pendingGroupRef = useRef<string | null>(null);
-  const [nextId, setNextIdState] = useState(() => Crypto.randomUUID());
-  const nextIdRef = useRef(nextId);
-
-  function setPendingGroup(title: string | null) {
-    pendingGroupRef.current = title;
-    setPendingGroupState(title);
-  }
-
-  /** The id of the next new ingredient, and a fresh one after it. */
-  function takeNextId(): string {
-    const id = nextIdRef.current;
-    nextIdRef.current = Crypto.randomUUID();
-    setNextIdState(nextIdRef.current);
-    return id;
-  }
-
-  /** A new field, which takes the focus. */
-  function newField() {
-    sessionRef.current += 1;
-    setSession(sessionRef.current);
-  }
-
-  // A field that comes back with an ingredient's text has the cursor after it
-  const [caret, setCaret] = useState({ field: 0, at: 0 });
+  const pendingRef = useRef<string | null>(null);
+  const latest = useRef(ingredients);
   useLayoutEffect(() => {
-    if (caret.field && input.current) focusAtEnd(input.current, caret.at);
-  }, [caret]);
-
-  // Handlers can run after the state they were created with is stale (a blur right after Return), so they read these
-  const draftRef = useRef('');
-  const editingRef = useRef<{ id: string; text: string } | null>(null);
-  const latest = useRef({ ingredients });
-  useLayoutEffect(() => {
-    latest.current = { ingredients };
+    latest.current = ingredients;
   });
+  const inputs = useRef(new Map<string, TextFieldRef>());
   const chipTouched = useRef(false);
-  // The row made of the line that Enter just finished: it takes the line's place at once. A row made any other way
-  // (the focus left the line) arrives, as its room opens while the line's closes
-  const [justTyped, setJustTyped] = useState<string | null>(null);
+  // A field to put the cursor in once it is there, at the end of its text
+  const [focusRequest, setFocusRequest] = useState<{ key: string; at: number; serial: number } | null>(null);
+  const serial = useRef(0);
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    const input = inputs.current.get(focusRequest.key);
+    if (!input) return;
+    // Only once: a later render must not take the cursor back
+    focusAtEnd(input, focusRequest.at);
+  }, [focusRequest]);
 
-  function setDraft(text: string) {
-    draftRef.current = text;
-    setDraftState(text);
+  function setDrafts(update: (current: Record<string, string>) => Record<string, string>) {
+    draftsRef.current = update(draftsRef.current);
+    setDraftsState(draftsRef.current);
   }
 
-  function setEditing(item: { id: string; text: string } | null) {
-    editingRef.current = item;
-    setEditingId(item?.id ?? null);
+  function forget(key: string) {
+    setDrafts(({ [key]: _gone, ...rest }) => rest);
+  }
+
+  function setPendingGroup(key: string | null) {
+    pendingRef.current = key;
+    setPendingGroupState(key);
+  }
+
+  function focusSoon(key: string) {
+    serial.current += 1;
+    setFocusRequest({ key, at: (draftsRef.current[key] ?? textOf(key)).length, serial: serial.current });
+  }
+
+  /** What a field shows when nothing is being typed in it. */
+  function textIn(list: Ingredient[], key: string): string {
+    if (key.startsWith(groupPrefix)) return list.find((item) => item.id === key.slice(groupPrefix.length))?.group ?? '';
+    const item = list.find((other) => other.id === key);
+    return item ? formatIngredientLine(item, language) : '';
+  }
+
+  const textOf = (key: string) => textIn(latest.current, key);
+  const valueOf = (key: string) => drafts[key] ?? textIn(ingredients, key);
+
+  // Ingredients
+
+  function changeText(id: string, text: string) {
+    setDrafts((current) => ({ ...current, [id]: text }));
+    const list = latest.current;
+    const parts = parseIngredientLine(text, ownUnitsOf(list.filter((item) => item.id !== id)));
+    onChange(list.map((item) => (item.id === id ? { ...item, ...parts } : item)));
+  }
+
+  /** Puts a new, empty ingredient after `index` (or at the end), in `group`, unless an empty one is already there. */
+  function addAfter(index: number, group: string | undefined) {
+    const list = latest.current;
+    const next = list[index + 1];
+    if (next && !next.name.trim() && next.amount === null) return focusSoon(next.id);
+    const item = emptyIngredient(group);
+    setDrafts((current) => ({ ...current, [item.id]: '' }));
+    onChange([...list.slice(0, index + 1), item, ...list.slice(index + 1)]);
+    focusSoon(item.id);
   }
 
   /**
-   * The list with the current line taken in, or null if that changes nothing. A new line is added; the line of an
-   * ingredient being edited replaces it, and removes it if it was cleared.
+   * Turns an ingredient typed as a title ("Für die Glasur:") into a group: from it on, the ingredients of its group are
+   * in the new one, and the ingredient is empty again, under the title, for the group's first ingredient.
    */
-  function withDraft(): Ingredient[] | null {
-    const list = latest.current.ingredients;
-    const editing = editingRef.current;
-    if (editing?.id.startsWith(groupPrefix)) {
-      // A group's title: renamed, or removed when cleared (its ingredients join the group before)
-      if (draftRef.current === editing.text) return null;
-      const text = draftRef.current.trim();
-      const title = groupTitleOf(text) ?? (text.replace(/:$/, '').trim() || null);
-      return renameGroup(list, editing.id.slice(groupPrefix.length), title);
-    }
-    const parts = parseIngredientLine(draftRef.current, ownUnitsOf(list));
-    if (!editing) {
-      if (!parts.name) return null;
-      // In the group just typed, or else in the group of the ingredient before it
-      const group = pendingGroupRef.current ?? list[list.length - 1]?.group;
-      setPendingGroup(null);
-      return [...list, { id: takeNextId(), ...parts, ...(group ? { group } : {}) }];
-    }
-    if (!draftRef.current.trim()) return list.filter((item) => item.id !== editing.id);
-    // Left as it was, or without a name: the ingredient stays exactly as it is
-    if (draftRef.current === editing.text || !parts.name) return null;
-    return list.map((item) => (item.id === editing.id ? { ...item, ...parts } : item));
+  function startGroupAt(id: string, title: string) {
+    const list = latest.current;
+    const start = list.findIndex((item) => item.id === id);
+    if (start < 0) return;
+    const old = list[start].group;
+    let end = start;
+    while (end < list.length && list[end].group === old) end += 1;
+    setDrafts((current) => ({ ...current, [id]: '' }));
+    onChange(
+      list.map((item, index) => {
+        if (index < start || index >= end) return item;
+        return index === start ? { id, amount: null, unit: '', name: '', group: title } : { ...item, group: title };
+      }),
+    );
   }
 
-  /** Empties the line. */
-  function clearLine() {
-    setDraft('');
-    setEditing(null);
+  function enter(id: string) {
+    const text = draftsRef.current[id] ?? textOf(id);
+    // Enter in an empty ingredient says the list is done; leaving takes the empty one away
+    if (!text.trim()) return onDone?.();
+    const title = groupTitleOf(text);
+    if (title) return startGroupAt(id, title);
+    const index = latest.current.findIndex((item) => item.id === id);
+    addAfter(index, latest.current[index]?.group);
   }
 
-  /** A new line typed as a group's title: the group waits under the list for its first ingredient. Says whether it was one. */
-  function takeGroupTitle(): boolean {
-    const title = editingRef.current ? null : groupTitleOf(draftRef.current);
-    if (!title) return false;
-    setPendingGroup(title);
+  function remove(id: string) {
+    onChange(latest.current.filter((item) => item.id !== id));
+    forget(id);
+  }
+
+  /** Backspace in an empty ingredient: it goes, and the cursor moves to the end of the one before. Says whether it did. */
+  function backspace(id: string): boolean {
+    const list = latest.current;
+    const index = list.findIndex((item) => item.id === id);
+    const previous = list[index - 1];
+    if (!previous || (draftsRef.current[id] ?? textOf(id))) return false;
+    remove(id);
+    focusSoon(previous.id);
     return true;
   }
 
-  function submit() {
-    if (takeGroupTitle()) {
-      // The title takes the line's place, and a new line opens under it, like after an ingredient
-      setJustTyped(`${groupPrefix}${nextIdRef.current}`);
-      setOpenFrom(Math.max(0, lineHeight - (controlHeight + spacing.s)));
-      setDraft('');
-      newField();
-      return;
-    }
-    const empty = !draftRef.current.trim();
-    const next = withDraft();
-    setJustTyped(!editingRef.current && next ? next[next.length - 1].id : null);
-    if (next) onChange(next);
-    // Enter on an empty line says the list is done
-    if (empty) {
-      setEditing(null);
-      onDone?.();
-      return;
-    }
-    // Stay open for the next ingredient. The new session is a new line, which takes the focus
-    // A line that was typed in the new line's place goes at once, so the next line's room starts open by what it
-    // leaves. A row being edited stays, and what is under it closes on its own
-    const first = ingredients.length === 0;
-    const typedLine = !editingRef.current;
-    setOpenFrom(typedLine ? Math.max(0, lineHeight - (controlHeight + (first ? spacing.s : 1))) : 0);
-    setEditing(null);
-    setDraft('');
-    newField();
-  }
-
-  /** Takes in what the line holds. Text that is no ingredient yet (an amount without a name) stays in the line. */
-  function takeIn(): Ingredient[] | null {
-    setJustTyped(null);
-    if (takeGroupTitle()) {
-      clearLine();
-      return null;
-    }
-    const next = withDraft();
-    const unfinished = !next && draftRef.current.trim() && !parseIngredientLine(draftRef.current, ownUnitsOf(latest.current.ingredients)).name;
-    if (next) onChange(next);
-    if (!unfinished) clearLine();
-    return next;
-  }
-
-  /** The focus has left the line: its hint goes, and an empty line goes with it. */
-  function leave() {
-    setFocused(false);
-    if (!draftRef.current.trim()) setOpen(false);
-  }
-
-  function blur(event: unknown, field: number) {
-    if (field !== sessionRef.current) return;
-    // Pressing a button (Add ingredient, Save) takes the line in itself. Changing the list or closing the line now
-    // would move the page before the click arrives, so that waits for it
-    if (focusMovesToButton(event)) {
-      afterClick(event, () => {
-        if (!draftRef.current.trim()) takeIn();
-        leave();
-      });
-      return;
-    }
-    // Touching a unit chip blurs the field on the web; the chip puts the focus back
+  function leave(id: string, event: unknown) {
+    // Touching a unit chip blurs the field on the web; the chip puts the cursor back
     if (chipTouched.current) {
       chipTouched.current = false;
       return;
     }
-    takeIn();
-    leave();
-    // A group that is left without an ingredient goes with the line. (Via a button it waits: Add ingredient opens it again)
-    if (!draftRef.current.trim()) setPendingGroup(null);
+    const finish = () => {
+      setFocused((current) => (current === id ? null : current));
+      const text = draftsRef.current[id];
+      if (text === undefined) return;
+      // An empty ingredient goes when it is left, a title becomes its group, and the rest is shown as understood
+      if (!text.trim()) remove(id);
+      else {
+        const title = groupTitleOf(text);
+        if (title) startGroupAt(id, title);
+        forget(id);
+      }
+    };
+    // On the way to a button the page must not move before the click arrives
+    if (focusMovesToButton(event)) afterClick(event, finish);
+    else finish();
+  }
+
+  // Groups
+
+  /** Takes in a group's title: renames the group, removes it when cleared, or starts the one waiting with "Add group". */
+  function commitGroup(key: string, then?: 'focus') {
+    const text = draftsRef.current[key];
+    forget(key);
+    const id = key.slice(groupPrefix.length);
+    const title = text === undefined ? undefined : groupTitleOf(text.trim()) ?? (text.trim() || null);
+    if (pendingRef.current === id) {
+      setPendingGroup(null);
+      if (!title) return;
+      // Its first ingredient takes the title field's id, so the title stays where it is
+      setDrafts((current) => ({ ...current, [id]: '' }));
+      onChange([...latest.current, { id, amount: null, unit: '', name: '', group: title }]);
+      if (then) focusSoon(id);
+      return;
+    }
+    if (title !== undefined) onChange(renameGroup(latest.current, id, title));
+    if (then) focusSoon(id);
+  }
+
+  /** "+" on a group's title: a new ingredient at the end of the group. */
+  function addToGroup(firstId: string) {
+    const list = latest.current;
+    let index = list.findIndex((item) => item.id === firstId);
+    const group = list[index]?.group;
+    while (index + 1 < list.length && list[index + 1].group === group) index += 1;
+    addAfter(index, group);
+  }
+
+  function focusGroup(key: string) {
+    setFocused(key);
+    setDrafts((current) => ({ ...current, [key]: current[key] ?? textOf(key) }));
+  }
+
+  function leaveGroup(key: string, event: unknown) {
+    const finish = () => {
+      setFocused((current) => (current === key ? null : current));
+      if (draftsRef.current[key] !== undefined) commitGroup(key);
+    };
+    if (focusMovesToButton(event)) afterClick(event, finish);
+    else finish();
+  }
+
+  function removeGroup(firstId: string, pending: boolean) {
+    forget(`${groupPrefix}${firstId}`);
+    if (pending) setPendingGroup(null);
+    else onChange(renameGroup(latest.current, firstId, null));
+  }
+
+  function addGroup() {
+    if (pendingRef.current) return focusSoon(`${groupPrefix}${pendingRef.current}`);
+    const id = Crypto.randomUUID();
+    setPendingGroup(id);
+    setDrafts((current) => ({ ...current, [`${groupPrefix}${id}`]: '' }));
+    focusSoon(`${groupPrefix}${id}`);
   }
 
   function startAdding() {
-    if (open) {
-      input.current?.focus();
-      return;
-    }
-    setOpenFrom(0);
-    setOpen(true);
-    newField();
+    const list = latest.current;
+    addAfter(list.length - 1, list[list.length - 1]?.group);
   }
 
   useImperativeHandle(ref, () => ({
-    commitPending: () => (open ? takeIn() : null) ?? latest.current.ingredients,
+    commitPending: () => {
+      // A title typed but not yet taken in becomes its group, as leaving the field would make it
+      const id = focused;
+      const text = id ? draftsRef.current[id] : undefined;
+      if (id && !id.startsWith(groupPrefix) && text) {
+        const title = groupTitleOf(text);
+        if (title) {
+          startGroupAt(id, title);
+          return latest.current.map((item) => (item.id === id ? { id, amount: null, unit: '', name: '', group: title } : item));
+        }
+      }
+      return latest.current;
+    },
     startAdding,
   }));
 
-  /** Backspace on an empty line goes back into the ingredient before it, like in the steps. Says whether it did. */
-  function editPrevious(): boolean {
-    if (draftRef.current) return false;
-    const list = latest.current.ingredients;
-    const editing = editingRef.current;
-    // Backspace under a group still waiting for its first ingredient takes its title back into the line
-    if (!editing && pendingGroupRef.current) {
-      const text = `${pendingGroupRef.current}:`;
-      setPendingGroup(null);
-      setDraft(text);
-      newField();
-      setCaret({ field: sessionRef.current, at: text.length });
-      return true;
-    }
-    const groupStart = editing?.id.startsWith(groupPrefix) ? editing.id.slice(groupPrefix.length) : null;
-    // Backspace on a cleared ingredient removes it, and on a cleared group's title the group, and carries on with the
-    // ingredient before
-    const rest = groupStart ? renameGroup(list, groupStart, null) : editing ? list.filter((item) => item.id !== editing.id) : list;
-    const end = editing ? list.findIndex((item) => item.id === (groupStart ?? editing.id)) : list.length;
-    const previous = list[end - 1];
-    if (editing) onChange(rest);
-    if (!previous) {
-      setEditing(null);
-      return Boolean(editing);
-    }
-    const text = formatIngredientLine(previous, language);
-    setEditing({ id: previous.id, text });
-    setDraft(text);
-    newField();
-    setCaret({ field: sessionRef.current, at: text.length });
-    return true;
-  }
-
-  /** A press on a row. Opens the line in its place, or the sheet (see `rowEditor`). */
-  function editRow(item: Ingredient) {
-    if (rowEditor === 'sheet') {
-      setSheetId(item.id);
-      return;
-    }
-    if (editingRef.current?.id === item.id) return;
-    // What is in the line now (a new ingredient or another one being changed) is taken in first
-    setJustTyped(null);
-    const next = withDraft();
-    const list = next ?? latest.current.ingredients;
-    if (next) onChange(next);
-    const target = list.find((other) => other.id === item.id);
-    if (!target) return;
-    const text = formatIngredientLine(target, language);
-    setOpen(true);
-    setEditing({ id: target.id, text });
-    setDraft(text);
-    newField();
-    setCaret({ field: sessionRef.current, at: text.length });
-  }
-
-  /** A press on a group's title: the line opens in its place with the title and its colon. */
-  function editGroup(firstId: string, title: string) {
-    const id = `${groupPrefix}${firstId}`;
-    if (editingRef.current?.id === id) return;
-    setJustTyped(null);
-    const next = withDraft();
-    if (next) onChange(next);
-    const text = `${title}:`;
-    setOpen(true);
-    setEditing({ id, text });
-    setDraft(text);
-    newField();
-    setCaret({ field: sessionRef.current, at: text.length });
-  }
-
-  function pickUnit(key: string) {
-    const typing = unitBeingTyped(draftRef.current);
+  function pickUnit(id: string, key: string) {
+    const typing = unitBeingTyped(draftsRef.current[id] ?? '');
     if (!typing) return;
-    setDraft(`${typing.amountText} ${unitLabel(key, language)} `);
-    input.current?.focus();
+    changeText(id, `${typing.amountText} ${unitLabel(key, language)} `);
+    focusSoon(id);
   }
 
-  const sheetItem = ingredients.find((item) => item.id === sheetId);
-  const typing = unitBeingTyped(draft);
-  // Chips help only with a finger, and only while a unit is still being typed, not once it is complete
-  const suggestions = typing && !findUnitKey(typing.prefix) ? suggestUnits(language, typing.prefix) : [];
-  const parsed = parseIngredientLine(draft, ownUnitsOf(ingredients));
-  const enterKey = t('form.keyEnter');
-  // Says what Enter does right now
-  const hintKey = !draft.trim() ? 'form.ingredientsEnterDone' : !editingId && groupTitleOf(draft) ? 'form.groupEnterStarts' : 'form.ingredientEnterAdds';
-
-  /** The field of the line. */
-  const lineField = (
-    <TextField
-      ref={attach}
-      accessibilityLabel={t('form.ingredientLine')}
-      value={draft}
-      onChangeText={setDraft}
-      placeholder={t('form.ingredientPlaceholder')}
-      autoFocus
-      returnKeyType="next"
-      onEnter={submit}
-      onFocus={() => setFocused(true)}
-      // The field it was bound to: one that is on its way out still reports losing the focus
-      onBlur={(event) => blur(event, session)}
-      onKeyPress={(event) => {
-        // A held-down key stops at the empty line instead of running on into the sheet
-        const { repeat } = event.nativeEvent as { repeat?: boolean };
-        if (event.nativeEvent.key !== 'Backspace' || repeat) return;
-        // On the web the key would otherwise also delete the last character of the text it brings back
-        if (editPrevious()) event.preventDefault();
-      }}
-    />
-  );
-
-  /**
-   * What is under the field: the hint, the unit chips and the recognized amount. They come and go through a
-   * Presence of their own that stays mounted under the row being edited, so they also fade and close their room when
-   * the focus leaves and the field turns back into a row, instead of the rows below jumping.
-   */
-  const underItems = [
-      // About a keyboard, so not on touch devices, and only while the keyboard is in the line
-      ...(hasTouch || !focused
-        ? []
-        : [
-            {
-              key: 'hint',
-              node: (
-                <View style={styles.hint}>
-                  <Text variant="hint">{t(hintKey, { key: enterKey })}</Text>
-                </View>
-              ),
-            },
-          ]),
-      ...(hasTouch && suggestions.length > 0
-        ? [
-            {
-              key: 'units',
-              node: (
-                <View style={styles.underLine}>
-                  <ChoiceChips
-                    options={suggestions}
-                    onSelect={pickUnit}
-                    onTouchStart={() => {
-                      chipTouched.current = true;
-                    }}
-                  />
-                </View>
-              ),
-            },
-          ]
-        : []),
-      ...(parsed.amount !== null && !editingId?.startsWith(groupPrefix)
-        ? [
-            {
-              key: 'recognized',
-              node: (
-                <View style={styles.underLine}>
-                  <Text variant="hint">
-                    <Text variant="hint" color={colors.accent} style={styles.recognized}>
-                      {formatAmount(parsed.amount, language)}
-                      {parsed.unit ? ` · ${unitLabel(parsed.unit, language, parsed.amount)}` : ''}
-                    </Text>
-                    {parsed.name ? ` · ${parsed.name}` : ''}
-                  </Text>
-                </View>
-              ),
-            },
-          ]
-        : []),
-  ];
+  /** What shows under the field with the cursor: what Enter does (with a keyboard), or the units to pick (on touch). */
+  function underField(key: string) {
+    if (focused !== key) return [];
+    const text = drafts[key] ?? '';
+    if (key.startsWith(groupPrefix)) {
+      return [{ key: 'hint', node: <View style={styles.hint}><Text variant="hint">{t('form.groupTitleHint')}</Text></View> }];
+    }
+    if (hasTouch) {
+      const typing = unitBeingTyped(text);
+      const suggestions = typing && !findUnitKey(typing.prefix) ? suggestUnits(language, typing.prefix) : [];
+      return suggestions.length
+        ? [{ key: 'units', node: <View style={styles.units}><ChoiceChips
+                  options={suggestions}
+                  onSelect={(unit) => pickUnit(key, unit)}
+                  onTouchStart={() => {
+                    chipTouched.current = true;
+                  }}
+                /></View> }]
+        : [];
+    }
+    const hintKey = !text.trim() ? 'form.ingredientsEnterDone' : groupTitleOf(text) ? 'form.groupEnterStarts' : 'form.ingredientEnterAdds';
+    return [{ key: `hint-${hintKey}`, node: <View style={styles.hint}><Text variant="hint">{t(hintKey, { key: t('form.keyEnter') })}</Text></View> }];
+  }
 
   return (
     <View>
       <Presence
         items={[
           ...ingredients.flatMap((item, index) => [
-            // The title of a group, before its first ingredient
             ...(startsGroup(ingredients, index) && item.group
               ? [
               {
                 key: `${groupPrefix}${item.id}`,
-                still: `${groupPrefix}${item.id}` === justTyped,
-                leavingBox: `${groupPrefix}${item.id}` === editingId ? undefined : styles.rowBox,
                 node: (
-                  <View style={index === 0 ? undefined : styles.groupSpace}>
-                    {`${groupPrefix}${item.id}` === editingId ? (
-                      <>
-                        {lineField}
-                        <Presence items={underItems} />
-                      </>
-                    ) : (
-                      <IngredientRow
-                        group
-                        amount=""
-                        name={item.group}
-                        label={t('form.editGroup', { name: item.group })}
-                        onPress={() => editGroup(item.id, item.group ?? '')}
-                        trailing={
-                          <IconButton
-                            icon={XIcon}
-                            tone="muted"
-                            label={t('form.removeGroup', { name: item.group })}
-                            onPress={() => onChange(renameGroup(ingredients, item.id, null))}
-                          />
-                        }
-                      />
-                    )}
-                  </View>
+                  <GroupTitleField
+                    inputRef={(node) => {
+                      if (node) inputs.current.set(`${groupPrefix}${item.id}`, node);
+                      else inputs.current.delete(`${groupPrefix}${item.id}`);
+                    }}
+                    first={index === 0}
+                    pending={false}
+                    value={valueOf(`${groupPrefix}${item.id}`)}
+                    under={underField(`${groupPrefix}${item.id}`)}
+                    onChangeText={(text) => setDrafts((current) => ({ ...current, [`${groupPrefix}${item.id}`]: text }))}
+                    onEnter={() => commitGroup(`${groupPrefix}${item.id}`, 'focus')}
+                    onFocus={() => focusGroup(`${groupPrefix}${item.id}`)}
+                    onBlur={(event) => leaveGroup(`${groupPrefix}${item.id}`, event)}
+                    onAdd={() => addToGroup(item.id)}
+                    onRemove={() => removeGroup(item.id, false)}
+                  />
                 ),
               },
               ]
               : []),
             {
-            key: item.id,
-            // The line Enter just finished, in its place, doesn't arrive; a row the focus leaving made does
-            still: item.id === justTyped,
-            // As wide as the row's hover pill. Without it only the text would fade, as the pill goes with the click
-            leavingBox: item.id === editingId ? undefined : styles.rowBox,
-            node: (
-              <>
-                {index > 0 && !startsGroup(ingredients, index) ? <Divider tight /> : null}
-                <View onLayout={item.id === editingId ? (event) => setLineHeight(event.nativeEvent.layout.height) : undefined}>
-                  {item.id === editingId ? (
-                    lineField
-                  ) : (
-                    <IngredientRow
-                      amount={formatQuantity(item, language)}
-                      name={item.name}
-                      amountChanged={Boolean(changed?.has(item.id))}
-                      label={t('form.editIngredient', { name: item.name })}
-                      onPress={() => editRow(item)}
-                      trailing={
+              key: item.id,
+              node: (
+                <View style={styles.item} {...hoverGroup.row('field')}>
+                  <TextField
+                    ref={(node) => {
+                      if (node) inputs.current.set(item.id, node);
+                      else inputs.current.delete(item.id);
+                    }}
+                    accessibilityLabel={t('form.ingredientLine')}
+                    value={valueOf(item.id)}
+                    onChangeText={(text) => changeText(item.id, text)}
+                    placeholder={t('form.ingredientPlaceholder')}
+                    returnKeyType="next"
+                    onEnter={() => enter(item.id)}
+                    onFocus={() => {
+                      setFocused(item.id);
+                      setDrafts((current) => ({ ...current, [item.id]: current[item.id] ?? textOf(item.id) }));
+                    }}
+                    onBlur={(event) => leave(item.id, event)}
+                    onKeyPress={(event) => {
+                      // A held-down key stops at the empty ingredient instead of running on through the ones before
+                      const { repeat } = event.nativeEvent as { repeat?: boolean };
+                      if (event.nativeEvent.key !== 'Backspace' || repeat) return;
+                      // On the web the key would otherwise also delete the last character of the one it moves to
+                      if (backspace(item.id)) event.preventDefault();
+                    }}
+                    trailing={
+                      <View {...hoverGroup.reveal}>
                         <IconButton
+                          size="small"
                           icon={XIcon}
                           tone="muted"
-                          label={t('form.removeIngredient', { name: item.name })}
-                          onPress={() => onChange(ingredients.filter((other) => other.id !== item.id))}
+                          label={t('form.removeIngredient', { name: item.name.trim() || t('form.ingredientLine') })}
+                          onPress={() => remove(item.id)}
                         />
-                      }
-                    />
-                  )}
-                  <Presence items={item.id === editingId ? underItems : []} />
+                      </View>
+                    }
+                  />
+                  <Presence items={underField(item.id)} />
                 </View>
-              </>
-            ),
-          },
+              ),
+            },
           ]),
-          // A group just typed, waiting for its first ingredient: under the list, over the line
-          ...(open && pendingGroup
+          // A group started with "Add group", waiting for its title
+          ...(pendingGroup
             ? [
               {
-                key: `${groupPrefix}${nextId}`,
-                still: `${groupPrefix}${nextId}` === justTyped,
-                leavingBox: `${groupPrefix}${nextId}` === editingId ? undefined : styles.rowBox,
+                key: `${groupPrefix}${pendingGroup}`,
                 node: (
-                  <View style={ingredients.length === 0 ? undefined : styles.groupSpace}>
-                    {`${groupPrefix}${nextId}` === editingId ? (
-                      <>
-                        {lineField}
-                        <Presence items={underItems} />
-                      </>
-                    ) : (
-                      <IngredientRow
-                        group
-                        amount=""
-                        name={pendingGroup}
-                        label={t('form.editGroup', { name: pendingGroup })}
-                        onPress={undefined}
-                        trailing={
-                          <IconButton
-                            icon={XIcon}
-                            tone="muted"
-                            label={t('form.removeGroup', { name: pendingGroup })}
-                            onPress={() => setPendingGroup(null)}
-                          />
-                        }
-                      />
-                    )}
-                  </View>
+                  <GroupTitleField
+                    inputRef={(node) => {
+                      if (node) inputs.current.set(`${groupPrefix}${pendingGroup}`, node);
+                      else inputs.current.delete(`${groupPrefix}${pendingGroup}`);
+                    }}
+                    first={ingredients.length === 0}
+                    pending={true}
+                    value={valueOf(`${groupPrefix}${pendingGroup}`)}
+                    under={underField(`${groupPrefix}${pendingGroup}`)}
+                    onChangeText={(text) => setDrafts((current) => ({ ...current, [`${groupPrefix}${pendingGroup}`]: text }))}
+                    onEnter={() => commitGroup(`${groupPrefix}${pendingGroup}`, 'focus')}
+                    onFocus={() => focusGroup(`${groupPrefix}${pendingGroup}`)}
+                    onBlur={(event) => leaveGroup(`${groupPrefix}${pendingGroup}`, event)}
+                    onAdd={() => addToGroup(pendingGroup)}
+                    onRemove={() => removeGroup(pendingGroup, true)}
+                  />
                 ),
               },
               ]
             : []),
-          // The space between the rows and what follows comes and goes with them
-          ...(ingredients.length > 0 ? [{ key: 'after-rows', still: justTyped !== null, node: <View style={styles.space} /> }] : []),
         ]}
       />
 
-      {/* A new line for each ingredient, which fades in under the row just made; the one before is gone at once */}
-      <Presence
-        swap
-        items={
-          open && !editingId
-            ? [
-                {
-                  key: `line-${session}`,
-                  openFrom,
-                  node: (
-                    <View style={styles.line} onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}>
-                      {lineField}
-                      <Presence items={underItems} />
-                    </View>
-                  ),
-                },
-              ]
-            : []
-        }
-      />
-
-      {/* Always there: what is typed above counts as written, and this adds it and opens the next line */}
-      <View style={styles.add}>
-        <AddButton
-          label={t('form.addIngredient')}
-          onPress={() => {
-            if (open && draftRef.current.trim()) {
-              submit();
-              return;
-            }
-            startAdding();
-          }}
-        />
+      <View style={styles.adds}>
+        <AddButton label={t('form.addIngredient')} onPress={startAdding} />
+        <AddButton flush={false} label={t('form.addGroup')} onPress={addGroup} />
       </View>
-
-      {sheetItem ? (
-        <IngredientSheet
-          ingredient={sheetItem}
-          onClose={() => setSheetId(null)}
-          onSave={(changes) => {
-            onChange(ingredients.map((item) => (item.id === sheetItem.id ? { ...item, ...changes } : item)));
-            setSheetId(null);
-          }}
-        />
-      ) : null}
     </View>
   );
 }
 
-// Rows touch each other; everything else in the list is one step apart, so a focus ring has room
 const styles = StyleSheet.create({
-  // The section already puts one step between its heading and the content, so the first thing needs no margin
-  // With the space to the add button, so it opens and closes with the line
-  line: { paddingBottom: spacing.s },
-  // The space above what is under the line is part of it, so they open and close together
+  // The space under each field belongs to it, so it opens and closes with it
+  item: { paddingBottom: spacing.s },
+  // A group's title stands apart from the ingredients before it
+  groupApart: { paddingTop: spacing.m },
   hint: { paddingTop: labelGap },
-  underLine: { paddingTop: spacing.s },
-  space: { height: spacing.s },
-  // A group's title sits apart from the ingredients before it; the space is inside, so it comes and goes with it
-  groupSpace: { paddingTop: spacing.m },
-  rowBox: { left: -Tappable.inset, right: -Tappable.inset },
-  add: { flexDirection: 'row' },
-  recognized: { fontFamily: fonts.bodySemiBold },
+  units: { paddingTop: spacing.s },
+  actions: { flexDirection: 'row', gap: spacing.xs },
+  adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
 });
+
+type GroupTitleFieldProps = {
+  inputRef: (node: TextFieldRef | null) => void;
+  /** The first thing in the list: no room above it. */
+  first: boolean;
+  /** Started with "Add group" and still without ingredients: nothing to add to yet. */
+  pending: boolean;
+  value: string;
+  /** What shows under the field (its hint). */
+  under: { key: string; node: ReactNode }[];
+  onChangeText: (text: string) => void;
+  onEnter: () => void;
+  onFocus: () => void;
+  onBlur: (event: unknown) => void;
+  onAdd: () => void;
+  onRemove: () => void;
+};
+
+/** The field of a group's title among the ingredients, in the semibold face, with its add and remove buttons. */
+function GroupTitleField({ inputRef, first, pending, value, under, onChangeText, onEnter, onFocus, onBlur, onAdd, onRemove }: GroupTitleFieldProps) {
+  const { t } = useLanguage();
+  const title = value.trim() || t('form.groupTitle');
+  return (
+    <View style={[styles.item, first ? null : styles.groupApart]} {...hoverGroup.row('field')}>
+      <TextField
+        ref={inputRef}
+        strong
+        accessibilityLabel={t('form.groupTitle')}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={t('form.groupPlaceholder')}
+        returnKeyType="next"
+        onEnter={onEnter}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        trailing={
+          <View {...hoverGroup.reveal} style={styles.actions}>
+            {pending ? null : <IconButton size="small" icon={PlusIcon} tone="muted" label={t('form.addToGroup', { name: title })} onPress={onAdd} />}
+            <IconButton size="small" icon={XIcon} tone="muted" label={t('form.removeGroup', { name: title })} onPress={onRemove} />
+          </View>
+        }
+      />
+      <Presence items={under} />
+    </View>
+  );
+}

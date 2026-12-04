@@ -68,8 +68,6 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   const [writtenFor, setWrittenFor] = useState<number | null>(initial ? initial.servings : defaultServings);
   // The last scaling, kept for Undo and for scaling again from the amounts as written
   const [scaling, setScaling] = useState<Scaling | null>(null);
-  // Ingredients whose amount was just scaled, by id: they light up for a moment
-  const [scaledNow, setScaledNow] = useState<ReadonlySet<string>>(() => new Set());
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
@@ -435,14 +433,10 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     </View>
   );
 
-  /** Puts in the amounts for another number of servings, or back as written, and lights up the ones that changed. */
+  /** Puts in the amounts for another number of servings, or back as written. */
   function applyAmounts(next: { ingredients: Ingredient[]; steps: StepDraft[] }) {
-    const changedIds = next.ingredients.filter((item, index) => item.amount !== ingredients[index]?.amount).map((item) => item.id);
     setIngredients(next.ingredients);
     setSteps(next.steps);
-    const marks = new Set(changedIds);
-    setScaledNow(marks);
-    setTimeout(() => setScaledNow((current) => (current === marks ? new Set() : current)), freshFor);
   }
 
   function scaleToServings() {
@@ -488,7 +482,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
       <View>
         {/* Its room opens and closes with it; the space under it is inside, so nothing jumps */}
         <Presence items={scaleLine ? [{ key: 'scale', node: <View style={styles.scaleLine}>{scaleLine}</View> }] : []} />
-        <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} changed={scaledNow} />
+        <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
       </View>
     </FormSection>
   );

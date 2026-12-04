@@ -9,11 +9,6 @@ type Props = {
   children: string;
   /** Turning this on plays it once: the words fade into the text color, stay a moment and fade back. */
   play: boolean;
-  /**
-   * "quiet" (default): words in a muted line, which fade into the text color. "text": words already in the text color,
-   * like an amount just scaled, which fade into the accent.
-   */
-  tone?: 'quiet' | 'text';
 };
 
 // 1.6s in all: in quickly, a moment to be seen, then slowly back
@@ -34,7 +29,7 @@ function mix(from: string, to: string, amount: number): string {
  * fade into the text color, stay a moment and fade back to the line's muted color, so the change is noticed. Nothing
  * moves. Nested in a `Text`.
  */
-export function Highlight({ children, play, tone = 'quiet' }: Props) {
+export function Highlight({ children, play }: Props) {
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(0));
   const [amount, setAmount] = useState(0);
@@ -59,6 +54,5 @@ export function Highlight({ children, play, tone = 'quiet' }: Props) {
   }, [play, reduce, progress]);
 
   // Takes the line's own font; only the color is its own while it plays
-  const [from, to] = tone === 'text' ? [colors.text, colors.accent] : [colors.muted, colors.text];
-  return <NativeText style={amount ? { color: mix(from, to, amount) } : undefined}>{children}</NativeText>;
+  return <NativeText style={amount ? { color: mix(colors.muted, colors.text, amount) } : undefined}>{children}</NativeText>;
 }

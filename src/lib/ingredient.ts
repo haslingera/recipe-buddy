@@ -1,4 +1,4 @@
-import type { Language } from '@/i18n';
+import { localeFor, type Language } from '@/i18n';
 
 import { formatAmount } from './format';
 import { splitRangeEnd, tidyName } from './ingredientText';
@@ -73,9 +73,19 @@ export function unitBeingTyped(line: string): { amountText: string; prefix: stri
   return partial ? { amountText: amountMatch[0], prefix: partial[1] } : null;
 }
 
-/** The typed form of an ingredient again, for editing a row: "2 EL Olivenöl". */
+/**
+ * The typed form of an ingredient again, as its field shows it: "2 EL Olivenöl". It must read back as the same amount
+ * when the line is typed in again, so no thousands separator ("1000 g", never "1,000 g", which reads as one gram), and
+ * quarters below ten as a person writes them ("¾ tbsp", "1½").
+ */
 export function formatIngredientLine({ amount, unit, name }: IngredientParts, language: Language): string {
-  return [formatAmount(amount, language), unitLabel(unit, language, amount), name].filter(Boolean).join(' ');
+  return [typedAmount(amount, language), unitLabel(unit, language, amount), name].filter(Boolean).join(' ');
+}
+
+function typedAmount(amount: number | null, language: Language): string {
+  if (amount === null) return '';
+  if (amount < 10 && !Number.isInteger(amount) && Number.isInteger(amount * 4)) return formatScaledAmount(amount, language);
+  return amount.toLocaleString(localeFor(language), { maximumFractionDigits: 2, useGrouping: false });
 }
 
 /** "400 g", "2 EL" or "4": the quantity part of an ingredient, empty if there is none. */

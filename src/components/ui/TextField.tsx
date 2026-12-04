@@ -50,11 +50,13 @@ type Props = TextInputProps & {
   /** A unit at the right end inside the field, e.g. "min". Single-line fields only. */
   suffix?: string;
   /**
-   * A small control at the right end inside the field, e.g. a remove button (`size="small"`). It stays beside the first
+   * Small controls at the right end inside the field, e.g. a remove button (`size="small"`), several side by side. They stay beside the first
    * line of a field that grows, and the text always keeps its room free, so it never covers or moves the text. Not
    * together with `suffix`.
    */
   trailing?: ReactNode;
+  /** The text in the semibold face, e.g. the title of a group of ingredients among the ingredients' fields. */
+  strong?: boolean;
   /**
    * A line inside the field's frame, under the text and a hairline, e.g. what a step uses and a link to change it. Its
    * room opens and closes like an item of a list when it comes, goes or changes height, so the field grows smoothly.
@@ -109,11 +111,14 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
 }
 
-export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const numeric = numericOnly || code;
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
+  // How wide the controls at the end are (one small button until measured): the text keeps that room free
+  const [trailingWidth, setTrailingWidth] = useState(trailingSize);
+  const trailingRoom = { paddingEnd: trailingInset + trailingWidth + spacing.s };
   // The footer sits over the field's bottom padding, which grows to make room for it. That room opens and closes like a
   // Presence item: the footer's top stays under the text and what is below the field glides along
   const [footerHeight, setFooterHeight] = useState<number | null>(null);
@@ -201,7 +206,8 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
               leading ? styles.withLeading : null,
               IconComponent ? styles.withIcon : null,
               suffix ? styles.withSuffix : null,
-              trailing ? styles.withTrailing : null,
+              trailing ? trailingRoom : null,
+              strong ? styles.strong : null,
               kept ? { paddingBottom: Animated.add(room, verticalPadding) } : null,
               code ? styles.code : null,
               error ? styles.invalid : null,
@@ -248,11 +254,15 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
               <Text variant="hint">{suffix}</Text>
             </View>
           ) : null}
-          {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+          {trailing ? (
+            <View style={styles.trailing} onLayout={(event) => setTrailingWidth(Math.round(event.nativeEvent.layout.width))}>
+              {trailing}
+            </View>
+          ) : null}
           {kept ? (
             <Animated.View
               pointerEvents="box-none"
-              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? styles.withTrailing : null, { height: room, opacity: shown }]}
+              style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? trailingRoom : null, { height: room, opacity: shown }]}
             >
               <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
                 <Divider tight />
@@ -332,9 +342,9 @@ const styles = StyleSheet.create({
   besideField: { flex: 1, minWidth: 0 },
   note: { paddingTop: labelGap },
   withSuffix: { paddingEnd: 52 },
-  // Room for the control and a little air before it
-  withTrailing: { paddingEnd: trailingInset + trailingSize + spacing.s },
-  trailing: { position: 'absolute', end: trailingInset, top: trailingInset },
+  // Side by side when there are several, e.g. add and remove
+  trailing: { position: 'absolute', end: trailingInset, top: trailingInset, flexDirection: 'row', gap: spacing.xs },
+  strong: { fontFamily: fonts.bodySemiBold },
   // Starts where the text starts and ends where it ends, on the field's bottom padding
   footer: { position: 'absolute', start: 14, end: 14, bottom: verticalPadding + border, overflow: 'hidden' },
   // From the top of its room down, so it stays under the text as the room opens; a hairline between it and the text
