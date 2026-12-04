@@ -21,6 +21,8 @@ export default function SentRecipeScreen() {
   const { newRecipeCollection } = useCollections();
   const [sent, setSent] = useState<SentRecipe | null | undefined>(undefined);
   const [problem, setProblem] = useState<'offline' | 'failed' | null>(null);
+  // Set once the sender has stopped the link
+  const [stoppedBy, setStoppedBy] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The copy once saved, to open it
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -30,6 +32,7 @@ export default function SentRecipeScreen() {
     readSentRecipe(token).then((answer) => {
       setSent(answer.sent);
       setProblem(answer.problem);
+      setStoppedBy(answer.stoppedBy);
     });
   }, [token]);
 
@@ -47,7 +50,7 @@ export default function SentRecipeScreen() {
     setSavedId(id);
   }
 
-  if (problem || sent === null) {
+  if (problem || sent === null || stoppedBy) {
     return (
       <Screen>
         <Stack.Screen options={{ title: t('send.pageTitle') }} />
@@ -56,7 +59,11 @@ export default function SentRecipeScreen() {
           <Text variant="error">{t(`send.${problem === 'offline' ? 'loadOffline' : 'loadFailed'}`)}</Text>
         ) : (
           <Card>
-            <EmptyState icon={LinkIcon} title={t('send.goneTitle')} text={t('send.goneText')} />
+            {stoppedBy ? (
+              <EmptyState icon={LinkIcon} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
+            ) : (
+              <EmptyState icon={LinkIcon} title={t('send.goneTitle')} text={t('send.goneText')} />
+            )}
           </Card>
         )}
       </Screen>

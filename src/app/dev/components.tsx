@@ -192,6 +192,9 @@ export default function ComponentsScreen() {
             onPress={noop}
           />
         </Specimen>
+        <Specimen name="MediaRow dimmed, no onPress">
+          <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.chips')}>
