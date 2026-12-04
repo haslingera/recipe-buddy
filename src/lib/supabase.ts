@@ -4,10 +4,7 @@ import '@/i18n/storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-// The account's server. Both values are public and meant to ship in the app: row level security decides what each
-// account may read and change (supabase/migrations). Never put a secret key here.
-export const supabaseUrl = 'https://nmjrmqyjvuxtlrpmbfze.supabase.co';
-export const supabasePublishableKey = 'sb_publishable_4JckDyqvaVGx5htqYo7Nxw_kOVjEXVi';
+import { supabasePublishableKey, supabaseUrl } from './supabaseConfig';
 
 let client: SupabaseClient | null = null;
 

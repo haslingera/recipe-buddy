@@ -10,6 +10,8 @@ export type ImportResult = { draft: ImportedDraft; sourceUrl: string } | { error
 type Env = {
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
+  /** Asked right before the model is, as only those imports count toward the daily limit. */
+  withinLimit?: () => Promise<boolean>;
 };
 
 /**
@@ -28,6 +30,7 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
     const post = await readPost(platform, url);
     if (!post) return { error: 'no_caption', reason: `${platform} showed no caption for this post` };
     if (!env.GEMINI_API_KEY) return { error: 'no_recipe_in_post', reason: 'GEMINI_API_KEY is not set' };
+    if (env.withinLimit && !(await env.withinLimit())) return { error: 'limit' };
     try {
       const fromCaption = await recipeFromText(post.caption, post.imageUrl, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || defaultModel }, 'post');
       return fromCaption ? { draft: fromCaption, sourceUrl: url.toString() } : { error: 'no_recipe_in_post', reason: 'The model found no recipe in the caption' };
@@ -48,6 +51,7 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
   if (fromData) return { draft: { ...fromData, imageUrl: fromData.imageUrl ?? pageImage(page.html, page.finalUrl) }, sourceUrl: page.finalUrl };
 
   if (!env.GEMINI_API_KEY) return { error: 'no_recipe', reason: 'No JSON-LD recipe, and GEMINI_API_KEY is not set' };
+  if (env.withinLimit && !(await env.withinLimit())) return { error: 'limit' };
   try {
     const fromText = await recipeFromText(pageText(page.html), pageImage(page.html, page.finalUrl), {
       apiKey: env.GEMINI_API_KEY,
