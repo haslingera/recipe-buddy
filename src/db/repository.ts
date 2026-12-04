@@ -11,10 +11,14 @@ export type RecipeRepository = {
   /** Newest change first. */
   list: () => Promise<Recipe[]>;
   get: (id: string) => Promise<Recipe | null>;
-  /** Returns the new recipe's id. */
-  create: (input: RecipeInput) => Promise<string>;
+  /** Returns the new recipe's id. `collectionId` is null while signed out. */
+  create: (input: RecipeInput, collectionId: string | null) => Promise<string>;
   /** Deletes the old photo when `imagePath` changed. */
   update: (id: string, input: RecipeInput) => Promise<void>;
+  /** Puts the recipe into another collection. */
+  move: (id: string, collectionId: string) => Promise<void>;
+  /** A copy of the recipe (with a copy of its photo) in a collection. Returns the copy's id. */
+  copy: (id: string, collectionId: string) => Promise<string | null>;
   /** Also deletes the recipe's photo. A recipe that is on the account is kept as a delete mark until sync passes it on. */
   remove: (id: string) => Promise<void>;
   /** Stores a photo and returns the `imagePath` to save on a recipe. A replaced photo is deleted by `update`. */
@@ -44,7 +48,21 @@ export type SyncStore = {
    * (`storePhoto`). Returns whether it was taken.
    */
   applyRemote: (recipe: SyncRecipe) => Promise<boolean>;
-  /** After signing out: every recipe counts as changed and as not on any account, and delete marks go. */
+  /**
+   * Before an upload, with the collections the account is in: a changed recipe in no collection yet goes into the
+   * default one; a changed recipe in a collection the account doesn't have (signed in to another account) becomes a
+   * new recipe there, under a new id. Delete marks of such recipes go.
+   */
+  adopt: (defaultId: string, known: string[]) => Promise<void>;
+  /**
+   * After a download: unchanged recipes of collections the account is no longer in (deleted, or left) go from this
+   * device, with their photos.
+   */
+  dropOutside: (known: string[]) => Promise<void>;
+  /**
+   * After signing out: every recipe counts as changed and as not on any account, and delete marks go. Recipes keep
+   * their collection, so signing in to the same account again finds them in place.
+   */
   forgetAccount: () => Promise<void>;
   /** A stored photo's bytes, for the upload. */
   photoBytes: (imagePath: string) => Promise<Uint8Array | null>;

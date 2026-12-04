@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { motion } from '@/theme';
+import { colors, motion } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { CaretDownIcon } from './icons';
+import { Tappable } from './Tappable';
 import { Text } from './Text';
 
 // How far the title rises while it fades in
@@ -53,6 +55,34 @@ export function BarTitle({ title, visible, inset = 0 }: Props) {
   );
 }
 
+type ButtonProps = {
+  title: string;
+  /** Accessible name of what it opens, e.g. "Choose a collection". */
+  label: string;
+  onPress: () => void;
+};
+
+/**
+ * A page's title in the navigation bar on a phone, as a button that opens a choice (a caret after it), like the
+ * overview's collections. The bar title of `PageHeader`'s `titleMenu`.
+ */
+export function BarTitleButton({ title, label, onPress }: ButtonProps) {
+  return (
+    <Tappable label={`${title}, ${label}`} onPress={onPress} style={styles.button}>
+      <View style={styles.row}>
+        <Text variant="barTitle" numberOfLines={1} style={styles.text}>
+          {title}
+        </Text>
+        <CaretDownIcon size={20} color={colors.muted} />
+      </View>
+    </Tappable>
+  );
+}
+
 const styles = StyleSheet.create({
   title: { flexShrink: 1, minWidth: 0 },
+  // The fill's room sits outside the text, so the title starts where a plain bar title would
+  button: { marginHorizontal: -Tappable.inset, flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  text: { flexShrink: 1 },
 });

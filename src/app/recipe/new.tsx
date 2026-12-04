@@ -6,11 +6,13 @@ import { Notice } from '@/components/ui';
 import { CameraIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
+import { collectionName, useCollections } from '@/lib/collections';
 import { clearPendingImport, readPendingImport } from '@/lib/linkImport';
 
 export default function NewRecipeScreen() {
   const repository = useRecipeRepository();
   const { t } = useLanguage();
+  const { collections, choice, newRecipeCollection } = useCollections();
   // Opened from the link or photo import: the imported recipe is the draft, to check before it is saved
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [imported] = useState(() => (from === 'import' || from === 'photo' ? readPendingImport() : null));
@@ -20,6 +22,12 @@ export default function NewRecipeScreen() {
     <RecipeForm
       heading={t('form.newTitle')}
       submitLabel={t('form.save')}
+      // Where it goes, when the overview didn't show that collection (all of them, or one only to view)
+      submitHint={
+        newRecipeCollection && collections && collections.length > 1 && (choice?.kind !== 'collection' || choice.collection.id !== newRecipeCollection.id)
+          ? t('collections.savedIn', { name: collectionName(newRecipeCollection, t) })
+          : undefined
+      }
       initial={imported?.recipe}
       initialPhoto={imported?.photo}
       notice={
@@ -38,7 +46,7 @@ export default function NewRecipeScreen() {
         ) : null
       }
       onSubmit={async (input) => {
-        const id = await repository.create(input);
+        const id = await repository.create(input, newRecipeCollection?.id ?? null);
         router.replace(`/recipe/${id}`);
       }}
     />

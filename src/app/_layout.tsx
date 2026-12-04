@@ -103,6 +103,8 @@ function AppStack() {
       <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle }} />
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
+      {/* Its title is the collection's name, set by the page */}
+      <Stack.Screen name="collection/[id]" options={{ title: '', headerTitle: barTitle }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />

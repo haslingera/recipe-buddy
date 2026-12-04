@@ -40,8 +40,16 @@ export function alreadyHere(found: FileRecipe[], existing: Pick<Recipe, 'title' 
   return here;
 }
 
-/** Stores one found recipe with its photo, when it has one that can be read. Returns its id. */
-export async function storeFileRecipe(repository: RecipeRepository, found: FileRecipe, nutritionLabel: string): Promise<string> {
+/**
+ * Stores one found recipe with its photo, when it has one that can be read, in a collection (null while signed out).
+ * Returns its id.
+ */
+export async function storeFileRecipe(
+  repository: RecipeRepository,
+  found: FileRecipe,
+  nutritionLabel: string,
+  collectionId: string | null,
+): Promise<string> {
   const recipe = recipeFromFile(found, nutritionLabel);
   const imageUrl = found.draft?.imageUrl ?? null;
   const cover = found.photo ? await coverFromBytes(found.photo) : imageUrl ? await importPhoto(imageUrl) : null;
@@ -55,7 +63,7 @@ export async function storeFileRecipe(repository: RecipeRepository, found: FileR
       releaseCover(cover);
     }
   }
-  return repository.create({ ...recipe, imagePath });
+  return repository.create({ ...recipe, imagePath }, collectionId);
 }
 
 /**

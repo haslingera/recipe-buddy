@@ -7,6 +7,7 @@ import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon } from '@/components
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatSyncedTime } from '@/lib/format';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
@@ -20,6 +21,7 @@ import { spacing } from '@/theme';
 export default function SettingsScreen() {
   const { t, language, preference, setPreference } = useLanguage();
   const repository = useRecipeRepository();
+  const { newRecipeCollection } = useCollections();
   const unitSystem = useUnitSystem();
   const unitChoices: { value: UnitSystem; label: string; hint: string }[] = [
     { value: 'written', label: t('settings.unitsWritten'), hint: t('settings.unitsWrittenHint') },
@@ -87,7 +89,7 @@ export default function SettingsScreen() {
           description={t('settings.sampleHint')}
           accessory="chevron"
           onPress={async () => {
-            const id = await repository.create(sampleRecipe(language));
+            const id = await repository.create(sampleRecipe(language), newRecipeCollection?.id ?? null);
             router.push(`/recipe/${id}`);
           }}
         />
@@ -97,7 +99,7 @@ export default function SettingsScreen() {
           accessory="chevron"
           onPress={async () => {
             const imagePath = await repository.savePhoto(await samplePhoto());
-            const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath });
+            const id = await repository.create({ ...sampleRecipe(language, 'curry'), imagePath }, newRecipeCollection?.id ?? null);
             router.push(`/recipe/${id}`);
           }}
         />

@@ -46,6 +46,18 @@ function getDatabase(): RecipeDatabase {
             recipe.onAccount = 0;
           }),
       );
+    // The collection a recipe is in (phase 7). Null while it is on no account; sync fills it in.
+    database
+      .version(4)
+      .stores({ recipes: 'id, updatedAt, changed', images: 'id' })
+      .upgrade((transaction) =>
+        transaction
+          .table('recipes')
+          .toCollection()
+          .modify((recipe) => {
+            recipe.collectionId ??= null;
+          }),
+      );
   }
   return database;
 }
@@ -115,12 +127,13 @@ const repository: RecipeRepository = {
     const recipe = await getLive(id);
     return recipe ? toRecipe(recipe) : null;
   },
-  create: async (input: RecipeInput) => {
+  create: async (input: RecipeInput, collectionId) => {
     const id = Crypto.randomUUID();
     const now = new Date().toISOString();
     await getDatabase().recipes.add({
       ...input,
       id,
+      collectionId,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -130,10 +143,39 @@ const repository: RecipeRepository = {
     notify();
     return id;
   },
+  move: async (id, collectionId) => {
+    if (!(await getLive(id))) return;
+    await getDatabase().recipes.update(id, { collectionId, updatedAt: new Date().toISOString(), changed: 1 });
+    notify();
+  },
+  copy: async (id, collectionId) => {
+    const recipe = await getLive(id);
+    if (!recipe) return null;
+    // Its own photo, so deleting one of the two never takes the other's photo
+    const photo = recipe.imagePath ? await photoUrl(recipe.imagePath) : null;
+    const imagePath = photo ? await savePhoto({ uri: photo }) : null;
+    const copyId = Crypto.randomUUID();
+    const now = new Date().toISOString();
+    await getDatabase().recipes.add({
+      ...toRecipe(recipe),
+      id: copyId,
+      imagePath,
+      collectionId,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      changed: 1,
+      onAccount: 0,
+    });
+    notify();
+    return copyId;
+  },
   update: async (id, input) => {
     const before = await getLive(id);
     if (!before) return;
-    await getDatabase().recipes.update(id, { ...input, updatedAt: new Date().toISOString(), changed: 1 });
+    // Only the form's fields: the collection stays as it is
+    const { collectionId, ...fields } = input as RecipeInput & { collectionId?: unknown };
+    await getDatabase().recipes.update(id, { ...fields, updatedAt: new Date().toISOString(), changed: 1 });
     if (before.imagePath && before.imagePath !== input.imagePath) await removePhoto(before.imagePath);
     notify();
   },
@@ -191,12 +233,42 @@ const repository: RecipeRepository = {
       // A change on this device that is newer wins, and goes up with the next upload
       if (local?.changed && local.updatedAt >= recipe.updatedAt) return false;
       // Nothing new: this version is here already, or a delete of something this device never had
-      if (local ? !local.changed && local.updatedAt === recipe.updatedAt : recipe.deletedAt) return false;
+      if (
+        local
+          ? !local.changed && local.updatedAt === recipe.updatedAt && local.collectionId === recipe.collectionId
+          : recipe.deletedAt
+      ) {
+        return false;
+      }
       if (recipe.deletedAt) await recipes.delete(recipe.id);
       else await recipes.put({ ...recipe, deletedAt: null, changed: 0, onAccount: 1 });
       if (local?.imagePath && local.imagePath !== recipe.imagePath) await removePhoto(local.imagePath);
       notify();
       return true;
+    },
+    adopt: async (defaultId, known) => {
+      const recipes = getDatabase().recipes;
+      await getDatabase().transaction('rw', recipes, async () => {
+        for (const recipe of await recipes.where('changed').equals(1).toArray()) {
+          if (recipe.collectionId === null) {
+            await recipes.update(recipe.id, { collectionId: defaultId });
+          } else if (!known.includes(recipe.collectionId)) {
+            // From another account: a new recipe in this one's default collection, under a new id
+            await recipes.delete(recipe.id);
+            if (!recipe.deletedAt) await recipes.add({ ...recipe, id: Crypto.randomUUID(), collectionId: defaultId, onAccount: 0 });
+          }
+        }
+      });
+    },
+    dropOutside: async (known) => {
+      const recipes = getDatabase().recipes;
+      const gone = await recipes
+        .filter((recipe) => !recipe.changed && recipe.collectionId !== null && !known.includes(recipe.collectionId))
+        .toArray();
+      if (!gone.length) return;
+      await recipes.bulkDelete(gone.map((recipe) => recipe.id));
+      for (const recipe of gone) await removePhoto(recipe.imagePath);
+      notify();
     },
     forgetAccount: async () => {
       const recipes = getDatabase().recipes;

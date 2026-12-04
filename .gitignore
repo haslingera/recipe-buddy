@@ -41,3 +41,6 @@ yarn-error.*
 /android
 
 # local screenshot runs (CI renders the committed ones)
+
+# Local screenshot renders (npm run screenshots); never committed, see CLAUDE.md
+.screenshots-local/

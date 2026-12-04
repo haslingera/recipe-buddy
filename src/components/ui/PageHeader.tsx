@@ -3,7 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { controlHeight, spacing, titleGap } from '@/theme';
 
 import { Button } from './Button';
-import { LargeTitle } from './CollapsingTitle';
+import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { PlusIcon } from './icons';
 import { useCompact } from './useCompact';
 
@@ -14,6 +14,8 @@ type Props = {
   title: string;
   /** Adds something to what the page lists, at the right end of the title's line. `shortLabel` is for a narrow window. */
   action?: { label: string; shortLabel?: string; onPress: () => void };
+  /** Makes the title a button that opens a choice, like the overview's collections (`BarTitleButton` on a phone). */
+  titleMenu?: TitleMenu;
   /** The title is in the navigation bar on a phone, so there is nothing to show; this shows it anyway (the catalog). */
   forceShow?: boolean;
 };
@@ -22,7 +24,7 @@ type Props = {
  * The large title of a page, in the content (the navigation bar above it stays without a title; on a phone the title is in the bar instead and this renders nothing). Put it first in the
  * content, with `spacing.m` between the content's blocks, so every page has the same room under its title.
  */
-export function PageHeader({ title, action, forceShow }: Props) {
+export function PageHeader({ title, titleMenu, action, forceShow }: Props) {
   const { width } = useWindowDimensions();
   const compact = useCompact();
 
@@ -33,7 +35,7 @@ export function PageHeader({ title, action, forceShow }: Props) {
   return (
     <View style={[styles.header, { minHeight: controlHeight + bottom, paddingBottom: bottom }]}>
       {/* The catalog's specimens are not the catalog's own title */}
-      <LargeTitle title={title} watch={!forceShow} style={styles.title} />
+      <LargeTitle title={title} watch={!forceShow} menu={titleMenu} style={styles.title} />
       {action ? (
         // A solid button, so adding reads as the page's main action
         <Button

@@ -7,6 +7,7 @@ import { CheckCircleIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { useCollections } from '@/lib/collections';
 import { pickRecipeFile, readDroppedFile, type PickedFile } from '@/lib/recipeFiles/files';
 import { accountRecipeLimit, alreadyHere, storeFileRecipe } from '@/lib/recipeFiles/importRecipes';
 import { readRecipeFile, titleOf, type FileRecipe } from '@/lib/recipeFiles/read';
@@ -30,6 +31,8 @@ export default function ImportRecipesScreen() {
   const compact = useCompact();
   const repository = useRecipeRepository();
   const account = useAccount();
+  // Imported recipes go where a new recipe would: the collection shown, or the default one
+  const { newRecipeCollection } = useCollections();
   const [stage, setStage] = useState<Stage>({ name: 'choose', reading: false, unreadable: false });
   const [showAll, setShowAll] = useState(false);
   const [existing, setExisting] = useState(0);
@@ -74,7 +77,7 @@ export default function ImportRecipesScreen() {
     for (const [index, recipe] of list.entries()) {
       if (left.current) return;
       try {
-        await storeFileRecipe(repository, recipe, t('recipeFiles.nutrition'));
+        await storeFileRecipe(repository, recipe, t('recipeFiles.nutrition'), newRecipeCollection?.id ?? null);
       } catch {
         failed += 1;
       }

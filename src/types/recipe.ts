@@ -43,8 +43,14 @@ export type Recipe = {
   notes: string | null;
   /** The person's own rating, 1 to 5 whole stars, or null when not rated. */
   rating: number | null;
+  /**
+   * The collection the recipe is in (phase 7), or null while it is on no account (signed out, or not synced yet).
+   * Changed only through the repository's `move`.
+   */
+  collectionId: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-export type RecipeInput = Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>;
+/** What the form edits. The collection is chosen when the recipe is created and changed by moving it. */
+export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'createdAt' | 'updatedAt'>;
