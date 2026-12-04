@@ -41,4 +41,3 @@ yarn-error.*
 /android
 
 # local screenshot runs (CI renders the committed ones)
-/.screenshots-local/
