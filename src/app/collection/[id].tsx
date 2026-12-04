@@ -19,9 +19,10 @@ import {
 } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import {
-  cancelInvite,
   collectionPeople,
+  daysLeftOf,
   type Invite,
+  type MemberRole,
   type Person,
   openInvites,
   removeMember,
@@ -31,8 +32,6 @@ import {
 } from '@/lib/sharing';
 import { useSync } from '@/lib/sync';
 import { spacing } from '@/theme';
-
-const dayMs = 24 * 60 * 60 * 1000;
 
 /**
  * One collection: everyone in it with what they may do, and its open invite links. Its owner renames it, invites
@@ -64,7 +63,8 @@ export default function CollectionScreen() {
   // When the invites were loaded, for how long each has left
   const [loadedAt, setLoadedAt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [inviting, setInviting] = useState(false);
+  // The invite sheet, open with the role it starts at (a link's row opens it with that link's role)
+  const [inviting, setInviting] = useState<MemberRole | null>(null);
   const [managing, setManaging] = useState<Person | null>(null);
   const owner = collection?.role === 'owner';
 
@@ -196,20 +196,6 @@ export default function CollectionScreen() {
     load();
   }
 
-  async function withdraw(invite: Invite) {
-    const sure = await confirmDestructive({
-      title: t('sharing.cancelInviteTitle'),
-      message: t('sharing.cancelInviteText'),
-      actionLabel: t('sharing.cancelInviteAction'),
-      cancelLabel: t('collections.cancel'),
-    });
-    if (!sure) return;
-    setProblem(null);
-    const result = await cancelInvite(invite.id);
-    if (result) setProblem(result);
-    load();
-  }
-
   const personTitle = (person: Person) =>
     person.isMe
       ? person.name
@@ -218,8 +204,8 @@ export default function CollectionScreen() {
       : (person.name ?? t('sharing.noName'));
 
   const daysLeft = (invite: Invite) => {
-    const left = new Date(invite.expiresAt).getTime() - loadedAt;
-    return left < dayMs ? t('sharing.inviteLinkDay') : t('sharing.inviteLinkDays', { days: Math.ceil(left / dayMs) });
+    const days = daysLeftOf(invite, loadedAt);
+    return days ? t('sharing.inviteLinkDays', { days }) : t('sharing.inviteLinkDay');
   };
 
   return (
@@ -271,8 +257,8 @@ export default function CollectionScreen() {
                   icon={LinkIcon}
                   title={t('sharing.inviteLinkTitle', { role: t(`sharing.${invite.role}`) })}
                   description={daysLeft(invite)}
-                  badge={t('sharing.cancelInviteAction')}
-                  onPress={() => withdraw(invite)}
+                  accessory="chevron"
+                  onPress={() => setInviting(invite.role)}
                 />
               ))}
             </ListGroup>
@@ -280,7 +266,7 @@ export default function CollectionScreen() {
             <Text variant="error">{t('sharing.loadFailed')}</Text>
           ) : null}
           {owner ? (
-            <Button variant="secondary" icon={UserPlusIcon} label={t('sharing.invite')} onPress={() => setInviting(true)} />
+            <Button variant="secondary" icon={UserPlusIcon} label={t('sharing.invite')} onPress={() => setInviting('editor')} />
           ) : collection.role === 'viewer' ? (
             <Text variant="hint">{t('sharing.viewOnly')}</Text>
           ) : null}
@@ -323,12 +309,15 @@ export default function CollectionScreen() {
       </View>
       {inviting ? (
         <InviteSheet
+          initialRole={inviting}
+          openLinks={invites}
+          loadedAt={loadedAt}
           userId={userId}
           collectionId={collection.id}
           collectionName={shownName}
           myName={myName ?? null}
           onInvited={load}
-          onClose={() => setInviting(false)}
+          onClose={() => setInviting(null)}
         />
       ) : null}
       {managing && managing.role !== 'owner' ? (

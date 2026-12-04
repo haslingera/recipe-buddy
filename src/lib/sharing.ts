@@ -153,7 +153,10 @@ export function forgetMyName(userId: string) {
 
 // Invites --------------------------------------------------------------------------------------------------------------
 
-/** A new invite link to a collection of the account's own. */
+/**
+ * The invite link to a collection of the account's own for a role: the open one if there is one (so inviting again
+ * shares the same link until someone joins with it), otherwise a new one.
+ */
 export async function createInvite(collectionId: string, role: MemberRole): Promise<Answer<string>> {
   const answer = await call<string>('create_invite', { p_collection: collectionId, p_role: role });
   return answer.problem ? answer : { data: inviteLink(answer.data), problem: null };
@@ -165,6 +168,14 @@ export async function openInvites(collectionId: string): Promise<Answer<Invite[]
   });
   if (answer.problem) return answer;
   return { data: (answer.data ?? []).map((row) => ({ id: row.id, role: row.role, expiresAt: row.expires_at })), problem: null };
+}
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+/** Whole days an open invite has left, counted from `now`; 0 on its last day. */
+export function daysLeftOf(invite: Invite, now: number): number {
+  const left = new Date(invite.expiresAt).getTime() - now;
+  return left < dayMs ? 0 : Math.ceil(left / dayMs);
 }
 
 export async function cancelInvite(id: string): Promise<SharingProblem | null> {
