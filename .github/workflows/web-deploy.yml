@@ -67,6 +67,14 @@ jobs:
           npx eas-cli@latest deploy --json --non-interactive $flags | tee deploy.json
           url=$(grep -oE 'https://[^" ]+\.expo\.app[^" ]*' deploy.json | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Deploy main with the developer tools
+        # The same `main` once more, with Settings › Development and the component catalog, at
+        # https://recipe-buddy--dev.expo.app (an EAS Hosting alias). Same server and data as production.
+        if: github.event_name == 'push'
+        run: |
+          rm -rf dist
+          npx expo export --platform web
+          npx eas-cli@latest deploy --non-interactive --alias dev --environment production
       - name: Check the app links file
         # Android only trusts the app with the links if the site serves it
         run: |
