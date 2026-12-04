@@ -9,6 +9,7 @@ import { languageNames, languages, useLanguage, type LanguagePreference } from '
 import { useAccount } from '@/lib/account';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatSyncedTime } from '@/lib/format';
+import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
@@ -69,6 +70,8 @@ export default function SettingsScreen() {
       </ListGroup>
       <Text variant="hint">{t('settings.unitsNote')}</Text>
 
+      <RecipesSection />
+
       <Text variant="eyebrow" style={styles.section}>
         {t('settings.developer')}
       </Text>
@@ -105,6 +108,63 @@ export default function SettingsScreen() {
         {t('settings.iconCredit')}
       </Text>
     </Screen>
+  );
+}
+
+type ExportState = { name: 'idle' } | { name: 'packing'; done: number; total: number } | { name: 'done'; file: string; shared: boolean } | { name: 'empty' | 'failed' };
+
+/** Importing a file of recipes, and exporting them all into one. The export's row says how it is doing. */
+function RecipesSection() {
+  const { t } = useLanguage();
+  const repository = useRecipeRepository();
+  const [exporting, setExporting] = useState<ExportState>({ name: 'idle' });
+
+  async function exportAll() {
+    if (exporting.name === 'packing') return;
+    setExporting({ name: 'packing', done: 0, total: 0 });
+    try {
+      const { name, result } = await exportRecipes(repository, (done, total) => setExporting({ name: 'packing', done, total }));
+      setExporting(name ? { name: 'done', file: name, shared: result === 'shared' } : { name: 'empty' });
+    } catch (error) {
+      console.warn(`Export failed: ${error instanceof Error ? error.message : String(error)}`);
+      setExporting({ name: 'failed' });
+    }
+  }
+
+  const exportLine =
+    exporting.name === 'packing'
+      ? t('settings.exportPacking', { done: Math.min(exporting.done + 1, Math.max(exporting.total, 1)), total: Math.max(exporting.total, 1) })
+      : exporting.name === 'done'
+        ? exporting.shared
+          ? t('settings.exportShared', { name: exporting.file })
+          : t('settings.exportSaved', { name: exporting.file })
+        : exporting.name === 'empty'
+          ? t('settings.exportEmpty')
+          : exporting.name === 'failed'
+            ? t('settings.exportFailed')
+            : t('settings.exportRecipesHint');
+
+  return (
+    <>
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.recipes')}
+      </Text>
+      <ListGroup>
+        <ListRow
+          title={t('settings.importRecipes')}
+          description={t('settings.importRecipesHint')}
+          accessory="chevron"
+          onPress={() => router.push('/import-recipes')}
+        />
+        <ListRow
+          title={t('settings.exportRecipes')}
+          description={exportLine}
+          descriptionAlert={exporting.name === 'failed'}
+          onPress={exportAll}
+        />
+      </ListGroup>
+      <Text variant="hint">{t('settings.recipesNote')}</Text>
+    </>
   );
 }
 

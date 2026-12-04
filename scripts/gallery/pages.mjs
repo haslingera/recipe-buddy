@@ -25,6 +25,7 @@ export const pages = [
   { name: 'detail-long', label: 'Recipe detail, long texts', path: '/recipe/gallery-long', seeded: true },
   { name: 'detail-cooking', label: 'Recipe detail, cooking mode', path: `/recipe/${FULL_ID}`, seeded: true, click: [{ switch: 'Cooking mode' }] },
   { name: 'settings', label: 'Settings', path: '/settings', seeded: true },
+  { name: 'import-recipes', label: 'Import recipes', path: '/import-recipes', seeded: true },
   { name: 'sign-in', label: 'Sign in', path: '/sign-in', seeded: true },
   { name: 'catalog', label: 'Component catalog', path: '/dev/components', seeded: true },
 ];

@@ -5,20 +5,34 @@ function hasFiles(event: DragEvent) {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
 }
 
-/**
- * Lets image files be dropped on a view (web only; does nothing on iOS and Android). Returns whether a file is being
- * dragged over the view. While it is mounted, a file dropped anywhere else on the page is ignored, because the browser
- * would otherwise leave the page to show it and lose what was typed.
- */
+const isImage = (file: File) => file.type.startsWith('image/');
+const anyFile = () => true;
+
+/** Lets image files be dropped on a view; see `useFileDrop`. */
 export function useImageDrop(
   ref: RefObject<ComponentRef<typeof View> | null>,
   /** Gets the first image file, and all of them for a view that takes several. */
   onDrop: ((file: File, all: File[]) => void) | undefined,
 ): boolean {
+  return useFileDrop(ref, onDrop, isImage);
+}
+
+/**
+ * Lets files be dropped on a view (web only; does nothing on iOS and Android). Returns whether a file is being dragged
+ * over the view. While it is mounted, a file dropped anywhere else on the page is ignored, because the browser would
+ * otherwise leave the page to show it and lose what was typed.
+ */
+export function useFileDrop(
+  ref: RefObject<ComponentRef<typeof View> | null>,
+  /** Gets the first file it accepts, and all of them for a view that takes several. */
+  onDrop: ((file: File, all: File[]) => void) | undefined,
+  /** Which files it takes; any by default. */
+  accept: (file: File) => boolean = anyFile,
+): boolean {
   const [over, setOver] = useState(false);
-  const latest = useRef(onDrop);
+  const latest = useRef({ onDrop, accept });
   useEffect(() => {
-    latest.current = onDrop;
+    latest.current = { onDrop, accept };
   });
   const enabled = Platform.OS === 'web' && onDrop !== undefined;
 
@@ -53,8 +67,8 @@ export function useImageDrop(
       event.stopPropagation();
       depth = 0;
       setOver(false);
-      const files = Array.from(event.dataTransfer?.files ?? []).filter((item) => item.type.startsWith('image/'));
-      if (files.length) latest.current?.(files[0], files);
+      const files = Array.from(event.dataTransfer?.files ?? []).filter(latest.current.accept);
+      if (files.length) latest.current.onDrop?.(files[0], files);
     };
     // Anywhere else on the page: neither open the file nor offer to drop it
     const ignore = (event: DragEvent) => {

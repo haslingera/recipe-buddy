@@ -25,6 +25,7 @@ import {
   Divider,
   EmptyState,
   Field,
+  FileDrop,
   FormSection,
   Grid,
   GridCell,
@@ -42,6 +43,7 @@ import {
   Photo,
   PhotoField,
   PhotoTiles,
+  ProgressBar,
   TagField,
   RowList,
   Screen,
@@ -245,6 +247,62 @@ export default function ComponentsScreen() {
         </Specimen>
         <Specimen name="PhotoTiles without onAdd and onRemove (while the photos are read)">
           <PhotoTilesCatalog count={2} still />
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.fileDrop')}>
+        <Text variant="hint">{t('catalog.fileDropHint')}</Text>
+        <Specimen name="FileDrop (on the web, drop any file on it)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            onDropFile={() => {}}
+          />
+        </Specimen>
+        <Specimen name="FileDrop dragOver (a file dragged over it)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            dragOver
+          />
+        </Specimen>
+        <Specimen name="FileDrop busy (reading the file)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            busy
+          />
+        </Specimen>
+        <Specimen name="FileDrop error, in a Field">
+          <Field label={t('recipeFiles.file')} error={t('recipeFiles.noRecipes')}>
+            <FileDrop
+              dropTitle={t('recipeFiles.dropTitle')}
+              title={t('recipeFiles.chooseTitle')}
+              hint={t('recipeFiles.dropHint')}
+              buttonLabel={t('recipeFiles.choose')}
+              onChoose={() => {}}
+              error
+            />
+            <Text variant="hint">{t('recipeFiles.noRecipesHint')}</Text>
+          </Field>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.progress')}>
+        <Specimen name="ProgressBar value={0.3}">
+          <ProgressBar value={0.3} label={t('recipeFiles.importingLabel')} />
+        </Specimen>
+        <Specimen name="ProgressBar value={1}">
+          <ProgressBar value={1} label={t('recipeFiles.importingLabel')} />
         </Specimen>
       </Section>
 

@@ -432,3 +432,162 @@ test("the model's answer: ingredient groups", () => {
   const none = draftFromModelAnswer(JSON.stringify({ found: true, title: 'K', ingredients: ['1 Ei'], ingredientGroups: [null], steps: ['x'] }), null);
   assert.equal(none.ingredientGroups, undefined);
 });
+
+const { readRecipeFile, minutesOf, servingsOf } = await import('../src/lib/recipeFiles/read.ts');
+const { exportArchive, exportFileName } = await import('../src/lib/recipeFiles/write.ts');
+const { gzipSync, strToU8, zipSync } = await import('fflate');
+
+// A tiny JPEG-ish payload, long enough to count as a photo
+const photoBytes = Uint8Array.from({ length: 120 }, (_, index) => index);
+const photoBase64 = btoa(String.fromCharCode(...photoBytes));
+
+test('recipe files: times and servings as apps write them', () => {
+  assert.equal(minutesOf('15 min'), 15);
+  assert.equal(minutesOf('1 hr 30 mins'), 90);
+  assert.equal(minutesOf('1h30'), 90);
+  assert.equal(minutesOf('1 Std. 20 Min.'), 80);
+  assert.equal(minutesOf('1.5 hours'), 90);
+  assert.equal(minutesOf('PT20M'), 20);
+  assert.equal(minutesOf('45'), 45);
+  assert.equal(minutesOf(''), null);
+  assert.equal(minutesOf('about'), null);
+  assert.equal(servingsOf('für 4 Personen'), 4);
+  assert.equal(servingsOf(6), 6);
+});
+
+test('recipe files: this app\'s export reads back exactly', () => {
+  const recipe = {
+    id: 'r1',
+    title: 'Lemon pasta',
+    description: 'Bright',
+    servings: 2,
+    prepTime: 10,
+    cookTime: 15,
+    ingredients: [
+      { id: 'a', amount: 200, unit: 'g', name: 'spaghetti' },
+      { id: 'b', amount: 1, unit: '', name: 'lemon', group: 'Sauce' },
+    ],
+    steps: [{ text: 'Boil the pasta.', ingredients: [{ ingredientId: 'a' }] }, { text: 'Add lemon.' }],
+    imagePath: 'abc.jpg',
+    sourceNote: 'Grandma',
+    sourceUrl: null,
+    tags: ['quick'],
+    notes: 'Less salt',
+    rating: 4,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-02T00:00:00.000Z',
+  };
+  const other = { ...recipe, id: 'r2', title: 'No photo', imagePath: null };
+  const bytes = exportArchive([recipe, other], new Map([['abc.jpg', photoBytes]]), '2026-12-04T10:00:00.000Z');
+  const found = readRecipeFile(bytes);
+  assert.equal(found.length, 2);
+  const { id: _id, createdAt: _c, updatedAt: _u, ...input } = recipe;
+  assert.deepEqual(found[0].exact, { ...input, imagePath: null });
+  assert.deepEqual([...found[0].photo], [...photoBytes]);
+  assert.equal(found[1].photo, null);
+  // Zipped once more to send it
+  assert.equal(readRecipeFile(zipSync({ 'export.zip': bytes })).length, 2);
+  assert.equal(exportFileName(new Date(2026, 11, 4)), 'RecipeBuddy 2026-12-04.zip');
+});
+
+test('recipe files: a zip of gzipped JSON per recipe (Paprika)', () => {
+  const one = {
+    name: 'SPAGHETTI CARBONARA',
+    ingredients: '200 g spaghetti\n\nFor the sauce:\n2 eggs\n50 g pecorino',
+    directions: '1. Boil the pasta.\n2. Mix eggs and cheese.',
+    servings: '4 servings',
+    prep_time: '10 mins',
+    cook_time: '1 hr',
+    source: 'Some book',
+    source_url: 'https://example.com/carbonara',
+    notes: 'Use guanciale.',
+    nutritional_info: '600 kcal',
+    categories: ['Pasta', 'Dinner'],
+    rating: 5,
+    photo_data: photoBase64,
+  };
+  const two = { name: 'Toast', ingredients: 'bread', directions: 'Toast it.', rating: 0, categories: [] };
+  const file = zipSync({
+    'Spaghetti.paprikarecipe': gzipSync(strToU8(JSON.stringify(one))),
+    'Toast.paprikarecipe': gzipSync(strToU8(JSON.stringify(two))),
+  });
+  const found = readRecipeFile(file);
+  assert.equal(found.length, 2);
+  const draft = found[0].draft;
+  assert.equal(draft.title, 'Spaghetti carbonara');
+  assert.deepEqual(draft.ingredients, ['200 g spaghetti', '2 eggs', '50 g pecorino']);
+  assert.deepEqual(draft.ingredientGroups, [null, 'For the sauce', 'For the sauce']);
+  assert.deepEqual(draft.steps, ['Boil the pasta.', 'Mix eggs and cheese.']);
+  assert.equal(draft.servings, 4);
+  assert.equal(draft.prepTime, 10);
+  assert.equal(draft.cookTime, 60);
+  assert.equal(draft.sourceUrl, 'https://example.com/carbonara');
+  assert.equal(draft.sourceNote, 'Some book');
+  assert.deepEqual(draft.tags, ['Pasta', 'Dinner']);
+  assert.equal(draft.notes, 'Use guanciale.');
+  assert.equal(draft.nutrition, '600 kcal');
+  assert.equal(draft.rating, 5);
+  assert.deepEqual([...found[0].photo], [...photoBytes]);
+  assert.equal(found[1].draft.rating, null);
+  assert.equal(found[1].draft.ingredientGroups, undefined);
+});
+
+test('recipe files: Mela, with "#" group titles', () => {
+  const mela = {
+    id: 'x',
+    title: 'Pancakes',
+    text: 'Fluffy.',
+    yield: '4',
+    prepTime: '5 min',
+    cookTime: '20 min',
+    ingredients: '# Batter\n200 g flour\n2 eggs\n# Topping\nmaple syrup',
+    instructions: '# Batter\nWhisk everything.\nFry.',
+    link: 'https://example.com/pancakes',
+    categories: ['Breakfast'],
+    images: [photoBase64],
+    notes: 'Rest the batter.',
+  };
+  const [found] = readRecipeFile(strToU8(JSON.stringify(mela)));
+  assert.deepEqual(found.draft.ingredientGroups, ['Batter', 'Batter', 'Topping']);
+  assert.deepEqual(found.draft.steps, ['Whisk everything.', 'Fry.']);
+  assert.equal(found.draft.description, 'Fluffy.');
+  assert.equal(found.draft.sourceUrl, 'https://example.com/pancakes');
+  assert.ok(found.photo);
+});
+
+test('recipe files: Crouton, with structured ingredients', () => {
+  const crumb = {
+    name: 'Soup',
+    serves: 2,
+    duration: 10,
+    cookingDuration: 30,
+    webLink: 'https://example.com/soup',
+    tags: [{ name: 'Winter' }],
+    ingredients: [
+      { order: 1, ingredient: { name: 'stock' }, quantity: { amount: 500, quantityType: 'MILLS' } },
+      { order: 0, ingredient: { name: 'onion' }, quantity: { amount: 1, quantityType: 'ITEM' }, notes: 'diced' },
+      { order: 2, ingredient: { name: 'salt' } },
+    ],
+    steps: [
+      { order: 1, step: 'Simmer.' },
+      { order: 0, step: 'Start', isSection: true },
+    ],
+    images: [photoBase64],
+  };
+  const found = readRecipeFile(zipSync({ 'Soup.crumb': strToU8(JSON.stringify(crumb)) }));
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].draft.ingredients, ['1 onion, diced', '500 ml stock', 'salt']);
+  assert.deepEqual(found[0].draft.steps, ['Simmer.']);
+  assert.equal(found[0].draft.cookTime, 30);
+  assert.deepEqual(found[0].draft.tags, ['Winter']);
+});
+
+test('recipe files: a saved page with recipe data, and files without recipes', () => {
+  const html = page({ '@context': 'https://schema.org', '@type': 'Recipe', name: 'Salad', recipeIngredient: ['1 lettuce'], recipeInstructions: 'Wash it.' });
+  const [found] = readRecipeFile(strToU8(html));
+  assert.equal(found.draft.title, 'Salad');
+  assert.deepEqual(readRecipeFile(strToU8('%PDF-1.4 something')), []);
+  assert.deepEqual(readRecipeFile(strToU8('{"hello": "world"}')), []);
+  assert.deepEqual(readRecipeFile(zipSync({ 'a.txt': strToU8('hi') })), []);
+  assert.deepEqual(readRecipeFile(new Uint8Array([0x50, 0x4b, 1, 2])), []);
+});
