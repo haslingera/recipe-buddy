@@ -1,0 +1,109 @@
+// A test profile turns a browser tab into a device of its own, for trying things with several accounts at once:
+// open the app with `?testProfile=lena` and that tab keeps its own recipes, sign-in and settings, apart from every
+// other tab. The profile is kept for the tab (sessionStorage), so it stays through navigating and reloading;
+// `?testProfile=` (empty) leaves it. With `&testReset=1` the profile starts over: its stored data goes and, where test
+// login is on, so do its test user and the test world's other users, which are made again (see src/lib/testLogin).
+// Without the parameters nothing changes.
+
+const parameter = 'testProfile';
+const tabKey = 'recipebuddy.testProfile';
+
+let cached: string | null | undefined;
+let resetRequested = false;
+
+/** The tab's test profile (lower case letters, digits and hyphens), or null for the browser's own data. */
+export function testProfile(): string | null {
+  if (cached !== undefined) return cached;
+  // The server render has no tab
+  if (typeof window === 'undefined') return null;
+  let profile: string | null = null;
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get(parameter);
+    if (fromUrl !== null) {
+      const clean = fromUrl
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '')
+        .slice(0, 24);
+      if (clean) sessionStorage.setItem(tabKey, clean);
+      else sessionStorage.removeItem(tabKey);
+    }
+    profile = sessionStorage.getItem(tabKey);
+  } catch {
+    profile = null;
+  }
+  cached = profile;
+  return profile;
+}
+
+/** Keys and names of the tab's profile: unchanged without one. */
+export function profiled(name: string): string {
+  const profile = testProfile();
+  return profile ? `test-${profile}.${name}` : name;
+}
+
+/**
+ * Gives the tab a `localStorage` of its own: every key gets the profile's prefix, so the session, the chosen
+ * collection, the name and the settings are the profile's. Also puts the profile in front of the tab's title.
+ */
+export function installTestProfile() {
+  const profile = testProfile();
+  if (!profile) return;
+  const real = window.localStorage;
+  const prefix = profiled('');
+  // Only when the address was opened (typed, a link, our own button), not when the page is reloaded or gone back to,
+  // so the parameter staying in the address (the router keeps it) doesn't reset again
+  const opened = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
+  const reset = opened && new URLSearchParams(window.location.search).get('testReset') === '1';
+  const ownKeys = () => {
+    const keys: string[] = [];
+    for (let index = 0; index < real.length; index++) {
+      const key = real.key(index);
+      if (key?.startsWith(prefix)) keys.push(key.slice(prefix.length));
+    }
+    return keys;
+  };
+  const storage: Storage = {
+    getItem: (key) => real.getItem(prefix + key),
+    setItem: (key, value) => real.setItem(prefix + key, value),
+    removeItem: (key) => real.removeItem(prefix + key),
+    clear: () => ownKeys().forEach((key) => real.removeItem(prefix + key)),
+    key: (index) => ownKeys()[index] ?? null,
+    get length() {
+      return ownKeys().length;
+    },
+  };
+  Object.defineProperty(window, 'localStorage', { configurable: true, get: () => storage });
+
+  if (reset) {
+    // Before anything opens them: the profile's session, settings and recipes. The test user itself goes at sign-in.
+    storage.clear();
+    indexedDB.deleteDatabase(profiled('recipebuddy'));
+    resetRequested = true;
+  }
+
+  // Which tab is which: "lena · RecipeBuddy". The router sets the title on every page, so it is put back each time.
+  const mark = `${profile} · `;
+  const keepMark = () => {
+    // The browser trims the title, so a mark on an empty title is the profile alone
+    const title = document.title;
+    if (title === profile || title.startsWith(mark)) return;
+    document.title = title ? mark + title : profile;
+  };
+  keepMark();
+  new MutationObserver(keepMark).observe(document.head, { subtree: true, childList: true, characterData: true });
+}
+
+/** Whether this start was a reset (once): the sign-in then also makes the test user and its world new. */
+export function takeResetRequest(): boolean {
+  const requested = resetRequested;
+  resetRequested = false;
+  return requested;
+}
+
+/** Reloads the tab as a reset of its profile. */
+export function resetTestProfile() {
+  const profile = testProfile();
+  if (!profile) return;
+  window.location.assign(`/?${parameter}=${profile}&testReset=1`);
+}
