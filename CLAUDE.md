@@ -25,7 +25,7 @@ German and English. The default is the device language; it can be fixed in the s
 - Local data: `expo-sqlite` on iOS and Android, IndexedDB via Dexie on the web (SQLite's browser storage locks the database to a single tab)
 - IDs: UUIDs via `expo-crypto`
 - Server code: Expo Router API routes (`src/app/*+api.ts`) on EAS Hosting, which is why `web.output` is `"server"`
-- Later: Supabase (auth, sync, sharing)
+- Supabase: account, sync and (phase 7) sharing; see "Account and sync" below
 
 ## Data model
 
@@ -53,8 +53,8 @@ Sync bookkeeping (phase 6) sits beside the recipe in storage, never in `Recipe`:
 3. Import from a link (done): schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo (done): camera or gallery, vision model, the same review screen
 5. Comfort (done): search, tags, sharing the ingredients to any app (the system's share sheet, e.g. to a shopping list app like Bring!; no shopping list of our own), optional metric/US view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
-6. Account and sync (**current**)
-7. Sharing with partner and friends
+6. Account and sync (done): optional sign-in with an email code, recipes and photos synced between devices, sign-out and account deletion that keep the recipes on the device, limits on storage and on model imports
+7. Sharing with partner and friends (**current**)
 
 Rule: only build the current phase, don't get ahead of it.
 
