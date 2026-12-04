@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import, export and groups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a product mockup for the owner to approve
+   IDEA the app's own screens, as phones laid out on the cream page
+   PICTURE rows of phone screens: Settings, import, export, and two ways to add a group
+   COLOUR the app's theme: cream, surface, terracotta accent, muted brown
+   TYPE Playfair Display + Source Sans 3, as in the app
+   LAYOUT section title and notes, then the phones in a row that wraps; one column on a phone */
+:root{color-scheme:light;--bg:#F5EDE0;--surface:#FBF6EC;--track:#E9DCC6;--ink:#2A1D16;--muted:#6B5645;--border:#E4D5BE;--strong:#CDB99B;--accent:#B23F25;--wash:rgba(178,63,37,.16);--hover:#F1E8D6;--green:#3E5A3B}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
+h1,h2,.title,.h{font-family:"Playfair Display",Georgia,serif;font-weight:600;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.02em}
+.lead{max-width:68ch;color:var(--muted);margin:12px 0 0}
+h2{font-size:28px;line-height:1.15;margin-top:8px}
+.sec{border-top:1px solid var(--border)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 32px;margin:16px 0 28px;max-width:1100px}
+.notes p{margin:0;color:var(--ink)}
+.notes b{font-weight:600}
+.phones{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.ph{width:340px;max-width:100%}
+.cap{font-weight:600;font-size:14px;margin:0 0 4px}
+.capn{font-size:14px;color:var(--muted);margin:0 0 10px;min-height:40px}
+.scr{background:var(--bg);border:1px solid var(--strong);border-radius:28px;padding:14px 18px 22px;box-shadow:0 1px 0 #fff8 inset}
+.bar{display:flex;align-items:center;gap:14px;height:40px;margin-bottom:8px}
+.bar .h{font-size:20px}
+.bar svg{flex:none}
+.lbl{font-weight:600;font-size:14px;margin:12px 0 6px}
+.hint{font-size:14px;color:var(--muted);line-height:19px}
+.link{color:var(--accent);font-weight:600}
+.secH{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.secH .h{font-size:24px}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--border);background:var(--surface);border-radius:10px;height:36px}
+.step span{width:34px;text-align:center;color:var(--ink);font-size:20px;line-height:1}
+.step b{width:28px;text-align:center;font-weight:400}
+.row{display:flex;justify-content:space-between;align-items:center;height:42px;border-bottom:1px solid var(--border);font-size:16px}
+.row:last-child{border-bottom:0}
+.row .x{color:var(--muted)}
+.amt{font-weight:600}
+.new{background:var(--wash);border-radius:4px;padding:0 3px;margin:0 -3px}
+.line{margin:2px 0 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+.opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.opt:last-child{border-bottom:0}
+.opt .ic{width:40px;height:40px;border-radius:50%;background:var(--hover);display:grid;place-items:center;flex:none}
+.opt .t{font-size:17px}
+.opt .d{font-size:14px;color:var(--muted)}
+.opt .grow{flex:1}
+.opt.hi{background:var(--hover)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin:18px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--border)}
+.field{height:48px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted);display:flex;align-items:center;padding:0 14px}
+.btn{height:48px;border-radius:24px;background:var(--accent);color:#F5EDE0;font-weight:600;display:grid;place-items:center;margin-top:16px}
+.btn.sec2{background:transparent;color:var(--ink);border:1.5px solid var(--strong)}
+.btn.dim{opacity:.55}
+.drop{border:1.5px dashed var(--strong);border-radius:18px;background:var(--surface);padding:22px 16px;text-align:center;margin-top:14px}
+.drop .c{width:56px;height:56px;border-radius:50%;background:var(--hover);display:grid;place-items:center;margin:0 auto 10px}
+.apps{display:grid;gap:10px;margin-top:14px}
+.how{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.how b{display:block;font-weight:600;margin-bottom:2px}
+.chk{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid var(--border)}
+.chk:last-child{border-bottom:0}
+.chk .m{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--strong);flex:none;display:grid;place-items:center}
+.chk.on .m{background:var(--accent);border-color:var(--accent)}
+.chk .ph2{width:44px;height:33px;border-radius:6px;flex:none}
+.chk .nm{flex:1;line-height:1.2}
+.chk .nm small{display:block;color:var(--muted);font-size:13px}
+.chk.off .nm{color:var(--muted)}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.pill{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--track);color:var(--ink)}
+.prog{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:14px 0 8px}
+.prog i{display:block;height:100%;width:62%;background:var(--accent);border-radius:4px}
+.done{text-align:center;padding:26px 8px 6px}
+.done .c{width:72px;height:72px;border-radius:50%;background:var(--wash);display:grid;place-items:center;margin:0 auto 14px}
+.q{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:32px;max-width:1100px}
+.q h3{margin:0 0 8px;font-size:17px;font-weight:600}
+.q ol{margin:0;padding-left:20px}
+.q li{margin:4px 0}
+.alt{display:inline-block;font-size:13px;font-weight:600;color:var(--green);background:#e3e8d8;border-radius:10px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.sample{font-size:13px;color:var(--muted);margin-top:24px}
+@media(max-width:600px){.ph{width:100%}.capn{min-height:0}}
+</style>
+<style>
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:1.7px;color:var(--muted);margin:18px 0 8px}
+.srow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:0}
+.srow .grow{flex:1}
+.srow .t{font-size:17px}
+.srow .d{font-size:14px;color:var(--muted);line-height:1.3}
+.radio{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--strong);flex:none}
+.radio.on{border-color:var(--green);box-shadow:inset 0 0 0 4px var(--surface),inset 0 0 0 11px var(--green)}
+.new2{outline:2px solid var(--accent);outline-offset:3px;border-radius:18px}
+.errl{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.errl .e{color:var(--accent);font-weight:600;font-size:14px}
+.file{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;margin-top:14px}
+.addrow{display:flex;gap:22px;flex-wrap:wrap;margin-top:10px}
+.add{display:flex;align-items:center;gap:10px;color:var(--accent);font-weight:600}
+.add i{width:28px;height:28px;border-radius:50%;background:var(--wash);display:grid;place-items:center;font-style:normal;font-size:20px;font-weight:400}
+.gt{font-weight:600;font-size:14px;padding:14px 0 6px}
+.dim2{opacity:.5}
+.trow{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;padding:16px 0 4px}
+.trow.first{padding-top:4px}
+.tact{display:flex;gap:16px;align-items:center;color:var(--muted);font-weight:400;font-size:16px}
+.ib{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--strong);display:grid;place-items:center;font-size:17px;line-height:1;color:var(--ink)}
+.field.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--wash)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:14px;font-weight:600;padding:6px 12px;border-radius:16px;border:1.5px solid var(--strong);background:var(--surface)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#F5EDE0}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Import and export in Settings, and groups by hand</h1>
+<p class="lead">Mockups for papercut 7 (a generic import and an export, out of the way in Settings) and the open question from 4 (how people find out they can make groups). Shown on a phone; from 640px the same pieces sit in the wider layout like the existing pages.</p>
+</div></header>
+
+<section class="band sec"><div class="wrap">
+<h2>7 · Your recipes: import and export</h2>
+<div class="notes">
+<p><b>Where:</b> a new “Your recipes” section in Settings, after Units, with two rows. Nothing about it on the Add page or the overview.</p>
+<p><b>Generic:</b> one “Import recipes” that takes a file and works out the format itself. No app is named in the app. Underneath it reads our own export, Paprika, Crouton and Mela files, and pages saved with schema.org recipe data; more can be added without changing the screens.</p>
+<p><b>Export:</b> one <code>.zip</code> with every recipe as JSON and its photos, named by date. On the web it downloads; on a phone it opens the share sheet (Files, Drive, AirDrop). The import reads it back exactly, so it also moves a collection between devices without an account.</p>
+<p><b>No model:</b> files are read on the device, so imports never count against the import limit and work offline. Duplicates (same title and source) start unticked.</p>
+</div>
+<div class="phones">
+
+<div class="ph"><p class="cap">1 · Settings</p><p class="capn">The new section (outlined here only) sits between Units and Development.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">Settings</span></div>
+<div class="eyebrow">UNITS</div>
+<div class="card">
+<div class="srow"><span class="grow"><div class="t">As written</div><div class="d">Exactly as in the recipe</div></span><span class="radio on"></span></div>
+<div class="srow"><span class="grow"><div class="t">Metric</div></span><span class="radio"></span></div>
+<div class="srow"><span class="grow"><div class="t">US</div></span><span class="radio"></span></div>
+</div>
+<div class="eyebrow">YOUR RECIPES</div>
+<div class="card new2">
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Import recipes</div><div class="d">From a file another recipe app exported</div></span><span class="link">›</span></div>
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Export all recipes</div><div class="d">One file with every recipe and photo</div></span><span class="link">›</span></div>
+</div>
+<p class="hint" style="margin:8px 0 0">An export can be imported here again, on any device.</p>
+<div class="eyebrow">DEVELOPMENT</div>
+<div class="card"><div class="srow"><span class="grow"><div class="t">Components</div></span><span class="link">›</span></div></div>
+</div></div>
+
+<div class="ph"><p class="cap">2 · Choose the file</p><p class="capn">One place to drop or pick it. The hint says where the file comes from without naming apps.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">Import recipes</span></div>
+<p class="hint">Export your recipes in the other app (usually under its settings or a share menu), then choose the file here. Nothing is saved until you say so.</p>
+<div class="drop"><div class="c"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div><div>Drop the file here</div><div class="hint">Most recipe apps' exports, and this app's own</div></div>
+<div class="btn">Choose file</div>
+<div style="height:1px;background:var(--border);margin:22px 0 14px"></div>
+<p class="cap" style="margin:0 0 6px">When it can't be read</p>
+<div class="errl"><span class="lbl" style="margin:0">File</span><span class="e">This file has no recipes we can read</span></div>
+<div class="file"><span style="flex:1">notes-backup.pdf</span><span class="x" style="color:var(--muted)">✕</span></div>
+<p class="hint" style="margin:6px 0 0">Use the export of a recipe app, not a document or a list of links.</p>
+</div></div>
+
+<div class="ph"><p class="cap">3 · Choose what comes over</p><p class="capn">Every recipe ticked except what's already here. Select all / none above the list.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">124 recipes found</span></div>
+<div class="sum"><span class="pill">118 with photos</span><span class="pill">2 already here</span></div>
+<p class="hint" style="margin:0 0 6px"><span class="link">Select none</span></p>
+<div id="list"></div>
+<p class="hint" style="margin-top:8px">… and 118 more</p>
+<div class="btn">Import 122 recipes</div>
+</div></div>
+
+<div class="ph"><p class="cap">4 · Importing, then done</p><p class="capn">Real progress while photos are stored, then a way to the list.</p>
+<div class="scr">
+<div class="bar"><span class="h">Import recipes</span></div>
+<div class="lbl" style="margin-top:4px">Importing 76 of 122</div>
+<div class="prog"><i></i></div>
+<p class="hint">Keep this page open. Recipes already imported stay if you leave.</p>
+<div style="height:1px;background:var(--border);margin:22px 0 4px"></div>
+<div class="done"><div class="c"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+<div class="h" style="font-size:24px">122 recipes imported</div>
+<p class="hint" style="margin:6px 0 0">With their photos, sources and tags.</p></div>
+<div class="btn">Show my recipes</div>
+</div></div>
+
+<div class="ph"><p class="cap">5 · Export</p><p class="capn">No page of its own: the row itself says what's happening, then the file is handed over.</p>
+<div class="scr">
+<div class="bar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A1D16" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span class="h">Settings</span></div>
+<div class="eyebrow">YOUR RECIPES</div>
+<div class="card">
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Import recipes</div><div class="d">From a file another recipe app exported</div></span><span class="link">›</span></div>
+<div class="opt hi"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Export all recipes</div><div class="d">Packing 40 of 124…</div></span></div>
+</div>
+<p class="cap" style="margin:22px 0 6px">A moment later</p>
+<div class="card">
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Import recipes</div><div class="d">From a file another recipe app exported</div></span><span class="link">›</span></div>
+<div class="opt"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B23F25" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="grow"><div class="t">Export all recipes</div><div class="d">Saved “RecipeBuddy 2026-12-04.zip”</div></span><span class="link">›</span></div>
+</div>
+<p class="hint" style="margin:8px 0 0">On a phone the share sheet opens instead, and the line says “Ready to share”.</p>
+</div></div>
+</div>
+
+<div class="q"><h3>Decide for 7</h3><ol>
+<li>Settings as above, section title “Your recipes”? (“Deine Rezepte” in German.)</li>
+<li>Export format: a plain <code>.zip</code> (JSON plus photos, readable by anyone), or our own file ending that opens this app on a phone? I'd keep <code>.zip</code>.</li>
+<li>Paprika ratings and notes, Crouton's nutrition: dropped, or notes into the description? I'd add notes to the description and drop the rest.</li>
+<li>Native: a file picker and the share sheet for files are two new native libraries, so one new Android build. Web first, then that build?</li>
+<li>New kit pieces: a file drop zone (the photo field's drop behaviour as its own component) and a progress bar. Both go into the catalog first.</li>
+</ol></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>4 · Groups: how it works now, and how it could</h2>
+<div class="notes">
+<p><b>Now (built):</b> a line ending in a colon starts a group. That's the only way to make one by hand, and nothing on a phone tells you about it. New ingredients always go to the end, so the last group is the only one you can add to, and you can't move an ingredient into another group.</p>
+<p><b>The overload you mean:</b> an “Add ingredient” button under every group would repeat a full-width button per group. Instead: <b>two buttons at the end, always</b> (ingredient, group), and the way into an earlier group sits on that group's own title row as a small +, like the ✕ that's already there. That's one icon per group and no extra rows.</p>
+<p><b>Ungrouped ingredients</b> stay at the top without a title, like the main ingredients before “For the glaze”. That's fine as it is; tapping into an empty title isn't needed.</p>
+<p><b>Not covered:</b> moving an ingredient between groups (or reordering at all). That needs drag to reorder, a bigger thing for later; until then you remove it and type it again where it belongs.</p>
+</div>
+<p class="cap" style="font-size:16px;margin:8px 0 12px">How it works now</p>
+<div class="phones"><div class="ph"><p class="cap">Now 1 · Type a title with a colon</p><p class="capn">The empty line takes it like an ingredient. With a keyboard the hint says what Enter does; on a phone nothing hints at it.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">50 g</span> Zucker</span><span class=x>✕</span></div><div class="field focus" style="margin-top:8px;color:var(--ink)">Für die Glasur:|</div><p class="hint" style="margin:6px 0 0">Press Enter to start the group</p><div class="addrow"><span class="add"><i>+</i>Add ingredient</span></div></div></div><div class="ph"><p class="cap">Now 2 · Enter: the group starts</p><p class="capn">The title stays where it was typed, a new line opens under it. What you type next goes into the group.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">50 g</span> Zucker</span><span class=x>✕</span></div><div class="trow"><span>Für die Glasur</span><span class="tact"><span class="x">✕</span></span></div><div class="field focus" style="margin-top:8px;">e.g. 2 tbsp olive oil</div><div class="addrow"><span class="add"><i>+</i>Add ingredient</span></div></div></div><div class="ph"><p class="cap">Now 3 · Later on</p><p class="capn">The title is a row: tap to rename it (the line shows “Für die Glasur:”), ✕ removes the group and its ingredients join the one above. Add ingredient always adds to the last group.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">50 g</span> Zucker</span><span class=x>✕</span></div><div class="trow"><span>Für die Glasur</span><span class="tact"><span class="x">✕</span></span></div><div class="row"><span><span class="amt">100 g</span> Puderzucker</span><span class=x>✕</span></div><div class="row"><span><span class="amt">2 tbsp</span> Zitronensaft</span><span class=x>✕</span></div><div class="addrow"><span class="add"><i>+</i>Add ingredient</span></div></div></div></div>
+<p class="cap" style="font-size:16px;margin:32px 0 12px">The proposal</p>
+<div class="phones"><div class="ph"><p class="cap">Idea 1 · Still two buttons at the end</p><p class="capn">“Add group” opens a line asking for the title (no colon needed). Enter starts the group and opens its first ingredient line. The colon keeps working as a shortcut.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">50 g</span> Zucker</span><span class=x>✕</span></div><div class="field focus" style="margin-top:8px;">Title, e.g. For the glaze</div><p class="hint" style="margin:6px 0 0">The ingredients after it go into this group</p><div class="addrow"><span class="add"><i>+</i>Add ingredient</span><span class="add"><i>+</i>Add group</span></div></div></div><div class="ph"><p class="cap">Idea 2 · Adding to an earlier group</p><p class="capn">No button per group: each group title row gets a small + beside its ✕ (shown on hover with a mouse, always on touch, like ✕). It opens a line at the end of that group.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="trow first"><span>Für den Teig</span><span class="tact"><span class="ib">+</span><span class="x">✕</span></span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">50 g</span> Zucker</span><span class=x>✕</span></div><div class="field focus" style="margin-top:8px;">e.g. 2 tbsp olive oil</div><div class="trow"><span>Für die Glasur</span><span class="tact"><span class="ib">+</span><span class="x">✕</span></span></div><div class="row"><span><span class="amt">100 g</span> Puderzucker</span><span class=x>✕</span></div><div class="addrow"><span class="add"><i>+</i>Add ingredient</span><span class="add"><i>+</i>Add group</span></div></div></div><div class="ph"><p class="cap">Idea 3 · Enter after editing a row</p><p class="capn">With a keyboard: Enter after changing an ingredient opens the next line right under it, in its group, instead of at the end. (Today it opens at the end.)</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="trow first"><span>Für den Teig</span><span class="tact"><span class="ib">+</span><span class="x">✕</span></span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="row"><span><span class="amt">60 g</span> Zucker</span><span class=x>✕</span></div><div class="field focus" style="margin-top:8px;">e.g. 2 tbsp olive oil</div><div class="trow"><span>Für die Glasur</span><span class="tact"><span class="ib">+</span><span class="x">✕</span></span></div><div class="row"><span><span class="amt">100 g</span> Puderzucker</span><span class=x>✕</span></div><div class="addrow"><span class="add"><i>+</i>Add ingredient</span><span class="add"><i>+</i>Add group</span></div></div></div></div>
+<p class="cap" style="font-size:16px;margin:32px 0 12px">An alternative I'd not pick</p>
+<div class="phones"><div class="ph"><p class="cap">Alternative · Pick the group in the line</p><p class="capn">One Add ingredient for everything: once there are groups, chips over the line say where it goes (the last group preselected). No + per group, but one more control every time you add.</p><div class="scr"><div class="secH"><span class="h">Ingredients</span><span class="hint">for</span><span class="step"><span>−</span><b>8</b><span>+</span></span><span class="hint">servings</span></div><div class="trow first"><span>Für den Teig</span><span class="tact"><span class="x">✕</span></span></div><div class="row"><span><span class="amt">200 g</span> Mehl</span><span class=x>✕</span></div><div class="trow"><span>Für die Glasur</span><span class="tact"><span class="x">✕</span></span></div><div class="row"><span><span class="amt">100 g</span> Puderzucker</span><span class=x>✕</span></div><div class="chips"><span class="chip">Für den Teig</span><span class="chip on">Für die Glasur</span></div><div class="field focus" style="margin-top:8px;">e.g. 2 tbsp olive oil</div><div class="addrow"><span class="add"><i>+</i>Add ingredient</span><span class="add"><i>+</i>Add group</span></div></div></div></div>
+<div class="q"><h3>Decide for 4</h3><ol>
+<li>The proposal (Add group at the end, a + on each group's title, Enter inserts under the row you edited)?</li>
+<li>Keep the colon as a shortcut, or drop it now that there's a button?</li>
+</ol></div>
+<p class="sample">Recipe names, counts and amounts are sample content.</p>
+</div></section>
+
+<script>
+{
+const rows=[
+  ["Kaiserschmarrn","Desserts · chefkoch.de","#E3A93C"],
+  ["Linsen-Dal","Curries · Ottolenghi","#B23F25"],
+  ["Shakshuka","Brunch · nytimes.com","#C8553A"],
+  ["Zitronenkuchen","Backen · Oma","#EBC3A8"],
+  ["Ofengemüse","Beilagen","#3E5A3B"],
+  ["Pho Bo","Suppen · seriouseats.com","#6B5645"]
+];
+const already=new Set(["Shakshuka","Ofengemüse"]);
+const check='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F5EDE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const list=document.getElementById('list');
+list.className='card';list.style.padding='0 12px';
+list.innerHTML=rows.map(([n,m,c])=>{const off=already.has(n);return `<div class="chk ${off?'off':'on'}"><span class="m">${off?'':check}</span><span class="ph2" style="background:${c}"></span><span class="nm">${n}<small>${off?'Already in your collection':m}</small></span></div>`}).join('');
+}
+</script>
+</body>
+</html>

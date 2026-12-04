@@ -9,7 +9,8 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
-import { clearlyMentioned, startingAmount } from '@/lib/stepIngredients';
+import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
+import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
@@ -19,6 +20,7 @@ import { CoverPhotoField } from './CoverPhotoField';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
+import { ScaleAmountsLine } from './ScaleAmountsLine';
 import { StepIngredientsLine } from './StepIngredientsLine';
 import { StepIngredientsSheet } from './StepIngredientsSheet';
 
@@ -62,6 +64,10 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [servings, setServings] = useState<number | null>(initial ? initial.servings : defaultServings);
+  // The servings the amounts are written for. The stepper only changes the number; the amounts follow only when asked
+  const [writtenFor, setWrittenFor] = useState<number | null>(initial ? initial.servings : defaultServings);
+  // The last scaling, kept for Undo and for scaling again from the amounts as written
+  const [scaling, setScaling] = useState<Scaling | null>(null);
   const [prepTime, setPrepTime] = useState(initial?.prepTime?.toString() ?? '');
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
@@ -99,12 +105,12 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     (initial?.ingredients ?? []).map((item) => ({ ...item, id: item.id ?? Crypto.randomUUID(), unit: normalizeUnit(item.unit) })),
   );
   const [steps, setSteps] = useState<StepDraft[]>(() =>
-    (initial?.steps ?? []).map((step) => ({
+    (initial?.steps ?? []).map((step, index, all) => ({
       key: Crypto.randomUUID(),
       text: step.text,
       ingredients: step.ingredients,
       // What a saved step already mentions isn't new, so opening a recipe links nothing by itself
-      seen: [...clearlyMentioned(step.text, initial?.ingredients ?? [])],
+      seen: [...clearlyMentioned(step.text, initial?.ingredients ?? [], usedBefore(all.map((item) => item.ingredients), index))],
     })),
   );
   // Ingredients just linked by themselves, as "step key:ingredient id"
@@ -157,7 +163,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     if (index < 0) return;
     const step = list[index];
     const named = all.filter((item) => item.name.trim());
-    const now = clearlyMentioned(step.text, named);
+    const now = clearlyMentioned(
+      step.text,
+      named,
+      usedBefore(
+        list.map((item) => item.ingredients),
+        index,
+      ),
+    );
     const seen = new Set(step.seen ?? []);
     const links = [...(step.ingredients ?? [])];
     const added: string[] = [];
@@ -423,6 +436,35 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     </View>
   );
 
+  /** Puts in the amounts for another number of servings, or back as written. */
+  function applyAmounts(next: { ingredients: Ingredient[]; steps: StepDraft[] }) {
+    setIngredients(next.ingredients);
+    setSteps(next.steps);
+  }
+
+  function scaleToServings() {
+    if (servings === null || writtenFor === null) return;
+    const result = scaleAmounts(ingredients, steps, writtenFor, servings, scaling);
+    applyAmounts(result);
+    setScaling(result.scaling);
+    setWrittenFor(servings);
+  }
+
+  function undoScaling() {
+    if (!scaling) return;
+    applyAmounts(unscaleAmounts(ingredients, steps, scaling));
+    setWrittenFor(scaling.from);
+    setScaling(null);
+  }
+
+  // The line under the ingredients heading: undo right after scaling, or scaling while the servings differ
+  const scaleLine =
+    scaling && servings === scaling.to && writtenFor === scaling.to ? (
+      <ScaleAmountsLine state="scaled" servings={scaling.from} onPress={undoScaling} />
+    ) : servings !== null && writtenFor !== null && servings > 0 && servings !== writtenFor && hasAmounts(ingredients) ? (
+      <ScaleAmountsLine state="offer" servings={writtenFor} onPress={scaleToServings} />
+    ) : null;
+
   const ingredientsSection = (
     <FormSection
       title={t('form.ingredients')}
@@ -431,12 +473,20 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         <ServingsControl
           ref={servingsInput}
           value={servings}
-          onChange={setServings}
+          onChange={(value) => {
+            setServings(value);
+            // Before there are amounts, the number simply says what they will be written for
+            if (!hasAmounts(ingredients)) setWrittenFor(value);
+          }}
           onEnter={() => ingredientEditor.current?.startAdding()}
         />
       }
     >
-      <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
+      <View>
+        {/* Its room opens and closes with it; the space under it is inside, so nothing jumps */}
+        <Presence items={scaleLine ? [{ key: 'scale', node: <View style={styles.scaleLine}>{scaleLine}</View> }] : []} />
+        <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
+      </View>
     </FormSection>
   );
 
@@ -485,6 +535,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
                         onOpen={() => setLinkingStep(step.key)} />
                     ) : undefined
                   }
+                  onFooterPress={() => setLinkingStep(step.key)}
                   onSubmit={() => addStepAfter(step.key)}
                   onBackspaceEmpty={() => removeEmptyStep(step.key)}
                   onFocus={() => setFocusedStep(step.key)}
@@ -627,6 +678,7 @@ const styles = StyleSheet.create({
   addInline: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   addRow: { flexDirection: 'row' },
   unlinked: { marginTop: spacing.s },
+  scaleLine: { paddingBottom: spacing.s },
   extra: { paddingBottom: spacing.l },
   // Each step carries the space under it, to the next step or the add button, so it opens and closes with the step
   step: { paddingBottom: spacing.m },

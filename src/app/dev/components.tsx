@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
-import { IngredientRow } from '@/components/recipe/IngredientRow';
+import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
+import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
@@ -24,6 +25,7 @@ import {
   Divider,
   EmptyState,
   Field,
+  FileDrop,
   FormSection,
   Grid,
   GridCell,
@@ -41,6 +43,7 @@ import {
   Photo,
   PhotoField,
   PhotoTiles,
+  ProgressBar,
   TagField,
   RowList,
   Screen,
@@ -260,6 +263,62 @@ export default function ComponentsScreen() {
         </Specimen>
       </Section>
 
+      <Section title={t('catalog.fileDrop')}>
+        <Text variant="hint">{t('catalog.fileDropHint')}</Text>
+        <Specimen name="FileDrop (on the web, drop any file on it)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            onDropFile={() => {}}
+          />
+        </Specimen>
+        <Specimen name="FileDrop dragOver (a file dragged over it)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            dragOver
+          />
+        </Specimen>
+        <Specimen name="FileDrop busy (reading the file)">
+          <FileDrop
+            dropTitle={t('recipeFiles.dropTitle')}
+            title={t('recipeFiles.chooseTitle')}
+            hint={t('recipeFiles.dropHint')}
+            buttonLabel={t('recipeFiles.choose')}
+            onChoose={() => {}}
+            busy
+          />
+        </Specimen>
+        <Specimen name="FileDrop error, in a Field">
+          <Field label={t('recipeFiles.file')} error={t('recipeFiles.noRecipes')}>
+            <FileDrop
+              dropTitle={t('recipeFiles.dropTitle')}
+              title={t('recipeFiles.chooseTitle')}
+              hint={t('recipeFiles.dropHint')}
+              buttonLabel={t('recipeFiles.choose')}
+              onChoose={() => {}}
+              error
+            />
+            <Text variant="hint">{t('recipeFiles.noRecipesHint')}</Text>
+          </Field>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.progress')}>
+        <Specimen name="ProgressBar value={0.3}">
+          <ProgressBar value={0.3} label={t('recipeFiles.importingLabel')} />
+        </Specimen>
+        <Specimen name="ProgressBar value={1}">
+          <ProgressBar value={1} label={t('recipeFiles.importingLabel')} />
+        </Specimen>
+      </Section>
+
       <Section title={t('catalog.grid')}>
         <Text variant="hint">{t('catalog.gridHint')}</Text>
         <Specimen name="Grid columns={12} middleGap · GridCell column span (the wide recipe form: title block 1/6 + photo 7/6 with stretch · description and source 1/12 · ingredients 1/6 + preparation 7/6 · save 1/6)">
@@ -370,31 +429,23 @@ export default function ComponentsScreen() {
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
         </Specimen>
-        <Specimen name="IngredientRow">
-          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
+        <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
+          <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={false} onChange={noop} />
+          <IngredientGroupTitle title={t('catalog.sampleGroup')} />
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={false} onChange={noop} />
         </Specimen>
-        <Specimen name="IngredientRow onPress trailing (with a mouse, trailing shows on hover or keyboard focus; on touch always)">
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} />}
-          />
-        </Specimen>
-        <Specimen name='IngredientRow size="small" (a dense list)'>
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            size="small"
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
-          />
-          <IngredientRow
-            amount={t('catalog.sampleAmount')}
-            name={t('catalog.sampleIngredient')}
-            onPress={noop}
-            size="small"
-            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} size="small" />}
+        <Specimen name="TextField strong trailing (a group's title among the ingredients: semibold, add and remove at its end)">
+          <TextField
+            strong
+            accessibilityLabel={t('form.groupTitle')}
+            defaultValue={t('catalog.sampleGroup')}
+            trailing={
+              <>
+                <IconButton size="small" icon={PlusIcon} tone="muted" label={t('form.addToGroup', { name: t('catalog.sampleGroup') })} onPress={noop} />
+                <IconButton size="small" icon={XIcon} tone="muted" label={t('form.removeGroup', { name: t('catalog.sampleGroup') })} onPress={noop} />
+              </>
+            }
           />
         </Specimen>
         <Specimen name="StepRow">
@@ -663,6 +714,10 @@ function CookingCatalog() {
         <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
         <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
       </Specimen>
+      <Specimen name="ScaleAmountsLine (under the form's ingredients heading: scale when the servings changed, then undo)">
+        <ScaleAmountsLine state="offer" servings={8} onPress={() => {}} />
+        <ScaleAmountsLine state="scaled" servings={8} onPress={() => {}} />
+      </Specimen>
       <Specimen name="TextLink role=link (a website, like the source of a recipe)">
         <Text variant="hint">
           {t('detail.sourceLabel')} <TextLink role="link" label="example.com" onPress={noop} />
@@ -677,7 +732,7 @@ function CookingCatalog() {
         </Text>
         <Button variant="secondary" size="small" label={t('catalog.replay')} onPress={() => setFlash((value) => value + 1)} />
       </Specimen>
-      <Specimen name="TextField footer (under a hairline; its room opens and closes)">
+      <Specimen name="TextField footer (under a hairline; its room opens and closes; onFooterPress: a tap anywhere under the hairline)">
         <Toggle size="small" label={t('catalog.visible')} value={footerShown} onChange={setFooterShown} />
         <TextField
           multiline
@@ -685,6 +740,7 @@ function CookingCatalog() {
           accessibilityLabel={t('form.stepLabel', { number: 1 })}
           defaultValue={t('catalog.sampleStep')}
           footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+          onFooterPress={() => setSheet(true)}
         />
       </Specimen>
       <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">
@@ -815,6 +871,7 @@ function FormCatalog() {
   const [sheet, setSheet] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([
     { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
+    { id: 'sample-2', amount: 2, unit: 'tbsp', name: t('catalog.sampleIngredient'), group: t('catalog.sampleGroup') },
   ]);
 
   return (
@@ -904,7 +961,7 @@ function FormCatalog() {
           </Sheet>
         ) : null}
       </Specimen>
-      <Specimen name="IngredientEditor">
+      <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
       </Specimen>
     </>

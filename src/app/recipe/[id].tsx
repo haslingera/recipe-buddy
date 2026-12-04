@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { StepRow } from '@/components/recipe/StepRow';
@@ -14,6 +15,7 @@ import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
+import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
@@ -135,14 +137,16 @@ export default function RecipeDetailScreen() {
       ) : null}
       {recipe.ingredients.length ? (
         recipe.ingredients.map((ingredient, index) => (
+          <Fragment key={index}>
+          {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
           <CheckRow
-            key={index}
             size="small"
             value={quantities[index].text}
             label={ingredient.name}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
           />
+          </Fragment>
         ))
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>

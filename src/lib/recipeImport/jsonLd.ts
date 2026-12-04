@@ -13,6 +13,13 @@ export type ImportedDraft = {
   /** One typed line each, like "2 tbsp olive oil" */
   ingredients: string[];
   steps: string[];
+  /**
+   * For each step, the ingredients it uses, as places in `ingredients` (from 0). Only from the model, which reads the
+   * whole recipe and knows which of two sugars a step means; without it the app links what the steps' text mentions.
+   */
+  stepIngredients?: number[][];
+  /** The group each ingredient is in ("Für den Teig"), or null, one per ingredient. Only from the model. */
+  ingredientGroups?: (string | null)[];
   /** Where the page's cover photo is, as an absolute address */
   imageUrl: string | null;
 };
@@ -160,6 +167,18 @@ function parseImage(value: Json, base: string): string | null {
   }
 }
 
+/**
+ * A title in capital letters only ("SPAGHETTI CARBONARA"), as cookbooks print them, in sentence case: "Spaghetti
+ * carbonara". A last resort, as code can't know which words German capitalises: the model is asked for proper casing.
+ */
+export function unshout(text: string): string {
+  const letters = text.replace(/[^\p{L}]/gu, '');
+  if (letters.length < 4 || letters !== letters.toUpperCase() || letters === letters.toLowerCase()) return text;
+  const lower = text.toLocaleLowerCase();
+  const first = lower.search(/\p{L}/u);
+  return lower.slice(0, first) + lower.charAt(first).toLocaleUpperCase() + lower.slice(first + 1);
+}
+
 /** The recipe in a page's JSON-LD, or null when there is none or it has no title, ingredients or steps to speak of. */
 export function recipeFromJsonLd(html: string, pageUrl: string): ImportedDraft | null {
   for (const block of jsonLdBlocks(html)) {
@@ -177,7 +196,7 @@ export function recipeFromJsonLd(html: string, pageUrl: string): ImportedDraft |
     const totalTime = prepTime === null && cookTime === null ? parseDuration(recipe.totalTime) : null;
 
     return {
-      title,
+      title: unshout(title),
       description: text(recipe.description) || null,
       servings: parseServings(recipe.recipeYield),
       prepTime,

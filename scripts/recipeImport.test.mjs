@@ -284,3 +284,310 @@ test('cutting long screenshots into pieces', () => {
   const box = boxInPhoto({ top: 0.5, bottom: 1 }, { top: 0.2, left: 0.1, bottom: 0.6, right: 0.9 });
   assert.deepEqual(box, { top: 0.6, left: 0.1, bottom: 0.8, right: 0.9 });
 });
+
+test('step ingredients: compound words, and an ingredient listed twice', async () => {
+  const { clearlyMentioned, mentions } = await import('../src/lib/stepIngredients.ts');
+  const item = (id, name) => ({ id, amount: null, unit: '', name });
+  const linked = (text, list, before) => [...clearlyMentioned(text, list, before)].sort();
+
+  // The end or the start of a German compound
+  assert.deepEqual(linked('Das Öl erhitzen.', [item('a', 'Olivenöl'), item('b', 'Zwiebel')]), ['a']);
+  assert.deepEqual(linked('Mehl und Salz mischen.', [item('a', 'Weizenmehl'), item('b', 'Meersalz')]), ['a', 'b']);
+  assert.deepEqual(linked('Den Knoblauch hacken.', [item('a', 'Knoblauchzehen')]), ['a']);
+  assert.equal(mentions('Das Öl erhitzen.', item('a', 'Rapsöl')), true);
+  // A word that fits fully wins over a compound; two compounds that fit link neither
+  assert.deepEqual(linked('Add the milk.', [item('a', 'milk'), item('b', 'buttermilk')]), ['a']);
+  assert.deepEqual(linked('Das Öl erhitzen.', [item('a', 'Olivenöl'), item('b', 'Sesamöl')]), []);
+  // English words that merely end alike are no compounds
+  assert.deepEqual(linked('Add ice.', [item('a', 'rice')]), []);
+  assert.deepEqual(linked('Add the ale.', [item('a', 'kale')]), []);
+  assert.deepEqual(linked('Eine Prise Salz.', [item('a', 'Eis')]), []);
+
+  // Listed twice: the first one no earlier step uses, once per step
+  const sugar = [item('a', 'Zucker'), item('b', 'Mehl'), item('c', 'Zucker')];
+  assert.deepEqual(linked('Zucker und Mehl verrühren, dann noch mehr Zucker.', sugar), ['a', 'b']);
+  assert.deepEqual(linked('Zucker aufkochen.', sugar, new Set(['a'])), ['c']);
+  assert.deepEqual(linked('Zucker darüberstreuen.', sugar, new Set(['a', 'c'])), []);
+});
+
+test("the model's answer: casing and which ingredients each step uses", () => {
+  const answer = (extra) =>
+    JSON.stringify({ found: true, title: 'SPAGHETTI CARBONARA', ingredients: ['200 g spaghetti', '', '2 eggs'], steps: ['Cook.', 'Mix.'], ...extra });
+  const draft = draftFromModelAnswer(answer({ stepIngredients: [[1], [3, 1, 3, 9]] }), null);
+  assert.equal(draft.title, 'Spaghetti carbonara');
+  // The empty line is left out, so the eggs are the second ingredient; a number that isn't there is dropped
+  assert.deepEqual(draft.stepIngredients, [[0], [1, 0]]);
+  // An answer that doesn't fit the steps is ignored, and the app links what the text mentions
+  assert.equal(draftFromModelAnswer(answer({ stepIngredients: [[1]] }), null).stepIngredients, undefined);
+  assert.equal(draftFromModelAnswer(answer({}), null).stepIngredients, undefined);
+});
+
+test('titles in capitals only', async () => {
+  const { unshout } = await import('../src/lib/recipeImport/jsonLd.ts');
+  assert.equal(unshout('APFELKUCHEN VOM BLECH'), 'Apfelkuchen vom blech');
+  assert.equal(unshout('„ÖFEN-GERICHT“'), '„Öfen-gericht“');
+  assert.equal(unshout('BBQ chicken'), 'BBQ chicken');
+  assert.equal(unshout('BLT'), 'BLT');
+});
+
+test('the shared ingredient list: an ingredient listed twice is one line', async () => {
+  const { combined } = await import('../src/lib/combinedIngredients.ts');
+  const line = (amount, unit, name) => ({ amount, unit, name });
+  assert.deepEqual(combined([line(100, 'g', 'Zucker'), line(1, 'tbsp', 'Öl'), line(50, 'g', 'zucker '), line(null, '', 'Salz'), line(null, '', 'Salz'), line(2, 'tbsp', 'Öl'), line(null, 'g', 'Zucker')]), [
+    line(150, 'g', 'Zucker'),
+    line(3, 'tbsp', 'Öl'),
+    line(null, '', 'Salz'),
+    line(null, 'g', 'Zucker'),
+  ]);
+});
+
+test('scaling the amounts in the form', async () => {
+  const { scaleAmounts, unscaleAmounts } = await import('../src/lib/formScaling.ts');
+  const ingredients = [
+    { id: 'a', amount: 1000, unit: 'g', name: 'Kartoffeln' },
+    { id: 'b', amount: 8, unit: '', name: 'Eier' },
+    { id: 'c', amount: 3, unit: 'tbsp', name: 'Öl' },
+    { id: 'd', amount: null, unit: '', name: 'Salz' },
+  ];
+  const steps = [{ key: 's1', text: 'Fry.', ingredients: [{ ingredientId: 'c', amount: 1 }, { ingredientId: 'b' }] }];
+
+  const down = scaleAmounts(ingredients, steps, 8, 2, null);
+  assert.deepEqual(down.ingredients.map((item) => item.amount), [250, 2, 0.75, null]);
+  assert.deepEqual(down.steps[0].ingredients, [{ ingredientId: 'c', amount: 0.25 }, { ingredientId: 'b' }]);
+
+  // Up again from as written, not from the rounded amounts: 8 → 3 → 8 gives back what was there
+  const odd = scaleAmounts(ingredients, steps, 8, 3, null);
+  const back = scaleAmounts(odd.ingredients, odd.steps, 3, 8, odd.scaling);
+  assert.deepEqual(back.ingredients.map((item) => item.amount), [1000, 8, 3, null]);
+  assert.deepEqual(back.steps[0].ingredients[0].amount, 1);
+
+  // Undo, except what was changed by hand since
+  const edited = down.ingredients.map((item) => (item.id === 'b' ? { ...item, amount: 3 } : item));
+  const undone = unscaleAmounts(edited, down.steps, down.scaling);
+  assert.deepEqual(undone.ingredients.map((item) => item.amount), [1000, 3, 3, null]);
+  assert.deepEqual(undone.steps[0].ingredients[0].amount, 1);
+
+  // Scaling on after a change by hand: the changed one counts as written for the servings it was changed at
+  const again = scaleAmounts(edited, down.steps, 2, 4, down.scaling);
+  assert.deepEqual(again.ingredients.map((item) => item.amount), [500, 6, 1.5, null]);
+  assert.equal(again.scaling.from, 8);
+});
+
+test('ingredient groups', async () => {
+  const { groupTitleOf, startsGroup, renameGroup } = await import('../src/lib/ingredientGroups.ts');
+  assert.equal(groupTitleOf('Für die Glasur:'), 'Für die Glasur');
+  assert.equal(groupTitleOf('  For the dressing :  '), 'For the dressing');
+  assert.equal(groupTitleOf('2 tbsp:'), null);
+  assert.equal(groupTitleOf('olive oil'), null);
+  assert.equal(groupTitleOf(':'), null);
+
+  const list = [
+    { id: 'a', amount: 1, unit: '', name: 'Ei' },
+    { id: 'b', amount: 200, unit: 'g', name: 'Mehl', group: 'Teig' },
+    { id: 'c', amount: 50, unit: 'g', name: 'Zucker', group: 'Teig' },
+    { id: 'd', amount: 100, unit: 'g', name: 'Zucker', group: 'Glasur' },
+  ];
+  assert.deepEqual(list.map((_, index) => startsGroup(list, index)), [false, true, false, true]);
+  assert.deepEqual(renameGroup(list, 'b', 'Mürbteig').map((item) => item.group), [undefined, 'Mürbteig', 'Mürbteig', 'Glasur']);
+  // Removing a group: its ingredients join the one before
+  assert.deepEqual(renameGroup(list, 'd', null).map((item) => item.group), [undefined, 'Teig', 'Teig', 'Teig']);
+  assert.equal('group' in renameGroup(list, 'b', null)[1], false);
+});
+
+test('an ingredient listed twice in one group is one line, each step keeping its part', async () => {
+  const { mergeDuplicates } = await import('../src/lib/ingredientGroups.ts');
+  const ingredients = [
+    { id: 'oil1', amount: 2, unit: 'tbsp', name: 'Olivenöl' },
+    { id: 'onion', amount: 1, unit: '', name: 'Zwiebel' },
+    { id: 'salt1', amount: null, unit: '', name: 'Salz' },
+    { id: 'oil2', amount: 1, unit: 'tbsp', name: 'olivenöl' },
+    { id: 'salt2', amount: null, unit: '', name: 'Salz' },
+    { id: 'sugar1', amount: 50, unit: 'g', name: 'Zucker', group: 'Teig' },
+    { id: 'sugar2', amount: 100, unit: 'g', name: 'Zucker', group: 'Glasur' },
+  ];
+  const steps = [
+    { text: 'Zwiebel in Öl anbraten.', ingredients: [{ ingredientId: 'oil1' }, { ingredientId: 'onion' }] },
+    { text: 'Mit Öl und Salz abschmecken.', ingredients: [{ ingredientId: 'oil2' }, { ingredientId: 'salt2' }] },
+    { text: 'Alles Öl.', ingredients: [{ ingredientId: 'oil1' }, { ingredientId: 'oil2' }] },
+    { text: 'Glasur.', ingredients: [{ ingredientId: 'sugar2' }] },
+  ];
+  const result = mergeDuplicates(ingredients, steps);
+  assert.deepEqual(result.ingredients.map((item) => [item.id, item.amount]), [['oil1', 3], ['onion', 1], ['salt1', null], ['sugar1', 50], ['sugar2', 100]]);
+  assert.deepEqual(result.steps[0].ingredients, [{ ingredientId: 'oil1', amount: 2 }, { ingredientId: 'onion' }]);
+  assert.deepEqual(result.steps[1].ingredients, [{ ingredientId: 'oil1', amount: 1 }, { ingredientId: 'salt1' }]);
+  // Both parts together are all of it
+  assert.deepEqual(result.steps[2].ingredients, [{ ingredientId: 'oil1' }]);
+  assert.deepEqual(result.steps[3].ingredients, [{ ingredientId: 'sugar2' }]);
+  // Nothing twice: the same lists back
+  const single = [ingredients[1]];
+  assert.equal(mergeDuplicates(single, []).ingredients, single);
+});
+
+test("the model's answer: ingredient groups", () => {
+  const draft = draftFromModelAnswer(
+    JSON.stringify({ found: true, title: 'Kuchen', ingredients: ['200 g Mehl', '', '100 g Zucker'], ingredientGroups: ['Für den Teig:', null, 'Glasur'], steps: ['Backen.'] }),
+    null,
+  );
+  assert.deepEqual(draft.ingredientGroups, ['Für den Teig', 'Glasur']);
+  const none = draftFromModelAnswer(JSON.stringify({ found: true, title: 'K', ingredients: ['1 Ei'], ingredientGroups: [null], steps: ['x'] }), null);
+  assert.equal(none.ingredientGroups, undefined);
+});
+
+const { readRecipeFile, minutesOf, servingsOf } = await import('../src/lib/recipeFiles/read.ts');
+const { exportArchive, exportFileName } = await import('../src/lib/recipeFiles/write.ts');
+const { gzipSync, strToU8, zipSync } = await import('fflate');
+
+// A tiny JPEG-ish payload, long enough to count as a photo
+const photoBytes = Uint8Array.from({ length: 120 }, (_, index) => index);
+const photoBase64 = btoa(String.fromCharCode(...photoBytes));
+
+test('recipe files: times and servings as apps write them', () => {
+  assert.equal(minutesOf('15 min'), 15);
+  assert.equal(minutesOf('1 hr 30 mins'), 90);
+  assert.equal(minutesOf('1h30'), 90);
+  assert.equal(minutesOf('1 Std. 20 Min.'), 80);
+  assert.equal(minutesOf('1.5 hours'), 90);
+  assert.equal(minutesOf('PT20M'), 20);
+  assert.equal(minutesOf('45'), 45);
+  assert.equal(minutesOf(''), null);
+  assert.equal(minutesOf('about'), null);
+  assert.equal(servingsOf('für 4 Personen'), 4);
+  assert.equal(servingsOf(6), 6);
+});
+
+test('recipe files: this app\'s export reads back exactly', () => {
+  const recipe = {
+    id: 'r1',
+    title: 'Lemon pasta',
+    description: 'Bright',
+    servings: 2,
+    prepTime: 10,
+    cookTime: 15,
+    ingredients: [
+      { id: 'a', amount: 200, unit: 'g', name: 'spaghetti' },
+      { id: 'b', amount: 1, unit: '', name: 'lemon', group: 'Sauce' },
+    ],
+    steps: [{ text: 'Boil the pasta.', ingredients: [{ ingredientId: 'a' }] }, { text: 'Add lemon.' }],
+    imagePath: 'abc.jpg',
+    sourceNote: 'Grandma',
+    sourceUrl: null,
+    tags: ['quick'],
+    notes: 'Less salt',
+    rating: 4,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-02T00:00:00.000Z',
+  };
+  const other = { ...recipe, id: 'r2', title: 'No photo', imagePath: null };
+  const bytes = exportArchive([recipe, other], new Map([['abc.jpg', photoBytes]]), '2026-12-04T10:00:00.000Z');
+  const found = readRecipeFile(bytes);
+  assert.equal(found.length, 2);
+  const { id: _id, createdAt: _c, updatedAt: _u, ...input } = recipe;
+  assert.deepEqual(found[0].exact, { ...input, imagePath: null });
+  assert.deepEqual([...found[0].photo], [...photoBytes]);
+  assert.equal(found[1].photo, null);
+  // Zipped once more to send it
+  assert.equal(readRecipeFile(zipSync({ 'export.zip': bytes })).length, 2);
+  assert.equal(exportFileName(new Date(2026, 11, 4)), 'RecipeBuddy 2026-12-04.zip');
+});
+
+test('recipe files: a zip of gzipped JSON per recipe (Paprika)', () => {
+  const one = {
+    name: 'SPAGHETTI CARBONARA',
+    ingredients: '200 g spaghetti\n\nFor the sauce:\n2 eggs\n50 g pecorino',
+    directions: '1. Boil the pasta.\n2. Mix eggs and cheese.',
+    servings: '4 servings',
+    prep_time: '10 mins',
+    cook_time: '1 hr',
+    source: 'Some book',
+    source_url: 'https://example.com/carbonara',
+    notes: 'Use guanciale.',
+    nutritional_info: '600 kcal',
+    categories: ['Pasta', 'Dinner'],
+    rating: 5,
+    photo_data: photoBase64,
+  };
+  const two = { name: 'Toast', ingredients: 'bread', directions: 'Toast it.', rating: 0, categories: [] };
+  const file = zipSync({
+    'Spaghetti.paprikarecipe': gzipSync(strToU8(JSON.stringify(one))),
+    'Toast.paprikarecipe': gzipSync(strToU8(JSON.stringify(two))),
+  });
+  const found = readRecipeFile(file);
+  assert.equal(found.length, 2);
+  const draft = found[0].draft;
+  assert.equal(draft.title, 'Spaghetti carbonara');
+  assert.deepEqual(draft.ingredients, ['200 g spaghetti', '2 eggs', '50 g pecorino']);
+  assert.deepEqual(draft.ingredientGroups, [null, 'For the sauce', 'For the sauce']);
+  assert.deepEqual(draft.steps, ['Boil the pasta.', 'Mix eggs and cheese.']);
+  assert.equal(draft.servings, 4);
+  assert.equal(draft.prepTime, 10);
+  assert.equal(draft.cookTime, 60);
+  assert.equal(draft.sourceUrl, 'https://example.com/carbonara');
+  assert.equal(draft.sourceNote, 'Some book');
+  assert.deepEqual(draft.tags, ['Pasta', 'Dinner']);
+  assert.equal(draft.notes, 'Use guanciale.');
+  assert.equal(draft.nutrition, '600 kcal');
+  assert.equal(draft.rating, 5);
+  assert.deepEqual([...found[0].photo], [...photoBytes]);
+  assert.equal(found[1].draft.rating, null);
+  assert.equal(found[1].draft.ingredientGroups, undefined);
+});
+
+test('recipe files: Mela, with "#" group titles', () => {
+  const mela = {
+    id: 'x',
+    title: 'Pancakes',
+    text: 'Fluffy.',
+    yield: '4',
+    prepTime: '5 min',
+    cookTime: '20 min',
+    ingredients: '# Batter\n200 g flour\n2 eggs\n# Topping\nmaple syrup',
+    instructions: '# Batter\nWhisk everything.\nFry.',
+    link: 'https://example.com/pancakes',
+    categories: ['Breakfast'],
+    images: [photoBase64],
+    notes: 'Rest the batter.',
+  };
+  const [found] = readRecipeFile(strToU8(JSON.stringify(mela)));
+  assert.deepEqual(found.draft.ingredientGroups, ['Batter', 'Batter', 'Topping']);
+  assert.deepEqual(found.draft.steps, ['Whisk everything.', 'Fry.']);
+  assert.equal(found.draft.description, 'Fluffy.');
+  assert.equal(found.draft.sourceUrl, 'https://example.com/pancakes');
+  assert.ok(found.photo);
+});
+
+test('recipe files: Crouton, with structured ingredients', () => {
+  const crumb = {
+    name: 'Soup',
+    serves: 2,
+    duration: 10,
+    cookingDuration: 30,
+    webLink: 'https://example.com/soup',
+    tags: [{ name: 'Winter' }],
+    ingredients: [
+      { order: 1, ingredient: { name: 'stock' }, quantity: { amount: 500, quantityType: 'MILLS' } },
+      { order: 0, ingredient: { name: 'onion' }, quantity: { amount: 1, quantityType: 'ITEM' }, notes: 'diced' },
+      { order: 2, ingredient: { name: 'salt' } },
+    ],
+    steps: [
+      { order: 1, step: 'Simmer.' },
+      { order: 0, step: 'Start', isSection: true },
+    ],
+    images: [photoBase64],
+  };
+  const found = readRecipeFile(zipSync({ 'Soup.crumb': strToU8(JSON.stringify(crumb)) }));
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].draft.ingredients, ['1 onion, diced', '500 ml stock', 'salt']);
+  assert.deepEqual(found[0].draft.steps, ['Simmer.']);
+  assert.equal(found[0].draft.cookTime, 30);
+  assert.deepEqual(found[0].draft.tags, ['Winter']);
+});
+
+test('recipe files: a saved page with recipe data, and files without recipes', () => {
+  const html = page({ '@context': 'https://schema.org', '@type': 'Recipe', name: 'Salad', recipeIngredient: ['1 lettuce'], recipeInstructions: 'Wash it.' });
+  const [found] = readRecipeFile(strToU8(html));
+  assert.equal(found.draft.title, 'Salad');
+  assert.deepEqual(readRecipeFile(strToU8('%PDF-1.4 something')), []);
+  assert.deepEqual(readRecipeFile(strToU8('{"hello": "world"}')), []);
+  assert.deepEqual(readRecipeFile(zipSync({ 'a.txt': strToU8('hi') })), []);
+  assert.deepEqual(readRecipeFile(new Uint8Array([0x50, 0x4b, 1, 2])), []);
+});
