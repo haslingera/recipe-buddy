@@ -2,6 +2,7 @@
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
 export { Appear, useReduceMotion } from './Appear';
+export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';

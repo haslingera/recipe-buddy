@@ -86,8 +86,10 @@ async function savePhoto(photo: PhotoFile): Promise<string> {
   return id;
 }
 
+/** Removes a photo unless another recipe still uses it (copies made by the account share their photo). */
 async function removePhoto(id: string | null) {
   if (!id) return;
+  if (await getDatabase().recipes.filter((recipe) => recipe.imagePath === id).count()) return;
   await getDatabase().images.delete(id);
   const url = photoUrls.get(id);
   if (url) URL.revokeObjectURL(url);
@@ -248,17 +250,20 @@ const repository: RecipeRepository = {
     },
     adopt: async (defaultId, known) => {
       const recipes = getDatabase().recipes;
+      let moved = 0;
       await getDatabase().transaction('rw', recipes, async () => {
         for (const recipe of await recipes.where('changed').equals(1).toArray()) {
           if (recipe.collectionId === null) {
             await recipes.update(recipe.id, { collectionId: defaultId });
           } else if (!known.includes(recipe.collectionId)) {
             // From another account: a new recipe in this one's default collection, under a new id
+            moved += 1;
             await recipes.delete(recipe.id);
             if (!recipe.deletedAt) await recipes.add({ ...recipe, id: Crypto.randomUUID(), collectionId: defaultId, onAccount: 0 });
           }
         }
       });
+      return moved;
     },
     dropOutside: async (known) => {
       const recipes = getDatabase().recipes;

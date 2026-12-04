@@ -14,6 +14,8 @@ import { StepRow } from '@/components/recipe/StepRow';
 import {
   AddButton,
   Appear,
+  Avatar,
+  AvatarStack,
   BarTitle,
   BarTitleButton,
   Button,
@@ -40,6 +42,7 @@ import {
   Notice,
   Menu,
   PageHeader,
+  PeopleLine,
   Presence,
   Photo,
   PhotoField,
@@ -381,6 +384,27 @@ export default function ComponentsScreen() {
             <ListRow icon={DangerCircleIcon} title="anna@example.com" description={t('account.notSince', { when: t('account.yesterday', { time: '18:40' }) })} descriptionAlert />
             <ListRow title={t('account.deleteAccount')} destructive onPress={noop} />
           </ListGroup>
+        </Specimen>
+        <Specimen name='ListRow avatar badge (the people in a shared collection)'>
+          <ListGroup>
+            <ListRow avatar="Andreas" title={t('sharing.you', { name: 'Andreas' })} badge={t('sharing.owner')} />
+            <ListRow avatar="Lena" title="Lena" badge={t('sharing.editor')} accessory="chevron" onPress={noop} />
+            <ListRow avatar="Max" title="Max" badge={t('sharing.viewer')} accessory="chevron" onPress={noop} />
+            <ListRow icon={LinkIcon} title={t('sharing.inviteLinkTitle', { role: t('sharing.viewer') })} description={t('sharing.inviteLinkDays', { days: 6 })} onPress={noop} />
+          </ListGroup>
+        </Specimen>
+        <Specimen name='Avatar · Avatar size="small" · AvatarStack (a shared collection, at most 3)'>
+          <View style={styles.row}>
+            <Avatar name="Andreas" />
+            <Avatar name="Lena" />
+            <Avatar name="Max" />
+            <Avatar name="Tom" />
+            <Avatar name="Lena" size="small" />
+            <AvatarStack names={['Andreas', 'Lena', 'Max', 'Tom']} />
+          </View>
+        </Specimen>
+        <Specimen name="PeopleLine (under the overview's title, for a shared collection)">
+          <PeopleLine names={['Andreas', 'Lena']} text={`${t('sharing.with', { names: 'Lena' })} · ${t('collections.countMany', { count: 24 })}`} />
         </Specimen>
         <Specimen name="Divider label (between two ways of doing the same thing)">
           <Divider label={t('add.or')} />

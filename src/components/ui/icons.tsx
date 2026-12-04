@@ -3,7 +3,7 @@
 // settings screen shows. Import icons from here only, so the set and its line width are chosen in one place; copy a new
 // one from the same set and style.
 import type { ReactNode } from 'react';
-import Svg, { Circle, G, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 export type IconProps = { size?: number; color?: string };
 export type Icon = (props: IconProps) => ReactNode;
@@ -288,4 +288,36 @@ export const StarIcon = icon(
 /** The same star filled, for a star that is part of a rating. */
 export const StarFilledIcon = icon(
   <Path fill="currentColor" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />,
+);
+
+export const UsersGroupIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="9" cy="6" r="4" />
+      <Path d="M15 9C16.6569 9 18 7.65685 18 6C18 4.34315 16.6569 3 15 3" />
+      <Ellipse cx="9" cy="17" rx="7" ry="4" />
+      <Path d="M18 14C19.7542 14.3847 21 15.3589 21 16.5C21 17.5293 19.9863 18.4229 18.5 18.8704" />
+    </G>
+  </>,
+);
+
+export const UserPlusIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Circle cx="12" cy="6" r="4" />
+      <Path strokeLinejoin="round" d="M17 16.6666V19.3333" />
+      <Path strokeLinejoin="round" d="M15.666 18L18.3327 18" />
+      <Path d="M21 18C21 20.2091 19.2091 22 17 22C15.8869 22 14.8799 21.5453 14.1548 20.8115C13.4408 20.089 13 19.096 13 18C13 15.8976 14.6221 14.174 16.683 14.0124C16.7876 14.0042 16.8933 14 17 14C19.2091 14 21 15.7909 21 18Z" />
+      <Path d="M16.683 14.0124C15.4431 13.3838 13.8093 13.002 12.019 13.002C8.14253 13.002 5 14.7924 5 17.001C5 19.2096 8.14253 21 12.019 21C12.7637 21 13.4813 20.934 14.1548 20.8115" />
+    </G>
+  </>,
+);
+
+export const LogoutIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M9.00195 7C9.01406 4.82497 9.11051 3.64706 9.87889 2.87868C10.7576 2 12.1718 2 15.0002 2L16.0002 2C18.8286 2 20.2429 2 21.1215 2.87868C22.0002 3.75736 22.0002 5.17157 22.0002 8L22.0002 16C22.0002 18.8284 22.0002 20.2426 21.1215 21.1213C20.2429 22 18.8286 22 16.0002 22H15.0002C12.1718 22 10.7576 22 9.87889 21.1213C9.11051 20.3529 9.01406 19.175 9.00195 17" />
+      <Path strokeLinejoin="round" d="M15 12L2 12M5.5 15L2 12L5.5 9" />
+    </G>
+  </>,
 );

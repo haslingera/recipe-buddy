@@ -13,6 +13,7 @@ import {
   HeaderActions,
   IconButton,
   PageHeader,
+  PeopleLine,
   pageScroll,
   RowList,
   Text,
@@ -25,7 +26,8 @@ import {
 import { ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { collectionName, useCollections } from '@/lib/collections';
+import { collectionName, homeCollection, sharedLine, useCollections } from '@/lib/collections';
+import { useMyName } from '@/lib/sharing';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { colors, labelGap, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -40,7 +42,8 @@ export default function RecipeListScreen() {
   // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
   const { userId, collections, choice, choose } = useCollections();
   const [choosing, setChoosing] = useState(false);
-  const home = collections?.find((collection) => collection.isDefault) ?? null;
+  const myName = useMyName();
+  const home = homeCollection(collections);
   // A recipe in no collection yet (made while signed out, not synced yet) is on its way into the default one
   const collectionOf = useCallback((recipe: Recipe) => recipe.collectionId ?? home?.id ?? null, [home]);
   const recipes = useMemo(
@@ -122,6 +125,15 @@ export default function RecipeListScreen() {
           action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
         />,
         )}
+        {/* A shared collection says with whom */}
+        {choice?.kind === 'collection' && choice.collection.others.length ? (
+          <PeopleLine
+            names={choice.collection.role === 'owner' ? [myName ?? '', ...choice.collection.others] : choice.collection.others}
+            text={`${sharedLine(choice.collection, t)} · ${
+              recipes?.length === 1 ? t('collections.countOne') : t('collections.countMany', { count: recipes?.length ?? 0 })
+            }`}
+          />
+        ) : null}
         {recipes?.length ? (
           <View style={styles.finding}>
             <TextField

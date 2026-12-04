@@ -1,4 +1,4 @@
-import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
+import { type SQLiteDatabase, SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useMemo, type ReactNode } from 'react';
 
 import { migrateDb } from './migrations';
@@ -26,6 +26,13 @@ const listeners = new Set<() => void>();
 
 function notify() {
   listeners.forEach((listener) => listener());
+}
+
+/** Removes a photo unless another recipe still uses it (copies made by the account share their photo). */
+async function removeUnused(db: SQLiteDatabase, imagePath: string | null) {
+  if (!imagePath) return;
+  if (await db.getFirstAsync('SELECT 1 FROM recipes WHERE image_path = ? LIMIT 1', imagePath)) return;
+  removePhoto(imagePath);
 }
 
 export function DatabaseProvider({ children }: { children: ReactNode }) {
@@ -65,13 +72,13 @@ export function useRecipeRepository(): RecipeRepository {
       update: async (id, input) => {
         const before = await getRecipe(db, id);
         await updateRecipe(db, id, input);
-        if (before?.imagePath && before.imagePath !== input.imagePath) removePhoto(before.imagePath);
+        if (before?.imagePath && before.imagePath !== input.imagePath) await removeUnused(db, before.imagePath);
         notify();
       },
       remove: async (id) => {
         const before = await getRecipe(db, id);
         await deleteRecipe(db, id);
-        removePhoto(before?.imagePath ?? null);
+        await removeUnused(db, before?.imagePath ?? null);
         notify();
       },
       savePhoto,
@@ -98,16 +105,14 @@ export function useRecipeRepository(): RecipeRepository {
             return false;
           }
           await writeRemote(db, recipe);
-          if (local?.imagePath && local.imagePath !== recipe.imagePath) removePhoto(local.imagePath);
+          if (local?.imagePath && local.imagePath !== recipe.imagePath) await removeUnused(db, local.imagePath);
           notify();
           return true;
         },
-        adopt: async (defaultId, known) => {
-          await adoptRecipes(db, defaultId, known);
-        },
+        adopt: (defaultId, known) => adoptRecipes(db, defaultId, known),
         dropOutside: async (known) => {
           const gone = await dropOutside(db, known);
-          gone.forEach((recipe) => removePhoto(recipe.imagePath));
+          for (const recipe of gone) await removeUnused(db, recipe.imagePath);
           if (gone.length) notify();
         },
         forgetAccount: async () => {

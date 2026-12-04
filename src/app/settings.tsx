@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { NameSheet } from '@/components/account/NameSheet';
 import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
 import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -10,6 +11,7 @@ import { useAccount } from '@/lib/account';
 import { useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatSyncedTime } from '@/lib/format';
+import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
 import { samplePhoto } from '@/lib/samplePhoto';
@@ -177,6 +179,8 @@ function AccountSection() {
   const status = useSyncStatus();
   const { syncNow, forget } = useSync();
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const myName = useMyName();
+  const [naming, setNaming] = useState(false);
 
   // While the stored session is read at start, the section keeps its place without guessing
   if (account.status === 'unknown') return <Text variant="eyebrow">{t('account.section')}</Text>;
@@ -237,6 +241,13 @@ function AccountSection() {
           />
         ) : null}
         <ListRow
+          avatar={myName ?? ''}
+          title={myName ?? t('sharing.nameRow')}
+          description={myName ? t('sharing.nameRow') : t('sharing.nameRowEmpty')}
+          accessory="chevron"
+          onPress={() => setNaming(true)}
+        />
+        <ListRow
           title={t('account.signOut')}
           description={t('account.signOutHint')}
           onPress={async () => {
@@ -270,6 +281,7 @@ function AccountSection() {
       ) : problem ? (
         <Text variant="hint">{t(`account.${problem}`)}</Text>
       ) : null}
+      {naming ? <NameSheet userId={userId} initial={myName ?? null} onClose={() => setNaming(false)} /> : null}
     </>
   );
 }

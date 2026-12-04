@@ -5,7 +5,8 @@ import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
 import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
-import { fetchCollections, forgetCollections } from './collections';
+import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds } from './collections';
+import { forgetMyName } from './sharing';
 import { supabase } from './supabase';
 
 // Sync between this device and the account (Supabase, see supabase/migrations). The device stays the source: every
@@ -214,10 +215,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           applying.current = true;
           // The collections first: a recipe made while signed out goes into the default one, and the recipes of a
           // collection the account is no longer in leave this device
+          const before = knownCollectionIds(userId);
           const collections = await fetchCollections(userId).catch(fail);
           const known = collections.map((collection) => collection.id);
-          const home = collections.find((collection) => collection.isDefault);
-          if (home) await store.adopt(home.id, known);
+          // A collection joined since the last look has recipes older than where the downloads stopped
+          if (known.some((id) => !before.includes(id))) write(cursorKey(userId), null);
+          const home = homeCollection(collections);
+          // A change to a recipe the account may only view (its role changed meanwhile) can't go up: it stays as a new
+          // recipe in the default collection, and the original comes down again as it is
+          const editable = collections.filter(canEdit).map((collection) => collection.id);
+          if (home && (await store.adopt(home.id, editable)) > 0) write(cursorKey(userId), null);
           await upload(store);
           await download(store, userId);
           await store.dropOutside(known);
@@ -294,6 +301,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       await running.current;
       await store.forgetAccount();
       forgetCollections(forgottenUserId);
+      forgetMyName(forgottenUserId);
       write(cursorKey(forgottenUserId), null);
       write(lastSyncedKey(forgottenUserId), null);
     },

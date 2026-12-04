@@ -1,0 +1,195 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { SignInSteps } from '@/components/account/SignInSteps';
+import { AvatarStack, Button, Card, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
+import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { useRecipeRepository } from '@/db';
+import { useLanguage } from '@/i18n';
+import { useAccount } from '@/lib/account';
+import { showCollection } from '@/lib/collections';
+import { acceptInvite, inviteInfo, type InviteInfo, setMyName, type SharingProblem, useMyName } from '@/lib/sharing';
+import { useSync } from '@/lib/sync';
+import { labelGap, spacing } from '@/theme';
+
+/**
+ * What an invite link opens, on the web or in the app: whose collection it is and what the invited person may do in
+ * it. Signed out, they sign in with their email on this page (with their name, so the others see who joined) and are
+ * in; signed in, it is one button. A used, expired or cancelled link says so.
+ */
+export default function InviteScreen() {
+  const { token } = useLocalSearchParams<{ token: string }>();
+  const { t } = useLanguage();
+  const account = useAccount();
+  const myName = useMyName();
+  const repository = useRecipeRepository();
+  const { syncNow } = useSync();
+  const [info, setInfo] = useState<InviteInfo | null>(null);
+  const [loadProblem, setLoadProblem] = useState<SharingProblem | null>(null);
+  const [name, setName] = useState('');
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<SharingProblem | null>(null);
+  const [recipeCount, setRecipeCount] = useState(0);
+  // Signing in on this page means joining right after
+  const joinAfterSignIn = useRef(false);
+
+  useEffect(() => {
+    if (!token) return;
+    inviteInfo(token).then((answer) => {
+      setInfo(answer.data);
+      setLoadProblem(answer.problem);
+    });
+  }, [token, account.status]);
+
+  useEffect(() => {
+    repository.list().then((recipes) => setRecipeCount(recipes.length));
+  }, [repository]);
+
+  const signedIn = account.status === 'signedIn';
+  // Signed out the name is always asked (it is unknown until signed in); signed in only if there is none yet
+  const asksName = !signedIn || myName === null;
+
+  const join = useCallback(async () => {
+    if (account.status !== 'signedIn' || !token) return;
+    setBusy(true);
+    setProblem(null);
+    const named = name.trim() ? await setMyName(account.userId, name) : null;
+    const answer = named ? { data: null, problem: named } : await acceptInvite(account.userId, token);
+    setBusy(false);
+    if (answer.problem) {
+      setProblem(answer.problem);
+      return;
+    }
+    // The overview shows the collection, and sync brings its recipes
+    showCollection(account.userId, answer.data);
+    syncNow();
+    router.replace('/');
+  }, [account, token, name, syncNow]);
+
+  useEffect(() => {
+    if (account.status !== 'signedIn' || !joinAfterSignIn.current) return;
+    joinAfterSignIn.current = false;
+    join();
+  }, [account.status, join]);
+
+  function nameGiven() {
+    if (asksName && !name.trim()) {
+      setMissing(true);
+      return false;
+    }
+    return true;
+  }
+
+  if (!token) return null;
+  const owner = info?.ownerName ?? '';
+  const collectionName = info?.collectionName ?? t('collections.defaultOf', { name: owner });
+
+  const nameField = asksName ? (
+    <TextField
+      label={t('sharing.yourName')}
+      hint={t('sharing.yourNameHint')}
+      placeholder={t('sharing.yourNamePlaceholder')}
+      value={name}
+      onChangeText={(text) => {
+        setName(text);
+        setMissing(false);
+      }}
+      maxLength={40}
+      error={missing ? t('sharing.nameMissing') : null}
+    />
+  ) : null;
+
+  const joinProblem = problem
+    ? t(`invite.${problem === 'offline' || problem === 'limit' || problem === 'used' || problem === 'expired' || problem === 'gone' ? problem : 'failed'}`)
+    : null;
+
+  let content;
+  if (loadProblem) {
+    content = <Text variant="error">{t(`invite.${loadProblem === 'offline' ? 'offline' : 'failed'}`)}</Text>;
+  } else if (!info) {
+    content = null;
+  } else if (info.member && signedIn) {
+    content = (
+      <Card>
+        <EmptyState
+          icon={CheckCircleIcon}
+          title={t('invite.memberTitle', { name: collectionName })}
+          text={t('invite.memberText')}
+          action={{
+            label: t('invite.open'),
+            onPress: () => {
+              if (info.collectionId) showCollection(account.userId, info.collectionId);
+              router.replace('/');
+            },
+          }}
+        />
+      </Card>
+    );
+  } else if (info.status !== 'open') {
+    content = (
+      <Card>
+        <EmptyState
+          icon={LinkIcon}
+          title={t('invite.deadTitle')}
+          text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
+        />
+      </Card>
+    );
+  } else {
+    const one = info.recipeCount === 1;
+    const lead =
+      info.role === 'viewer'
+        ? t(one ? 'invite.leadViewOne' : 'invite.leadView', { owner, count: info.recipeCount })
+        : t(one ? 'invite.leadEditOne' : 'invite.leadEdit', { owner, count: info.recipeCount });
+    content = (
+      <View style={styles.blocks}>
+        <View style={styles.intro}>
+          {info.people.length ? <AvatarStack names={info.people} /> : null}
+          <Text variant="heading">{t('invite.join', { name: collectionName })}</Text>
+          <Text>{lead}</Text>
+        </View>
+        {signedIn ? (
+          <>
+            {nameField}
+            <View style={styles.action}>
+              <Button label={t('invite.joinAction')} icon={UsersGroupIcon} busy={busy} onPress={() => nameGiven() && join()} />
+              {joinProblem ? <Text variant="error">{joinProblem}</Text> : null}
+            </View>
+          </>
+        ) : (
+          <>
+            <SignInSteps
+              validate={() => {
+                if (!nameGiven()) return false;
+                joinAfterSignIn.current = true;
+                return true;
+              }}
+              footer={
+                recipeCount ? <Notice icon={CheckCircleIcon} title={t('signIn.keptTitle')} text={t('invite.kept', { home: t('list.title') })} /> : null
+              }
+            >
+              {nameField}
+            </SignInSteps>
+            {joinProblem ? <Text variant="error">{joinProblem}</Text> : null}
+          </>
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: t('invite.title') }} />
+      <PageHeader title={t('invite.title')} />
+      {content}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  blocks: { gap: spacing.xl },
+  intro: { gap: labelGap },
+  action: { gap: spacing.m },
+});

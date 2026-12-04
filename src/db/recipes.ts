@@ -168,12 +168,14 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
 }
 
 /** See `SyncStore.adopt`. */
-export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known: string[]) {
+export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known: string[]): Promise<number> {
+  let moved = 0;
   await db.withTransactionAsync(async () => {
     await db.runAsync('UPDATE recipes SET collection_id = ? WHERE changed = 1 AND collection_id IS NULL', defaultId);
     const strangers = (
       await db.getAllAsync<RecipeRow>('SELECT * FROM recipes WHERE changed = 1 AND collection_id IS NOT NULL')
     ).filter((row) => !known.includes(row.collection_id!));
+    moved = strangers.length;
     for (const row of strangers) {
       await db.runAsync('DELETE FROM recipes WHERE id = ?', row.id);
       if (row.deleted_at) continue;
@@ -194,6 +196,7 @@ export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known:
       );
     }
   });
+  return moved;
 }
 
 /** See `SyncStore.dropOutside`. Returns the recipes that went. */
