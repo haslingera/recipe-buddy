@@ -20,13 +20,15 @@ type Props = {
   trailing?: ReactNode;
   /** The height of a button row. Use small with a small trailing IconButton for a dense list. */
   size?: ControlSize;
+  /** The title of a group of ingredients ("Für den Teig") instead of an ingredient: no amount, in the label style. */
+  group?: boolean;
   /** The amount just changed by itself (scaled): it lights up for a moment. */
   amountChanged?: boolean;
 };
 
 
 /** One ingredient: the quantity in bold, then the name. */
-export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default', amountChanged = false }: Props) {
+export function IngredientRow({ amount, name, onPress, label, trailing, size = 'default', amountChanged = false, group = false }: Props) {
   const metrics = controlMetrics(size);
   // An icon button at the end has empty space around its icon. The row reaches out by that much, so the icon itself
   // ends on the content's right edge, in line with the fields.
@@ -34,7 +36,7 @@ export function IngredientRow({ amount, name, onPress, label, trailing, size = '
   // One line of text, so there is just a space between the two and a long name wraps like any sentence
   const content = (
     <View style={styles.content}>
-      <Text style={styles.line}>
+      <Text variant={group ? 'label' : undefined} style={styles.line}>
         {amount ? (
           <Text style={styles.amount}>
             <Highlight tone="text" play={amountChanged}>

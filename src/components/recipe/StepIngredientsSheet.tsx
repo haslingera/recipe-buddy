@@ -58,6 +58,8 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
         done={false}
         value={formatQuantity(ingredient, language)}
         label={ingredient.name}
+        // An ingredient listed twice (sugar for the dough and for the glaze) says which one it is
+        hint={ingredient.group && ingredients.some((other) => other.id !== ingredient.id && other.name.trim().toLowerCase() === ingredient.name.trim().toLowerCase()) ? ingredient.group : undefined}
         checked={Boolean(link)}
         onChange={(checked) => toggle(ingredient, checked)}
         trailing={

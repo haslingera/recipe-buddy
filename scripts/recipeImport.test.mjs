@@ -372,3 +372,63 @@ test('scaling the amounts in the form', async () => {
   assert.deepEqual(again.ingredients.map((item) => item.amount), [500, 6, 1.5, null]);
   assert.equal(again.scaling.from, 8);
 });
+
+test('ingredient groups', async () => {
+  const { groupTitleOf, startsGroup, renameGroup } = await import('../src/lib/ingredientGroups.ts');
+  assert.equal(groupTitleOf('Für die Glasur:'), 'Für die Glasur');
+  assert.equal(groupTitleOf('  For the dressing :  '), 'For the dressing');
+  assert.equal(groupTitleOf('2 tbsp:'), null);
+  assert.equal(groupTitleOf('olive oil'), null);
+  assert.equal(groupTitleOf(':'), null);
+
+  const list = [
+    { id: 'a', amount: 1, unit: '', name: 'Ei' },
+    { id: 'b', amount: 200, unit: 'g', name: 'Mehl', group: 'Teig' },
+    { id: 'c', amount: 50, unit: 'g', name: 'Zucker', group: 'Teig' },
+    { id: 'd', amount: 100, unit: 'g', name: 'Zucker', group: 'Glasur' },
+  ];
+  assert.deepEqual(list.map((_, index) => startsGroup(list, index)), [false, true, false, true]);
+  assert.deepEqual(renameGroup(list, 'b', 'Mürbteig').map((item) => item.group), [undefined, 'Mürbteig', 'Mürbteig', 'Glasur']);
+  // Removing a group: its ingredients join the one before
+  assert.deepEqual(renameGroup(list, 'd', null).map((item) => item.group), [undefined, 'Teig', 'Teig', 'Teig']);
+  assert.equal('group' in renameGroup(list, 'b', null)[1], false);
+});
+
+test('an ingredient listed twice in one group is one line, each step keeping its part', async () => {
+  const { mergeDuplicates } = await import('../src/lib/ingredientGroups.ts');
+  const ingredients = [
+    { id: 'oil1', amount: 2, unit: 'tbsp', name: 'Olivenöl' },
+    { id: 'onion', amount: 1, unit: '', name: 'Zwiebel' },
+    { id: 'salt1', amount: null, unit: '', name: 'Salz' },
+    { id: 'oil2', amount: 1, unit: 'tbsp', name: 'olivenöl' },
+    { id: 'salt2', amount: null, unit: '', name: 'Salz' },
+    { id: 'sugar1', amount: 50, unit: 'g', name: 'Zucker', group: 'Teig' },
+    { id: 'sugar2', amount: 100, unit: 'g', name: 'Zucker', group: 'Glasur' },
+  ];
+  const steps = [
+    { text: 'Zwiebel in Öl anbraten.', ingredients: [{ ingredientId: 'oil1' }, { ingredientId: 'onion' }] },
+    { text: 'Mit Öl und Salz abschmecken.', ingredients: [{ ingredientId: 'oil2' }, { ingredientId: 'salt2' }] },
+    { text: 'Alles Öl.', ingredients: [{ ingredientId: 'oil1' }, { ingredientId: 'oil2' }] },
+    { text: 'Glasur.', ingredients: [{ ingredientId: 'sugar2' }] },
+  ];
+  const result = mergeDuplicates(ingredients, steps);
+  assert.deepEqual(result.ingredients.map((item) => [item.id, item.amount]), [['oil1', 3], ['onion', 1], ['salt1', null], ['sugar1', 50], ['sugar2', 100]]);
+  assert.deepEqual(result.steps[0].ingredients, [{ ingredientId: 'oil1', amount: 2 }, { ingredientId: 'onion' }]);
+  assert.deepEqual(result.steps[1].ingredients, [{ ingredientId: 'oil1', amount: 1 }, { ingredientId: 'salt1' }]);
+  // Both parts together are all of it
+  assert.deepEqual(result.steps[2].ingredients, [{ ingredientId: 'oil1' }]);
+  assert.deepEqual(result.steps[3].ingredients, [{ ingredientId: 'sugar2' }]);
+  // Nothing twice: the same lists back
+  const single = [ingredients[1]];
+  assert.equal(mergeDuplicates(single, []).ingredients, single);
+});
+
+test("the model's answer: ingredient groups", () => {
+  const draft = draftFromModelAnswer(
+    JSON.stringify({ found: true, title: 'Kuchen', ingredients: ['200 g Mehl', '', '100 g Zucker'], ingredientGroups: ['Für den Teig:', null, 'Glasur'], steps: ['Backen.'] }),
+    null,
+  );
+  assert.deepEqual(draft.ingredientGroups, ['Für den Teig', 'Glasur']);
+  const none = draftFromModelAnswer(JSON.stringify({ found: true, title: 'K', ingredients: ['1 Ei'], ingredientGroups: [null], steps: ['x'] }), null);
+  assert.equal(none.ingredientGroups, undefined);
+});

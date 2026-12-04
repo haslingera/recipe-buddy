@@ -18,6 +18,8 @@ export type ImportedDraft = {
    * whole recipe and knows which of two sugars a step means; without it the app links what the steps' text mentions.
    */
   stepIngredients?: number[][];
+  /** The group each ingredient is in ("Für den Teig"), or null, one per ingredient. Only from the model. */
+  ingredientGroups?: (string | null)[];
   /** Where the page's cover photo is, as an absolute address */
   imageUrl: string | null;
 };

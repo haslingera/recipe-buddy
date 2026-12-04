@@ -6,6 +6,7 @@ import type { Ingredient, RecipeInput, Step } from '@/types/recipe';
 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
+import { mergeDuplicates } from './ingredientGroups';
 import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { ImportError } from './recipeImport/page';
@@ -63,7 +64,12 @@ export function siteName(url: string): string {
  * `sourceUrl` is the page it came from; a recipe read from photos has none.
  */
 export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null): RecipeInput {
-  const ingredients = draft.ingredients.map((line) => ({ id: Crypto.randomUUID(), ...parseIngredientLine(line) }));
+  const read = draft.ingredients.map((line, index) => {
+    const group = draft.ingredientGroups?.[index];
+    return { id: Crypto.randomUUID(), ...parseIngredientLine(line), ...(group ? { group } : {}) };
+  });
+  // An ingredient listed twice in the same group is one line, each step keeping its part of it
+  const { ingredients, steps } = mergeDuplicates(read, stepsWithIngredients(draft, read));
   return {
     title: draft.title,
     description: draft.description,
@@ -71,7 +77,7 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null):
     prepTime: draft.prepTime,
     cookTime: draft.cookTime,
     ingredients,
-    steps: stepsWithIngredients(draft, ingredients),
+    steps,
     imagePath: null,
     sourceNote: sourceUrl ? siteName(sourceUrl) : null,
     sourceUrl,

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
+import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { IngredientRow } from '@/components/recipe/IngredientRow';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
@@ -357,6 +358,21 @@ export default function ComponentsScreen() {
           <LinkImportField />
         </Specimen>
         <Specimen name="IngredientRow">
+          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
+        </Specimen>
+        <Specimen name="IngredientRow group (a group's title in the form: a button to edit it, a remove button)">
+          <IngredientRow
+            group
+            amount=""
+            name={t('catalog.sampleGroup')}
+            onPress={noop}
+            trailing={<IconButton icon={XIcon} tone="muted" label={t('common.close')} onPress={noop} />}
+          />
+        </Specimen>
+        <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
+          <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
+          <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
+          <IngredientGroupTitle title={t('catalog.sampleGroup')} />
           <IngredientRow amount={t('catalog.sampleAmount')} name={t('catalog.sampleIngredient')} />
         </Specimen>
         <Specimen name="IngredientRow onPress trailing (with a mouse, trailing shows on hover or keyboard focus; on touch always)">
@@ -768,6 +784,7 @@ function FormCatalog() {
   const [sheet, setSheet] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([
     { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
+    { id: 'sample-2', amount: 2, unit: 'tbsp', name: t('catalog.sampleIngredient'), group: t('catalog.sampleGroup') },
   ]);
 
   return (
@@ -857,7 +874,7 @@ function FormCatalog() {
           </Sheet>
         ) : null}
       </Specimen>
-      <Specimen name="IngredientEditor">
+      <Specimen name="IngredientEditor (a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
       </Specimen>
     </>

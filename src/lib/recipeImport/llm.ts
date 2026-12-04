@@ -19,12 +19,15 @@ name, not the post's first line.`,
 export type Source = keyof typeof intro;
 
 export const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
-{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "steps": string[], "stepIngredients": number[][]}
+{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "ingredientGroups": (string | null)[], "steps": string[], "stepIngredients": number[][]}
 - "found" is false if the page does not contain one recipe.
 - Keep the page's language. Do not translate.
 - Write everything in the normal capitalization of its language, never in capital letters only, even where the page
   prints it that way: "SPAGHETTI CARBONARA" is "Spaghetti carbonara", "APFELKUCHEN VOM BLECH" is "Apfelkuchen vom Blech".
 - "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil".
+- "ingredientGroups": one entry per ingredient, in the same order: the title of the group the page lists it under
+  ("Für den Teig", "For the dressing"), without a colon, or null when the page doesn't group its ingredients. A group's
+  title is never an ingredient of its own.
 - "steps": one entry per preparation step, without numbering.
 - "stepIngredients": one entry per step, in the same order: the numbers of the ingredients that step uses, counting the
   entries of "ingredients" from 1, or [] for a step that uses none. Count an ingredient the step means without naming
@@ -79,8 +82,22 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null, pa
     ingredients,
     steps,
     ...stepLinks(record, steps.length),
+    ...groups(record),
     imageUrl,
   };
+}
+
+/** The group of each kept ingredient, or nothing when the answer has none or doesn't fit the ingredients. */
+function groups(record: Record<string, unknown>): { ingredientGroups?: (string | null)[] } {
+  const given = Array.isArray(record.ingredients) ? record.ingredients : [];
+  const titles = record.ingredientGroups;
+  if (!Array.isArray(titles) || titles.length !== given.length) return {};
+  const kept = given.flatMap((item, index) => {
+    if (typeof item !== 'string' || !item.trim()) return [];
+    const title = titles[index];
+    return [typeof title === 'string' && title.trim() ? title.trim().replace(/\s*:$/, '') : null];
+  });
+  return kept.some(Boolean) ? { ingredientGroups: kept } : {};
 }
 
 /**

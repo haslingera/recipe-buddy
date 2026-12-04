@@ -8,6 +8,7 @@ import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/compo
 import { useLanguage } from '@/i18n';
 import { formatAmount } from '@/lib/format';
 import { formatIngredientLine, formatQuantity, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
+import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
 import { colors, controlHeight, fonts, labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
@@ -43,9 +44,14 @@ function ownUnitsOf(list: Ingredient[]): string[] {
  */
 const rowEditor: 'text' | 'sheet' = 'text';
 
+// The line edits a group's title when what it edits has this id: the prefix and the id of the group's first ingredient
+const groupPrefix = 'group:';
+
 /**
  * The ingredients of a recipe. A new one is typed as a single line ("2 tbsp olive oil"); the amount and unit are
  * recognized while typing. A row is one button that turns into that line again (or opens a sheet, see `rowEditor`).
+ * A line ending in a colon ("Für die Glasur:") starts a group: the ingredients typed after it are in it, under its
+ * title, which is a row like an ingredient's, to edit or remove. A group without ingredients goes with the line.
  */
 export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }: Props) {
   const { t, language } = useLanguage();
@@ -67,6 +73,25 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     if (node) input.current = node;
   }, []);
   const sessionRef = useRef(0);
+  // A group just typed, waiting for its first ingredient, and the id that ingredient will have, so the group's title
+  // keeps its place in the list when the ingredient arrives
+  const [pendingGroup, setPendingGroupState] = useState<string | null>(null);
+  const pendingGroupRef = useRef<string | null>(null);
+  const [nextId, setNextIdState] = useState(() => Crypto.randomUUID());
+  const nextIdRef = useRef(nextId);
+
+  function setPendingGroup(title: string | null) {
+    pendingGroupRef.current = title;
+    setPendingGroupState(title);
+  }
+
+  /** The id of the next new ingredient, and a fresh one after it. */
+  function takeNextId(): string {
+    const id = nextIdRef.current;
+    nextIdRef.current = Crypto.randomUUID();
+    setNextIdState(nextIdRef.current);
+    return id;
+  }
 
   /** A new field, which takes the focus. */
   function newField() {
@@ -109,8 +134,21 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
   function withDraft(): Ingredient[] | null {
     const list = latest.current.ingredients;
     const editing = editingRef.current;
+    if (editing?.id.startsWith(groupPrefix)) {
+      // A group's title: renamed, or removed when cleared (its ingredients join the group before)
+      if (draftRef.current === editing.text) return null;
+      const text = draftRef.current.trim();
+      const title = groupTitleOf(text) ?? (text.replace(/:$/, '').trim() || null);
+      return renameGroup(list, editing.id.slice(groupPrefix.length), title);
+    }
     const parts = parseIngredientLine(draftRef.current, ownUnitsOf(list));
-    if (!editing) return parts.name ? [...list, { id: Crypto.randomUUID(), ...parts }] : null;
+    if (!editing) {
+      if (!parts.name) return null;
+      // In the group just typed, or else in the group of the ingredient before it
+      const group = pendingGroupRef.current ?? list[list.length - 1]?.group;
+      setPendingGroup(null);
+      return [...list, { id: takeNextId(), ...parts, ...(group ? { group } : {}) }];
+    }
     if (!draftRef.current.trim()) return list.filter((item) => item.id !== editing.id);
     // Left as it was, or without a name: the ingredient stays exactly as it is
     if (draftRef.current === editing.text || !parts.name) return null;
@@ -123,7 +161,23 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     setEditing(null);
   }
 
+  /** A new line typed as a group's title: the group waits under the list for its first ingredient. Says whether it was one. */
+  function takeGroupTitle(): boolean {
+    const title = editingRef.current ? null : groupTitleOf(draftRef.current);
+    if (!title) return false;
+    setPendingGroup(title);
+    return true;
+  }
+
   function submit() {
+    if (takeGroupTitle()) {
+      // The title takes the line's place, and a new line opens under it, like after an ingredient
+      setJustTyped(`${groupPrefix}${nextIdRef.current}`);
+      setOpenFrom(Math.max(0, lineHeight - (controlHeight + spacing.s)));
+      setDraft('');
+      newField();
+      return;
+    }
     const empty = !draftRef.current.trim();
     const next = withDraft();
     setJustTyped(!editingRef.current && next ? next[next.length - 1].id : null);
@@ -148,6 +202,10 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
   /** Takes in what the line holds. Text that is no ingredient yet (an amount without a name) stays in the line. */
   function takeIn(): Ingredient[] | null {
     setJustTyped(null);
+    if (takeGroupTitle()) {
+      clearLine();
+      return null;
+    }
     const next = withDraft();
     const unfinished = !next && draftRef.current.trim() && !parseIngredientLine(draftRef.current, ownUnitsOf(latest.current.ingredients)).name;
     if (next) onChange(next);
@@ -179,6 +237,8 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     }
     takeIn();
     leave();
+    // A group that is left without an ingredient goes with the line. (Via a button it waits: Add ingredient opens it again)
+    if (!draftRef.current.trim()) setPendingGroup(null);
   }
 
   function startAdding() {
@@ -201,9 +261,20 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     if (draftRef.current) return false;
     const list = latest.current.ingredients;
     const editing = editingRef.current;
-    // Backspace on a cleared ingredient removes it and carries on with the one before
-    const rest = editing ? list.filter((item) => item.id !== editing.id) : list;
-    const end = editing ? list.findIndex((item) => item.id === editing.id) : list.length;
+    // Backspace under a group still waiting for its first ingredient takes its title back into the line
+    if (!editing && pendingGroupRef.current) {
+      const text = `${pendingGroupRef.current}:`;
+      setPendingGroup(null);
+      setDraft(text);
+      newField();
+      setCaret({ field: sessionRef.current, at: text.length });
+      return true;
+    }
+    const groupStart = editing?.id.startsWith(groupPrefix) ? editing.id.slice(groupPrefix.length) : null;
+    // Backspace on a cleared ingredient removes it, and on a cleared group's title the group, and carries on with the
+    // ingredient before
+    const rest = groupStart ? renameGroup(list, groupStart, null) : editing ? list.filter((item) => item.id !== editing.id) : list;
+    const end = editing ? list.findIndex((item) => item.id === (groupStart ?? editing.id)) : list.length;
     const previous = list[end - 1];
     if (editing) onChange(rest);
     if (!previous) {
@@ -240,6 +311,21 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     setCaret({ field: sessionRef.current, at: text.length });
   }
 
+  /** A press on a group's title: the line opens in its place with the title and its colon. */
+  function editGroup(firstId: string, title: string) {
+    const id = `${groupPrefix}${firstId}`;
+    if (editingRef.current?.id === id) return;
+    setJustTyped(null);
+    const next = withDraft();
+    if (next) onChange(next);
+    const text = `${title}:`;
+    setOpen(true);
+    setEditing({ id, text });
+    setDraft(text);
+    newField();
+    setCaret({ field: sessionRef.current, at: text.length });
+  }
+
   function pickUnit(key: string) {
     const typing = unitBeingTyped(draftRef.current);
     if (!typing) return;
@@ -254,7 +340,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
   const parsed = parseIngredientLine(draft, ownUnitsOf(ingredients));
   const enterKey = t('form.keyEnter');
   // Says what Enter does right now
-  const hintKey = draft.trim() ? 'form.ingredientEnterAdds' : 'form.ingredientsEnterDone';
+  const hintKey = !draft.trim() ? 'form.ingredientsEnterDone' : !editingId && groupTitleOf(draft) ? 'form.groupEnterStarts' : 'form.ingredientEnterAdds';
 
   /** The field of the line. */
   const lineField = (
@@ -317,7 +403,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
             },
           ]
         : []),
-      ...(parsed.amount !== null
+      ...(parsed.amount !== null && !editingId?.startsWith(groupPrefix)
         ? [
             {
               key: 'recognized',
@@ -341,7 +427,44 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
     <View>
       <Presence
         items={[
-          ...ingredients.map((item, index) => ({
+          ...ingredients.flatMap((item, index) => [
+            // The title of a group, before its first ingredient
+            ...(startsGroup(ingredients, index) && item.group
+              ? [
+              {
+                key: `${groupPrefix}${item.id}`,
+                still: `${groupPrefix}${item.id}` === justTyped,
+                leavingBox: `${groupPrefix}${item.id}` === editingId ? undefined : styles.rowBox,
+                node: (
+                  <View style={index === 0 ? undefined : styles.groupSpace}>
+                    {`${groupPrefix}${item.id}` === editingId ? (
+                      <>
+                        {lineField}
+                        <Presence items={underItems} />
+                      </>
+                    ) : (
+                      <IngredientRow
+                        group
+                        amount=""
+                        name={item.group}
+                        label={t('form.editGroup', { name: item.group })}
+                        onPress={() => editGroup(item.id, item.group ?? '')}
+                        trailing={
+                          <IconButton
+                            icon={XIcon}
+                            tone="muted"
+                            label={t('form.removeGroup', { name: item.group })}
+                            onPress={() => onChange(renameGroup(ingredients, item.id, null))}
+                          />
+                        }
+                      />
+                    )}
+                  </View>
+                ),
+              },
+              ]
+              : []),
+            {
             key: item.id,
             // The line Enter just finished, in its place, doesn't arrive; a row the focus leaving made does
             still: item.id === justTyped,
@@ -349,7 +472,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
             leavingBox: item.id === editingId ? undefined : styles.rowBox,
             node: (
               <>
-                {index > 0 ? <Divider tight /> : null}
+                {index > 0 && !startsGroup(ingredients, index) ? <Divider tight /> : null}
                 <View onLayout={item.id === editingId ? (event) => setLineHeight(event.nativeEvent.layout.height) : undefined}>
                   {item.id === editingId ? (
                     lineField
@@ -374,7 +497,44 @@ export function IngredientEditor({ ingredients, onChange, onDone, changed, ref }
                 </View>
               </>
             ),
-          })),
+          },
+          ]),
+          // A group just typed, waiting for its first ingredient: under the list, over the line
+          ...(open && pendingGroup
+            ? [
+              {
+                key: `${groupPrefix}${nextId}`,
+                still: `${groupPrefix}${nextId}` === justTyped,
+                leavingBox: `${groupPrefix}${nextId}` === editingId ? undefined : styles.rowBox,
+                node: (
+                  <View style={ingredients.length === 0 ? undefined : styles.groupSpace}>
+                    {`${groupPrefix}${nextId}` === editingId ? (
+                      <>
+                        {lineField}
+                        <Presence items={underItems} />
+                      </>
+                    ) : (
+                      <IngredientRow
+                        group
+                        amount=""
+                        name={pendingGroup}
+                        label={t('form.editGroup', { name: pendingGroup })}
+                        onPress={undefined}
+                        trailing={
+                          <IconButton
+                            icon={XIcon}
+                            tone="muted"
+                            label={t('form.removeGroup', { name: pendingGroup })}
+                            onPress={() => setPendingGroup(null)}
+                          />
+                        }
+                      />
+                    )}
+                  </View>
+                ),
+              },
+              ]
+            : []),
           // The space between the rows and what follows comes and goes with them
           ...(ingredients.length > 0 ? [{ key: 'after-rows', still: justTyped !== null, node: <View style={styles.space} /> }] : []),
         ]}
@@ -438,6 +598,8 @@ const styles = StyleSheet.create({
   hint: { paddingTop: labelGap },
   underLine: { paddingTop: spacing.s },
   space: { height: spacing.s },
+  // A group's title sits apart from the ingredients before it; the space is inside, so it comes and goes with it
+  groupSpace: { paddingTop: spacing.m },
   rowBox: { left: -Tappable.inset, right: -Tappable.inset },
   add: { flexDirection: 'row' },
   recognized: { fontFamily: fonts.bodySemiBold },
