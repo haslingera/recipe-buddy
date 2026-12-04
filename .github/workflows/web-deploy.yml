@@ -52,7 +52,11 @@ jobs:
             relation: ["delegate_permission/common.handle_all_urls"],
             target: { namespace: "android_app", package_name: "com.ahaslinger.recipebuddy", sha256_cert_fingerprints: $fingerprints }
           }]' > public/.well-known/assetlinks.json
-      - run: npx expo export --platform web
+      - name: Export
+        # The production web version hides the developer tools (src/lib/devTools.ts); previews keep them for review.
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then export EXPO_PUBLIC_HIDE_DEV_TOOLS=1; fi
+          npx expo export --platform web
       - id: deploy
         name: Deploy to EAS Hosting
         run: |

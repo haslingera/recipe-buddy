@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
@@ -65,6 +66,7 @@ import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
+import { showDevTools } from '@/lib/devTools';
 import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
@@ -83,6 +85,12 @@ const iconTones = ['default', 'muted'] as const;
  * The captions are component names from the code and stay untranslated on purpose.
  */
 export default function ComponentsScreen() {
+  // Not part of the production web version (src/lib/devTools.ts)
+  if (!showDevTools) return <Redirect href="/" />;
+  return <Catalog />;
+}
+
+function Catalog() {
   const { t, language, setPreference } = useLanguage();
   const [toast, setToast] = useState(false);
 
