@@ -16,7 +16,10 @@ type Props = {
   descriptionEnd?: ReactNode;
   /** A small 4:3 picture at the start of the row. Without one a placeholder takes its place, so the titles stay in line. */
   media?: ReactNode;
-  onPress: () => void;
+  /** Without it the row is only shown (a stopped link in the list of sent recipes). */
+  onPress?: () => void;
+  /** Quieter, for something that is over. */
+  dimmed?: boolean;
 };
 
 /**
@@ -24,13 +27,14 @@ type Props = {
  * the next. Its hover fill reaches past the content's edges, so
  * the text stays on them.
  */
-export function MediaRow({ title, description, descriptionEnd, media, onPress }: Props) {
+export function MediaRow({ title, description, descriptionEnd, media, onPress, dimmed = false }: Props) {
   return (
     <Pressable
       {...instantPress}
-      accessibilityRole="link"
-      onPress={withTap(onPress)}
-      style={(state) => [styles.row, fillStyle(interaction(state))]}
+      accessibilityRole={onPress ? 'link' : undefined}
+      disabled={!onPress}
+      onPress={onPress ? withTap(onPress) : undefined}
+      style={(state) => [styles.row, onPress ? fillStyle(interaction(state)) : null, dimmed ? styles.dimmed : null]}
     >
       <View style={styles.media}>{media ?? <ChefHatIcon size={22} color={colors.muted} />}</View>
       <View style={styles.text}>
@@ -57,6 +61,7 @@ export function MediaRow({ title, description, descriptionEnd, media, onPress }:
 const inset = spacing.s;
 
 const styles = StyleSheet.create({
+  dimmed: { opacity: 0.5 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

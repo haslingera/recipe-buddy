@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
 import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
-import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -14,6 +14,7 @@ import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
+import { useSentLinks } from '@/lib/useSentLinks';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import type { UnitSystem } from '@/lib/unitConversion';
@@ -121,7 +122,11 @@ type ExportState = { name: 'idle' } | { name: 'packing'; done: number; total: nu
 function RecipesSection() {
   const { t } = useLanguage();
   const repository = useRecipeRepository();
+  const account = useAccount();
   const [exporting, setExporting] = useState<ExportState>({ name: 'idle' });
+  // Once a recipe was sent as a link, the list of them is here (stopped ones don't count as links)
+  const { links: sent } = useSentLinks(account.status === 'signedIn');
+  const sentCount = sent?.filter((link) => !link.stoppedAt).length ?? 0;
 
   async function exportAll() {
     if (exporting.name === 'packing') return;
@@ -166,6 +171,15 @@ function RecipesSection() {
           descriptionAlert={exporting.name === 'failed'}
           onPress={exportAll}
         />
+        {sent?.length ? (
+          <ListRow
+            icon={LinkIcon}
+            title={t('settings.sentRecipes')}
+            description={t(sentCount === 1 ? 'settings.sentRecipesOne' : 'settings.sentRecipesCount', { count: sentCount })}
+            accessory="chevron"
+            onPress={() => router.push('/sent-recipes')}
+          />
+        ) : null}
       </ListGroup>
       <Text variant="hint">{t('settings.recipesNote')}</Text>
     </>
