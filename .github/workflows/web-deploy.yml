@@ -35,12 +35,13 @@ jobs:
       - name: Android app links
         # Invite and recipe links open in the Android app once Android finds the app's signing certificate here
         # (public/.well-known/assetlinks.json). Its fingerprint comes from the app's EAS credentials; without it the
-        # links simply keep opening in the browser.
+        # links simply keep opening in the browser. Android wants it as "AB:CD:…", EAS answers "abcd…".
         run: |
           query='{ app { byFullName(fullName: "@ahaslinger/recipe-buddy") { androidAppCredentials(filter: { applicationIdentifier: "com.ahaslinger.recipebuddy" }) { androidAppBuildCredentialsList { isDefault androidKeystore { sha256CertificateFingerprint } } } } } }'
           answer=$(curl -s https://api.expo.dev/graphql -H "Authorization: Bearer $EXPO_TOKEN" -H 'content-type: application/json' \
             -d "$(jq -n --arg query "$query" '{query: $query}')")
-          fingerprints=$(echo "$answer" | jq -c '[.data.app.byFullName.androidAppCredentials[]?.androidAppBuildCredentialsList[]?.androidKeystore.sha256CertificateFingerprint // empty] | unique')
+          fingerprints=$(echo "$answer" | jq -c '[.data.app.byFullName.androidAppCredentials[]?.androidAppBuildCredentialsList[]?.androidKeystore.sha256CertificateFingerprint // empty]
+            | map(ascii_upcase | gsub(":"; "") | [scan("..")] | join(":")) | unique')
           if [ -z "$fingerprints" ] || [ "$fingerprints" = "[]" ] || [ "$fingerprints" = "null" ]; then
             echo "::warning::No Android signing fingerprint from EAS, so no app links: $(echo "$answer" | head -c 300)"
             exit 0
