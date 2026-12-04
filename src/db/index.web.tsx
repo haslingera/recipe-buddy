@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie';
 import * as Crypto from 'expo-crypto';
 import type { ReactNode } from 'react';
 
+import { profiled } from '@/lib/testProfile';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
 import type { PhotoFile, RecipeRepository, SyncRecipe } from './repository';
@@ -27,7 +28,7 @@ const listeners = new Set<() => void>();
 
 function getDatabase(): RecipeDatabase {
   if (!database) {
-    database = new Dexie('recipebuddy') as RecipeDatabase;
+    database = new Dexie(profiled('recipebuddy')) as RecipeDatabase;
     // Schema changes: add a new version() with the changed stores and an upgrade(), never edit old ones.
     database.version(1).stores({ recipes: 'id, updatedAt' });
     // Cover photos, as image files. A recipe's `imagePath` is the id of its photo.
@@ -64,7 +65,7 @@ function getDatabase(): RecipeDatabase {
 
 function getChannel(): BroadcastChannel | null {
   if (!channel && typeof BroadcastChannel !== 'undefined') {
-    channel = new BroadcastChannel('recipebuddy-recipes');
+    channel = new BroadcastChannel(profiled('recipebuddy-recipes'));
     channel.onmessage = () => listeners.forEach((listener) => listener());
   }
   return channel;

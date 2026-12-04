@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { supabasePublishableKey, supabaseUrl } from './supabaseConfig';
+import { testProfile } from './testProfile';
 
 let client: SupabaseClient | null = null;
 
@@ -21,6 +22,9 @@ export function supabase(): SupabaseClient {
         persistSession: true,
         // Sign-in is a code typed into the app, never a link back into it
         detectSessionInUrl: false,
+        // A test profile's tab (web) is a device of its own. The key also names the channel through which tabs pass
+        // sign-ins to each other, so it has to differ, not only the storage.
+        ...(testProfile() ? { storageKey: `sb-test-${testProfile()}-auth-token` } : {}),
       },
     });
     // On iOS and Android the session is only kept fresh while the app is in front
