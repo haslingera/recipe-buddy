@@ -1,7 +1,8 @@
 name: Web deploy
 
 # Deploys the web app to EAS Hosting from GitHub's runners (not Expo Workflows, so it uses no
-# Expo CI/CD minutes). Pull requests get a preview deployment and a comment with the link;
+# Expo CI/CD minutes). Pull requests get a preview deployment and a comment with the link and
+# links that open it as signed-in test users (`?testProfile=`, needs ENABLE_TEST_LOGIN=1 in the EAS preview environment);
 # `main` is published as the production web version.
 # Needs the repository secret EXPO_TOKEN (an access token from expo.dev/settings/access-tokens).
 on:
@@ -54,7 +55,15 @@ jobs:
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const sha = context.payload.pull_request.head.sha.slice(0, 7);
-            const body = `${marker}\n**Web preview:** ${process.env.URL}\n\nDeployed from \`${sha}\`.`;
+            const url = process.env.URL.replace(/\/$/, '');
+            // The same deployment twice: as it is, and as signed-in test users (the preview environment has
+            // ENABLE_TEST_LOGIN; each ?testProfile tab is a device of its own, see CLAUDE.md)
+            const body = [
+              marker,
+              `**Web preview:** ${url}`,
+              `**Test users:** [Lena](${url}/?testProfile=lena) · [Max](${url}/?testProfile=max) (signed in, each in its own tab)`,
+              `Deployed from \`${sha}\`.`,
+            ].join('\n\n');
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
             const existing = comments.find((comment) => comment.body?.includes(marker));
             if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
