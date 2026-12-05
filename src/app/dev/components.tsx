@@ -278,6 +278,13 @@ function Catalog() {
             forceShow
           />
         </Specimen>
+        <Specimen name="PageHeader trailing (the page's ⋯ menu right beside the title; on a phone it is in the navigation bar instead)">
+          <PageHeader
+            title={t('form.newTitle')}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+            forceShow
+          />
+        </Specimen>
         <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
           <View style={styles.row}>
             <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />

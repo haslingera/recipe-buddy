@@ -73,6 +73,8 @@ type Props = {
   watch?: boolean;
   /** Makes the title a button that opens a choice (a caret after it), like the overview's collections. */
   menu?: TitleMenu;
+  /** A control right beside the title, like the page's "⋯" menu, so it is easy to find. */
+  trailing?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -80,7 +82,7 @@ type Props = {
 export type TitleMenu = { label: string; onPress: () => void };
 
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, trailing, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
 
@@ -89,8 +91,8 @@ export function LargeTitle({ title, watch = true, menu, style }: Props) {
     return register({ title, ref });
   }, [watch, register, title]);
 
-  return (
-    <View ref={ref} collapsable={false} style={style}>
+  const text = (
+    <>
       {menu ? (
         // The fill's room sits outside the text, so the title stays on the content's left edge
         <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
@@ -102,9 +104,22 @@ export function LargeTitle({ title, watch = true, menu, style }: Props) {
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined}>
           {title}
         </Text>
+      )}
+    </>
+  );
+
+  return (
+    <View ref={ref} collapsable={false} style={style}>
+      {trailing ? (
+        <View style={styles.withTrailing}>
+          {text}
+          {trailing}
+        </View>
+      ) : (
+        text
       )}
     </View>
   );
@@ -114,4 +129,6 @@ const styles = StyleSheet.create({
   menu: { alignSelf: 'flex-start', maxWidth: '100%', marginHorizontal: -Tappable.inset },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuText: { flexShrink: 1 },
+  // The control sits right after the title, not at the far end of the line
+  withTrailing: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4 },
 });

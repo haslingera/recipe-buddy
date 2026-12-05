@@ -18,6 +18,7 @@ import {
   Text,
   TextField,
   TextLink,
+  useCompact,
   useScreenVisit,
 } from '@/components/ui';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -31,6 +32,7 @@ import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
 export default function CookbookScreen() {
+  const compact = useCompact();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
@@ -71,28 +73,29 @@ export default function CookbookScreen() {
   };
   const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
+  const menu = (
+    <Menu
+      label={t('detail.more')}
+      closeLabel={t('common.close')}
+      actions={[
+        { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(true) },
+        { label: t('cookbooks.delete'), icon: TrashIcon, onPress: () => setDeleting(true), destructive: true },
+      ]}
+    />
+  );
+
   return (
     // While it is empty, the button in the empty state takes over
     <Screen floating="bar" action={recipes.length ? { label: t('list.add'), onPress: addRecipe } : undefined}>
       <Stack.Screen
         options={{
           title: cookbook.name,
-          headerRight: () => (
-            <HeaderActions>
-              <Menu
-                label={t('detail.more')}
-                closeLabel={t('common.close')}
-                actions={[
-                  { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(true) },
-                  { label: t('cookbooks.delete'), icon: TrashIcon, onPress: () => setDeleting(true), destructive: true },
-                ]}
-              />
-            </HeaderActions>
-          ),
+          // Beside the title where it is in the content; in the navigation bar on a phone
+          headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
         }}
       />
       <View style={styles.header}>
-        <PageHeader title={cookbook.name} />
+        <PageHeader title={cookbook.name} trailing={menu} />
         {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
       </View>
       {recipes.length > 5 ? (

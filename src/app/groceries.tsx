@@ -15,6 +15,7 @@ import {
   Screen,
   Text,
   TextLink,
+  useCompact,
   useScreenVisit,
 } from '@/components/ui';
 import { BasketIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
@@ -34,6 +35,7 @@ import { labelGap, motion, spacing } from '@/theme';
  * one line after another ("500 g flour"), with things bought before to tap. The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
+  const compact = useCompact();
   const { t, language } = useLanguage();
   const visit = useScreenVisit();
   const { collections } = useCollections();
@@ -125,41 +127,39 @@ export default function GroceriesScreen() {
   if (!rows) return null;
   const any = rows.open.length + rows.ticked.length > 0;
   const startAdding = () => setComposing(true);
+  const menu = (
+    <Menu
+      label={t('detail.more')}
+      closeLabel={t('common.close')}
+      actions={[
+        {
+          label: t('groceries.removeAll'),
+          icon: TrashIcon,
+          destructive: true,
+          onPress: async () => {
+            const sure = await confirmDestructive({
+              title: t('groceries.removeAllTitle'),
+              message: t('groceries.removeAllText'),
+              actionLabel: t('groceries.removeAll'),
+              cancelLabel: t('common.cancel'),
+            });
+            if (sure) remove([...rows.open, ...rows.ticked]);
+          },
+        },
+      ]}
+    />
+  );
 
   return (
     <>
       <Screen floating="action" action={any && !composing ? { label: t('groceries.add'), onPress: startAdding } : undefined}>
         <Stack.Screen
           options={{
-            headerRight: any
-              ? () => (
-                  <HeaderActions>
-                    <Menu
-                      label={t('detail.more')}
-                      closeLabel={t('common.close')}
-                      actions={[
-                        {
-                          label: t('groceries.removeAll'),
-                          icon: TrashIcon,
-                          destructive: true,
-                          onPress: async () => {
-                            const sure = await confirmDestructive({
-                              title: t('groceries.removeAllTitle'),
-                              message: t('groceries.removeAllText'),
-                              actionLabel: t('groceries.removeAll'),
-                              cancelLabel: t('common.cancel'),
-                            });
-                            if (sure) remove([...rows.open, ...rows.ticked]);
-                          },
-                        },
-                      ]}
-                    />
-                  </HeaderActions>
-                )
-              : undefined,
+            // Beside the title where it is in the content; in the navigation bar on a phone
+            headerRight: any && compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
           }}
         />
-        <PageHeader title={t('groceries.title')} />
+        <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
         {any ? (
           <Appear replay={visit} style={styles.sections}>
             {rows.open.length ? (

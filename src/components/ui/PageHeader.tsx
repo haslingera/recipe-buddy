@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { controlHeight, spacing, titleGap } from '@/theme';
@@ -11,13 +12,15 @@ type Props = {
   titleMenu?: TitleMenu;
   /** The title is in the navigation bar on a phone, so there is nothing to show; this shows it anyway (the catalog). */
   forceShow?: boolean;
+  /** A control right beside the title (the page's "⋯" menu). On a phone, where the title is in the navigation bar, the page puts it there instead. */
+  trailing?: ReactNode;
 };
 
 /**
  * The large title of a page, in the content (the navigation bar above it stays without a title; on a phone the title is in the bar instead and this renders nothing). Put it first in the
  * content, with `spacing.m` between the content's blocks, so every page has the same room under its title.
  */
-export function PageHeader({ title, titleMenu, forceShow }: Props) {
+export function PageHeader({ title, titleMenu, forceShow, trailing }: Props) {
   const { width } = useWindowDimensions();
   const compact = useCompact();
 
@@ -28,7 +31,7 @@ export function PageHeader({ title, titleMenu, forceShow }: Props) {
   return (
     <View style={[styles.header, { minHeight: controlHeight + bottom, paddingBottom: bottom }]}>
       {/* The catalog's specimens are not the catalog's own title */}
-      <LargeTitle title={title} watch={!forceShow} menu={titleMenu} style={styles.title} />
+      <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
     </View>
   );
 }
