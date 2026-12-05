@@ -591,3 +591,30 @@ test('recipe files: a saved page with recipe data, and files without recipes', (
   assert.deepEqual(readRecipeFile(zipSync({ 'a.txt': strToU8('hi') })), []);
   assert.deepEqual(readRecipeFile(new Uint8Array([0x50, 0x4b, 1, 2])), []);
 });
+
+test('the screen atlas has every screen', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const { atlasGroups, atlasOwnRoutes } = await import('../src/lib/atlas/screens.ts');
+  const appDir = new URL('../src/app/', import.meta.url);
+  const files = await readdir(appDir, { recursive: true });
+  const routes = files
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => /\.tsx$/.test(file) && !file.includes('+api') && !file.split('/').pop().startsWith('_'))
+    .map((file) => file.replace(/(\.web)?\.tsx$/, ''));
+  const known = new Set([...atlasGroups.flatMap((group) => group.screens.map((screen) => screen.route)), ...atlasOwnRoutes]);
+  const missing = routes.filter((route) => !known.has(route));
+  assert.deepEqual(missing, [], `Add these routes to src/lib/atlas/screens.ts: ${missing.join(', ')}`);
+});
+
+test('the test login key', async () => {
+  const { keyAccepted } = await import('../src/lib/testLogin/server.ts');
+  // Previews have no key to ask for
+  assert.equal(keyAccepted(null, {}), true);
+  assert.equal(keyAccepted('anything', {}), true);
+  const env = { TEST_LOGIN_KEY: 'correct-horse' };
+  assert.equal(keyAccepted('correct-horse', env), true);
+  assert.equal(keyAccepted(null, env), false);
+  assert.equal(keyAccepted('', env), false);
+  assert.equal(keyAccepted('correct-horsx', env), false);
+  assert.equal(keyAccepted('correct-horse-and-more', env), false);
+});

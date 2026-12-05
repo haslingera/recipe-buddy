@@ -93,6 +93,12 @@ export default function SettingsScreen() {
               onPress={() => router.push('/dev/components')}
             />
             <ListRow
+              title={t('settings.atlas')}
+              description={t('settings.atlasHint')}
+              accessory="chevron"
+              onPress={() => router.push('/dev/screens')}
+            />
+            <ListRow
               title={t('settings.sample')}
               description={t('settings.sampleHint')}
               accessory="chevron"

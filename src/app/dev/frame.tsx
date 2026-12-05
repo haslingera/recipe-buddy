@@ -1,0 +1,104 @@
+import { Redirect, router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+
+import { Screen, Text } from '@/components/ui';
+import { useRecipeRepository } from '@/db';
+import { useLanguage } from '@/i18n';
+import { useAccount } from '@/lib/account';
+import { atlasParam, notifyAtlas, setScenePath } from '@/lib/atlas/frame';
+import { ensureFixtures, importedRecipe, type AtlasData, type FixtureIds } from '@/lib/atlas/fixtures';
+import { findState } from '@/lib/atlas/screens';
+import { showDevTools } from '@/lib/devTools';
+import { setPendingImport } from '@/lib/linkImport';
+import { setPendingPhotos } from '@/lib/photoImport';
+import { samplePhoto } from '@/lib/samplePhoto';
+import { signsInByItself, testLoginKey, testProfile } from '@/lib/testProfile';
+
+/** The longest the frame waits for its test user to be signed in before it shows the screen anyway. */
+const signInWait = 25000;
+
+/** Runs `work` for one frame of a profile at a time, so frames side by side don't fill the same profile twice. */
+async function oneAtATime<T>(name: string, work: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  return locks ? locks.request(name, work) : work();
+}
+
+async function until<T>(check: () => Promise<T | null>, wait: number): Promise<T | null> {
+  const end = Date.now() + wait;
+  for (;;) {
+    const found = await check();
+    if (found || Date.now() > end) return found;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+/**
+ * Where a frame of the screen atlas (/dev/screens) starts: it waits for the frame's test user (where it signs in),
+ * fills the profile with made-up recipes, prepares what the state needs (an imported draft, photos to read) and then
+ * moves on to the screen. Nobody else lands here.
+ */
+export default function AtlasFrameScreen() {
+  const { t, language } = useLanguage();
+  const repository = useRecipeRepository();
+  const account = useAccount();
+  const profile = testProfile();
+  const [waitedEnough, setWaitedEnough] = useState(false);
+  const started = useRef(false);
+
+  // Where test login is on (the atlas says so), the frame shows the app signed in, so it waits for that
+  const wantsSignIn = !!profile && signsInByItself(profile) && atlasParam('login') === '1';
+  const ready = account.status !== 'unknown' && (!wantsSignIn || account.status === 'signedIn' || waitedEnough);
+
+  useEffect(() => {
+    if (!wantsSignIn) return;
+    const timer = setTimeout(() => setWaitedEnough(true), signInWait);
+    return () => clearTimeout(timer);
+  }, [wantsSignIn]);
+
+  useEffect(() => {
+    if (!showDevTools || !ready || started.current) return;
+    started.current = true;
+    const found = findState(atlasParam('screen') ?? '', atlasParam('state') ?? '');
+    const state = found?.state;
+    const data = (atlasParam('data') ?? 'some') as AtlasData;
+    // Lena's and Max's recipes come from the test world; every other profile has the made-up ones
+    const world = profile === 'lena' || profile === 'max';
+
+    (async () => {
+      let ids: FixtureIds = { recipes: {}, cookbooks: {} };
+      if (!world) ids = await oneAtATime(`atlas.${profile}`, () => ensureFixtures(repository, data, language));
+      const first = async (kind: string) => {
+        if (kind === 'recipe') return until(async () => (await repository.list())[0]?.id ?? null, 10000);
+        return (await repository.listCookbooks())[0]?.id ?? null;
+      };
+      let path = state?.path ?? '/';
+      for (const match of path.matchAll(/\{(recipe|cookbook):(\w+)\}/g)) {
+        const [placeholder, kind, name] = match;
+        const id = world ? await first(kind) : (kind === 'recipe' ? ids.recipes : ids.cookbooks)[name];
+        path = path.replace(placeholder, id ?? 'gone');
+      }
+      if (state?.draft !== undefined) {
+        const recipe = importedRecipe(language);
+        setPendingImport(
+          state.draft === 'link'
+            ? { recipe, photo: await samplePhoto() }
+            : { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: await samplePhoto(), photos: state.draft },
+        );
+      }
+      if (state?.photos) setPendingPhotos(await Promise.all(Array.from({ length: state.photos }, () => samplePhoto())));
+
+      notifyAtlas({ atlas: 'ready', profile });
+      setScenePath(path);
+      // A server route (the test invite) is not a screen the router knows
+      if (path.startsWith('/test-invite')) window.location.replace(testLoginKey() ? `${path}&key=${encodeURIComponent(testLoginKey() as string)}` : path);
+      else router.replace(path as never);
+    })();
+  }, [ready, profile, repository, language]);
+
+  if (!showDevTools) return <Redirect href="/" />;
+  return (
+    <Screen>
+      <Text variant="hint">{t('atlas.preparing')}</Text>
+    </Screen>
+  );
+}

@@ -70,12 +70,15 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Deploy main with the developer tools
         # The same `main` once more, with Settings › Development and the component catalog, at
-        # https://recipe-buddy--dev.expo.app (an EAS Hosting alias). Same server and data as production.
+        # https://recipe-buddy--dev.expo.app (an EAS Hosting alias). The same Supabase project as production, but its own
+        # EAS environment, "development": there ENABLE_TEST_LOGIN=1 and TEST_LOGIN_KEY are set, so the screen atlas can
+        # sign in as test users for whoever knows the key (see CLAUDE.md), and the variables the import and its limit
+        # need (GEMINI_API_KEY, GEMINI_MODEL, SUPABASE_SECRET_KEY) must be set there too.
         if: github.event_name == 'push'
         run: |
           rm -rf dist
           npx expo export --platform web
-          npx eas-cli@latest deploy --non-interactive --alias dev --environment production
+          npx eas-cli@latest deploy --non-interactive --alias dev --environment development
       - name: Check the app links file
         # Android only trusts the app with the links if the site serves it
         run: |

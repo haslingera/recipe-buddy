@@ -1,0 +1,151 @@
+// What the screen atlas (/dev/screens) can open: every screen of the app, each in the states that change its layout.
+// Keep it up to date in the same pull request as the change (CLAUDE.md, UI kit rule 7): a new screen, and any new state
+// that changes a screen's layout (an empty state, an error, a sheet), goes in here. `npm test` checks that every route
+// in src/app has a screen here, but it can't see a missing state.
+
+/**
+ * Where a state opens. `{recipe:full}` and `{cookbook:weeknight}` stand for a made-up recipe or cookbook of the frame's
+ * profile (src/lib/atlas/fixtures.ts); with Lena's or Max's recipes, for the first one there.
+ */
+export type AtlasState = {
+  key: string;
+  /** Translation key under `atlas.state`. */
+  label: string;
+  path: string;
+  /** A state the screen shows without having to bring it about (an error, an open sheet), see `atlasScene`. */
+  scene?: string;
+  /** Opens the form with an imported draft: from a link, or read from this many photos. */
+  draft?: 'link' | number;
+  /** Photos waiting on the photo import page. */
+  photos?: number;
+  /** Shown with some recipes even when "None" is chosen, as it is about one of them. */
+  needsRecipes?: boolean;
+  /** Only means something signed in. */
+  needsAccount?: boolean;
+  /** Only works where test login is on (pull request previews). */
+  needsTestLogin?: boolean;
+};
+
+export type AtlasScreen = { key: string; route: string; states: AtlasState[] };
+export type AtlasGroup = { key: string; screens: AtlasScreen[] };
+
+export const atlasGroups: AtlasGroup[] = [
+  {
+    key: 'start',
+    screens: [{ key: 'overview', route: 'index', states: [{ key: 'list', label: 'list', path: '/' }] }],
+  },
+  {
+    key: 'adding',
+    screens: [
+      {
+        key: 'add',
+        route: 'add',
+        states: [
+          { key: 'start', label: 'start', path: '/add' },
+          { key: 'linkBusy', label: 'linkBusy', path: '/add', scene: 'linkBusy' },
+          { key: 'linkNoRecipe', label: 'linkNoRecipe', path: '/add', scene: 'linkNoRecipe' },
+          { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
+        ],
+      },
+      {
+        key: 'fromPhoto',
+        route: 'from-photo',
+        states: [
+          { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
+          { key: 'full', label: 'fourPhotos', path: '/from-photo', photos: 4 },
+          { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, scene: 'photoReading' },
+          { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, scene: 'photoNoRecipe' },
+        ],
+      },
+      {
+        key: 'newRecipe',
+        route: 'recipe/new',
+        states: [
+          { key: 'blank', label: 'blank', path: '/recipe/new' },
+          { key: 'fromLink', label: 'fromLink', path: '/recipe/new?from=import', draft: 'link' },
+          { key: 'fromPhotos', label: 'fromPhotos', path: '/recipe/new?from=photo', draft: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'recipe',
+    screens: [
+      {
+        key: 'recipe',
+        route: 'recipe/[id]',
+        states: [
+          { key: 'full', label: 'recipeFull', path: '/recipe/{recipe:full}', needsRecipes: true },
+          { key: 'bare', label: 'recipeBare', path: '/recipe/{recipe:bare}', needsRecipes: true },
+          { key: 'long', label: 'recipeLong', path: '/recipe/{recipe:long}', needsRecipes: true },
+          { key: 'cooking', label: 'cooking', path: '/recipe/{recipe:long}', scene: 'cooking', needsRecipes: true },
+          { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
+          { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', scene: 'cookbooks', needsRecipes: true },
+          { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', scene: 'send', needsRecipes: true, needsAccount: true },
+          { key: 'gone', label: 'recipeGone', path: '/recipe/gone' },
+        ],
+      },
+      {
+        key: 'editRecipe',
+        route: 'recipe/edit/[id]',
+        states: [
+          { key: 'full', label: 'recipeFull', path: '/recipe/edit/{recipe:full}', needsRecipes: true },
+          { key: 'long', label: 'recipeLong', path: '/recipe/edit/{recipe:long}', needsRecipes: true },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'cookbooks',
+    screens: [
+      { key: 'cookbooks', route: 'cookbooks', states: [{ key: 'list', label: 'list', path: '/cookbooks' }] },
+      {
+        key: 'cookbook',
+        route: 'cookbook/[id]',
+        states: [
+          { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
+          { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
+          { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'account',
+    screens: [
+      { key: 'settings', route: 'settings', states: [{ key: 'start', label: 'start', path: '/settings' }] },
+      { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
+      { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
+      { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
+      { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
+      { key: 'components', route: 'dev/components', states: [{ key: 'all', label: 'all', path: '/dev/components' }] },
+    ],
+  },
+  {
+    key: 'links',
+    screens: [
+      {
+        key: 'invite',
+        route: 'invite/[token]',
+        states: [
+          { key: 'asAnna', label: 'inviteAnna', path: '/test-invite?as=anna', needsTestLogin: true },
+          { key: 'dead', label: 'inviteDead', path: '/invite/atlas' },
+        ],
+      },
+      { key: 'join', route: 'join', states: [{ key: 'question', label: 'joinQuestion', path: '/test-invite?as=anna', needsTestLogin: true }] },
+      { key: 'sent', route: 'sent/[token]', states: [{ key: 'gone', label: 'sentGone', path: '/sent/atlas' }] },
+    ],
+  },
+];
+
+/** Routes that are no screens to look at: the atlas itself and the page that sends its frames on. */
+export const atlasOwnRoutes = ['dev/screens', 'dev/frame'];
+
+export function findState(screenKey: string, stateKey: string): { screen: AtlasScreen; state: AtlasState } | null {
+  for (const group of atlasGroups) {
+    const screen = group.screens.find((candidate) => candidate.key === screenKey);
+    const state = screen?.states.find((candidate) => candidate.key === stateKey);
+    if (screen && state) return { screen, state };
+  }
+  return null;
+}

@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { useAccount } from '../account';
 import { setMyName } from '../sharing';
 import { supabase } from '../supabase';
-import { takeResetRequest, testProfile } from '../testProfile';
+import { signsInByItself, takeResetRequest, testLoginKey, testProfile } from '../testProfile';
 
 let tried = false;
 
@@ -14,7 +14,7 @@ async function signInAsProfile(profile: string, reset: boolean) {
   try {
     const response = await fetch('/test-login', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(testLoginKey() ? { 'x-test-login-key': testLoginKey() as string } : {}) },
       body: JSON.stringify({ name: profile, reset }),
     });
     if (!response.ok) return null;
@@ -32,7 +32,7 @@ export function useTestLogin() {
   const profile = testProfile();
   const signedOut = account.status === 'signedOut';
   useEffect(() => {
-    if (!profile || !signedOut || tried) return;
+    if (!profile || !signedOut || tried || !signsInByItself(profile)) return;
     tried = true;
     signInAsProfile(profile, takeResetRequest()).then((userId) => {
       // The test user is called by its profile's name ("Lena"), so nothing asks for one

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -55,6 +55,11 @@ import {
   RowList,
   Screen,
   Sheet,
+  SideNav,
+  SideNavLayout,
+  DeviceFrame,
+  filterGroup,
+  type SideNavGroup,
   StarRating,
   Stepper,
   Tappable,
@@ -92,12 +97,96 @@ export default function ComponentsScreen() {
   return <Catalog />;
 }
 
+// The index beside the catalog: every Section registers its title and every Specimen its name, so the index lists
+// them as they are on the page, and choosing or searching shows only the matching ones
+type Registry = (section: string, name: string | null) => () => void;
+const RegistryContext = createContext<Registry>(() => () => {});
+/** Which sections and specimens are shown: null for all of them. */
+const ShownContext = createContext<{ sections: Set<string>; specimens: Set<string> } | null>(null);
+const SectionContext = createContext('');
+
+const sectionKey = (section: string) => `s:${section}`;
+const specimenKey = (section: string, name: string) => `i:${section}::${name}`;
+
 function Catalog() {
   const { t, language, setPreference } = useLanguage();
   const [toast, setToast] = useState(false);
+  // The titles change with the language, so a choice made in the other one no longer counts
+  const [choice, setChoice] = useState<{ key: string | null; language: string }>({ key: null, language });
+  const selected = choice.language === language ? choice.key : null;
+  const setSelected = (key: string | null) => setChoice({ key, language });
+  const [query, setQuery] = useState('');
+
+  // What registered, in page order: section → its specimens' names
+  const entries = useRef(new Map<string, { names: string[] }>());
+  const [groups, setGroups] = useState<SideNavGroup[]>([]);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const schedule = useCallback(() => {
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(() => {
+      setGroups(
+        [...entries.current].map(([section, { names }]) => ({
+          key: sectionKey(section),
+          label: section,
+          // The index names the component; the page keeps the whole caption
+          items: [...new Set(names)].map((name) => ({ key: specimenKey(section, name), label: name.split(' (')[0] })),
+        })),
+      );
+    }, 0);
+  }, []);
+  useEffect(() => () => void (pending.current && clearTimeout(pending.current)), []);
+  const register = useCallback<Registry>(
+    (section, name) => {
+      const entry = entries.current.get(section) ?? { names: [] };
+      entries.current.set(section, entry);
+      if (name !== null) entry.names.push(name);
+      schedule();
+      return () => {
+        if (name === null) entries.current.delete(section);
+        else {
+          const at = entry.names.indexOf(name);
+          if (at >= 0) entry.names.splice(at, 1);
+        }
+        schedule();
+      };
+    },
+    [schedule],
+  );
+
+  const shown = useMemo(() => {
+    if (!selected && !query.trim()) return null;
+    const sections = new Set<string>();
+    const specimens = new Set<string>();
+    for (const group of groups) {
+      const found = filterGroup(group, query);
+      if (!found) continue;
+      const items = selected && selected !== group.key ? found.items.filter((item) => item.key === selected) : found.items;
+      if (selected && selected !== group.key && !items.length) continue;
+      sections.add(group.key);
+      for (const item of items) specimens.add(item.key);
+    }
+    return { sections, specimens };
+  }, [groups, selected, query]);
 
   return (
     <>
+    <SideNavLayout
+      browseLabel={t('catalog.browse')}
+      closeLabel={t('common.close')}
+      nav={{
+        groups,
+        selected,
+        onSelect: setSelected,
+        allLabel: t('atlas.states.all'),
+        query,
+        onQuery: setQuery,
+        searchLabel: t('catalog.search'),
+        clearLabel: t('list.clearSearch'),
+        emptyText: t('catalog.noMatch'),
+      }}
+    >
+    <RegistryContext.Provider value={register}>
+    <ShownContext.Provider value={shown}>
     <Screen contentContainerStyle={styles.content}>
       <Text variant="hint">{t('catalog.intro')}</Text>
       <ListGroup accessibilityRole="radiogroup">
@@ -607,7 +696,21 @@ function Catalog() {
           />
         </Specimen>
       </Section>
+
+      <Section title={t('catalog.devTools')}>
+        <Specimen name="SideNav (the index of the catalog and the screen atlas)">
+          <SideNavCatalog />
+        </Specimen>
+        <Specimen name="DeviceFrame (a page of the app at a device's size, drawn smaller; web only)">
+          <View style={styles.row}>
+            <DeviceFrame src="/dev/frame?testProfile=atlas-out-some-en&screen=overview&state=list&data=some" label="Phone · 390" width={390} height={844} scale={0.4} />
+          </View>
+        </Specimen>
+      </Section>
     </Screen>
+    </ShownContext.Provider>
+    </RegistryContext.Provider>
+    </SideNavLayout>
     <Toast visible={toast} title={t('detail.copiedTitle', { count: 6 })} text={t('detail.copiedHint')} />
     </>
   );
@@ -642,6 +745,30 @@ function SearchFieldCatalog() {
       onChangeText={setQuery}
       trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
     />
+  );
+}
+
+function SideNavCatalog() {
+  const { t } = useLanguage();
+  const [selected, setSelected] = useState<string | null>('button');
+  const [query, setQuery] = useState('');
+  return (
+    <View style={styles.sideNavFrame}>
+      <SideNav
+        groups={[
+          { key: 'buttons', label: t('catalog.buttons'), items: [{ key: 'button', label: 'Button' }, { key: 'icon', label: 'IconButton' }] },
+          { key: 'rows', label: t('catalog.rows'), items: [{ key: 'media', label: 'MediaRow' }, { key: 'check', label: 'CheckRow' }] },
+        ]}
+        selected={selected}
+        onSelect={setSelected}
+        allLabel={t('atlas.states.all')}
+        query={query}
+        onQuery={setQuery}
+        searchLabel={t('catalog.search')}
+        clearLabel={t('list.clearSearch')}
+        emptyText={t('catalog.noMatch')}
+      />
+    </View>
   );
 }
 
@@ -1183,17 +1310,29 @@ function IconButtonPlayground() {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const register = useContext(RegistryContext);
+  const shown = useContext(ShownContext);
+  useEffect(() => register(title, null), [register, title]);
+  // Hidden rather than left out, so what it holds stays registered for the index
+  const hidden = shown !== null && !shown.sections.has(sectionKey(title));
   return (
-    <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
+    <SectionContext.Provider value={title}>
+      <View style={[styles.section, hidden ? styles.hidden : null]}>
+        <Text variant="heading">{title}</Text>
+        {children}
+      </View>
+    </SectionContext.Provider>
   );
 }
 
 function Specimen({ name, children }: { name: string; children: ReactNode }) {
+  const register = useContext(RegistryContext);
+  const shown = useContext(ShownContext);
+  const section = useContext(SectionContext);
+  useEffect(() => register(section, name), [register, section, name]);
+  const hidden = shown !== null && !shown.specimens.has(specimenKey(section, name));
   return (
-    <View style={styles.specimen}>
+    <View style={[styles.specimen, hidden ? styles.hidden : null]}>
       <Text variant="hint" style={styles.caption}>
         {name}
       </Text>
@@ -1204,6 +1343,8 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { gap: spacing.xl },
+  hidden: { display: 'none' },
+  sideNavFrame: { maxWidth: 280 },
   section: { gap: spacing.l },
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },

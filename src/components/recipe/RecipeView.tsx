@@ -9,6 +9,7 @@ import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, Lar
 import { useHasTouch } from '@/components/ui/interaction';
 import { ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
+import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
 import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { startsGroup } from '@/lib/ingredientGroups';
@@ -61,7 +62,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const visit = useScreenVisit();
   // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
   // servings start over once the recipe has been edited (they were made for what it was)
-  const [cooking, setCooking] = useState(false);
+  // The screen atlas can open it cooking or writing a note (see src/lib/atlas/frame.web.ts)
+  const [cooking, setCooking] = useState(() => atlasScene('cooking'));
   const unitSystem = useUnitSystem();
   // A computer copies the list (as does a browser with no share sheet). The button's icon answers with a check for a
   // moment, and a toast says what was copied for a little longer
@@ -90,7 +92,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
   const { ticks, stepTicks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
-  const [writingNotes, setWritingNotes] = useState(false);
+  const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();

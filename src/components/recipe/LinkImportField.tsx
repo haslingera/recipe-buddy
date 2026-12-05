@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { atlasScene } from '@/lib/atlas/frame';
 import { importPhoto } from '@/lib/importPhoto';
 import { recipeFromDraft, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { spacing } from '@/theme';
@@ -22,10 +23,13 @@ export function LinkImportField() {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
-  const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
+  const [url, setUrl] = useState(() =>
+    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') ? 'https://www.example.com/recipes/lemon-pasta' : '',
+  );
+  const [busy, setBusy] = useState(() => atlasScene('linkBusy'));
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
+  const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
 
   const fieldError: Record<FieldProblem, string> = {

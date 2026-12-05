@@ -25,15 +25,37 @@ export function testProfile(): string | null {
         .toLowerCase()
         .replace(/[^a-z0-9-]/g, '')
         .slice(0, 24);
+      // A frame of the screen atlas shares the tab's sessionStorage, so it keeps its profile to itself
+      if (inFrame()) {
+        cached = clean || null;
+        return cached;
+      }
       if (clean) sessionStorage.setItem(tabKey, clean);
       else sessionStorage.removeItem(tabKey);
     }
-    profile = sessionStorage.getItem(tabKey);
+    // A frame without the parameter is the browser's own data, whatever the tab around it uses
+    profile = inFrame() ? null : sessionStorage.getItem(tabKey);
   } catch {
     profile = null;
   }
   cached = profile;
   return profile;
+}
+
+function inFrame(): boolean {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Whether the profile signs itself in where test login is on. The screen atlas's signed-out profiles (`atlas-out-…`)
+ * never do, so they show the app as someone without an account sees it.
+ */
+export function signsInByItself(profile: string): boolean {
+  return !profile.startsWith('atlas-out-');
 }
 
 /** Keys and names of the tab's profile: unchanged without one. */
@@ -46,10 +68,34 @@ export function profiled(name: string): string {
  * Gives the tab a `localStorage` of its own: every key gets the profile's prefix, so the session, the chosen
  * collection, the name and the settings are the profile's. Also puts the profile in front of the tab's title.
  */
+// The browser's own storage, which a profile's tab replaces for the app; the test login key isn't the profile's
+let realStorage: Storage | null = null;
+const keyStorageKey = 'recipebuddy.testLoginKey';
+
+/** The key for test login on a deployment that asks for one (set once in the screen atlas), or null. */
+export function testLoginKey(): string | null {
+  try {
+    return (realStorage ?? window.localStorage).getItem(keyStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+export function setTestLoginKey(key: string | null) {
+  try {
+    const storage = realStorage ?? window.localStorage;
+    if (key) storage.setItem(keyStorageKey, key);
+    else storage.removeItem(keyStorageKey);
+  } catch {
+    // Not kept: asked for again
+  }
+}
+
 export function installTestProfile() {
   const profile = testProfile();
   if (!profile) return;
   const real = window.localStorage;
+  realStorage = real;
   const prefix = profiled('');
   // Only when the address was opened (typed, a link, our own button), not when the page is reloaded or gone back to,
   // so the parameter staying in the address (the router keeps it) doesn't reset again

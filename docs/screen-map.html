@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecipeBuddy screen map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review tool for the owner, calm and exact
+   IDEA the app's own map, drawn in the app's look (Direction A)
+   PICTURE the flow chart of every screen, each box opens that screen
+   COLOUR cream ground, ink, terracotta for the chosen screen, olive for "works today"
+   TYPE Playfair Display headings + Source Sans 3
+   LAYOUT title, then the chart full width, the chosen screen's states under it; then the atlas mockup */
+:root{color-scheme:light dark;--bg:light-dark(#F5EDE0,#1c1511);--surface:light-dark(#FBF6EC,#2a201a);--band:light-dark(#EFE4D2,#241b16);--ink:light-dark(#2A1D16,#F5EDE0);--muted:light-dark(#6B5645,#c4ad97);--border:light-dark(#E4D5BE,#4a3a2e);--strong:light-dark(#CDB99B,#6b5645);--accent:light-dark(#B23F25,#e47a57);--green:light-dark(#3E5A3B,#9bc293);--mustard:#E3A93C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1,h2{font-family:"Playfair Display",Georgia,serif;font-weight:600;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,46px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:18px;margin:0}
+.lead{color:var(--muted);max-width:68ch;margin:10px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:22px 0 14px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+input{font:16px "Source Sans 3",sans-serif;color:var(--ink);background:var(--surface);border:1.5px solid var(--strong);border-radius:12px;height:44px;padding:0 14px;width:min(420px,100%)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.field{flex:1 1 320px}
+.note{font-size:14px;color:var(--muted);margin:6px 0 0}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+#map{display:block;min-width:880px;width:100%;height:auto}
+#map text{font-family:"Source Sans 3",sans-serif}
+.node{cursor:pointer}
+.node rect{fill:var(--surface);stroke:var(--strong);stroke-width:1.5}
+.node.entry rect{stroke-dasharray:5 4}
+.node:hover rect{fill:var(--band)}
+.node.on rect{stroke:var(--accent);stroke-width:2.5}
+.node .t{font-size:14px;font-weight:600;fill:var(--ink)}
+.node .s{font-size:12px;fill:var(--muted)}
+.edge{fill:none;stroke:var(--muted);stroke-width:1.4}
+.lab{font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+.bandlab{font-size:12px;font-weight:600;fill:var(--muted)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px;padding:22px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.detail code{font-size:14px;background:var(--band);padding:2px 6px;border-radius:6px}
+ul{margin:10px 0 0;padding:0;list-style:none}
+li.st{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}
+li.st:last-child{border-bottom:0}
+.go{flex:none;font-weight:600;font-size:14px;color:var(--green);text-decoration:none;border:1.5px solid currentColor;border-radius:999px;padding:4px 12px;white-space:nowrap}
+.go:hover{background:var(--band)}
+.later{flex:none;font-size:13px;color:var(--muted);white-space:nowrap}
+.sheets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font-size:14px;border:1px solid var(--strong);border-radius:999px;padding:3px 12px;background:var(--bg)}
+section{margin-top:56px}
+.mock{margin-top:18px;border-radius:18px;border:1px solid var(--border);background:var(--bg);overflow:hidden;display:grid;grid-template-columns:260px minmax(0,1fr)}
+.side{background:var(--surface);border-right:1px solid var(--border);padding:16px}
+.side h4{font:600 12px "Source Sans 3",sans-serif;color:var(--muted);margin:16px 0 6px}
+.side h4:first-child{margin-top:0}
+.row{padding:7px 10px;border-radius:10px;font-size:15px}
+.row.on{background:var(--band);font-weight:600}
+.row small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.stage{padding:16px;display:grid;gap:14px;align-content:start}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:14px;border:1.5px solid var(--strong);border-radius:999px;padding:4px 12px}
+.pill.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.frames{display:flex;gap:14px;align-items:start;overflow-x:auto;padding-bottom:4px}
+.frame{flex:none;border:1px solid var(--strong);border-radius:14px;background:#F5EDE0;overflow:hidden}
+.frame b{display:block;font:600 12px "Source Sans 3",sans-serif;color:#6B5645;padding:6px 10px;background:#EFE4D2}
+.sk{padding:10px;display:grid;gap:6px}
+.sk i{display:block;background:#E4D5BE;border-radius:4px;height:7px}
+.sk .ph{height:auto;aspect-ratio:4/3;background:#EBC3A8;border-radius:8px}
+.sk .tt{height:12px;width:70%;background:#2A1D16;opacity:.8}
+.sk .ac{background:#B23F25;width:40%;height:10px;border-radius:6px}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 28px;margin-top:22px}
+.plan p{margin:6px 0 0;color:var(--muted)}
+@media(max-width:760px){.detail{grid-template-columns:1fr}.mock{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Every screen of RecipeBuddy</h1>
+<p class="lead">17 screens, their sheets and the states that change their layout. Click a box to see its states; where a state can already be reached by a link, it opens there.</p>
+
+<div class="bar">
+  <div class="field">
+    <label for="preview">PR preview address (for signed-in states)</label>
+    <input id="preview" type="url" placeholder="https://recipe-buddy--pr-67.expo.app" autocomplete="off">
+    <p class="note">Signed-out states open on <span id="devname"></span>, which has no test login.</p>
+  </div>
+</div>
+
+<figure style="margin:0">
+  <div class="scroll"><svg id="map" viewBox="0 0 1000 840" role="img" aria-label="Flow chart: the overview leads to adding, the recipe page, cookbooks and settings; invite links and sent recipes arrive from outside."></svg></div>
+  <figcaption>Solid boxes are reached inside the app, dashed ones from a link someone sent. The second line counts the states and sheets each screen has.</figcaption>
+</figure>
+
+<div class="detail" id="detail" aria-live="polite"></div>
+
+<section>
+  <h2>Proposed: a screen atlas in the app</h2>
+  <p class="lead">A new page under Settings › Development, beside the component catalog. Every state below becomes a named scene that opens the real screen with made-up data, in its own test profile, at three widths side by side. Mockup:</p>
+  <div class="mock" aria-label="Mockup of the screen atlas page">
+    <div class="side">
+      <h4>Adding a recipe</h4>
+      <div class="row">Add<small>Link error · Busy · Offline</small></div>
+      <div class="row">From photo<small>4 photos · Reading · No recipe</small></div>
+      <h4>Recipe</h4>
+      <div class="row on">Recipe page<small>Cooking mode on</small></div>
+      <div class="row">Recipe page<small>No photo, no steps</small></div>
+      <div class="row">Recipe page<small>Long title, 30 ingredients</small></div>
+      <h4>Sharing</h4>
+      <div class="row">Sharing<small>Before anyone joined</small></div>
+      <div class="row">Invite<small>Signed out</small></div>
+    </div>
+    <div class="stage">
+      <div class="tools">
+        <span class="pill on">All widths</span><span class="pill">Phone 390</span><span class="pill">Tablet 768</span><span class="pill">Desktop 1280</span>
+        <span class="pill">Deutsch</span><span class="pill">Open full page ↗</span>
+      </div>
+      <div class="frames">
+        <div class="frame" style="width:120px"><b>390</b><div class="sk"><i class="ph"></i><i class="tt"></i><i></i><i style="width:60%"></i><i class="ac"></i><i></i><i></i></div></div>
+        <div class="frame" style="width:200px"><b>768</b><div class="sk"><i class="ph" style="aspect-ratio:2.4/1"></i><i class="tt"></i><i></i><i class="ac" style="width:28%"></i><i></i><i></i><i style="width:80%"></i></div></div>
+        <div class="frame" style="width:300px"><b>1280</b><div class="sk"><div class="two"><i class="ph"></i><div class="sk" style="padding:0"><i class="tt"></i><i></i><i style="width:50%"></i></div></div><div class="two"><div class="sk" style="padding:0"><i></i><i></i><i></i></div><div class="sk" style="padding:0"><i class="ac" style="width:30%"></i><i></i><i></i><i></i></div></div></div></div>
+      </div>
+      <p class="note" style="margin:0">Frames are the live app (scaled down), so they show exactly what a phone, a tablet and a laptop get.</p>
+    </div>
+  </div>
+  <div class="plan">
+    <div><h3>Scenes, not your data</h3><p>Each scene fills a fresh test profile with fixture recipes (long titles, no photo, groups, 30 ingredients) and opens the route. Your own recipes are never touched.</p></div>
+    <div><h3>States that come and go</h3><p>Errors, busy buttons, open sheets and toasts get a dev-only switch in the few places that decide them, so “link has no recipe” shows without a real failing link.</p></div>
+    <div><h3>Signed in</h3><p>Shared, two sets and the join question reuse Lena, Max and Anna from test login, so they work on PR previews.</p></div>
+    <div><h3>Stays complete</h3><p>A test fails when a route in <code>src/app</code> has no scene. Hidden in production like the catalog; no native change.</p></div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const DEV = 'https://recipe-buddy--dev.expo.app';
+document.getElementById('devname').textContent = 'recipe-buddy--dev.expo.app';
+const inp = document.getElementById('preview');
+try { inp.value = localStorage.getItem('rb-preview') || ''; } catch (e) {}
+
+// state: [label, base ('dev' | 'pre' | null), path]
+const S = {
+  overview: { t: 'Overview', r: '/', x: 24, y: 250, about: 'The list of recipes, with search and tag chips once there are any.',
+    states: [['Empty: the add card', 'dev', '/?testProfile=empty'], ['List (add sample recipes under Settings › Development)', 'dev', '/?testProfile=samples'], ['Search finds nothing'], ['Tags chosen'], ['Shared set: “by Lena” in rows', 'pre', '/?testProfile=lena'], ['Two sets: title with a caret', 'pre', '/?testProfile=max']],
+    sheets: ['Collection switcher'] },
+  add: { t: 'Add', r: '/add', x: 220, y: 90, about: 'Write it yourself, photo, or a link field.',
+    states: [['Start', 'dev', '/add?testProfile=empty'], ['Reading a link (busy)'], ['Link problem beside the label (not a link, no recipe, post unreadable)'], ['Problem under the button (unreachable, offline)'], ['Over the import limit']],
+    sheets: ['Page photos (camera / library)'] },
+  photo: { t: 'From photo', r: '/from-photo', x: 420, y: 36, about: 'Up to 4 page photos as tiles, then “Read recipe”.',
+    states: [['1 photo'], ['4 photos (full)'], ['Reading'], ['No recipe on the photos'], ['Unavailable / offline / limit']], sheets: [] },
+  newr: { t: 'New recipe', r: '/recipe/new', x: 620, y: 90, about: 'The form, blank or pre-filled by an import.',
+    states: [['Blank', 'dev', '/recipe/new?testProfile=empty'], ['From a link (notice on top)'], ['From photos (notice on top)'], ['Missing title error'], ['Servings changed: “Scale amounts” line'], ['Ingredient groups']],
+    sheets: ['Step ingredients', 'Cover photo'] },
+  recipe: { t: 'Recipe page', r: '/recipe/[id]', x: 420, y: 250, about: 'The recipe, cooking mode, notes and rating.',
+    states: [['With photo, everything filled'], ['No photo, no steps'], ['Cooking mode on'], ['Servings scaled / metric shown'], ['No notes / notes'], ['Added by Lena', 'pre', '/?testProfile=max'], ['Recipe gone']],
+    sheets: ['Notes', 'Send recipe', 'Add to cookbooks', 'Move / copy', 'Delete', 'Copied toast'] },
+  edit: { t: 'Edit recipe', r: '/recipe/edit/[id]', x: 620, y: 250, about: 'The same form as New recipe, filled.',
+    states: [['Long recipe (many ingredients and steps)'], ['Steps linked to ingredients']], sheets: ['Step ingredients'] },
+  books: { t: 'Cookbooks', r: '/cookbooks', x: 220, y: 380, about: 'All cookbooks with photo collages.',
+    states: [['None yet', 'dev', '/cookbooks?testProfile=empty'], ['Several, with and without photos']], sheets: ['New cookbook'] },
+  book: { t: 'Cookbook', r: '/cookbook/[id]', x: 420, y: 380, about: 'One cookbook’s recipes.',
+    states: [['Empty cookbook'], ['A few recipes'], ['Six and more: search field'], ['Cookbook gone']], sheets: ['Edit cookbook', 'Delete cookbook'] },
+  settings: { t: 'Settings', r: '/settings', x: 220, y: 560, about: 'Account, sharing, your recipes, units, language, development.',
+    states: [['Signed out', 'dev', '/settings?testProfile=empty'], ['Signed in, synced', 'pre', '/settings?testProfile=lena'], ['Sync problem (offline, failed, full)'], ['Exporting (“Packing 40 of 124”)']],
+    sheets: ['Your name'] },
+  signin: { t: 'Sign in', r: '/sign-in', x: 420, y: 476, h: 36, about: 'Email, then the 6-digit code.',
+    states: [['Email step', 'dev', '/sign-in?testProfile=empty'], ['Code step'], ['Wrong or expired code'], ['Signed in, recipes kept']], sheets: [] },
+  sharing: { t: 'Sharing', r: '/sharing', x: 420, y: 520, h: 36, about: 'Invite link, people, stop sharing.',
+    states: [['Before anyone joined (a fresh test user)', 'pre', '/sharing?testProfile=zoe'], ['Shared, as the owner', 'pre', '/sharing?testProfile=lena'], ['Shared, as a member', 'pre', '/sharing?testProfile=max']],
+    sheets: ['Invite (asks your name)', 'Stop sharing', 'Link copied toast'] },
+  imp: { t: 'Import recipes', r: '/import-recipes', x: 420, y: 564, h: 36, about: 'Read an export or another app’s file.',
+    states: [['Choose a file', 'dev', '/import-recipes?testProfile=empty'], ['Nothing readable'], ['Found, some already here'], ['Over the limit'], ['Importing 76 of 122'], ['Done']], sheets: [] },
+  sentlist: { t: 'Sent recipes', r: '/sent-recipes', x: 420, y: 608, h: 36, about: 'Links you sent, stopped ones dimmed.',
+    states: [['Empty'], ['Some sent, one stopped']], sheets: ['Sent link'] },
+  comps: { t: 'Components', r: '/dev/components', x: 420, y: 652, h: 36, about: 'The UI kit catalog.',
+    states: [['All components', 'dev', '/dev/components']], sheets: [] },
+  invite: { t: 'Invite link', r: '/invite/[token]', x: 220, y: 760, entry: 1, about: 'Someone invites you to share recipes.',
+    states: [['Signed out: name, then sign in'], ['Signed in: one button'], ['Already a member'], ['Link cancelled'], ['As Anna, with own recipes', 'pre', '/test-invite?as=anna']], sheets: [] },
+  join: { t: 'Join question', r: '/join', x: 420, y: 760, about: 'Add all, choose which, or keep apart.',
+    states: [['The question', 'pre', '/test-invite?as=anna'], ['Choose which (tick list)'], ['Loading']], sheets: [] },
+  sent: { t: 'Sent recipe', r: '/sent/[token]', x: 620, y: 760, entry: 1, about: 'A recipe someone sent, to save a copy.',
+    states: [['Newcomer: try-it hints and band'], ['Has the app already'], ['Save sheet (signed out, web)'], ['Saved: open it'], ['Link stopped'], ['Nothing there']], sheets: ['Save (sign in or this browser)'] }
+};
+const W = 150, H = 46;
+const box = k => { const n = S[k]; return { x: n.x, y: n.y, w: W, h: n.h || H }; };
+const edges = [
+  [[[99, 250], [99, 113], [220, 113]], 'add', [150, 106]],
+  [[[174, 273], [420, 273]], 'open a recipe', [300, 266]],
+  [[[99, 296], [99, 403], [220, 403]], 'book', [150, 396]],
+  [[[99, 403], [99, 583], [220, 583]], 'settings', [150, 576]],
+  [[[370, 113], [620, 113]], 'write · link', [480, 106]],
+  [[[370, 100], [400, 100], [400, 59], [420, 59]], 'photo', [372, 80]],
+  [[[570, 59], [695, 59], [695, 90]], 'read', [640, 52]],
+  [[[680, 136], [680, 190], [495, 190], [495, 250]], 'save', [590, 184]],
+  [[[570, 273], [620, 273]], 'edit', [595, 266]],
+  [[[370, 403], [420, 403]], 'open', [395, 396]],
+  [[[495, 380], [495, 296]], 'a recipe', [458, 346]],
+  [[[370, 583], [400, 583]], '', null, 0],
+  [[[400, 494], [400, 670]], '', null, 0],
+  ...['signin', 'sharing', 'imp', 'sentlist', 'comps'].map(k => [[[400, S[k].y + 18], [420, S[k].y + 18]], '', null]),
+  [[[370, 783], [420, 783]], 'join', [395, 776]],
+  [[[495, 806], [495, 826], [10, 826], [10, 285], [24, 285]], 'after joining', [140, 820]],
+  [[[695, 760], [695, 320], [540, 320], [540, 296]], 'save, then open', [760, 520]]
+];
+const bands = [[20, 200, 'Adding a recipe'], [210, 330, 'Reading and cooking'], [340, 460, 'Cookbooks'], [470, 700, 'Settings and account'], [710, 836, 'Arriving from a link']];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const svg = document.getElementById('map');
+let cur = 'recipe';
+try { cur = S[location.hash.slice(1)] ? location.hash.slice(1) : cur; } catch (e) {}
+
+function draw() {
+  let out = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>';
+  out += bands.map(([a, b, l], i) => `<rect x="200" y="${a}" width="790" height="${b - a}" rx="14" fill="${i % 2 ? 'transparent' : 'var(--band)'}"/><text class="bandlab" x="860" y="${a + 20}">${esc(l)}</text>`).join('');
+  out += edges.map(([pts, lab, at, arrow]) => {
+    const p = `<polyline class="edge" style="color:var(--muted)" points="${pts.map(q => q.join(',')).join(' ')}"${arrow === 0 ? '' : ' marker-end="url(#ah)"'}/>`;
+    return p + (at ? `<text class="lab" x="${at[0]}" y="${at[1]}" text-anchor="middle">${esc(lab)}</text>` : '');
+  }).join('');
+  out += Object.keys(S).map(k => {
+    const n = S[k], b = box(k), small = b.h < H;
+    const sub = `${n.states.length} states${n.sheets.length ? ` · ${n.sheets.length} sheet${n.sheets.length > 1 ? 's' : ''}` : ''}`;
+    return `<g class="node${n.entry ? ' entry' : ''}${k === cur ? ' on' : ''}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(n.t)}">
+      <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12"/>
+      <text class="t" x="${b.x + 14}" y="${b.y + (small ? 23 : 20)}">${esc(n.t)}</text>
+      ${small ? `<text class="s" x="${b.x + b.w - 12}" y="${b.y + 23}" text-anchor="end">${n.states.length}</text>` : `<text class="s" x="${b.x + 14}" y="${b.y + 37}">${esc(sub)}</text>`}</g>`;
+  }).join('');
+  svg.innerHTML = out;
+  detail();
+}
+
+function href(base, path) {
+  if (base === 'dev') return DEV + path;
+  const p = inp.value.trim().replace(/\/+$/, '');
+  return /^https:\/\/[^\s]+$/.test(p) ? p + path : null;
+}
+
+function detail() {
+  const n = S[cur];
+  const rows = n.states.map(([l, base, path]) => {
+    let right = '<span class="later">with the atlas</span>';
+    if (base) {
+      const h = href(base, path);
+      right = h ? `<a class="go" href="${esc(h)}" target="_blank" rel="noopener">Open</a>` : '<span class="later">needs preview address</span>';
+    }
+    return `<li class="st"><span>${esc(l)}</span>${right}</li>`;
+  }).join('');
+  document.getElementById('detail').innerHTML = `<div><h2>${esc(n.t)}</h2><p class="note"><code>${esc(n.r)}</code></p><p>${esc(n.about)}</p>
+    ${n.sheets.length ? `<h3>Sheets</h3><div class="sheets">${n.sheets.map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>` : ''}</div>
+    <div><h3>States that change the layout</h3><ul>${rows}</ul></div>`;
+}
+
+function pick(k) { if (!S[k]) return; cur = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} draw(); }
+svg.addEventListener('click', e => { const g = e.target.closest('.node'); if (g) pick(g.dataset.k); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('.node'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g.dataset.k); } });
+inp.addEventListener('input', () => { try { localStorage.setItem('rb-preview', inp.value); } catch (e) {} detail(); });
+window.addEventListener('hashchange', () => pick(location.hash.slice(1)));
+draw();
+}
+</script>
+</body>
+</html>
