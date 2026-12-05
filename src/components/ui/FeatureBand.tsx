@@ -32,7 +32,7 @@ export function FeatureBand({ title, features, action, note }: Props) {
         {features.map(({ icon: FeatureIcon, title: featureTitle, text }) => (
           <View key={featureTitle} style={[styles.feature, columns && styles.half]}>
             <View style={styles.icon}>
-              <FeatureIcon size={22} color={colors.onAccent} />
+              <FeatureIcon size={22} color={colors.mustard} />
             </View>
             <View style={styles.text}>
               <Text variant="bodyStrong" color={colors.onAccent}>
@@ -46,7 +46,7 @@ export function FeatureBand({ title, features, action, note }: Props) {
         ))}
       </View>
       <View style={styles.action}>
-        <Button label={action.label} onPress={action.onPress} />
+        <Button onDark label={action.label} onPress={action.onPress} />
         {note ? (
           <Text variant="hint" color={colors.onAccent} style={[styles.quiet, styles.note]}>
             {note}
@@ -63,7 +63,8 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl },
   feature: { flexDirection: 'row', gap: spacing.m },
   half: { width: '47%', flexGrow: 1 },
-  icon: { paddingTop: 1 },
+  // A lighter green disc behind the mustard icon
+  icon: { width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245, 237, 224, 0.14)' },
   text: { flex: 1, gap: labelGap / 2 },
   quiet: { opacity: 0.8 },
   action: { gap: spacing.s },

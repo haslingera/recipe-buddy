@@ -26,6 +26,8 @@ type Props = {
   busy?: boolean;
   /** A quiet note at the right end of a primary button, e.g. a keyboard shortcut like "⌘ Enter". */
   hint?: string;
+  /** A primary button on a dark green band: mustard with dark text, as the band's icons are. */
+  onDark?: boolean;
   /** small: for dense lists. See controlMetrics. */
   size?: ControlSize;
   /** A primary button only as wide as its content, at the start of its line, instead of the full width. */
@@ -35,8 +37,8 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, size = 'default', fit, style, ref }: Props) {
-  const color = variant === 'primary' ? colors.onAccent : variant === 'secondary' ? colors.text : colors.accent;
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, size = 'default', fit, style, ref }: Props) {
+  const color = variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
   const small = size === 'small';
@@ -55,7 +57,8 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
         return [
           styles.base,
           styles[variant],
-          current && variant === 'primary' && styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`],
+          onDark && variant === 'primary' && styles.onDark,
+          current && variant === 'primary' && (onDark ? styles[`onDark${current === 'pressed' ? 'Pressed' : 'Hovered'}`] : styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`]),
           current && variant !== 'primary' && fillStyle(current, fills),
           current && variant === 'secondary' && styles.secondaryActive,
           small && smallPadding(variant, metrics),
@@ -128,6 +131,9 @@ const styles = StyleSheet.create({
   // secondary and text share one label, so both buttons are the same size
   secondaryLabel: { fontSize: 15, lineHeight: 20 },
   textLabel: { fontSize: 15, lineHeight: 20 },
+  onDark: { backgroundColor: colors.mustard },
+  onDarkHovered: { backgroundColor: colors.mustardHover },
+  onDarkPressed: { backgroundColor: colors.mustardPressed },
   primaryHovered: { backgroundColor: colors.accentHover },
   primaryPressed: { backgroundColor: colors.accentPressed },
   // The fill comes from the surface (see fillStyle); the frame of a secondary button darkens too

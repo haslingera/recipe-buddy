@@ -20,6 +20,8 @@ export const colors = {
   onAccent: '#F5EDE0',
   green: '#3E5A3B',
   mustard: '#E3A93C',
+  mustardHover: '#D49A2E',
+  mustardPressed: '#C48B26',
   peach: '#EBC3A8',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
   accentHover: '#9E3720',
