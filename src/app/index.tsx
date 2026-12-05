@@ -10,7 +10,7 @@ import {
   Card,
   ChoiceChips,
   EmptyState,
-  HeaderActions,
+  FloatingAction,
   IconButton,
   PageHeader,
   pageScroll,
@@ -20,9 +20,10 @@ import {
   TextLink,
   useCollapsingTitle,
   useCompact,
+  useFloatingLayout,
   useScreenVisit,
 } from '@/components/ui';
-import { BookIcon, ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatIcon, MagnifierIcon, PlusIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -35,6 +36,7 @@ import type { Recipe } from '@/types/recipe';
 export default function RecipeListScreen() {
   const { width } = useWindowDimensions();
   const compact = useCompact();
+  const floating = useFloatingLayout();
   const repository = useRecipeRepository();
   const { t } = useLanguage();
   const [stored, setStored] = useState<Recipe[] | null>(null);
@@ -98,30 +100,17 @@ export default function RecipeListScreen() {
           title,
           // On a phone the title is in the bar, so there it is the button that switches collections
           ...(compact && titleMenu ? { headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} /> } : null),
-          headerRight: () => (
-            <HeaderActions>
-              <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={() => router.push('/settings')} />
-              <IconButton icon={BookIcon} label={t('cookbooks.open')} onPress={() => router.push('/cookbooks')} />
-              {/* On a phone the title row is gone, so the add action is here, after settings. Only once there are recipes */}
-              {compact && recipes?.length ? <IconButton icon={PlusIcon} label={t('list.add')} onPress={addRecipe} filled /> : null}
-            </HeaderActions>
-          ),
         }}
       />
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width) }]}
+        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room(!!recipes?.length) }]}
         {...pageScroll}
         {...collapsing.scrollProps}
       >
         {collapsing.wrap(
-        <PageHeader
-          title={title}
-          titleMenu={titleMenu}
-          // While the list is empty, the button in the empty state takes over
-          action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
-        />,
+        <PageHeader title={title} titleMenu={titleMenu} />,
         )}
         {recipes?.length ? (
           <View style={styles.finding}>
@@ -185,6 +174,8 @@ export default function RecipeListScreen() {
           </Appear>
         ) : null}
       </ScrollView>
+      {/* While the list is empty, the button in the empty state takes over */}
+      {recipes?.length ? <FloatingAction label={t('list.add')} onPress={addRecipe} /> : null}
       {choosing && choice ? (
         <CollectionSheet
           collections={spaces}

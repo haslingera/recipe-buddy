@@ -80,7 +80,7 @@ export default function SharingScreen() {
 
   if (!userId || !collection) {
     return (
-      <Screen>
+      <Screen floating="bar">
         <Stack.Screen options={{ title: t('spaces.shareTitle') }} />
         <PageHeader title={t('spaces.shareTitle')} />
         <Text>{t('spaces.shareLead')}</Text>
@@ -158,7 +158,7 @@ export default function SharingScreen() {
   );
 
   return (
-    <Screen>
+    <Screen floating="bar">
       <Stack.Screen options={{ title }} />
       <PageHeader title={title} />
       {!shared ? (

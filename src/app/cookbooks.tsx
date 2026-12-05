@@ -1,8 +1,8 @@
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
-import { Appear, Card, EmptyState, HeaderActions, IconButton, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useCompact, useScreenVisit } from '@/components/ui';
+import { Appear, Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit } from '@/components/ui';
 import { BookIcon, PlusIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -14,7 +14,6 @@ export default function CookbooksScreen() {
   const { t } = useLanguage();
   const repository = useRecipeRepository();
   const visit = useScreenVisit();
-  const compact = useCompact();
   const { cookbooks, collectionId } = useCookbooks();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [creating, setCreating] = useState(false);
@@ -41,22 +40,9 @@ export default function CookbooksScreen() {
   };
 
   return (
-    <Screen>
-      <Stack.Screen
-        options={{
-          title: t('cookbooks.title'),
-          headerRight: () =>
-            compact && cookbooks?.length ? (
-              <HeaderActions>
-                <IconButton icon={PlusIcon} label={t('cookbooks.new')} onPress={() => setCreating(true)} filled />
-              </HeaderActions>
-            ) : null,
-        }}
-      />
-      <PageHeader
-        title={t('cookbooks.title')}
-        action={cookbooks?.length ? { label: t('cookbooks.new'), shortLabel: t('cookbooks.new'), onPress: () => setCreating(true) } : undefined}
-      />
+    // While there are none, the button in the empty state takes over
+    <Screen floating="bar" action={cookbooks?.length ? { label: t('cookbooks.add'), onPress: () => setCreating(true) } : undefined}>
+      <PageHeader title={t('cookbooks.title')} />
       {cookbooks?.length ? (
         <RowList
           items={cookbooks}
@@ -73,7 +59,7 @@ export default function CookbooksScreen() {
               icon={BookIcon}
               title={t('cookbooks.emptyTitle')}
               text={t('cookbooks.emptyText')}
-              action={{ label: t('cookbooks.new'), icon: PlusIcon, onPress: () => setCreating(true) }}
+              action={{ label: t('cookbooks.add'), icon: PlusIcon, onPress: () => setCreating(true) }}
             />
           </Card>
         </Appear>

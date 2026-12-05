@@ -31,7 +31,7 @@ export default function SentRecipesScreen() {
   };
 
   return (
-    <Screen>
+    <Screen floating="bar">
       <Stack.Screen options={{ title: t('sentList.title') }} />
       <PageHeader title={t('sentList.title')} />
       {links && links.length ? (

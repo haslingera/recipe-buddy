@@ -4,6 +4,7 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { useFloatingLayout, type FloatingKind } from './floating';
 import { CheckDrawing } from './icons';
 import { Text } from './Text';
 
@@ -12,6 +13,8 @@ type Props = {
   title: string;
   /** A quieter line under the title, e.g. what to do next. */
   text?: string;
+  /** The page has the floating tab bar (`bar`) or the bar and an add button (`action`): the toast rises above them. */
+  floating?: FloatingKind;
 };
 
 const native = Platform.OS !== 'web';
@@ -29,8 +32,9 @@ const drawDelay = 180;
  * and what to do next; it is not for errors and has nothing to press. The screen decides how long it is `visible`
  * (`motion.toast`). Place it in the screen's own view, after its content: it floats over everything at the bottom.
  */
-export function Toast({ visible, title, text }: Props) {
+export function Toast({ visible, title, text, floating }: Props) {
   const reduce = useReduceMotion();
+  const layout = useFloatingLayout();
   const [shown] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [drawn, setDrawn] = useState(visible ? 1 : 0);
@@ -67,7 +71,7 @@ export function Toast({ visible, title, text }: Props) {
 
   if (!mounted) return null;
   return (
-    <View pointerEvents="none" style={styles.place}>
+    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room(floating === 'action') - spacing.xl + spacing.s }]}>
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
