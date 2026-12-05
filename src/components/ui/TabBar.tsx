@@ -52,7 +52,7 @@ const sink = 96;
 
 /**
  * The app's tab bar: a rounded bar floating over the bottom of the page, the page scrolling on behind it, with a
- * gradient in the page's color behind it so content fades out before it reaches the bar. From 640px it is only as wide
+ * translucent gradient in the page's color behind it so content fades out before it reaches the bar. From 640px it is only as wide
  * as its tabs, starts on the content's left edge (the same side padding as the page) with the page's add button right
  * beside it, each tab a label beside its icon. On a phone it spans the window `floating.side` in from its edges, each
  * tab an icon above its label, with the add button above it on the right. The selected tab sits in a beige pill, a step
@@ -250,9 +250,9 @@ export function TabBar({
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id="floatingScrim" x1="0" y1="1" x2="0" y2="0">
-              <Stop offset="0" stopColor={colors.background} stopOpacity={1} />
-              <Stop offset="0.48" stopColor={colors.background} stopOpacity={1} />
-              <Stop offset="0.62" stopColor={colors.background} stopOpacity={0.82} />
+              <Stop offset="0" stopColor={colors.background} stopOpacity={0.6} />
+              <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.6} />
+              <Stop offset="0.62" stopColor={colors.background} stopOpacity={0.4} />
               <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
             </LinearGradient>
           </Defs>
