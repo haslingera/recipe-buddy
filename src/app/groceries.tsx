@@ -193,15 +193,9 @@ export default function GroceriesScreen() {
             ) : null}
           </Appear>
         ) : (
-          <Appear replay={visit}>
-            <Card>
-              <EmptyState
-                icon={BasketIcon}
-                title={t('groceries.emptyTitle')}
-                text={t('groceries.emptyText')}
-              />
-            </Card>
-          </Appear>
+          <Card>
+            <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+          </Card>
         )}
       </Screen>
       {composing ? (

@@ -6,7 +6,6 @@ import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
-  Appear,
   Card,
   EmptyState,
   HeaderActions,
@@ -148,15 +147,9 @@ export default function CookbookScreen() {
         />
       ) : null}
       {!recipes.length ? (
-        <Appear replay={visit}>
-          <Card>
-            <EmptyState
-              icon={BookIcon}
-              title={t('cookbooks.emptyCookbookTitle')}
-              text={t('cookbooks.emptyCookbookText')}
-            />
-          </Card>
-        </Appear>
+        <Card>
+          <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
+        </Card>
       ) : null}
       {editing ? (
         <CookbookSheet

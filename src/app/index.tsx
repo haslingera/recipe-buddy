@@ -5,7 +5,6 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
-  Appear,
   BarTitleButton,
   Card,
   ChoiceChips,
@@ -170,15 +169,9 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes && !recipes.length ? (
-          <Appear replay={visit}>
-            <Card>
-              <EmptyState
-                icon={ChefHatIcon}
-                title={t('list.emptyTitle')}
-                text={t('list.emptyText')}
-              />
-            </Card>
-          </Appear>
+          <Card>
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          </Card>
         ) : null}
       </ScrollView>
       {/* While the list is empty, the button in the empty state takes over */}
