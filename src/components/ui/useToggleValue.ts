@@ -23,7 +23,8 @@ export function useToggleValue(on: boolean, duration: number = motion.dock, from
     const animation = Animated.timing(value, {
       toValue: on ? 1 : 0,
       duration,
-      easing: Easing.out(Easing.cubic),
+      // Arriving eases out, leaving eases in and out, so a leaving thing doesn't look hurried
+      easing: on ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
       useNativeDriver: native && Platform.OS !== 'web' ? true : false,
     });
     animation.start();

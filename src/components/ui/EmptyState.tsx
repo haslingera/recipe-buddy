@@ -12,12 +12,10 @@ type Props = {
   text?: string;
   /** A button that leads straight to filling the gap. */
   action?: { label: string; icon?: Icon; onPress: () => void };
-  /** The page's own add button is in the tab bar too: the button here is quiet, so the two don't compete. */
-  quietAction?: boolean;
 };
 
 /** Shown in place of content that isn't there (yet). */
-export function EmptyState({ icon: IconComponent, title, text, action, quietAction }: Props) {
+export function EmptyState({ icon: IconComponent, title, text, action, }: Props) {
   return (
     <View style={styles.empty}>
       {IconComponent ? <IconComponent size={32} color={colors.text} /> : null}
@@ -33,8 +31,7 @@ export function EmptyState({ icon: IconComponent, title, text, action, quietActi
         <Button
           label={action.label}
           icon={action.icon}
-          variant={quietAction ? 'secondary' : undefined}
-          onPress={action.onPress}
+                    onPress={action.onPress}
           style={styles.action}
         />
       ) : null}

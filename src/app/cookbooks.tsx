@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { Appear, Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit } from '@/components/ui';
-import { BookIcon, PlusIcon } from '@/components/ui/icons';
+import { BookIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useCookbooks } from '@/lib/cookbooks';
@@ -57,12 +57,6 @@ export default function CookbooksScreen() {
               icon={BookIcon}
               title={t('cookbooks.emptyTitle')}
               text={t('cookbooks.emptyText')}
-              action={{
-                label: t('cookbooks.add'),
-                icon: PlusIcon,
-                onPress: () => setCreating(true),
-              }}
-              quietAction
             />
           </Card>
         </Appear>

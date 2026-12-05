@@ -4,7 +4,7 @@ import { CommonActions, type NavigationState, type PartialState } from 'expo-rou
 
 import { TabBar, type Tab } from '@/components/ui';
 import { resetFloatingScroll, setFloatingPage } from '@/components/ui/floating';
-import { BasketIcon, BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, ForkKnifeIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { pagesWithAddButton, pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
@@ -42,7 +42,7 @@ export function AppTabBar() {
   if (!stack) return null;
 
   const items: Tab[] = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
     {
       key: 'groceries',

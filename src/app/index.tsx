@@ -23,7 +23,7 @@ import {
   useFloatingLayout,
   useScreenVisit,
 } from '@/components/ui';
-import { ChefHatIcon, MagnifierIcon, PlusIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -176,12 +176,6 @@ export default function RecipeListScreen() {
                 icon={ChefHatIcon}
                 title={t('list.emptyTitle')}
                 text={t('list.emptyText')}
-                action={{
-                  label: t('list.add'),
-                  icon: PlusIcon,
-                  onPress: addRecipe,
-                }}
-                quietAction
               />
             </Card>
           </Appear>

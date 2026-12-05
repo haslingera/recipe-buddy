@@ -18,7 +18,7 @@ import {
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { BasketIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
+import { BasketIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useCollections } from '@/lib/collections';
@@ -199,12 +199,6 @@ export default function GroceriesScreen() {
                 icon={BasketIcon}
                 title={t('groceries.emptyTitle')}
                 text={t('groceries.emptyText')}
-                action={{
-                  label: t('groceries.add'),
-                  icon: PlusIcon,
-                  onPress: startAdding,
-                }}
-                quietAction
               />
             </Card>
           </Appear>

@@ -74,7 +74,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -684,17 +684,6 @@ function Catalog() {
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-            />
-          </Card>
-        </Specimen>
-        <Specimen name="EmptyState icon text action quietAction (the page's add button is in the tab bar too, so this one is quiet)">
-          <Card>
-            <EmptyState
-              icon={ChefHatIcon}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-              quietAction
             />
           </Card>
         </Specimen>
@@ -1472,7 +1461,7 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
     { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },

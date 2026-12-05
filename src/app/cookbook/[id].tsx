@@ -21,7 +21,7 @@ import {
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { BookIcon, MagnifierIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, useCollections } from '@/lib/collections';
@@ -154,12 +154,6 @@ export default function CookbookScreen() {
               icon={BookIcon}
               title={t('cookbooks.emptyCookbookTitle')}
               text={t('cookbooks.emptyCookbookText')}
-              action={{
-                label: t('list.add'),
-                icon: PlusIcon,
-                onPress: addRecipe,
-              }}
-              quietAction
             />
           </Card>
         </Appear>
