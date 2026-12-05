@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button, Sheet, Text, TextField } from '@/components/ui';
+import { useLanguage } from '@/i18n';
+import { spacing } from '@/theme';
+import type { Cookbook, CookbookInput } from '@/types/recipe';
+
+type Props = {
+  /** The cookbook to edit; without one the sheet makes a new one. */
+  cookbook?: Cookbook;
+  onSave: (input: CookbookInput) => Promise<void> | void;
+  onClose: () => void;
+};
+
+/** A cookbook's name and the one line about it, for a new one or to edit. */
+export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
+  const { t } = useLanguage();
+  const [name, setName] = useState(cookbook?.name ?? '');
+  const [description, setDescription] = useState(cookbook?.description ?? '');
+  const [missing, setMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    if (busy) return;
+    if (!name.trim()) {
+      setMissing(true);
+      return;
+    }
+    setBusy(true);
+    await onSave({ name: name.trim(), description: description.trim() || null });
+    setBusy(false);
+    onClose();
+  }
+
+  return (
+    <Sheet onClose={onClose} closeLabel={t('common.close')}>
+      <Text variant="heading">{cookbook ? t('cookbooks.editTitle') : t('cookbooks.newTitle')}</Text>
+      <View style={styles.fields}>
+        <TextField
+          label={t('cookbooks.name')}
+          placeholder={t('cookbooks.namePlaceholder')}
+          value={name}
+          onChangeText={(text) => {
+            setName(text);
+            setMissing(false);
+          }}
+          maxLength={60}
+          autoFocus={!cookbook}
+          error={missing ? t('cookbooks.nameMissing') : null}
+          onEnter={save}
+        />
+        <TextField
+          label={`${t('cookbooks.about')} ${t('cookbooks.optional')}`}
+          hint={t('cookbooks.aboutHint')}
+          value={description}
+          onChangeText={setDescription}
+          maxLength={140}
+          onEnter={save}
+        />
+      </View>
+      <Button label={cookbook ? t('cookbooks.save') : t('cookbooks.create')} onPress={save} busy={busy} />
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: spacing.l },
+});

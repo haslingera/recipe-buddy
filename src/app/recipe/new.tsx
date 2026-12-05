@@ -7,6 +7,7 @@ import { CameraIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { collectionName, useCollections } from '@/lib/collections';
+import { takePendingCookbook } from '@/lib/cookbooks';
 import { clearPendingImport, readPendingImport } from '@/lib/linkImport';
 
 export default function NewRecipeScreen() {
@@ -47,6 +48,9 @@ export default function NewRecipeScreen() {
       }
       onSubmit={async (input) => {
         const id = await repository.create(input, newRecipeCollection?.id ?? null);
+        // Started from a cookbook's page: it goes into that cookbook
+        const cookbook = takePendingCookbook();
+        if (cookbook) await repository.setCookbooks(id, [cookbook]);
         router.replace(`/recipe/${id}`);
       }}
     />

@@ -53,9 +53,31 @@ export type Recipe = {
    * by an account that is gone). Shown in a shared collection ("Added by Lena"). Not changed by the app.
    */
   addedBy: string | null;
+  /**
+   * The cookbooks the recipe is in, by id (cookbooks of its own collection; a recipe can be in any number of them).
+   * Changed only through the repository's `setCookbooks`; an id whose cookbook is gone is simply ignored.
+   */
+  cookbookIds: string[];
   createdAt: string;
   updatedAt: string;
 };
 
 /** What the form edits. The collection is chosen when the recipe is created and changed by moving it. */
-export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'createdAt' | 'updatedAt'>;
+export type RecipeInput = Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'cookbookIds' | 'createdAt' | 'updatedAt'>;
+
+/**
+ * A cookbook: a list of recipes the person puts together, with a name and a line about it. It only sorts: who sees it
+ * follows from its collection, like its recipes. A recipe can be in several.
+ */
+export type Cookbook = {
+  id: string;
+  name: string;
+  description: string | null;
+  /** Its collection, or null while it is on no account (signed out, or not synced yet). */
+  collectionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** What the cookbook sheet edits. */
+export type CookbookInput = Pick<Cookbook, 'name' | 'description'>;
