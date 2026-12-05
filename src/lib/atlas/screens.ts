@@ -14,6 +14,8 @@ export type AtlasState = {
   path: string;
   /** A state the screen shows without having to bring it about (an error, an open sheet), see `atlasScene`. */
   scene?: string;
+  /** Opens at the end of the page (a band under a long recipe). */
+  scroll?: 'end';
   /** Opens the form with an imported draft: from a link, or read from this many photos. */
   draft?: 'link' | number;
   /** Photos waiting on the photo import page. */
@@ -158,6 +160,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'bare', label: 'sentBare', path: '/sent/atlas-sample-bare' },
           // Someone with no recipes yet is shown what the app does: hints on the servings and cooking, and a band
           { key: 'newcomer', label: 'sentNewcomer', path: '/sent/atlas-sample', scene: 'newcomer' },
+          { key: 'newcomerBand', label: 'sentNewcomerBand', path: '/sent/atlas-sample', scene: 'newcomer', scroll: 'end' },
           { key: 'anonymous', label: 'sentAnonymous', path: '/sent/atlas-sample-anonymous', scene: 'newcomer' },
           // Saving it
           { key: 'saving', label: 'sentSaving', path: '/sent/atlas-sample', scene: 'saving' },

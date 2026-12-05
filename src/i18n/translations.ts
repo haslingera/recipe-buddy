@@ -721,7 +721,7 @@ const de = {
       cookbookSome: 'Ein paar Rezepte', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
       groceriesList: 'Liste (leer ohne Rezepte)', groceriesTyping: 'Artikel eintippen', grocerySheet: 'Auf die Einkaufsliste',
       email: 'E-Mail', chooseFile: 'Datei wählen', all: 'Alle',
-      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentLong: 'Langes Rezept', sentBare: 'Nur ein Titel', sentNewcomer: 'Für Neue (mit Werbung)', sentAnonymous: 'Für Neue, ohne Absendername', sentSaving: 'Wird gespeichert', sentSignIn: 'Speichern: Anmelden', sentSaved: 'Gespeichert', sentSavedNewcomer: 'Gespeichert, für Neue', sentStopped: 'Link vom Absender beendet', sentOffline: 'Offline', sentFailed: 'Laden fehlgeschlagen',
+      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentLong: 'Langes Rezept', sentBare: 'Nur ein Titel', sentNewcomer: 'Für Neue (mit Hinweisen)', sentNewcomerBand: 'Für Neue: das grüne Band', sentAnonymous: 'Für Neue, ohne Absendername', sentSaving: 'Wird gespeichert', sentSignIn: 'Speichern: Anmelden', sentSaved: 'Gespeichert', sentSavedNewcomer: 'Gespeichert, für Neue', sentStopped: 'Link vom Absender beendet', sentOffline: 'Offline', sentFailed: 'Laden fehlgeschlagen',
     },
   },
   catalog: {
@@ -1531,7 +1531,7 @@ const en: Translations = {
       cookbookSome: 'A few recipes', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
       groceriesList: 'List (empty without recipes)', groceriesTyping: 'Typing an item', grocerySheet: 'Add to grocery list',
       email: 'Email', chooseFile: 'Choose a file', all: 'All',
-      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentLong: 'Long recipe', sentBare: 'Only a title', sentNewcomer: 'For newcomers (with the band)', sentAnonymous: 'For newcomers, no sender name', sentSaving: 'Saving', sentSignIn: 'Save: sign in', sentSaved: 'Saved', sentSavedNewcomer: 'Saved, for newcomers', sentStopped: 'Link stopped by its sender', sentOffline: 'Offline', sentFailed: 'Loading failed',
+      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentLong: 'Long recipe', sentBare: 'Only a title', sentNewcomer: 'For newcomers (with the hints)', sentNewcomerBand: 'For newcomers: the green band', sentAnonymous: 'For newcomers, no sender name', sentSaving: 'Saving', sentSignIn: 'Save: sign in', sentSaved: 'Saved', sentSavedNewcomer: 'Saved, for newcomers', sentStopped: 'Link stopped by its sender', sentOffline: 'Offline', sentFailed: 'Loading failed',
     },
   },
   catalog: {

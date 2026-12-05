@@ -146,6 +146,7 @@ export default function ScreenAtlas() {
     v: String(reloads),
   });
   if (state?.scene) params.set('atlasScene', state.scene);
+  if (state?.scroll) params.set('atlasScroll', state.scroll);
   const frameUrl = `/dev/frame?${params.toString()}`;
 
   if (!showDevTools) return <Redirect href="/" />;

@@ -44,3 +44,22 @@ export function atlasScene(name: string): boolean {
 export function inAtlasFrame(): boolean {
   return framed;
 }
+
+// A state about the end of a long page (the band under a sent recipe): once the page has its content, every scroller of
+// the frame goes to its end, for a few seconds while the page is still filling, and never against the person scrolling.
+if (framed && search?.get('atlasScroll') === 'end' && typeof document !== 'undefined') {
+  let stop = false;
+  const stopNow = () => {
+    stop = true;
+  };
+  for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(event, stopNow, { once: true, passive: true });
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    if (stop || tries > 16) return clearInterval(timer);
+    if (tries < 4) return;
+    for (const element of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+      if (element.scrollHeight > element.clientHeight + 50 && getComputedStyle(element).overflowY !== 'visible') element.scrollTop = element.scrollHeight;
+    }
+  }, 500);
+}
