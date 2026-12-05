@@ -40,6 +40,8 @@ type Props = {
   top?: ReactNode;
   /** Who added it, in a collection shared with others ("Added by Lena"); none for the account's own. */
   addedBy?: string | null;
+  /** The cookbooks it is in, each opening its page. */
+  cookbooks?: { id: string; name: string; onPress: () => void }[];
 };
 
 /**
@@ -47,7 +49,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -80,7 +82,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy }: Props) {
   });
   // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
   // from them (and from `updatedAt`, which a sync can change without the recipe changing)
-  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, updatedAt: null }) : undefined;
+  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null }) : undefined;
   const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
   const { ticks, stepTicks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
@@ -288,6 +290,17 @@ export function RecipeView({ recipe, photo, mine, top, addedBy }: Props) {
             <Chip key={tag} label={tag} tone="quiet" />
           ))}
         </View>
+      ) : null}
+      {cookbooks?.length ? (
+        <Text variant="hint">
+          {t('cookbooks.inCookbooks', { names: '' })}
+          {cookbooks.map((cookbook, index) => (
+            <Fragment key={cookbook.id}>
+              {index ? ', ' : null}
+              <TextLink role="link" label={cookbook.name} onPress={cookbook.onPress} />
+            </Fragment>
+          ))}
+        </Text>
       ) : null}
     </View>
   );

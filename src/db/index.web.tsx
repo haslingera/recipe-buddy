@@ -3,9 +3,9 @@ import * as Crypto from 'expo-crypto';
 import type { ReactNode } from 'react';
 
 import { profiled } from '@/lib/testProfile';
-import type { Recipe, RecipeInput } from '@/types/recipe';
+import type { Cookbook, Recipe, RecipeInput } from '@/types/recipe';
 
-import type { PhotoFile, RecipeRepository, SyncRecipe } from './repository';
+import type { PhotoFile, RecipeRepository, SyncCookbook, SyncRecipe } from './repository';
 
 export type { RecipeRepository, SyncRecipe, SyncStore } from './repository';
 
@@ -19,7 +19,13 @@ type PhotoRecord = { id: string; blob: Blob };
  * it (only those need a delete mark).
  */
 type StoredRecipe = SyncRecipe & { changed: 0 | 1; onAccount: 0 | 1 };
-type RecipeDatabase = Dexie & { recipes: EntityTable<StoredRecipe, 'id'>; images: EntityTable<PhotoRecord, 'id'> };
+/** A cookbook as stored, with the same bookkeeping as a recipe. */
+type StoredCookbook = SyncCookbook & { changed: 0 | 1; onAccount: 0 | 1 };
+type RecipeDatabase = Dexie & {
+  recipes: EntityTable<StoredRecipe, 'id'>;
+  images: EntityTable<PhotoRecord, 'id'>;
+  cookbooks: EntityTable<StoredCookbook, 'id'>;
+};
 
 // Created lazily so static rendering at build time (Node, no IndexedDB) never touches them.
 let database: RecipeDatabase | null = null;
@@ -57,6 +63,18 @@ function getDatabase(): RecipeDatabase {
           .toCollection()
           .modify((recipe) => {
             recipe.collectionId ??= null;
+          }),
+      );
+    // Cookbooks, and the ones each recipe is in
+    database
+      .version(5)
+      .stores({ recipes: 'id, updatedAt, changed', images: 'id', cookbooks: 'id, changed' })
+      .upgrade((transaction) =>
+        transaction
+          .table('recipes')
+          .toCollection()
+          .modify((recipe) => {
+            recipe.cookbookIds ??= [];
           }),
       );
   }
@@ -109,7 +127,47 @@ async function photoUrl(id: string): Promise<string | null> {
 
 /** The recipe without the bookkeeping, as screens see it. */
 function toRecipe({ deletedAt, changed, onAccount, ...recipe }: StoredRecipe): Recipe {
-  return recipe;
+  // Recipes stored before cookbooks were added in another tab's older version have none
+  return { ...recipe, cookbookIds: recipe.cookbookIds ?? [] };
+}
+
+function toCookbook({ deletedAt, changed, onAccount, ...cookbook }: StoredCookbook): Cookbook {
+  return cookbook;
+}
+
+function toSyncCookbook({ changed, onAccount, ...cookbook }: StoredCookbook): SyncCookbook {
+  return cookbook;
+}
+
+/** Deletes a recipe: kept as a delete mark (without its contents) while the account has it. */
+async function deleteRecipe(before: StoredRecipe) {
+  if (before.onAccount) {
+    const now = new Date().toISOString();
+    await getDatabase().recipes.put({
+      ...before,
+      description: null,
+      ingredients: [],
+      steps: [],
+      tags: [],
+      imagePath: null,
+      sourceNote: null,
+      sourceUrl: null,
+      notes: null,
+      rating: null,
+      cookbookIds: [],
+      deletedAt: now,
+      updatedAt: now,
+      changed: 1,
+    });
+  } else {
+    await getDatabase().recipes.delete(before.id);
+  }
+  await removePhoto(before.imagePath);
+}
+
+async function setCookbooks(id: string, cookbookIds: string[]) {
+  if (!(await getLive(id))) return;
+  await getDatabase().recipes.update(id, { cookbookIds, updatedAt: new Date().toISOString(), changed: 1 });
 }
 
 function toSyncRecipe({ changed, onAccount, ...recipe }: StoredRecipe): SyncRecipe {
@@ -138,6 +196,7 @@ const repository: RecipeRepository = {
       id,
       collectionId,
       addedBy: null,
+      cookbookIds: [],
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -149,7 +208,8 @@ const repository: RecipeRepository = {
   },
   move: async (id, collectionId) => {
     if (!(await getLive(id))) return;
-    await getDatabase().recipes.update(id, { collectionId, updatedAt: new Date().toISOString(), changed: 1 });
+    // Its cookbooks belong to the collection it leaves
+    await getDatabase().recipes.update(id, { collectionId, cookbookIds: [], updatedAt: new Date().toISOString(), changed: 1 });
     notify();
   },
   copy: async (id, collectionId) => {
@@ -166,6 +226,7 @@ const repository: RecipeRepository = {
       imagePath,
       collectionId,
       addedBy: null,
+      cookbookIds: [],
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -178,8 +239,8 @@ const repository: RecipeRepository = {
   update: async (id, input) => {
     const before = await getLive(id);
     if (!before) return;
-    // Only the form's fields: the collection stays as it is
-    const { collectionId, ...fields } = input as RecipeInput & { collectionId?: unknown };
+    // Only the form's fields: the collection and the cookbooks stay as they are
+    const { collectionId, cookbookIds, ...fields } = input as RecipeInput & { collectionId?: unknown; cookbookIds?: unknown };
     await getDatabase().recipes.update(id, { ...fields, updatedAt: new Date().toISOString(), changed: 1 });
     if (before.imagePath && before.imagePath !== input.imagePath) await removePhoto(before.imagePath);
     notify();
@@ -187,28 +248,58 @@ const repository: RecipeRepository = {
   remove: async (id) => {
     const before = await getLive(id);
     if (!before) return;
-    if (before.onAccount) {
-      // The account has it: kept as a delete mark (without its contents) until sync passes the delete on
-      const now = new Date().toISOString();
-      await getDatabase().recipes.put({
-        ...before,
-        description: null,
-        ingredients: [],
-        steps: [],
-        tags: [],
-        imagePath: null,
-        sourceNote: null,
-        sourceUrl: null,
-        notes: null,
-        rating: null,
-        deletedAt: now,
-        updatedAt: now,
-        changed: 1,
-      });
-    } else {
-      await getDatabase().recipes.delete(id);
+    await deleteRecipe(before);
+    notify();
+  },
+  setCookbooks: async (id, cookbookIds) => {
+    await setCookbooks(id, cookbookIds);
+    notify();
+  },
+  listCookbooks: async () =>
+    (await getDatabase().cookbooks.toArray())
+      .filter((cookbook) => !cookbook.deletedAt)
+      .map(toCookbook)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  createCookbook: async (input, collectionId) => {
+    const id = Crypto.randomUUID();
+    const now = new Date().toISOString();
+    await getDatabase().cookbooks.add({
+      ...input,
+      id,
+      collectionId,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      changed: 1,
+      onAccount: 0,
+    });
+    notify();
+    return id;
+  },
+  updateCookbook: async (id, input) => {
+    const before = await getDatabase().cookbooks.get(id);
+    if (!before || before.deletedAt) return;
+    await getDatabase().cookbooks.update(id, { ...input, updatedAt: new Date().toISOString(), changed: 1 });
+    notify();
+  },
+  removeCookbook: async (id, withRecipes) => {
+    const cookbooks = getDatabase().cookbooks;
+    const before = await cookbooks.get(id);
+    if (!before || before.deletedAt) return;
+    const members = await getDatabase()
+      .recipes.filter((recipe) => !recipe.deletedAt && (recipe.cookbookIds ?? []).includes(id))
+      .toArray();
+    for (const recipe of members) {
+      const others = recipe.cookbookIds.filter((other) => other !== id);
+      if (withRecipes && others.length === 0) await deleteRecipe(recipe);
+      else await setCookbooks(recipe.id, others);
     }
-    await removePhoto(before.imagePath);
+    if (before.onAccount) {
+      const now = new Date().toISOString();
+      await cookbooks.put({ ...before, description: null, deletedAt: now, updatedAt: now, changed: 1 });
+    } else {
+      await cookbooks.delete(id);
+    }
     notify();
   },
   savePhoto,
@@ -254,7 +345,27 @@ const repository: RecipeRepository = {
     },
     adopt: async (defaultId, known) => {
       const recipes = getDatabase().recipes;
+      const cookbooks = getDatabase().cookbooks;
       let moved = 0;
+      // Cookbooks first, so one taken over under a new id keeps its recipes (adopted next)
+      await getDatabase().transaction('rw', recipes, cookbooks, async () => {
+        for (const cookbook of await cookbooks.where('changed').equals(1).toArray()) {
+          if (cookbook.collectionId === null) {
+            await cookbooks.update(cookbook.id, { collectionId: defaultId });
+          } else if (!known.includes(cookbook.collectionId)) {
+            moved += 1;
+            await cookbooks.delete(cookbook.id);
+            if (cookbook.deletedAt) continue;
+            const id = Crypto.randomUUID();
+            await cookbooks.add({ ...cookbook, id, collectionId: defaultId, onAccount: 0 });
+            await recipes
+              .filter((recipe) => (recipe.cookbookIds ?? []).includes(cookbook.id))
+              .modify((recipe) => {
+                recipe.cookbookIds = recipe.cookbookIds.map((other) => (other === cookbook.id ? id : other));
+              });
+          }
+        }
+      });
       await getDatabase().transaction('rw', recipes, async () => {
         for (const recipe of await recipes.where('changed').equals(1).toArray()) {
           if (recipe.collectionId === null) {
@@ -270,6 +381,14 @@ const repository: RecipeRepository = {
       return moved;
     },
     dropOutside: async (known) => {
+      const cookbooks = getDatabase().cookbooks;
+      const goneCookbooks = await cookbooks
+        .filter((cookbook) => !cookbook.changed && cookbook.collectionId !== null && !known.includes(cookbook.collectionId))
+        .primaryKeys();
+      if (goneCookbooks.length) {
+        await cookbooks.bulkDelete(goneCookbooks);
+        notify();
+      }
       const recipes = getDatabase().recipes;
       const gone = await recipes
         .filter((recipe) => !recipe.changed && recipe.collectionId !== null && !known.includes(recipe.collectionId))
@@ -281,11 +400,41 @@ const repository: RecipeRepository = {
     },
     forgetAccount: async () => {
       const recipes = getDatabase().recipes;
-      await getDatabase().transaction('rw', recipes, async () => {
+      const cookbooks = getDatabase().cookbooks;
+      await getDatabase().transaction('rw', recipes, cookbooks, async () => {
         await recipes.filter((recipe) => !!recipe.deletedAt).delete();
         await recipes.toCollection().modify({ changed: 1, onAccount: 0 });
+        await cookbooks.filter((cookbook) => !!cookbook.deletedAt).delete();
+        await cookbooks.toCollection().modify({ changed: 1, onAccount: 0 });
       });
       notify();
+    },
+    changedCookbooks: async () =>
+      (await getDatabase().cookbooks.where('changed').equals(1).sortBy('updatedAt')).map(toSyncCookbook),
+    markCookbookUploaded: async (id, updatedAt) => {
+      const cookbooks = getDatabase().cookbooks;
+      await getDatabase().transaction('rw', cookbooks, async () => {
+        const cookbook = await cookbooks.get(id);
+        if (!cookbook || cookbook.updatedAt !== updatedAt) return;
+        if (cookbook.deletedAt) await cookbooks.delete(id);
+        else await cookbooks.update(id, { changed: 0, onAccount: 1 });
+      });
+    },
+    applyRemoteCookbook: async (cookbook) => {
+      const cookbooks = getDatabase().cookbooks;
+      const local = await cookbooks.get(cookbook.id);
+      if (local?.changed && local.updatedAt >= cookbook.updatedAt) return false;
+      if (
+        local
+          ? !local.changed && local.updatedAt === cookbook.updatedAt && local.collectionId === cookbook.collectionId
+          : cookbook.deletedAt
+      ) {
+        return false;
+      }
+      if (cookbook.deletedAt) await cookbooks.delete(cookbook.id);
+      else await cookbooks.put({ ...cookbook, deletedAt: null, changed: 0, onAccount: 1 });
+      notify();
+      return true;
     },
     photoBytes: async (imagePath) => {
       const record = await getDatabase().images.get(imagePath);

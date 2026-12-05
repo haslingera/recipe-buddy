@@ -23,10 +23,11 @@ import {
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
+import { BookIcon, ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, collectionName, homeCollection, sharedLine, useCollections } from '@/lib/collections';
+import { setPendingCookbook } from '@/lib/cookbooks';
 import { useMyName } from '@/lib/sharing';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
@@ -92,7 +93,10 @@ export default function RecipeListScreen() {
   const collapsing = useCollapsingTitle({ back: false });
   useEffect(() => repository.subscribe(load), [repository, load]);
 
-  const addRecipe = () => router.push('/add');
+  const addRecipe = () => {
+    setPendingCookbook(null);
+    router.push('/add');
+  };
 
   return (
     <View style={styles.screen}>
@@ -104,6 +108,7 @@ export default function RecipeListScreen() {
           headerRight: () => (
             <HeaderActions>
               <IconButton icon={SlidersHorizontalIcon} label={t('settings.title')} onPress={() => router.push('/settings')} />
+              <IconButton icon={BookIcon} label={t('cookbooks.open')} onPress={() => router.push('/cookbooks')} />
               {/* On a phone the title row is gone, so the add action is here, after settings. Only once there are recipes */}
               {compact && recipes?.length ? <IconButton icon={PlusIcon} label={t('list.add')} onPress={addRecipe} filled /> : null}
             </HeaderActions>

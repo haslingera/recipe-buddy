@@ -28,6 +28,7 @@ export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';
+export { PhotoCollage } from './PhotoCollage';
 export { PhotoField } from './PhotoField';
 export { PhotoTiles } from './PhotoTiles';
 export { Presence, type PresenceItem } from './Presence';

@@ -120,6 +120,7 @@ export async function readSentRecipe(token: string): Promise<SentAnswer> {
       rating: null,
       collectionId: null,
       addedBy: null,
+      cookbookIds: [],
       createdAt: row.created_at,
       updatedAt: row.created_at,
     };

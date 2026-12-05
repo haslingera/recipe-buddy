@@ -37,6 +37,7 @@ const changeDelayMs = 1500;
 // Kept in localStorage per account: where the downloads stopped, and when a sync last finished
 // v2: every recipe came down once more for who added it (addedBy)
 const cursorKey = (userId: string) => `sync.cursor.v2.${userId}`;
+const cookbookCursorKey = (userId: string) => `sync.cookbooks.${userId}`;
 const lastSyncedKey = (userId: string) => `sync.lastSynced.${userId}`;
 
 function read(key: string): string | null {
@@ -61,7 +62,9 @@ type RemoteRow = {
   collection_id: string;
   /** Who added it; null once that account is gone. */
   user_id: string | null;
-  data: Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'imagePath' | 'createdAt' | 'updatedAt'>;
+  data: Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'imagePath' | 'createdAt' | 'updatedAt' | 'cookbookIds'> & {
+    cookbookIds?: string[];
+  };
   image_path: string | null;
   created_at: string;
   updated_at: string;
@@ -71,6 +74,17 @@ type RemoteRow = {
 
 /** Postgres answers with microseconds and an offset; the app keeps times as JavaScript writes them. */
 const iso = (time: string) => new Date(time).toISOString();
+
+type RemoteCookbook = {
+  id: string;
+  collection_id: string;
+  name: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  synced_at: string;
+};
 
 function toData({ id, collectionId, addedBy, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
   return data;
@@ -128,6 +142,52 @@ async function upload(store: SyncStore) {
   }
 }
 
+// Cookbooks go up before the recipes in them, and come down the same way as recipes, with a cursor of their own
+async function uploadCookbooks(store: SyncStore) {
+  for (const cookbook of await store.changedCookbooks()) {
+    if (!cookbook.collectionId) continue;
+    const { data, error } = await supabase().rpc('save_cookbook', {
+      p_id: cookbook.id,
+      p_collection_id: cookbook.collectionId,
+      p_name: cookbook.name,
+      p_description: cookbook.description,
+      p_created_at: cookbook.createdAt,
+      p_updated_at: cookbook.updatedAt,
+      p_deleted_at: cookbook.deletedAt,
+    });
+    if (error) fail(error);
+    if (data === true) await store.markCookbookUploaded(cookbook.id, cookbook.updatedAt);
+  }
+}
+
+async function downloadCookbooks(store: SyncStore, userId: string) {
+  const stored = read(cookbookCursorKey(userId));
+  let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
+  let newest = stored;
+  for (;;) {
+    let query = supabase().from('cookbooks').select('*').order('synced_at').limit(pageSize);
+    if (after) query = query.gt('synced_at', after);
+    const { data, error } = await query;
+    if (error) fail(error);
+    const rows = (data ?? []) as RemoteCookbook[];
+    for (const row of rows) {
+      await store.applyRemoteCookbook({
+        id: row.id,
+        collectionId: row.collection_id,
+        name: row.name,
+        description: row.description,
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
+        deletedAt: row.deleted_at ? iso(row.deleted_at) : null,
+      });
+      newest = row.synced_at;
+    }
+    if (rows.length < pageSize) break;
+    after = rows[rows.length - 1].synced_at;
+  }
+  if (newest) write(cookbookCursorKey(userId), newest);
+}
+
 async function download(store: SyncStore, userId: string) {
   const stored = read(cursorKey(userId));
   let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
@@ -150,6 +210,7 @@ async function download(store: SyncStore, userId: string) {
         // Recipes saved by an older version have no notes or rating
         notes: row.data.notes ?? null,
         rating: row.data.rating ?? null,
+        cookbookIds: row.data.cookbookIds ?? [],
         id: row.id,
         collectionId: row.collection_id,
         addedBy: row.user_id,
@@ -204,7 +265,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   // The latest syncNow, for a follow-up run it schedules for itself
   const followUp = useRef<() => void>(() => {});
 
-  const countWaiting = useCallback(async () => setStatus({ waiting: (await store.changed()).length }), [store]);
+  const countWaiting = useCallback(
+    async () => setStatus({ waiting: (await store.changed()).length + (await store.changedCookbooks()).length }),
+    [store],
+  );
 
   const syncNow = useCallback(async () => {
     if (!userId) return;
@@ -224,13 +288,21 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           const collections = await fetchCollections(userId).catch(fail);
           const known = collections.map((collection) => collection.id);
           // A collection joined since the last look has recipes older than where the downloads stopped
-          if (known.some((id) => !before.includes(id))) write(cursorKey(userId), null);
+          if (known.some((id) => !before.includes(id))) {
+            write(cursorKey(userId), null);
+            write(cookbookCursorKey(userId), null);
+          }
           const home = homeCollection(collections);
           // A change to a recipe the account may only view (its role changed meanwhile) can't go up: it stays as a new
           // recipe in the default collection, and the original comes down again as it is
           const editable = collections.filter(canEdit).map((collection) => collection.id);
-          if (home && (await store.adopt(home.id, editable)) > 0) write(cursorKey(userId), null);
+          if (home && (await store.adopt(home.id, editable)) > 0) {
+            write(cursorKey(userId), null);
+            write(cookbookCursorKey(userId), null);
+          }
+          await uploadCookbooks(store);
           await upload(store);
+          await downloadCookbooks(store, userId);
           await download(store, userId);
           await store.dropOutside(known);
           const now = new Date().toISOString();
@@ -308,6 +380,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       forgetCollections(forgottenUserId);
       forgetMyName(forgottenUserId);
       write(cursorKey(forgottenUserId), null);
+      write(cookbookCursorKey(forgottenUserId), null);
       write(lastSyncedKey(forgottenUserId), null);
     },
     [store],

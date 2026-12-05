@@ -1,6 +1,18 @@
 import { type SQLiteDatabase, SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useMemo, type ReactNode } from 'react';
 
+import {
+  adoptCookbooks,
+  applyRemoteCookbook,
+  changedCookbooks,
+  createCookbook,
+  deleteCookbook,
+  dropCookbooksOutside,
+  forgetCookbooks,
+  listCookbooks,
+  markCookbookUploaded,
+  updateCookbook,
+} from './cookbooks';
 import { migrateDb } from './migrations';
 import { hasPhoto, photoBytes, photoUrl, removePhoto, savePhoto, storePhoto } from './photos';
 import {
@@ -15,6 +27,8 @@ import {
   listRecipes,
   markUploaded,
   moveRecipe,
+  recipesInCookbook,
+  setRecipeCookbooks,
   updateRecipe,
   writeRemote,
 } from './recipes';
@@ -81,6 +95,33 @@ export function useRecipeRepository(): RecipeRepository {
         await removeUnused(db, before?.imagePath ?? null);
         notify();
       },
+      setCookbooks: async (id, cookbookIds) => {
+        await setRecipeCookbooks(db, id, cookbookIds);
+        notify();
+      },
+      listCookbooks: () => listCookbooks(db),
+      createCookbook: async (input, collectionId) => {
+        const id = await createCookbook(db, input, collectionId);
+        notify();
+        return id;
+      },
+      updateCookbook: async (id, input) => {
+        await updateCookbook(db, id, input);
+        notify();
+      },
+      removeCookbook: async (id, withRecipes) => {
+        for (const recipe of await recipesInCookbook(db, id)) {
+          const others = recipe.cookbookIds.filter((other) => other !== id);
+          if (withRecipes && others.length === 0) {
+            await deleteRecipe(db, recipe.id);
+            await removeUnused(db, recipe.imagePath);
+          } else {
+            await setRecipeCookbooks(db, recipe.id, others);
+          }
+        }
+        await deleteCookbook(db, id);
+        notify();
+      },
       savePhoto,
       photoUrl: async (imagePath) => photoUrl(imagePath),
       subscribe: (listener) => {
@@ -110,15 +151,25 @@ export function useRecipeRepository(): RecipeRepository {
           notify();
           return true;
         },
-        adopt: (defaultId, known) => adoptRecipes(db, defaultId, known),
+        adopt: async (defaultId, known) =>
+          (await adoptCookbooks(db, defaultId, known)) + (await adoptRecipes(db, defaultId, known)),
         dropOutside: async (known) => {
           const gone = await dropOutside(db, known);
           for (const recipe of gone) await removeUnused(db, recipe.imagePath);
-          if (gone.length) notify();
+          const goneCookbooks = await dropCookbooksOutside(db, known);
+          if (gone.length || goneCookbooks) notify();
         },
         forgetAccount: async () => {
           await forgetAccount(db);
+          await forgetCookbooks(db);
           notify();
+        },
+        changedCookbooks: () => changedCookbooks(db),
+        markCookbookUploaded: (id, updatedAt) => markCookbookUploaded(db, id, updatedAt),
+        applyRemoteCookbook: async (cookbook) => {
+          const taken = await applyRemoteCookbook(db, cookbook);
+          if (taken) notify();
+          return taken;
         },
         photoBytes,
         hasPhoto: async (imagePath) => hasPhoto(imagePath),

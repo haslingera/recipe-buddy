@@ -2,16 +2,19 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useEffect, useState } from 'react';
 
 import { CollectionPickerSheet } from '@/components/recipe/CollectionPickerSheet';
+import { CookbookSheet } from '@/components/recipe/CookbookSheet';
+import { CookbooksPickerSheet } from '@/components/recipe/CookbooksPickerSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { SendRecipeSheet } from '@/components/recipe/SendRecipeSheet';
 import { EmptyState, haptics, HeaderActions, Menu } from '@/components/ui';
-import { CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
+import { BookIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { addedByName, canEdit, type Collection, homeCollection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
+import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
@@ -24,6 +27,9 @@ export default function RecipeDetailScreen() {
   // Moving or copying to another collection: which of the two, while its sheet is open
   const [picking, setPicking] = useState<'move' | 'copy' | null>(null);
   const [sending, setSending] = useState(false);
+  // Which cookbooks it is in: the ticks, or a new cookbook to put it in
+  const [filing, setFiling] = useState<'pick' | 'new' | null>(null);
+  const { all: allCookbooks } = useCookbooks();
 
   const load = useCallback(() => {
     repository.get(id).then(setRecipe);
@@ -36,7 +42,7 @@ export default function RecipeDetailScreen() {
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
     if (!recipe) return;
-    const { id: _id, collectionId: _collection, addedBy: _addedBy, createdAt: _created, updatedAt: _updated, ...input } = recipe;
+    const { id: _id, collectionId: _collection, addedBy: _addedBy, cookbookIds: _cookbooks, createdAt: _created, updatedAt: _updated, ...input } = recipe;
     await repository.update(recipe.id, { ...input, ...mine });
   }
 
@@ -67,6 +73,11 @@ export default function RecipeDetailScreen() {
   // In a collection the account may only view, the recipe is read only: copying it out (or sending it) is all there is
   const editable = !inside || canEdit(inside);
 
+  // Its cookbooks are those of the collection it is in
+  const place = (collectionId: string | null) => collectionId ?? home?.id ?? null;
+  const cookbooks = (allCookbooks ?? []).filter((cookbook) => place(cookbook.collectionId) === place(recipe.collectionId));
+  const inCookbooks = cookbooksOf(recipe, cookbooks);
+
   async function moveTo(collection: Collection) {
     if (!recipe) return;
     haptics.success();
@@ -95,6 +106,7 @@ export default function RecipeDetailScreen() {
                   closeLabel={t('common.close')}
                   actions={[
                     ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
+                    ...(editable ? [{ label: t('cookbooks.addTo'), icon: BookIcon, onPress: () => setFiling('pick') }] : []),
                     ...(sendable ? [{ label: t('send.action'), icon: ShareIcon, onPress: () => setSending(true) }] : []),
                     ...(movable ? [{ label: t('collections.move'), icon: MoveToFolderIcon, onPress: () => setPicking('move') }] : []),
                     ...(targets.length ? [{ label: t('collections.copy'), icon: CopyIcon, onPress: () => setPicking('copy') }] : []),
@@ -111,7 +123,30 @@ export default function RecipeDetailScreen() {
         photo={photo}
         mine={{ editable, onSave: saveMine }}
         addedBy={addedByName(recipe, collections, userId)}
+        cookbooks={inCookbooks.map((cookbook) => ({
+          id: cookbook.id,
+          name: cookbook.name,
+          onPress: () => router.push(`/cookbook/${cookbook.id}`),
+        }))}
       />
+      {filing === 'pick' ? (
+        <CookbooksPickerSheet
+          cookbooks={cookbooks}
+          selected={inCookbooks.map((cookbook) => cookbook.id)}
+          onChange={(ids) => repository.setCookbooks(recipe.id, ids)}
+          onNew={() => setFiling('new')}
+          onClose={() => setFiling((open) => (open === 'pick' ? null : open))}
+        />
+      ) : null}
+      {filing === 'new' ? (
+        <CookbookSheet
+          onSave={async (input) => {
+            const id = await repository.createCookbook(input, place(recipe.collectionId));
+            await repository.setCookbooks(recipe.id, [...inCookbooks.map((cookbook) => cookbook.id), id]);
+          }}
+          onClose={() => setFiling('pick')}
+        />
+      ) : null}
       {picking ? (
         <CollectionPickerSheet
           mode={picking}

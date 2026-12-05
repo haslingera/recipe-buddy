@@ -27,6 +27,7 @@ type RecipeRow = {
   on_account: number;
   collection_id: string | null;
   added_by: string | null;
+  cookbook_ids: string;
 };
 
 function toRecipe(row: RecipeRow): Recipe {
@@ -47,6 +48,7 @@ function toRecipe(row: RecipeRow): Recipe {
     rating: row.rating,
     collectionId: row.collection_id,
     addedBy: row.added_by,
+    cookbookIds: JSON.parse(row.cookbook_ids ?? '[]'),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -97,7 +99,8 @@ export async function createRecipe(db: SQLiteDatabase, input: RecipeInput, colle
 
 export async function moveRecipe(db: SQLiteDatabase, id: string, collectionId: string) {
   await db.runAsync(
-    'UPDATE recipes SET collection_id = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+    // Its cookbooks belong to the collection it leaves
+    "UPDATE recipes SET collection_id = ?, cookbook_ids = '[]', updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL",
     collectionId,
     new Date().toISOString(),
     id,
@@ -115,12 +118,32 @@ export async function updateRecipe(db: SQLiteDatabase, id: string, input: Recipe
   );
 }
 
+export async function setRecipeCookbooks(db: SQLiteDatabase, id: string, cookbookIds: string[]) {
+  await db.runAsync(
+    'UPDATE recipes SET cookbook_ids = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+    JSON.stringify(cookbookIds),
+    new Date().toISOString(),
+    id,
+  );
+}
+
+/** The recipes that are in a cookbook. */
+export async function recipesInCookbook(db: SQLiteDatabase, cookbookId: string): Promise<Recipe[]> {
+  // The ids are quoted in the JSON, so a plain text search finds exactly this one
+  const rows = await db.getAllAsync<RecipeRow>(
+    'SELECT * FROM recipes WHERE deleted_at IS NULL AND cookbook_ids LIKE ?',
+    `%"${cookbookId}"%`,
+  );
+  return rows.map(toRecipe);
+}
+
 /** A recipe the account has stays as a delete mark (without its contents) until sync passes the delete on. */
 export async function deleteRecipe(db: SQLiteDatabase, id: string) {
   const now = new Date().toISOString();
   await db.runAsync(
     `UPDATE recipes SET deleted_at = $now, updated_at = $now, changed = 1, image_path = NULL,
-       description = NULL, ingredients = '[]', steps = '[]', tags = '[]', source_note = NULL, source_url = NULL, notes = NULL, rating = NULL
+       description = NULL, ingredients = '[]', steps = '[]', tags = '[]', source_note = NULL, source_url = NULL, notes = NULL, rating = NULL,
+       cookbook_ids = '[]'
      WHERE id = $id AND on_account = 1`,
     { $id: id, $now: now },
   );
@@ -157,10 +180,10 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
   await db.runAsync(
     `INSERT OR REPLACE INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
        image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, deleted_at, changed, on_account, collection_id,
-       added_by)
+       added_by, cookbook_ids)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
        $image_path, $source_note, $source_url, $tags, $notes, $rating, $created_at, $updated_at, NULL, 0, 1, $collection_id,
-       $added_by)`,
+       $added_by, $cookbook_ids)`,
     {
       ...toParams(recipe),
       $id: recipe.id,
@@ -168,6 +191,7 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
       $updated_at: recipe.updatedAt,
       $collection_id: recipe.collectionId,
       $added_by: recipe.addedBy,
+      $cookbook_ids: JSON.stringify(recipe.cookbookIds ?? []),
     },
   );
 }
@@ -187,16 +211,17 @@ export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known:
       await db.runAsync(
         `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
            image_path, source_note, source_url, tags, notes, rating, created_at, updated_at, changed, on_account,
-           collection_id)
+           collection_id, cookbook_ids)
          VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
            $image_path, $source_note, $source_url, $tags, $notes, $rating, $created_at, $updated_at, 1, 0,
-           $collection_id)`,
+           $collection_id, $cookbook_ids)`,
         {
           ...toParams(toRecipe(row)),
           $id: Crypto.randomUUID(),
           $created_at: row.created_at,
           $updated_at: row.updated_at,
           $collection_id: defaultId,
+          $cookbook_ids: row.cookbook_ids ?? '[]',
         },
       );
     }

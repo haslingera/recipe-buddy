@@ -46,6 +46,7 @@ import {
   PeopleLine,
   Presence,
   Photo,
+  PhotoCollage,
   PhotoField,
   PhotoTiles,
   ProgressBar,
@@ -203,6 +204,16 @@ function Catalog() {
         <Specimen name="MediaRow dimmed, no onPress">
           <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
         </Specimen>
+        {[0, 1, 2, 3, 4].map((count) => (
+          <Specimen key={count} name={`MediaRow media={<PhotoCollage />} · ${count} photos`}>
+            <MediaRow
+              title={t('cookbooks.title')}
+              description={count === 1 ? t('cookbooks.countOne') : t('cookbooks.countMany', { count })}
+              media={<PhotoCollage sources={Array(count).fill(sampleDish)} label={t('cookbooks.coverAlt', { name: t('catalog.sampleTitle') })} />}
+              onPress={noop}
+            />
+          </Specimen>
+        ))}
       </Section>
 
       <Section title={t('catalog.chips')}>

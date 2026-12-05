@@ -1,4 +1,4 @@
-import type { Recipe, RecipeInput } from '@/types/recipe';
+import type { Cookbook, CookbookInput, Recipe, RecipeInput } from '@/types/recipe';
 
 /** A picked photo, already cropped to 4:3: a file on iOS and Android, a blob address on the web. */
 export type PhotoFile = { uri: string };
@@ -15,12 +15,24 @@ export type RecipeRepository = {
   create: (input: RecipeInput, collectionId: string | null) => Promise<string>;
   /** Deletes the old photo when `imagePath` changed. */
   update: (id: string, input: RecipeInput) => Promise<void>;
-  /** Puts the recipe into another collection. */
+  /** Puts the recipe into another collection. It leaves its cookbooks, which belong to the collection it left. */
   move: (id: string, collectionId: string) => Promise<void>;
-  /** A copy of the recipe (with a copy of its photo) in a collection. Returns the copy's id. */
+  /** A copy of the recipe (with a copy of its photo) in a collection, in none of its cookbooks. Returns the copy's id. */
   copy: (id: string, collectionId: string) => Promise<string | null>;
   /** Also deletes the recipe's photo. A recipe that is on the account is kept as a delete mark until sync passes it on. */
   remove: (id: string) => Promise<void>;
+  /** The cookbooks a recipe is in (replacing the ones it was in). */
+  setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
+  /** Every cookbook, by name. */
+  listCookbooks: () => Promise<Cookbook[]>;
+  /** A new cookbook in a collection (null while signed out). Returns its id. */
+  createCookbook: (input: CookbookInput, collectionId: string | null) => Promise<string>;
+  updateCookbook: (id: string, input: CookbookInput) => Promise<void>;
+  /**
+   * Deletes a cookbook; its recipes stay, only no longer in it. With `withRecipes`, its recipes that are in no other
+   * cookbook are deleted too.
+   */
+  removeCookbook: (id: string, withRecipes: boolean) => Promise<void>;
   /** Stores a photo and returns the `imagePath` to save on a recipe. A replaced photo is deleted by `update`. */
   savePhoto: (photo: PhotoFile) => Promise<string>;
   /** Where to load a stored photo from, or null if it is gone. */
@@ -33,6 +45,9 @@ export type RecipeRepository = {
 
 /** A recipe as sync sees it: deleted ones are kept as a mark (`deletedAt`) until the account has it too. */
 export type SyncRecipe = Recipe & { deletedAt: string | null };
+
+/** A cookbook as sync sees it, with its delete mark like a recipe's. */
+export type SyncCookbook = Cookbook & { deletedAt: string | null };
 
 /**
  * The bookkeeping behind sync. Every local change marks its recipe as changed; sync uploads those and marks them done.
@@ -51,19 +66,25 @@ export type SyncStore = {
   /**
    * Before an upload, with the collections the account may add to: a changed recipe in no collection yet goes into the
    * default one; a changed recipe in a collection the account doesn't have (signed in to another account) or may only
-   * view becomes a new recipe there, under a new id. Delete marks of such recipes go. Returns how many were moved so.
+   * view becomes a new recipe there, under a new id. Delete marks of such recipes go. Cookbooks are taken along the
+   * same way (one under a new id keeps its recipes). Returns how many were moved so.
    */
   adopt: (defaultId: string, known: string[]) => Promise<number>;
   /**
-   * After a download: unchanged recipes of collections the account is no longer in (deleted, or left) go from this
-   * device, with their photos (unless another recipe uses the same photo).
+   * After a download: unchanged recipes and cookbooks of collections the account is no longer in (deleted, or left) go
+   * from this device, the recipes with their photos (unless another recipe uses the same photo).
    */
   dropOutside: (known: string[]) => Promise<void>;
   /**
-   * After signing out: every recipe counts as changed and as not on any account, and delete marks go. Recipes keep
+   * After signing out: every recipe and cookbook counts as changed and as not on any account, and delete marks go. Recipes keep
    * their collection, so signing in to the same account again finds them in place.
    */
   forgetAccount: () => Promise<void>;
+  /** Cookbooks changed since they were last uploaded, delete marks included. */
+  changedCookbooks: () => Promise<SyncCookbook[]>;
+  markCookbookUploaded: (id: string, updatedAt: string) => Promise<void>;
+  /** Like `applyRemote`, for a cookbook. */
+  applyRemoteCookbook: (cookbook: SyncCookbook) => Promise<boolean>;
   /** A stored photo's bytes, for the upload. */
   photoBytes: (imagePath: string) => Promise<Uint8Array | null>;
   hasPhoto: (imagePath: string) => Promise<boolean>;
