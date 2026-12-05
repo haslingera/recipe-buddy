@@ -1,7 +1,7 @@
-import { bakingInviteCode } from '@/lib/testLogin/seed';
+import { sharedInviteCode } from '@/lib/testLogin/seed';
 
-// GET /test-invite (or /test-invite?as=anna): opens the "can view" link of Lena's test collection "Weekend baking" as
-// the test user `as` (default anna), who has nothing yet, to try joining by an invite link. 404 where test login is
+// GET /test-invite (or /test-invite?as=anna): opens Lena's invite link as the test user `as` (default anna), who has
+// two recipes of their own, to try joining by an invite link. 404 where test login is
 // off (everywhere but the preview environment).
 export async function GET(request: Request) {
   const secret = process.env.SUPABASE_SECRET_KEY;
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const requested = new URL(request.url).searchParams.get('as') ?? 'anna';
   const as = /^[a-z0-9-]{1,24}$/.test(requested) ? requested : 'anna';
   try {
-    const code = await bakingInviteCode(secret);
+    const code = await sharedInviteCode(secret, as);
     return Response.redirect(new URL(`/invite/${code}?testProfile=${as}`, request.url), 302);
   } catch (error) {
     console.warn(`Test invite failed: ${error instanceof Error ? error.message : String(error)}`);

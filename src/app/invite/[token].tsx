@@ -8,7 +8,7 @@ import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { showCollection } from '@/lib/collections';
+import { namesLine, showCollection } from '@/lib/collections';
 import { acceptInvite, inviteInfo, type InviteInfo, setMyName, type SharingProblem, useMyName } from '@/lib/sharing';
 import { useSync } from '@/lib/sync';
 import { labelGap, spacing } from '@/theme';
@@ -62,11 +62,16 @@ export default function InviteScreen() {
       setProblem(answer.problem);
       return;
     }
-    // The overview shows the collection, and sync brings its recipes
+    // The shared recipes are shown, and sync brings them. Someone with recipes of their own is asked about them first
     showCollection(account.userId, answer.data);
-    syncNow();
-    router.replace('/');
-  }, [account, token, name, syncNow]);
+    const own = (await repository.list()).filter((recipe) => recipe.collectionId !== answer.data);
+    if (own.length) {
+      router.replace(`/join?collection=${answer.data}`);
+    } else {
+      syncNow();
+      router.replace('/');
+    }
+  }, [account, token, name, syncNow, repository]);
 
   useEffect(() => {
     if (account.status !== 'signedIn' || !joinAfterSignIn.current) return;
@@ -84,7 +89,6 @@ export default function InviteScreen() {
 
   if (!token) return null;
   const owner = info?.ownerName ?? '';
-  const collectionName = info?.collectionName ?? t('collections.defaultOf', { name: owner });
 
   const nameField = asksName ? (
     <TextField
@@ -115,7 +119,7 @@ export default function InviteScreen() {
       <Card>
         <EmptyState
           icon={CheckCircleIcon}
-          title={t('invite.memberTitle', { name: collectionName })}
+          title={t('spaces.memberTitle')}
           text={t('invite.memberText')}
           action={{
             label: t('invite.open'),
@@ -138,16 +142,13 @@ export default function InviteScreen() {
       </Card>
     );
   } else {
-    const one = info.recipeCount === 1;
-    const lead =
-      info.role === 'viewer'
-        ? t(one ? 'invite.leadViewOne' : 'invite.leadView', { owner, count: info.recipeCount })
-        : t(one ? 'invite.leadEditOne' : 'invite.leadEdit', { owner, count: info.recipeCount });
+    const recipes = info.recipeCount === 1 ? t('spaces.recipesOne') : t('spaces.recipesMany', { count: info.recipeCount });
+    const lead = t('spaces.inviteLeadPage', { names: namesLine(info.people, t), recipes });
     content = (
       <View style={styles.blocks}>
         <View style={styles.intro}>
           {info.people.length ? <AvatarStack names={info.people} /> : null}
-          <Text variant="heading">{t('invite.join', { name: collectionName })}</Text>
+          <Text variant="heading">{owner ? t('spaces.invitesYou', { name: owner }) : t('spaces.invitesYouNoName')}</Text>
           <Text>{lead}</Text>
         </View>
         {signedIn ? (
@@ -167,7 +168,7 @@ export default function InviteScreen() {
                 return true;
               }}
               footer={
-                recipeCount ? <Notice icon={CheckCircleIcon} title={t('signIn.keptTitle')} text={t('invite.kept', { home: t('list.title') })} /> : null
+                recipeCount ? <Notice icon={CheckCircleIcon} title={t('signIn.keptTitle')} text={t('spaces.keptOnJoin')} /> : null
               }
             >
               {nameField}

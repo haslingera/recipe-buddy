@@ -13,7 +13,6 @@ import {
   HeaderActions,
   IconButton,
   PageHeader,
-  PeopleLine,
   pageScroll,
   RowList,
   Text,
@@ -26,9 +25,8 @@ import {
 import { BookIcon, ChefHatIcon, MagnifierIcon, PlusIcon, SlidersHorizontalIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { addedByName, collectionName, homeCollection, sharedLine, useCollections } from '@/lib/collections';
+import { addedByName, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
-import { useMyName } from '@/lib/sharing';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { colors, labelGap, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -43,15 +41,11 @@ export default function RecipeListScreen() {
   // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
   const { userId, collections, choice, choose } = useCollections();
   const [choosing, setChoosing] = useState(false);
-  const myName = useMyName();
   const home = homeCollection(collections);
   // A recipe in no collection yet (made while signed out, not synced yet) is on its way into the default one
   const collectionOf = useCallback((recipe: Recipe) => recipe.collectionId ?? home?.id ?? null, [home]);
   const recipes = useMemo(
-    () =>
-      choice?.kind === 'collection' && stored
-        ? stored.filter((recipe) => collectionOf(recipe) === choice.collection.id)
-        : stored,
+    () => (choice && stored ? stored.filter((recipe) => collectionOf(recipe) === choice.collection.id) : stored),
     [stored, choice, collectionOf],
   );
   const counts = useMemo(() => {
@@ -62,12 +56,11 @@ export default function RecipeListScreen() {
     }
     return result;
   }, [stored, collectionOf]);
-  const names = useMemo(
-    () => new Map((collections ?? []).map((collection) => [collection.id, collectionName(collection, t)])),
-    [collections, t],
-  );
-  const title = !choice ? t('list.title') : choice.kind === 'all' ? t('collections.all') : collectionName(choice.collection, t);
-  const titleMenu = choice ? { label: t('collections.choose'), onPress: () => setChoosing(true) } : undefined;
+  // Only someone with two sets of recipes sees them: then the title names the one shown and switches
+  const spaces = visibleCollections(collections, counts, choice?.collection.id ?? null);
+  const switching = !!choice && spaces.length > 1;
+  const title = switching ? spaceName(choice.collection, t) : t('list.title');
+  const titleMenu = switching ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
   const [query, setQuery] = useState('');
   const [chosenTags, setChosenTags] = useState<string[]>([]);
@@ -130,15 +123,6 @@ export default function RecipeListScreen() {
           action={recipes?.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
         />,
         )}
-        {/* A shared collection says with whom */}
-        {choice?.kind === 'collection' && choice.collection.others.length ? (
-          <PeopleLine
-            names={choice.collection.role === 'owner' ? [myName ?? '', ...choice.collection.others] : choice.collection.others}
-            text={`${sharedLine(choice.collection, t)} · ${
-              recipes?.length === 1 ? t('collections.countOne') : t('collections.countMany', { count: recipes?.length ?? 0 })
-            }`}
-          />
-        ) : null}
         {recipes?.length ? (
           <View style={styles.finding}>
             <TextField
@@ -182,7 +166,6 @@ export default function RecipeListScreen() {
             renderItem={(recipe) => (
               <RecipeRow
                 recipe={recipe}
-                place={choice?.kind === 'all' ? names.get(collectionOf(recipe) ?? '') : undefined}
                 addedBy={addedByName(recipe, collections, userId)}
                 onPress={() => router.push(`/recipe/${recipe.id}`)}
               />
@@ -202,11 +185,10 @@ export default function RecipeListScreen() {
           </Appear>
         ) : null}
       </ScrollView>
-      {choosing && userId && collections && choice ? (
+      {choosing && choice ? (
         <CollectionSheet
-          userId={userId}
-          collections={collections}
-          choice={choice}
+          collections={spaces}
+          shownId={choice.collection.id}
           counts={counts}
           onChoose={choose}
           onClose={() => setChoosing(false)}

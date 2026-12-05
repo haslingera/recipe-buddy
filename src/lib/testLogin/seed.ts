@@ -2,16 +2,15 @@
 // is made by calling the app's own functions as the two users (no table is written to directly), and only what is
 // missing is added: signing in again never undoes what was changed since (a collection that was deleted comes back).
 //
-//   Lena  owns "My recipes" (Pancakes), "Our kitchen" (shared with Max, who can edit) and "Weekend baking"
-//         (only her; /test-invite opens its "can view" link as a third test user, who joins it)
-//   Max   owns "My recipes" (Chili) and "Grill nights", which Lena can only view
+//   Lena  shares her recipes with Max (Pancakes, Sunday roast chicken, Sourdough bread, and Max's Tomato soup)
+//   Max   also kept his own recipes apart (Chili), so he has two sets to switch between
 //
-// So both people and every role are there from the start. A third test user (?testProfile=anna) starts empty.
+// /test-invite opens Lena's invite link as a third test user, who has two recipes of their own (one looks like
+// Lena's), to try the question about them. A third test user (?testProfile=anna) otherwise starts empty.
 import { supabasePublishableKey, supabaseUrl } from '../supabaseConfig';
 import { sessionFor, type Session } from './admin';
 
 const id = (n: number) => `5eed0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-const ids = { kitchen: id(1), baking: id(2), grill: id(3) };
 
 type Ingredient = [number | null, string, string];
 function recipe(title: string, description: string, tags: string[], ingredients: Ingredient[], steps: string[]) {
@@ -56,6 +55,8 @@ async function call<T>(session: Session, name: string, args: Row = {}): Promise<
 
 type Mine = { id: string; is_default: boolean; owner_id: string };
 
+const home = (list: Mine[], user: Session) => list.find((c) => c.is_default && c.owner_id === user.userId)!.id;
+
 async function hasRecipe(session: Session, recipeId: string) {
   const response = await fetch(`${supabaseUrl}/rest/v1/recipes?id=eq.${recipeId}&select=id`, {
     headers: { apikey: supabasePublishableKey, authorization: `Bearer ${session.accessToken}` },
@@ -78,16 +79,9 @@ async function addRecipe(session: Session, n: number, collection: string, data: 
   });
 }
 
-/** Makes the collection `id` of `owner` if the owner doesn't have it, and says whether it did. */
-async function ensureCollection(owner: Session, mine: Mine[], collection: string, name: string) {
-  if (mine.some((c) => c.id === collection)) return false;
-  await call(owner, 'create_collection', { p_id: collection, p_name: name });
-  return true;
-}
-
 /** Lets `member` into the owner's collection through its invite link, the way the app does it. */
-async function join(owner: Session, member: Session, collection: string, role: 'editor' | 'viewer') {
-  const token = await call<string>(owner, 'create_invite', { p_collection: collection, p_role: role });
+async function join(owner: Session, member: Session, collection: string) {
+  const token = await call<string>(owner, 'create_invite', { p_collection: collection, p_role: 'editor' });
   await call(member, 'accept_invite', { p_token: token });
 }
 
@@ -99,28 +93,31 @@ export async function seedTestWorld(secret: string): Promise<{ lena: Session; ma
   }
   const lenaCollections = await call<Mine[]>(lena, 'my_collections');
   const maxCollections = await call<Mine[]>(max, 'my_collections');
-  const home = (list: Mine[], user: Session) => list.find((c) => c.is_default && c.owner_id === user.userId)!.id;
 
-  await addRecipe(lena, 1, home(lenaCollections, lena), recipes.pancakes);
+  const shared = home(lenaCollections, lena);
+  if (!maxCollections.some((c) => c.id === shared)) await join(lena, max, shared);
+  await addRecipe(lena, 1, shared, recipes.pancakes);
+  await addRecipe(lena, 3, shared, recipes.chicken);
+  await addRecipe(lena, 5, shared, recipes.bread);
+  await addRecipe(max, 4, shared, recipes.soup);
   await addRecipe(max, 2, home(maxCollections, max), recipes.chili);
-
-  if (await ensureCollection(lena, lenaCollections, ids.kitchen, 'Our kitchen')) {
-    await join(lena, max, ids.kitchen, 'editor');
-    await addRecipe(lena, 3, ids.kitchen, recipes.chicken);
-    await addRecipe(max, 4, ids.kitchen, recipes.soup);
-  }
-  if (await ensureCollection(lena, lenaCollections, ids.baking, 'Weekend baking')) {
-    await addRecipe(lena, 5, ids.baking, recipes.bread);
-  }
-  if (await ensureCollection(max, maxCollections, ids.grill, 'Grill nights')) {
-    await join(max, lena, ids.grill, 'viewer');
-    await addRecipe(max, 6, ids.grill, recipes.corn);
-  }
   return { lena, max };
 }
 
-/** The open "can view" link of Lena's "Weekend baking" (made if there is none): the code to give to someone new. */
-export async function bakingInviteCode(secret: string): Promise<string> {
+/**
+ * Lena's invite link (made if there is none), after giving the test user `as` two recipes of their own if they have
+ * none yet: the code to open as them.
+ */
+export async function sharedInviteCode(secret: string, as: string): Promise<string> {
   const { lena } = await seedTestWorld(secret);
-  return call<string>(lena, 'create_invite', { p_collection: ids.baking, p_role: 'viewer' });
+  const newcomer = await sessionFor(as, secret);
+  const theirs = await call<Mine[]>(newcomer, 'my_collections');
+  const own = theirs.find((c) => c.is_default && c.owner_id === newcomer.userId)!.id;
+  if (theirs.length === 1) {
+    const offset = 1000 + (as.charCodeAt(0) % 50) * 10;
+    await addRecipe(newcomer, offset + 1, own, recipes.corn);
+    await addRecipe(newcomer, offset + 2, own, { ...recipes.pancakes, sourceNote: 'Grandma' });
+  }
+  const mine = await call<Mine[]>(lena, 'my_collections');
+  return call<string>(lena, 'create_invite', { p_collection: home(mine, lena), p_role: 'editor' });
 }

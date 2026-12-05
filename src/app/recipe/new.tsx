@@ -6,7 +6,7 @@ import { Notice } from '@/components/ui';
 import { CameraIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { collectionName, useCollections } from '@/lib/collections';
+import { spaceName, useCollections } from '@/lib/collections';
 import { takePendingCookbook } from '@/lib/cookbooks';
 import { clearPendingImport, readPendingImport } from '@/lib/linkImport';
 
@@ -25,8 +25,8 @@ export default function NewRecipeScreen() {
       submitLabel={t('form.save')}
       // Where it goes, when the overview didn't show that collection (all of them, or one only to view)
       submitHint={
-        newRecipeCollection && collections && collections.length > 1 && (choice?.kind !== 'collection' || choice.collection.id !== newRecipeCollection.id)
-          ? t('collections.savedIn', { name: collectionName(newRecipeCollection, t) })
+        newRecipeCollection && collections && collections.length > 1 && choice?.collection.id !== newRecipeCollection.id
+          ? t('collections.savedIn', { name: spaceName(newRecipeCollection, t) })
           : undefined
       }
       initial={imported?.recipe}

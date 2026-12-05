@@ -12,7 +12,7 @@ import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { addedByName, canEdit, type Collection, homeCollection, useCollections } from '@/lib/collections';
+import { addedByName, canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import type { Recipe } from '@/types/recipe';
@@ -30,6 +30,8 @@ export default function RecipeDetailScreen() {
   // Which cookbooks it is in: the ticks, or a new cookbook to put it in
   const [filing, setFiling] = useState<'pick' | 'new' | null>(null);
   const { all: allCookbooks } = useCookbooks();
+  // How many recipes each collection has here, so an empty one left behind isn't offered as a place to move to
+  const [counts, setCounts] = useState<Map<string, number>>(new Map());
 
   const load = useCallback(() => {
     repository.get(id).then(setRecipe);
@@ -37,6 +39,16 @@ export default function RecipeDetailScreen() {
 
   useFocusEffect(load);
   useEffect(() => repository.subscribe(load), [repository, load]);
+  useEffect(() => {
+    const count = () =>
+      repository.list().then((list) => {
+        const result = new Map<string, number>();
+        for (const other of list) if (other.collectionId) result.set(other.collectionId, (result.get(other.collectionId) ?? 0) + 1);
+        setCounts(result);
+      });
+    count();
+    return repository.subscribe(count);
+  }, [repository]);
   const photo = usePhotoUri(recipe?.imagePath ?? null);
 
   // The person's own notes and rating are saved straight from this page, without the form
@@ -64,11 +76,14 @@ export default function RecipeDetailScreen() {
   if (recipe === undefined) return null;
   if (recipe === null) return <EmptyState title={t('detail.missing')} />;
 
-  // Signed in, a recipe can move or be copied to another collection the account may add to. One in no collection
-  // yet (not synced) is on its way into the default one.
+  // With two sets of recipes (your own kept apart from the shared ones), a recipe can move or be copied to the other.
+  // One in no collection yet (not synced) is on its way into the default one.
   const home = homeCollection(collections);
   const inside = collections?.find((collection) => collection.id === (recipe.collectionId ?? home?.id)) ?? null;
-  const targets = (collections ?? []).filter((collection) => collection.id !== inside?.id && canEdit(collection));
+  const targets = visibleCollections(collections, counts, inside?.id ?? null).filter(
+    (collection) => collection.id !== inside?.id && canEdit(collection),
+  );
+  const only = targets.length === 1 ? targets[0] : null;
   const movable = !!inside && canEdit(inside) && targets.length > 0;
   // In a collection the account may only view, the recipe is read only: copying it out (or sending it) is all there is
   const editable = !inside || canEdit(inside);
@@ -108,8 +123,20 @@ export default function RecipeDetailScreen() {
                     ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
                     ...(editable ? [{ label: t('cookbooks.addTo'), icon: BookIcon, onPress: () => setFiling('pick') }] : []),
                     ...(sendable ? [{ label: t('send.action'), icon: ShareIcon, onPress: () => setSending(true) }] : []),
-                    ...(movable ? [{ label: t('collections.move'), icon: MoveToFolderIcon, onPress: () => setPicking('move') }] : []),
-                    ...(targets.length ? [{ label: t('collections.copy'), icon: CopyIcon, onPress: () => setPicking('copy') }] : []),
+                    ...(movable
+                      ? [{
+                          label: only ? t('spaces.moveTo', { name: spaceName(only, t) }) : t('collections.move'),
+                          icon: MoveToFolderIcon,
+                          onPress: () => (only ? moveTo(only) : setPicking('move')),
+                        }]
+                      : []),
+                    ...(targets.length
+                      ? [{
+                          label: only ? t('spaces.copyTo', { name: spaceName(only, t) }) : t('collections.copy'),
+                          icon: CopyIcon,
+                          onPress: () => (only ? copyTo(only) : setPicking('copy')),
+                        }]
+                      : []),
                     ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true }] : []),
                   ]}
                 />

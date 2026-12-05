@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ListGroup, ListRow, Sheet, Text, TextField, TextLink } from '@/components/ui';
+import { Button, Sheet, Text, TextField, TextLink } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { CopyIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
-import { cancelInvite, createInvite, type Invite, type MemberRole, setMyName, type SharingProblem } from '@/lib/sharing';
+import { cancelInvite, createInvite, type Invite, setMyName, type SharingProblem } from '@/lib/sharing';
 import { shareText } from '@/lib/shareText';
 import { labelGap, spacing } from '@/theme';
 
 type Props = {
-  /** The role chosen when it opens: an open link's own when its row was tapped. */
-  initialRole: MemberRole;
-  /** The collection's open links, at most one per role: inviting with that role shares it again. */
-  openLinks: Invite[];
+  /** The open link, if there is one: inviting shares it again. */
+  openLink: Invite | null;
   userId: string;
-  collectionName: string;
   collectionId: string;
   /** The account's name, or null when it has none yet: then it is asked here first, so the invite says who it's from. */
   myName: string | null;
@@ -26,14 +23,13 @@ type Props = {
 };
 
 /**
- * Inviting someone to a collection: what they may do, then the link through the system's share sheet (Messages,
- * WhatsApp, mail). A computer copies it instead, and the button says so. There is one link per role, which anyone who
- * has it can join with: sharing again shares the same one, until it is cancelled here.
+ * Inviting someone to share your recipes: the link through the system's share sheet (Messages, WhatsApp, mail). A
+ * computer copies it instead, and the button says so. There is one link, which anyone who has it can join with:
+ * sharing again shares the same one, until it is cancelled here.
  */
-export function InviteSheet({ initialRole, openLinks, userId, collectionName, collectionId, myName, onInvited, onClose }: Props) {
+export function InviteSheet({ openLink, userId, collectionId, myName, onInvited, onClose }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
-  const [role, setRole] = useState<MemberRole>(initialRole);
   // Asked only while the account has no name; kept asking once typed, so the field doesn't vanish under the cursor
   const [asking] = useState(!myName);
   const [name, setName] = useState('');
@@ -52,7 +48,7 @@ export function InviteSheet({ initialRole, openLinks, userId, collectionName, co
     setProblem(null);
     setCopied(false);
     const named = asking ? await setMyName(userId, name) : null;
-    const answer = named ? { data: null, problem: named } : await createInvite(collectionId, role);
+    const answer = named ? { data: null, problem: named } : await createInvite(collectionId);
     setBusy(false);
     if (answer.problem) {
       setProblem(answer.problem);
@@ -60,16 +56,15 @@ export function InviteSheet({ initialRole, openLinks, userId, collectionName, co
     }
     onInvited();
     const outcome = await shareText({
-      title: t('sharing.inviteTitle', { name: collectionName }),
-      text: t('sharing.inviteMessage', { name: collectionName, link: answer.data }),
+      title: t('spaces.inviteTitle'),
+      text: t('spaces.inviteMessage', { link: answer.data }),
       sheet: hasTouch,
     });
     if (outcome === 'copied') setCopied(true);
     else if (outcome === 'shared') onClose();
   }
 
-  const roles: MemberRole[] = ['editor', 'viewer'];
-  const open = openLinks.find((link) => link.role === role) ?? null;
+  const open = openLink;
 
   async function cancel() {
     if (!open) return;
@@ -90,8 +85,8 @@ export function InviteSheet({ initialRole, openLinks, userId, collectionName, co
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
       <View style={styles.heading}>
-        <Text variant="heading">{t('sharing.inviteTitle', { name: collectionName })}</Text>
-        <Text variant="hint">{t('sharing.inviteLead')}</Text>
+        <Text variant="heading">{t('spaces.inviteTitle')}</Text>
+        <Text variant="hint">{t('spaces.inviteLead')}</Text>
       </View>
       {asking ? (
         <TextField
@@ -108,21 +103,6 @@ export function InviteSheet({ initialRole, openLinks, userId, collectionName, co
           onEnter={invite}
         />
       ) : null}
-      <ListGroup accessibilityRole="radiogroup">
-        {roles.map((option) => (
-          <ListRow
-            key={option}
-            title={t(`sharing.${option}`)}
-            description={t(`sharing.${option}Hint`)}
-            accessory="radio"
-            selected={role === option}
-            onPress={() => {
-              setRole(option);
-              setCopied(false);
-            }}
-          />
-        ))}
-      </ListGroup>
       <View style={styles.action}>
         <Button
           label={copied ? t('sharing.linkCopied') : hasTouch ? t('sharing.shareLink') : t('sharing.copyLink')}
