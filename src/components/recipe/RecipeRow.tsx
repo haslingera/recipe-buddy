@@ -1,6 +1,7 @@
 import { MediaRow, Photo, StarRating } from '@/components/ui';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
+import { shortSource } from '@/lib/source';
 import { formatMinutes, totalTime } from '@/lib/format';
 import type { Recipe } from '@/types/recipe';
 
@@ -20,7 +21,7 @@ export function RecipeRow({ recipe, place, addedBy, onPress }: Props) {
   const time = totalTime(recipe.prepTime, recipe.cookTime);
   // In a shared collection who added it says more than where it came from
   const by = addedBy ? t('list.addedBy', { name: addedBy }) : null;
-  const meta = [time !== null ? formatMinutes(time, t) : null, place, by ?? (place ? null : recipe.sourceNote)]
+  const meta = [time !== null ? formatMinutes(time, t) : null, place, by ?? (place ? null : shortSource(recipe.sourceNote))]
     .filter(Boolean)
     .join(' · ');
 

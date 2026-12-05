@@ -4,7 +4,7 @@ import type { RecipeRepository } from '@/db';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
 import { importPhoto } from '../importPhoto';
-import { recipeFromDraft, siteName } from '../linkImport';
+import { recipeFromDraft } from '../linkImport';
 import { addTags } from '../tags';
 import { coverFromBytes, releaseCover, saveExport } from './files';
 import { sourceUrlOf, titleOf, type FileRecipe } from './read';
@@ -21,7 +21,7 @@ export function recipeFromFile(found: FileRecipe, nutritionLabel: string): Recip
   const notes = [draft.notes, draft.nutrition ? `${nutritionLabel}\n${draft.nutrition}` : null].filter(Boolean).join('\n\n');
   return {
     ...recipe,
-    sourceNote: draft.sourceNote ?? (draft.sourceUrl ? siteName(draft.sourceUrl) : null),
+    sourceNote: draft.sourceNote ?? draft.sourceUrl,
     tags: draft.tags.reduce(addTags, [] as string[]),
     notes: notes || null,
     rating: draft.rating,

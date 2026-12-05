@@ -50,15 +50,6 @@ export async function requestImport(url: string): Promise<LinkImportResult> {
   return { error: 'unavailable' };
 }
 
-/** The site's name as people say it: "www.example.com" is "example.com". */
-export function siteName(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
-
 /**
  * An imported recipe as the form's starting values: ingredients split into amount, unit and name, each with an id.
  * `sourceUrl` is the page it came from; a recipe read from photos has none.
@@ -79,7 +70,7 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null):
     ingredients,
     steps,
     imagePath: null,
-    sourceNote: sourceUrl ? siteName(sourceUrl) : null,
+    sourceNote: sourceUrl,
     sourceUrl,
     tags: [],
     notes: null,
