@@ -1,5 +1,7 @@
 // What the screen atlas (/dev/screens) can open: every screen of the app, each in the states that change its layout.
-// A test (screens.test.ts) checks that every route in src/app has a screen here, so the atlas stays complete.
+// Keep it up to date in the same pull request as the change (CLAUDE.md, UI kit rule 7): a new screen, and any new state
+// that changes a screen's layout (an empty state, an error, a sheet), goes in here. `npm test` checks that every route
+// in src/app has a screen here, but it can't see a missing state.
 
 /**
  * Where a state opens. `{recipe:full}` and `{cookbook:weeknight}` stand for a made-up recipe or cookbook of the frame's
