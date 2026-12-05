@@ -160,7 +160,6 @@ export function setFloatingBarVisible(visible: boolean) {
   actionListeners.forEach((listener) => listener());
 }
 
-
 /** While the page is in front, its add action is the one the tab bar shows beside itself. */
 export function useRegisterFloatingAction(spec: FloatingActionSpec) {
   const { label, onPress, icon } = spec;
