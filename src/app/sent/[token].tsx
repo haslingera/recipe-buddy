@@ -1,18 +1,26 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
+import { SignInSteps } from '@/components/account/SignInSteps';
+import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { RecipeView } from '@/components/recipe/RecipeView';
-import { Button, Card, EmptyState, haptics, Notice, PageHeader, Screen, Text } from '@/components/ui';
-import { DownloadSimpleIcon, LinkIcon } from '@/components/ui/icons';
+import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink } from '@/components/ui';
+import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { collectionName, useCollections } from '@/lib/collections';
+import { useAccount } from '@/lib/account';
+import { spaceName, useCollections } from '@/lib/collections';
 import { readSentRecipe, saveSentRecipe, type SentRecipe } from '@/lib/sendRecipe';
+import { spacing } from '@/theme';
 
 /**
  * A recipe someone sent as a link, on the web or in the app: the recipe as it was when sent, read and cooked like any
- * other, with a note on top saying who it is from and a button to save a copy of one's own (in the collection shown,
- * signed in; on this device, signed out). A link that opens no recipe says so.
+ * other, with a note on top saying who it is from and a button to save a copy of one's own (in the recipes shown,
+ * signed in; on this device, signed out). A link that opens no recipe says so. Someone new to the app (no recipes on
+ * this device) is invited to try it: hints on the servings and cooking mode, and a band saying what the app does. On
+ * the web, saving signed out first offers to sign in (or to keep it in this browser only); afterwards a newcomer is led
+ * to their next recipe.
  */
 export default function SentRecipeScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -26,6 +34,15 @@ export default function SentRecipeScreen() {
   const [busy, setBusy] = useState(false);
   // The copy once saved, to open it
   const [savedId, setSavedId] = useState<string | null>(null);
+  const account = useAccount();
+  // Someone without recipes here is new to the app: it shows them what it does
+  const [newcomer, setNewcomer] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const saveAfterSignIn = useRef(false);
+
+  useEffect(() => {
+    repository.list().then((recipes) => setNewcomer(recipes.length === 0));
+  }, [repository]);
 
   useEffect(() => {
     if (!token) return;
@@ -36,8 +53,8 @@ export default function SentRecipeScreen() {
     });
   }, [token]);
 
-  async function save() {
-    if (!sent || busy) return;
+  const save = useCallback(async () => {
+    if (!sent || busy || savedId) return;
     setBusy(true);
     const id = await saveSentRecipe(
       repository,
@@ -47,8 +64,22 @@ export default function SentRecipeScreen() {
     );
     setBusy(false);
     haptics.success();
+    setSigningIn(false);
     setSavedId(id);
-  }
+  }, [sent, busy, savedId, repository, newRecipeCollection, t]);
+
+  // On the web, signed out, saving asks to sign in first, so the recipe isn't kept in one browser only by accident
+  const askFirst = Platform.OS === 'web' && account.status === 'signedOut';
+  const startSave = () => {
+    if (askFirst) setSigningIn(true);
+    else save();
+  };
+
+  useEffect(() => {
+    if (account.status !== 'signedIn' || !saveAfterSignIn.current) return;
+    saveAfterSignIn.current = false;
+    save();
+  }, [account.status, save]);
 
   if (problem || sent === null || stoppedBy) {
     return (
@@ -71,7 +102,28 @@ export default function SentRecipeScreen() {
   }
   if (!sent) return null;
 
-  const where = newRecipeCollection ? collectionName(newRecipeCollection, t) : null;
+  const title = sent.recipe.title;
+  // Right after saving, a newcomer is led on to their next recipe
+  if (savedId && newcomer) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: t('tryIt.savedTitle', { title }) }} />
+        <View style={styles.blocks}>
+          <View style={styles.heading}>
+            <PageHeader title={t('tryIt.savedTitle', { title })} forceShow />
+            <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => router.replace(`/recipe/${savedId}`)} />
+          </View>
+          <View style={styles.heading}>
+            <Text variant="heading">{t('tryIt.nextTitle')}</Text>
+            <LinkImportField />
+            <TextLink label={t('tryIt.orPhoto')} onPress={() => router.replace('/add')} />
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
+  const where = newRecipeCollection ? spaceName(newRecipeCollection, t) : null;
   const note = (
     <Notice
       avatar={sent.senderName}
@@ -87,7 +139,7 @@ export default function SentRecipeScreen() {
         savedId ? (
           <Button size="small" variant="secondary" label={t('send.open')} onPress={() => router.replace(`/recipe/${savedId}`)} />
         ) : (
-          <Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} busy={busy} onPress={save} />
+          <Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} busy={busy} onPress={startSave} />
         )
       }
     />
@@ -96,7 +148,47 @@ export default function SentRecipeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: '' }} />
-      <RecipeView recipe={sent.recipe} photo={sent.photo} top={note} />
+      <RecipeView
+        recipe={sent.recipe}
+        photo={sent.photo}
+        top={note}
+        tryIt={newcomer && !savedId}
+        bottom={
+          newcomer && !savedId ? (
+            <FeatureBand
+              title={sent.senderName ? t('tryIt.bandTitle', { name: sent.senderName }) : t('tryIt.bandTitleNoName')}
+              features={[
+                { icon: LinkIcon, title: t('tryIt.saveTitle'), text: t('tryIt.saveText') },
+                { icon: ChefHatIcon, title: t('tryIt.cookTitle'), text: t('tryIt.cookText') },
+                { icon: UsersGroupIcon, title: t('tryIt.shareTitle'), text: t('tryIt.shareText') },
+                { icon: ShareIcon, title: t('tryIt.listTitle'), text: t('tryIt.listText') },
+              ]}
+              action={{ label: t('tryIt.bandAction', { title }), onPress: startSave }}
+              note={t('tryIt.bandNote')}
+            />
+          ) : undefined
+        }
+      />
+      {signingIn && account.status !== 'signedIn' ? (
+        <Sheet onClose={() => setSigningIn(false)} closeLabel={t('common.close')}>
+          <View style={styles.heading}>
+            <Text variant="heading">{t('tryIt.signInTitle', { title })}</Text>
+            <Text variant="hint">{t('tryIt.signInText')}</Text>
+          </View>
+          <SignInSteps
+            validate={() => {
+              saveAfterSignIn.current = true;
+              return true;
+            }}
+            footer={<TextLink label={t('tryIt.browserOnly')} onPress={save} />}
+          />
+        </Sheet>
+      ) : null}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  blocks: { gap: spacing.xxl },
+  heading: { gap: spacing.m, alignItems: 'stretch' },
+});
