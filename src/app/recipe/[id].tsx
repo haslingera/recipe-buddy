@@ -11,6 +11,7 @@ import { BookIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, Tras
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
+import { atlasScene } from '@/lib/atlas/frame';
 import { useAccount } from '@/lib/account';
 import { addedByName, canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
@@ -26,9 +27,10 @@ export default function RecipeDetailScreen() {
   const { collections, userId } = useCollections();
   // Moving or copying to another collection: which of the two, while its sheet is open
   const [picking, setPicking] = useState<'move' | 'copy' | null>(null);
-  const [sending, setSending] = useState(false);
+  // The screen atlas can open it with a sheet open (see src/lib/atlas/frame.web.ts)
+  const [sending, setSending] = useState(() => atlasScene('send'));
   // Which cookbooks it is in: the ticks, or a new cookbook to put it in
-  const [filing, setFiling] = useState<'pick' | 'new' | null>(null);
+  const [filing, setFiling] = useState<'pick' | 'new' | null>(() => (atlasScene('cookbooks') ? 'pick' : null));
   const { all: allCookbooks } = useCookbooks();
   // How many recipes each collection has here, so an empty one left behind isn't offered as a place to move to
   const [counts, setCounts] = useState<Map<string, number>>(new Map());

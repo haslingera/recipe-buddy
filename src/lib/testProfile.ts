@@ -7,6 +7,10 @@ export function profiled(name: string): string {
   return name;
 }
 
+export function signsInByItself(_profile: string): boolean {
+  return false;
+}
+
 export function installTestProfile() {}
 
 export function takeResetRequest(): boolean {

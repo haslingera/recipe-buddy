@@ -8,6 +8,7 @@ import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact } from 
 import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { atlasScene } from '@/lib/atlas/frame';
 import { pagePhotosFromFiles } from '@/lib/pagePhotos';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
 import { spacing } from '@/theme';
@@ -27,8 +28,9 @@ export default function FromPhotoScreen() {
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
   useEffect(() => clearPendingPhotos, []);
   const [choosing, setChoosing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
+  const [busy, setBusy] = useState(() => atlasScene('photoReading'));
+  const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
   const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
 

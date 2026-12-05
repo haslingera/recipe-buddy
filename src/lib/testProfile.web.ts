@@ -25,15 +25,37 @@ export function testProfile(): string | null {
         .toLowerCase()
         .replace(/[^a-z0-9-]/g, '')
         .slice(0, 24);
+      // A frame of the screen atlas shares the tab's sessionStorage, so it keeps its profile to itself
+      if (inFrame()) {
+        cached = clean || null;
+        return cached;
+      }
       if (clean) sessionStorage.setItem(tabKey, clean);
       else sessionStorage.removeItem(tabKey);
     }
-    profile = sessionStorage.getItem(tabKey);
+    // A frame without the parameter is the browser's own data, whatever the tab around it uses
+    profile = inFrame() ? null : sessionStorage.getItem(tabKey);
   } catch {
     profile = null;
   }
   cached = profile;
   return profile;
+}
+
+function inFrame(): boolean {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Whether the profile signs itself in where test login is on. The screen atlas's signed-out profiles (`atlas-out-…`)
+ * never do, so they show the app as someone without an account sees it.
+ */
+export function signsInByItself(profile: string): boolean {
+  return !profile.startsWith('atlas-out-');
 }
 
 /** Keys and names of the tab's profile: unchanged without one. */

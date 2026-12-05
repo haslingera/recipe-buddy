@@ -111,6 +111,8 @@ function AppStack() {
       <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle') }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
+      <Stack.Screen name="dev/screens" options={{ title: t('atlas.title') }} />
+      <Stack.Screen name="dev/frame" options={{ title: '', headerShown: false }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
       <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
