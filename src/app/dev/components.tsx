@@ -249,9 +249,12 @@ function Catalog() {
 
       <Section title={t('catalog.navigation')}>
         <TabBarPlayground />
-        <Specimen name='FloatingAction placement="inline" (floats above the tab bar on a page)'>
-          <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
-          <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        <Specimen name='FloatingAction placement="inline" (from 640px: a pill beside the tab bar on a page)'>
+          <FloatingAction placement="inline" compact={false} label={t('list.add')} onPress={noop} />
+          <FloatingAction placement="inline" compact={false} label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" compact (a phone: a circle beside the tab bar, the label is its accessible name)'>
+          <FloatingAction placement="inline" compact label={t('list.add')} onPress={noop} />
         </Specimen>
       </Section>
 

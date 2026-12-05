@@ -71,7 +71,7 @@ export function Toast({ visible, title, text, floating }: Props) {
 
   if (!mounted) return null;
   return (
-    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room(floating === 'action') - spacing.xl + spacing.s }]}>
+    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room() - spacing.xl + spacing.s }]}>
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"

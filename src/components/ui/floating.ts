@@ -1,46 +1,78 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform, useWindowDimensions } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding, pageWidth, spacing } from '@/theme';
+import { floating, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
+import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar and the add button above it sit, for the window as it is. On a phone the bar spans the
- * window `floating.side` in from its edges; from 640px both end on the right edge of the page's content column, so on a
- * wide screen they stay near the content instead of drifting into the window's corner.
+ * Where the floating tab bar sits, for the window as it is. The bar and the page's add button (when it has one) are one
+ * row, centered in the window: on a phone it spans the window `floating.side` in from its edges, from 640px it is as
+ * wide as its tabs and the button.
  */
 export function useFloatingLayout() {
-  const { width } = useWindowDimensions();
   const compact = useCompact();
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + insets.bottom;
   const barHeight = compact ? floating.barHeight : floating.barHeightWide;
-  // The content column is centered and at most pageWidth wide, with pagePadding inside it
-  const contentEnd = Math.max(0, (width - pageWidth) / 2) + pagePadding;
-  const right = compact ? floating.side + insets.right : contentEnd;
-  const actionBottom = bottom + barHeight + floating.gap;
   return {
     compact,
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** From the window's right edge to the bar's and the add button's right edges. */
-    right,
-    /** The bar's left edge on a phone; from 640px it has none, as it is only as wide as its tabs. */
-    left: compact ? floating.side + insets.left : undefined,
-    actionBottom,
-    /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar (and the add
-     * button, with `action`).
-     */
-    room: (action: boolean) => (action ? actionBottom + controlHeight : bottom + barHeight) + spacing.xl,
+    /** Room between the window's sides and the row of bar and add button on a phone. */
+    left: compact ? floating.side + insets.left : 0,
+    right: compact ? floating.side + insets.right : 0,
+    /** Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar. */
+    room: () => bottom + barHeight + spacing.xl,
   };
 }
 
-/** Which floating controls a page has under it: the tab bar, or the tab bar with an add button above it. */
+/** A page's add action, as the tab bar shows it beside itself. */
+export type FloatingActionSpec = { label: string; onPress: () => void; icon: Icon };
+
+// The page in front has at most one add action; it is handed to the tab bar, which draws it beside the bar
+let action: FloatingActionSpec | null = null;
+const actionListeners = new Set<() => void>();
+
+function setAction(next: FloatingActionSpec | null) {
+  action = next;
+  actionListeners.forEach((listener) => listener());
+}
+
+/** While the page is in front, its add action is the one the tab bar shows beside itself. */
+export function useRegisterFloatingAction(spec: FloatingActionSpec) {
+  const { label, onPress, icon } = spec;
+  useFocusEffect(
+    useCallback(() => {
+      const mine = { label, onPress, icon };
+      setAction(mine);
+      return () => {
+        if (action === mine) setAction(null);
+      };
+    }, [label, onPress, icon]),
+  );
+}
+
+/** The add action of the page in front, or null. */
+export function useFloatingActionSpec(): FloatingActionSpec | null {
+  return useSyncExternalStore(
+    (listener) => {
+      actionListeners.add(listener);
+      return () => {
+        actionListeners.delete(listener);
+      };
+    },
+    () => action,
+    () => null,
+  );
+}
+
+/** Which floating controls a page has under it: the tab bar, or the tab bar with an add button beside it. */
 export type FloatingKind = 'bar' | 'action';
 
 /**

@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, floating, fonts, radius, shadow, spacing } from '@/theme';
 
-import { useFloatingLayout, useFloatingAside } from './floating';
+import { FloatingActionButton } from './FloatingAction';
+import { useFloatingLayout, useFloatingAside, useFloatingActionSpec } from './floating';
 import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
@@ -34,26 +35,28 @@ const badgeSize = 18;
 
 /**
  * The app's tab bar: a rounded bar floating over the bottom of the page, the page scrolling on behind it. On a phone it
- * spans the window `floating.side` in from its edges, each tab an icon above its label; from 640px it is only as wide
- * as its tabs, each a label beside its icon, and ends on the content's right edge. The selected tab sits in a beige pill,
+ * spans the window (less the page's add button, a circle beside it) `floating.side` in from its edges, each tab an icon above its label; from 640px it is only as wide
+ * as its tabs, each a label beside its icon, and sits in the middle of the window, with the page's add button beside it. The selected tab sits in a beige pill,
  * a step darker than a hovered one.
  * It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({ tabs, selected, onSelect, placement = 'floating', compact: forceCompact }: Props) {
   const layout = useFloatingLayout();
   const aside = useFloatingAside();
+  const action = useFloatingActionSpec();
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
   if (placed && aside) return null;
 
-  return (
+  const bar = (
     <View
       accessibilityRole="tablist"
       style={[
         styles.bar,
         { height: compact ? floating.barHeight : floating.barHeightWide },
         compact ? styles.barCompact : styles.barWide,
-        placed && { position: 'absolute', bottom: layout.bottom, right: layout.right, left: layout.left },
+        // With the add button beside it, a phone's bar takes the room it leaves
+        placed && compact && styles.grow,
         !placed && compact && styles.inlineCompact,
       ]}
     >
@@ -102,6 +105,14 @@ export function TabBar({ tabs, selected, onSelect, placement = 'floating', compa
       })}
     </View>
   );
+  if (!placed) return bar;
+  // The bar and the page's add button are one row, centered in the window
+  return (
+    <View pointerEvents="box-none" style={[styles.dock, { bottom: layout.bottom, left: layout.left, right: layout.right }]}>
+      {bar}
+      {action ? <FloatingActionButton label={action.label} onPress={action.onPress} icon={action.icon} /> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -115,7 +126,9 @@ const styles = StyleSheet.create({
     ...shadow.floatingBar,
   },
   barCompact: { paddingHorizontal: 6 },
-  barWide: { paddingHorizontal: 6, gap: 2, alignSelf: 'flex-end' },
+  barWide: { paddingHorizontal: 6, gap: 2 },
+  grow: { flex: 1 },
+  dock: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: floating.gap },
   inlineCompact: { alignSelf: 'stretch' },
   tab: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   tabCompact: { flex: 1, height: 50, gap: 1 },

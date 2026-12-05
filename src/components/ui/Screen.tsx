@@ -35,7 +35,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
         contentContainerStyle={[
           styles.content,
           { paddingTop: pageTopPadding(width, titleInContent) },
-          floating && { paddingBottom: layout.room(floating === 'action') },
+          floating && { paddingBottom: layout.room() },
           contentContainerStyle,
         ]}
         {...pageScroll}
