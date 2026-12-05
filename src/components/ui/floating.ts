@@ -1,46 +1,201 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform, useWindowDimensions } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Keyboard, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding, pageWidth, spacing } from '@/theme';
+import { floating, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
+import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar and the add button above it sit, for the window as it is. On a phone the bar spans the
- * window `floating.side` in from its edges; from 640px both end on the right edge of the page's content column, so on a
- * wide screen they stay near the content instead of drifting into the window's corner.
+ * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `floating.side` in from
+ * its edges, with the page's add button above it; from 640px the bar starts on the content's left edge and the button is
+ * right beside it.
  */
 export function useFloatingLayout() {
-  const { width } = useWindowDimensions();
   const compact = useCompact();
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + insets.bottom;
   const barHeight = compact ? floating.barHeight : floating.barHeightWide;
-  // The content column is centered and at most pageWidth wide, with pagePadding inside it
-  const contentEnd = Math.max(0, (width - pageWidth) / 2) + pagePadding;
-  const right = compact ? floating.side + insets.right : contentEnd;
-  const actionBottom = bottom + barHeight + floating.gap;
   return {
     compact,
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** From the window's right edge to the bar's and the add button's right edges. */
-    right,
-    /** The bar's left edge on a phone; from 640px it has none, as it is only as wide as its tabs. */
-    left: compact ? floating.side + insets.left : undefined,
-    actionBottom,
-    /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar (and the add
-     * button, with `action`).
-     */
-    room: (action: boolean) => (action ? actionBottom + controlHeight : bottom + barHeight) + spacing.xl,
+    /** Room between the window's sides and the bar on a phone. */
+    left: compact ? floating.side + insets.left : 0,
+    right: compact ? floating.side + insets.right : 0,
+    /** Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar. */
+    room: () => bottom + barHeight + spacing.xl,
   };
 }
 
-/** Which floating controls a page has under it: the tab bar, or the tab bar with an add button above it. */
+// Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)
+let condensed = false;
+let lastOffset = 0;
+const condensedListeners = new Set<() => void>();
+
+function setCondensed(next: boolean) {
+  if (condensed === next) return;
+  condensed = next;
+  // The add button keeps the shape it had while its page was in front, for its way out
+  if (pageHasAdd && barVisible) addState = { ...addState, condensed: next };
+  condensedListeners.forEach((listener) => listener());
+  actionListeners.forEach((listener) => listener());
+}
+
+/**
+ * A page's scroll position, for the bar and the add button to condense. Scrolling down condenses them, scrolling back up
+ * a little or being near the top expands them. Nothing in a page's scroll view needs to call this but `useCollapsingTitle`.
+ */
+export function trackFloatingScroll(offset: number) {
+  // The page moved by itself (its content changed size, as when cooking mode makes the steps larger), not the person
+  if (Date.now() < settlingUntil) {
+    lastOffset = offset;
+    return;
+  }
+  if (offset < 24) {
+    lastOffset = offset;
+    setCondensed(false);
+    return;
+  }
+  const change = offset - lastOffset;
+  if (change > 8) {
+    lastOffset = offset;
+    setCondensed(true);
+  } else if (change < -4) {
+    lastOffset = offset;
+    setCondensed(false);
+  }
+}
+
+// Scroll events right after the page's content changed size are the page adjusting itself
+let settlingUntil = 0;
+
+/**
+ * A page's content changed size (and `scrollable` says whether it can scroll at all now): what the scroll position
+ * does for a moment after is not the person scrolling, so it neither condenses nor expands. A page that doesn't scroll
+ * has nothing to condense for.
+ */
+export function floatingContentResized(scrollable: boolean) {
+  settlingUntil = Date.now() + 300;
+  if (!scrollable) setCondensed(false);
+}
+
+/** A new page (or tab) is in front, at its top: the bar and the add button are expanded again. */
+export function resetFloatingScroll() {
+  lastOffset = 0;
+  setCondensed(false);
+}
+
+/** Whether the page in front is scrolled down, so the bar and the add button are condensed. */
+export function useFloatingCondensed(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      condensedListeners.add(listener);
+      return () => {
+        condensedListeners.delete(listener);
+      };
+    },
+    () => condensed,
+    () => false,
+  );
+}
+
+/** A page's add action, as the tab bar shows it beside itself. */
+export type FloatingActionSpec = {
+  label: string;
+  onPress: () => void;
+  icon: Icon;
+};
+
+// The page in front has at most one add action; it is handed to the tab bar, which draws it beside the bar
+let action: FloatingActionSpec | null = null;
+const actionListeners = new Set<() => void>();
+
+/**
+ * The add button as the tab bar draws it: the last action there was (so it can slide out when the page in front has
+ * none), whether there is one now, and whether it was condensed while there was.
+ */
+export type FloatingAddState = {
+  spec: FloatingActionSpec | null;
+  present: boolean;
+  condensed: boolean;
+};
+let addState: FloatingAddState = {
+  spec: null,
+  present: true,
+  condensed: false,
+};
+
+// What the route says about the page in front: whether it has the tab bar, and an add button beside it
+let barVisible = true;
+let pageHasAdd = true;
+
+function setAction(next: FloatingActionSpec | null) {
+  action = next;
+  // The last button stays, for what it says while it slides away; whether it is there is the route's say
+  if (next) addState = { ...addState, spec: next };
+  actionListeners.forEach((listener) => listener());
+}
+
+/**
+ * What `AppTabBar` knows from the route. A page that has an add button has it there from the first moment, so it never
+ * leaves and returns while the page loads, and a page without the bar (adding a recipe) takes the bar away as it is,
+ * button and all.
+ */
+export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
+  barVisible = bar;
+  pageHasAdd = add;
+  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed };
+  actionListeners.forEach((listener) => listener());
+}
+
+/** While the page is in front, its add action is the one the tab bar shows beside itself. */
+export function useRegisterFloatingAction(spec: FloatingActionSpec) {
+  const { label, onPress, icon } = spec;
+  useFocusEffect(
+    useCallback(() => {
+      const mine = { label, onPress, icon };
+      setAction(mine);
+      return () => {
+        if (action === mine) setAction(null);
+      };
+    }, [label, onPress, icon]),
+  );
+}
+
+/** The add button for the tab bar to draw (see `FloatingAddState`). */
+export function useFloatingAddState(): FloatingAddState {
+  return useSyncExternalStore(
+    (listener) => {
+      actionListeners.add(listener);
+      return () => {
+        actionListeners.delete(listener);
+      };
+    },
+    () => addState,
+    () => addState,
+  );
+}
+
+/** The add action of the page in front, or null. */
+export function useFloatingActionSpec(): FloatingActionSpec | null {
+  return useSyncExternalStore(
+    (listener) => {
+      actionListeners.add(listener);
+      return () => {
+        actionListeners.delete(listener);
+      };
+    },
+    () => action,
+    () => null,
+  );
+}
+
+/** Which floating controls a page has under it: the tab bar, or the tab bar with an add button beside it. */
 export type FloatingKind = 'bar' | 'action';
 
 /**
@@ -91,7 +246,9 @@ export function focusedFieldRemoved() {
 
 /** A text input in the browser, where typing brings up a touch device's keyboard. */
 function typing(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+  return (
+    target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  );
 }
 
 // Something docked at the bottom of the window (the `Composer`) takes the floating controls' place while it is open,

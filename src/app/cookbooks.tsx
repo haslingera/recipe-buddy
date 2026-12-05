@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
-import { Appear, Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit } from '@/components/ui';
-import { BookIcon, PlusIcon } from '@/components/ui/icons';
+import { Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit } from '@/components/ui';
+import { BookIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useCookbooks } from '@/lib/cookbooks';
@@ -41,28 +41,19 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen floating="bar" action={cookbooks?.length ? { label: t('cookbooks.add'), onPress: () => setCreating(true) } : undefined}>
+    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}>
       <PageHeader title={t('cookbooks.title')} />
       {cookbooks?.length ? (
         <RowList
           items={cookbooks}
           keyOf={(cookbook) => cookbook.id}
           replay={visit}
-          renderItem={(cookbook) => (
-            <CookbookRow cookbook={cookbook} recipes={inside.get(cookbook.id) ?? []} />
-          )}
+          renderItem={(cookbook) => <CookbookRow cookbook={cookbook} recipes={inside.get(cookbook.id) ?? []} />}
         />
       ) : cookbooks ? (
-        <Appear replay={visit}>
-          <Card>
-            <EmptyState
-              icon={BookIcon}
-              title={t('cookbooks.emptyTitle')}
-              text={t('cookbooks.emptyText')}
-              action={{ label: t('cookbooks.add'), icon: PlusIcon, onPress: () => setCreating(true) }}
-            />
-          </Card>
-        </Appear>
+        <Card>
+          <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+        </Card>
       ) : null}
       {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
     </Screen>

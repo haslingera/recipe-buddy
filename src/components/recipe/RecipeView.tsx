@@ -52,6 +52,8 @@ type Props = {
   groceries?: { items: GroceryItem[]; onAdd: (items: GroceryInput[]) => void };
   /** The page has the floating tab bar under it (the recipe page), so its end and the toast leave room for it. */
   tabBar?: boolean;
+  /** A control right beside the title, like the recipe page's "⋯" menu. */
+  titleAction?: ReactNode;
 };
 
 /**
@@ -59,7 +61,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -308,7 +310,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const intro = (
     <View style={styles.intro}>
       <View style={styles.header}>
-        <LargeTitle title={recipe.title} />
+        <LargeTitle title={recipe.title} trailing={titleAction} />
         {recipe.description ? <Text>{recipe.description}</Text> : null}
         {recipe.sourceNote ? (
           // A website can be opened (in a new tab on the web); any other source is just named

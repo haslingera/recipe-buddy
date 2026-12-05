@@ -5,7 +5,6 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
-  Appear,
   BarTitleButton,
   Card,
   ChoiceChips,
@@ -23,7 +22,7 @@ import {
   useFloatingLayout,
   useScreenVisit,
 } from '@/components/ui';
-import { ChefHatIcon, MagnifierIcon, PlusIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -99,19 +98,21 @@ export default function RecipeListScreen() {
         options={{
           title,
           // On a phone the title is in the bar, so there it is the button that switches collections
-          ...(compact && titleMenu ? { headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} /> } : null),
+          ...(compact && titleMenu
+            ? {
+                headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} />,
+              }
+            : null),
         }}
       />
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room(!!recipes?.length) }]}
+        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room() }]}
         {...pageScroll}
         {...collapsing.scrollProps}
       >
-        {collapsing.wrap(
-        <PageHeader title={title} titleMenu={titleMenu} />,
-        )}
+        {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
         {recipes?.length ? (
           <View style={styles.finding}>
             <TextField
@@ -124,7 +125,11 @@ export default function RecipeListScreen() {
               autoCorrect={false}
               returnKeyType="search"
               inputMode="search"
-              trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+              trailing={
+                query ? (
+                  <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+                ) : undefined
+              }
             />
             {tags.length ? (
               <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
@@ -132,7 +137,9 @@ export default function RecipeListScreen() {
                   scroll={compact}
                   options={tags.map((tag) => ({ key: tag, label: tag }))}
                   selectedKeys={filterTags}
-                  onSelect={(tag) => setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])}
+                  onSelect={(tag) =>
+                    setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
+                  }
                 />
               </View>
             ) : null}
@@ -162,20 +169,13 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes && !recipes.length ? (
-          <Appear replay={visit}>
-            <Card>
-              <EmptyState
-                icon={ChefHatIcon}
-                title={t('list.emptyTitle')}
-                text={t('list.emptyText')}
-                action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
-              />
-            </Card>
-          </Appear>
+          <Card>
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          </Card>
         ) : null}
       </ScrollView>
       {/* While the list is empty, the button in the empty state takes over */}
-      {recipes?.length ? <FloatingAction label={t('list.add')} onPress={addRecipe} /> : null}
+      <FloatingAction label={t('list.add')} onPress={addRecipe} />
       {choosing && choice ? (
         <CollectionSheet
           collections={spaces}
@@ -193,5 +193,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
   noMatch: { gap: labelGap, paddingTop: spacing.s },
-  list: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
+  list: {
+    width: '100%',
+    maxWidth: pageWidth,
+    alignSelf: 'center',
+    padding: pagePadding,
+    gap: spacing.m,
+    paddingBottom: 48,
+  },
 });

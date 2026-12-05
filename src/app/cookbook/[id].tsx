@@ -6,7 +6,6 @@ import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
-  Appear,
   Card,
   EmptyState,
   HeaderActions,
@@ -18,9 +17,10 @@ import {
   Text,
   TextField,
   TextLink,
+  useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { BookIcon, MagnifierIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, useCollections } from '@/lib/collections';
@@ -31,6 +31,7 @@ import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
 export default function CookbookScreen() {
+  const compact = useCompact();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
@@ -71,28 +72,38 @@ export default function CookbookScreen() {
   };
   const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
+  const menu = (
+    <Menu
+      label={t('detail.more')}
+      closeLabel={t('common.close')}
+      actions={[
+        {
+          label: t('cookbooks.edit'),
+          icon: PencilSimpleIcon,
+          onPress: () => setEditing(true),
+        },
+        {
+          label: t('cookbooks.delete'),
+          icon: TrashIcon,
+          onPress: () => setDeleting(true),
+          destructive: true,
+        },
+      ]}
+    />
+  );
+
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={recipes.length ? { label: t('list.add'), onPress: addRecipe } : undefined}>
+    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }}>
       <Stack.Screen
         options={{
           title: cookbook.name,
-          headerRight: () => (
-            <HeaderActions>
-              <Menu
-                label={t('detail.more')}
-                closeLabel={t('common.close')}
-                actions={[
-                  { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(true) },
-                  { label: t('cookbooks.delete'), icon: TrashIcon, onPress: () => setDeleting(true), destructive: true },
-                ]}
-              />
-            </HeaderActions>
-          ),
+          // Beside the title where it is in the content; in the navigation bar on a phone
+          headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
         }}
       />
       <View style={styles.header}>
-        <PageHeader title={cookbook.name} />
+        <PageHeader title={cookbook.name} trailing={menu} />
         {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
       </View>
       {recipes.length > 5 ? (
@@ -106,7 +117,11 @@ export default function CookbookScreen() {
           autoCorrect={false}
           returnKeyType="search"
           inputMode="search"
-          trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+          trailing={
+            query ? (
+              <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+            ) : undefined
+          }
         />
       ) : null}
       {recipes.length && !shown.length ? (
@@ -132,19 +147,16 @@ export default function CookbookScreen() {
         />
       ) : null}
       {!recipes.length ? (
-        <Appear replay={visit}>
-          <Card>
-            <EmptyState
-              icon={BookIcon}
-              title={t('cookbooks.emptyCookbookTitle')}
-              text={t('cookbooks.emptyCookbookText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
-            />
-          </Card>
-        </Appear>
+        <Card>
+          <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
+        </Card>
       ) : null}
       {editing ? (
-        <CookbookSheet cookbook={cookbook} onSave={(input) => repository.updateCookbook(cookbook.id, input)} onClose={() => setEditing(false)} />
+        <CookbookSheet
+          cookbook={cookbook}
+          onSave={(input) => repository.updateCookbook(cookbook.id, input)}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
       {deleting ? (
         <DeleteCookbookSheet

@@ -1,12 +1,34 @@
 import { Stack } from 'expo-router';
-import { createContext, type ComponentRef, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View, type ScrollView, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  createContext,
+  type ComponentRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Platform,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollView,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { colors, pagePadding, pageWidth } from '@/theme';
 
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
+import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 
@@ -22,13 +44,15 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
- * and render `bar` beside the scroll view. `Screen` does all of this itself.
+ * and render `bar` beside the scroll view. `Screen` does all of this itself. The scroll also condenses the floating tab
+ * bar and add button (`trackFloatingScroll`).
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
  */
 export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
   const { width } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const viewport = useRef(0);
   const [watched, setWatched] = useState<Watched | null>(null);
   // Once a title has been watched, the bar's option has to be reset when it goes, not just left out
   const [used, setUsed] = useState(false);
@@ -59,10 +83,26 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
   return {
-    scrollProps: { ref: scroll, onScroll: check, scrollEventThrottle: 16 },
+    scrollProps: {
+      ref: scroll,
+      onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        check();
+        // The floating tab bar and add button condense while the page scrolls down
+        trackFloatingScroll(event.nativeEvent.contentOffset.y);
+      },
+      scrollEventThrottle: 16,
+      onLayout: (event: LayoutChangeEvent) => {
+        viewport.current = event.nativeEvent.layout.height;
+      },
+      onContentSizeChange: (_width: number, height: number) => floatingContentResized(height > viewport.current + 1),
+    },
     wrap: (children: ReactNode) => <TitleContext.Provider value={register}>{children}</TitleContext.Provider>,
     bar: used ? (
-      <Stack.Screen options={{ headerTitle: watched ? () => <BarTitle title={watched.title} visible={passed} inset={inset} /> : undefined }} />
+      <Stack.Screen
+        options={{
+          headerTitle: watched ? () => <BarTitle title={watched.title} visible={passed} inset={inset} /> : undefined,
+        }}
+      />
     ) : null,
   };
 }
@@ -73,6 +113,8 @@ type Props = {
   watch?: boolean;
   /** Makes the title a button that opens a choice (a caret after it), like the overview's collections. */
   menu?: TitleMenu;
+  /** A control right beside the title, like the page's "⋯" menu, so it is easy to find. */
+  trailing?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -80,7 +122,7 @@ type Props = {
 export type TitleMenu = { label: string; onPress: () => void };
 
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, trailing, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
 
@@ -89,8 +131,8 @@ export function LargeTitle({ title, watch = true, menu, style }: Props) {
     return register({ title, ref });
   }, [watch, register, title]);
 
-  return (
-    <View ref={ref} collapsable={false} style={style}>
+  const text = (
+    <>
       {menu ? (
         // The fill's room sits outside the text, so the title stays on the content's left edge
         <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
@@ -102,16 +144,41 @@ export function LargeTitle({ title, watch = true, menu, style }: Props) {
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined}>
           {title}
         </Text>
+      )}
+    </>
+  );
+
+  return (
+    <View ref={ref} collapsable={false} style={style}>
+      {trailing ? (
+        <View style={styles.withTrailing}>
+          {text}
+          {trailing}
+        </View>
+      ) : (
+        text
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  menu: { alignSelf: 'flex-start', maxWidth: '100%', marginHorizontal: -Tappable.inset },
+  menu: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    marginHorizontal: -Tappable.inset,
+  },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuText: { flexShrink: 1 },
+  // The control sits right after the title, not at the far end of the line
+  withTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 4,
+  },
 });

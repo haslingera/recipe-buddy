@@ -120,18 +120,32 @@ export function titleGap(windowWidth: number): number {
 export const pageWidth = 960;
 
 /**
- * The floating tab bar and the add button above it. On a phone the bar spans the window, `side` in from its edges; from
- * 640px it is only as wide as its tabs and ends on the content's right edge, like the add button above it.
+ * The floating tab bar and the add button. On a phone the bar spans the window, `side` in from its edges, with the add
+ * button above it; from 640px it is only as wide as its tabs, starts on the content's left edge and has the add button
+ * beside it.
  */
 export const floating = {
-  /** Height of the bar on a phone (icon above its label) and from 640px (label beside the icon). */
+  /** Height of the bar on a phone (icon above its label) and from 640px (label beside the icon), as it is at the top of a page. */
   barHeight: 62,
   barHeightWide: 56,
+  /** Height of a tab inside the bar, as it is at the top of a page and condensed while scrolling down. */
+  tabHeight: 51,
+  tabHeightWide: 44,
+  tabHeightCondensed: 35,
+  /** Room above and below the tabs inside the bar. */
+  barPadding: 5,
+  /** Height of a phone's add button, which sits above the bar. */
+  actionHeight: 40,
+  /** Room between the bar and the page's add button (above it on a phone, beside it from 640px). */
+  gap: 10,
   /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
   side: 12,
   bottom: 14,
-  /** Room between the bar and the add button above it. */
-  gap: 12,
+  /** The gradient behind the bar, so the page fades out before it reaches it (a phone's is taller, as its bar is). */
+  scrim: 116,
+  scrimCondensed: 92,
+  scrimCompact: 132,
+  scrimCompactCondensed: 96,
 };
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
@@ -189,6 +203,8 @@ export const photoBannerHeight = 128;
 
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
+  /** The tab bar and the add button condensing, and leaving a page that has none: quick, they follow the scrolling thumb. */
+  dock: 140,
   /** Something going away, which nobody should wait for. */
   quick: 90,
   /** Something going back to how it was, a little quicker than it arrived (ticking off, then undoing it). */

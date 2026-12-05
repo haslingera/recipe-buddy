@@ -6,7 +6,7 @@ import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { CookbooksPickerSheet } from '@/components/recipe/CookbooksPickerSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { SendRecipeSheet } from '@/components/recipe/SendRecipeSheet';
-import { EmptyState, haptics, HeaderActions, Menu } from '@/components/ui';
+import { EmptyState, haptics, HeaderActions, Menu, useCompact } from '@/components/ui';
 import { BookIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -20,6 +20,7 @@ import { useGroceries } from '@/lib/useGroceries';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
+  const compact = useCompact();
   const { id } = useLocalSearchParams<{ id: string }>();
   const repository = useRecipeRepository();
   const { t } = useLanguage();
@@ -113,46 +114,46 @@ export default function RecipeDetailScreen() {
   // Sending a recipe as a link needs an account, as the link lives on it
   const sendable = account.status === 'signedIn';
 
+  const menu = editable || targets.length || sendable ? (
+      <Menu
+        label={t('detail.more')}
+        closeLabel={t('common.close')}
+        actions={[
+          ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
+          ...(editable ? [{ label: t('cookbooks.addTo'), icon: BookIcon, onPress: () => setFiling('pick') }] : []),
+          ...(sendable ? [{ label: t('send.action'), icon: ShareIcon, onPress: () => setSending(true) }] : []),
+          ...(movable
+            ? [{
+                label: only ? t('spaces.moveTo', { name: spaceName(only, t) }) : t('collections.move'),
+                icon: MoveToFolderIcon,
+                onPress: () => (only ? moveTo(only) : setPicking('move')),
+              }]
+            : []),
+          ...(targets.length
+            ? [{
+                label: only ? t('spaces.copyTo', { name: spaceName(only, t) }) : t('collections.copy'),
+                icon: CopyIcon,
+                onPress: () => (only ? copyTo(only) : setPicking('copy')),
+              }]
+            : []),
+          ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true }] : []),
+        ]}
+      />
+  ) : null;
+
   return (
     <>
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <HeaderActions>
-              {editable || targets.length || sendable ? (
-                <Menu
-                  label={t('detail.more')}
-                  closeLabel={t('common.close')}
-                  actions={[
-                    ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
-                    ...(editable ? [{ label: t('cookbooks.addTo'), icon: BookIcon, onPress: () => setFiling('pick') }] : []),
-                    ...(sendable ? [{ label: t('send.action'), icon: ShareIcon, onPress: () => setSending(true) }] : []),
-                    ...(movable
-                      ? [{
-                          label: only ? t('spaces.moveTo', { name: spaceName(only, t) }) : t('collections.move'),
-                          icon: MoveToFolderIcon,
-                          onPress: () => (only ? moveTo(only) : setPicking('move')),
-                        }]
-                      : []),
-                    ...(targets.length
-                      ? [{
-                          label: only ? t('spaces.copyTo', { name: spaceName(only, t) }) : t('collections.copy'),
-                          icon: CopyIcon,
-                          onPress: () => (only ? copyTo(only) : setPicking('copy')),
-                        }]
-                      : []),
-                    ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true }] : []),
-                  ]}
-                />
-              ) : null}
-            </HeaderActions>
-          ),
+          // Beside the title where it is in the content; in the navigation bar on a phone
+          headerRight: compact && menu ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
         }}
       />
       <RecipeView
         recipe={recipe}
         photo={photo}
         mine={{ editable, onSave: saveMine }}
+        titleAction={compact ? undefined : menu}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}

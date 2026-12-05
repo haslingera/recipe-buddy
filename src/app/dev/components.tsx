@@ -68,6 +68,7 @@ import {
   StarRating,
   Stepper,
   TabBar,
+  TooltipBubble,
   Tappable,
   Text,
   TextLink,
@@ -76,7 +77,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -234,9 +235,12 @@ function Catalog() {
 
       <Section title={t('catalog.navigation')}>
         <TabBarPlayground />
-        <Specimen name='FloatingAction placement="inline" (floats above the tab bar on a page)'>
+        <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
+          <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -257,6 +261,13 @@ function Catalog() {
           <PageHeader
             title={t('collections.all')}
             titleMenu={{ label: t('collections.choose'), onPress: noop }}
+            forceShow
+          />
+        </Specimen>
+        <Specimen name="PageHeader trailing (the page's ⋯ menu right beside the title; on a phone it is in the navigation bar instead)">
+          <PageHeader
+            title={t('form.newTitle')}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
             forceShow
           />
         </Specimen>
@@ -1497,18 +1508,29 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 5 },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy)'>
+      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy; two digits make room for themselves)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>
+        <TabBar placement="inline" compact condensed tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
       <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
+        <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TooltipBubble (names an icon-only control; it appears at once above it on hover or keyboard focus, never on touch)'>
+        <View style={{ height: 48, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <TooltipBubble label={t('tabs.cookbooks')} />
+        </View>
       </Specimen>
     </>
   );
