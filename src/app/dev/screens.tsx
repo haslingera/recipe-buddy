@@ -1,36 +1,31 @@
 import { Redirect } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, ChoiceChips, DeviceFrame, Field, Notice, PageHeader, Screen, SideNavLayout, sideNavFrom, sideNavWidth, Text, TextField } from '@/components/ui';
+import { Button, ChoiceChips, DeviceFrame, Field, FlowChart, Notice, SideNavLayout, sideNavFrom, Text, TextField } from '@/components/ui';
 import { useLanguage, type Language } from '@/i18n';
 import type { AtlasData } from '@/lib/atlas/fixtures';
-import type { AtlasMessage } from '@/lib/atlas/frame';
+import { flowBands, flowEdges, flowNodes, flowSize } from '@/lib/atlas/flow';
 import { atlasGroups, findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
 import { setTestLoginKey, testLoginKey } from '@/lib/testProfile';
-import { compactBelow, pagePadding, spacing } from '@/theme';
+import { pagePadding, spacing } from '@/theme';
 
 type AtlasAccount = 'out' | 'in' | 'shared' | 'twoSets';
-type DeviceKey = 'phone' | 'tablet' | 'desktop';
-type Choice = { screen: string; state: string; data: AtlasData; account: AtlasAccount; language: Language; device: DeviceKey | 'all' };
+/** `flow` is the map, which is no screen of the app but the way to find one. */
+type Choice = { screen: string; state: string; data: AtlasData; account: AtlasAccount; language: Language };
 
-const devices: Record<DeviceKey, { width: number; height: number }> = {
-  phone: { width: 390, height: 844 },
-  tablet: { width: 768, height: 1024 },
-  desktop: { width: 1280, height: 800 },
-};
-const deviceKeys: DeviceKey[] = ['phone', 'tablet', 'desktop'];
+const flow = 'flow';
 
 // The atlas's own choices, so a reload shows the same screen (the tab's own storage, not a frame's)
 const storageKey = 'atlas.choice';
 
-function readChoice(language: Language, narrow: boolean): Choice {
-  const start: Choice = { screen: 'overview', state: 'list', data: 'some', account: 'out', language, device: narrow ? 'phone' : 'all' };
+function readChoice(language: Language): Choice {
+  const start: Choice = { screen: 'overview', state: 'list', data: 'some', account: 'out', language };
   try {
     const stored = localStorage.getItem(storageKey);
     const choice = stored ? { ...start, ...(JSON.parse(stored) as Partial<Choice>) } : start;
-    return findState(choice.screen, choice.state) ? choice : start;
+    return choice.screen === flow || findState(choice.screen, choice.state) ? choice : start;
   } catch {
     return start;
   }
@@ -90,18 +85,32 @@ function TestKeyNotice({ wrong, onSaved }: { wrong: boolean; onSaved: () => void
   );
 }
 
+/** The screen in the middle: it has exactly the room its box has, and says how wide that is. */
+function FramePane({ src, title }: { src: string; title: string }) {
+  const { t } = useLanguage();
+  const [width, setWidth] = useState(0);
+  return (
+    <View style={styles.pane} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
+      <View style={styles.size}>
+        <Text variant="hint">{t('atlas.frameWidth', { width })}</Text>
+      </View>
+      <DeviceFrame key={src} src={src} title={title} />
+    </View>
+  );
+}
+
 /**
- * The screen atlas (Settings › Development): every screen of the app in the states that change its layout, as a phone,
- * a tablet and a computer show it, side by side. Toggles choose how many recipes there are, the account and the
- * language; each combination is a test profile of its own with made-up recipes, so nothing touches real data.
+ * The screen atlas (Settings › Development): every screen of the app in the states that change its layout. The list of
+ * screens is on the left, the screen itself in the middle and its controls on the right; the lines between them drag,
+ * so the screen is tried at another width by resizing a column. The controls choose a state, how many recipes there
+ * are, the account and the language; each combination is a test profile of its own with made-up recipes, so nothing
+ * touches real data. The map of how the screens lead to each other is the first entry of the list.
  */
 export default function ScreenAtlas() {
   const { t, language: appLanguage } = useLanguage();
   const window = useWindowDimensions();
-  const [choice, setChoiceState] = useState<Choice>(() => readChoice(appLanguage, window.width < compactBelow));
+  const [choice, setChoiceState] = useState<Choice>(() => readChoice(appLanguage));
   const [reloads, setReloads] = useState(0);
-  // Profiles whose first frame is ready (signed in, filled): the other widths of the same profile wait for it
-  const [ready, setReady] = useState<string[]>([]);
   const login = useTestLogin();
   const loginOn = login.state === 'checking' ? null : login.state === 'on';
   const [query, setQuery] = useState('');
@@ -116,17 +125,7 @@ export default function ScreenAtlas() {
     }
   };
 
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const listen = (event: MessageEvent<AtlasMessage>) => {
-      if (event.origin !== globalThis.location.origin || event.data?.atlas !== 'ready' || !event.data.profile) return;
-      const profile = event.data.profile;
-      setReady((current) => (current.includes(profile) ? current : [...current, profile]));
-    };
-    globalThis.addEventListener('message', listen);
-    return () => globalThis.removeEventListener('message', listen);
-  }, []);
-
+  const mapped = choice.screen === flow;
   const found = findState(choice.screen, choice.state);
   const screen = found?.screen;
   const state = found?.state;
@@ -135,31 +134,32 @@ export default function ScreenAtlas() {
   const profile =
     choice.account === 'shared' ? 'lena' : choice.account === 'twoSets' ? 'max' : `atlas-${choice.account}-${data}-${choice.language}`;
 
-  const frameUrl = (() => {
-    const params = new URLSearchParams({
-      testProfile: profile,
-      atlasLang: choice.language,
-      data,
-      screen: choice.screen,
-      state: choice.state,
-      login: loginOn ? '1' : '0',
-      v: String(reloads),
-    });
-    if (state?.scene) params.set('atlasScene', state.scene);
-    return `/dev/frame?${params.toString()}`;
-  })();
+  const params = new URLSearchParams({
+    testProfile: profile,
+    atlasLang: choice.language,
+    data,
+    screen: choice.screen,
+    state: choice.state,
+    login: loginOn ? '1' : '0',
+    v: String(reloads),
+  });
+  if (state?.scene) params.set('atlasScene', state.scene);
+  const frameUrl = `/dev/frame?${params.toString()}`;
 
   if (!showDevTools) return <Redirect href="/" />;
 
-  const shown = choice.device === 'all' ? deviceKeys : [choice.device];
-  // The frames use the whole window, not the page's column, so a computer's width can be seen next to a phone's
-  const sideWidth = window.width >= sideNavFrom ? sideNavWidth : 0;
-  const stageWidth = window.width - sideWidth - 2 * pagePadding - spacing.l;
-  const gaps = spacing.l * (shown.length - 1);
-  const scale = Math.min(
-    1,
-    (stageWidth - gaps) / shown.reduce((sum, key) => sum + devices[key].width, 0),
-    (window.height - 120) / Math.max(...shown.map((key) => devices[key].height)),
+  const open = (key: string | null) => {
+    // A group stands for its first screen
+    const group = atlasGroups.find((candidate) => candidate.key === key);
+    const next = group ? group.screens[0] : atlasGroups.flatMap((candidate) => candidate.screens).find((candidate) => candidate.key === key);
+    if (key === flow) setChoice({ screen: flow });
+    else if (next) setChoice({ screen: next.key, state: next.states[0].key });
+  };
+
+  const screens = atlasGroups.flatMap((group) => group.screens);
+  const nodes = flowNodes(
+    Object.fromEntries(screens.map((item) => [item.key, t(`atlas.screens.${item.key}`)])),
+    Object.fromEntries(screens.map((item) => [item.key, t('atlas.stateCount', { count: item.states.length })])),
   );
 
   const notes = [
@@ -169,41 +169,12 @@ export default function ScreenAtlas() {
     choice.account === 'shared' || choice.account === 'twoSets' ? t('atlas.noteTestWorld') : null,
   ].filter((note): note is string => !!note);
 
-  const pick = (key: string | null) => {
-    // A group stands for its first screen
-    const group = atlasGroups.find((candidate) => candidate.key === key);
-    const next = group ? group.screens[0] : atlasGroups.flatMap((candidate) => candidate.screens).find((candidate) => candidate.key === key);
-    if (next) setChoice({ screen: next.key, state: next.states[0].key });
-  };
-
-  return (
-    <SideNavLayout
-      browseLabel={t('atlas.browse')}
-      closeLabel={t('common.close')}
-      nav={{
-        groups: atlasGroups.map((group) => ({
-          key: group.key,
-          label: t(`atlas.groups.${group.key}`),
-          items: group.screens.map((item) => ({ key: item.key, label: t(`atlas.screens.${item.key}`) })),
-        })),
-        selected: choice.screen,
-        onSelect: pick,
-        query,
-        onQuery: setQuery,
-        searchLabel: t('atlas.search'),
-        clearLabel: t('list.clearSearch'),
-        emptyText: t('atlas.noMatch'),
-      }}
-    >
-    <Screen>
-      <PageHeader title={t('atlas.title')} />
-      <Text>{t('atlas.intro')}</Text>
-      {Platform.OS !== 'web' ? <Notice title={t('atlas.webOnlyTitle')} text={t('atlas.webOnlyText')} /> : null}
+  const controls: ReactNode = (
+    <>
       {login.state === 'needsKey' ? <TestKeyNotice wrong={!!testLoginKey()} onSaved={login.check} /> : null}
       {login.state === 'off' ? <Notice title={t('atlas.noLoginTitle')} text={t('atlas.noLoginText')} /> : null}
-
-      {screen ? <Text variant="heading">{t(`atlas.screens.${screen.key}`)}</Text> : null}
-      {screen && screen.states.length > 1 ? (
+      {mapped ? <Text variant="hint">{t('atlas.flowHint')}</Text> : null}
+      {!mapped && screen && screen.states.length > 1 ? (
         <Field label={t('atlas.state')}>
           <ChoiceChips
             options={screen.states.map((item) => ({ key: item.key, label: t(`atlas.states.${item.label}`) }))}
@@ -212,87 +183,135 @@ export default function ScreenAtlas() {
           />
         </Field>
       ) : null}
-      <View style={styles.toggles}>
-        <Field label={t('atlas.recipes')} style={styles.toggle}>
-          <ChoiceChips
-            options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}
-            selected={choice.data}
-            onSelect={(key) => setChoice({ data: key as AtlasData })}
-          />
-        </Field>
-        <Field label={t('atlas.account')} style={styles.toggle}>
-          <ChoiceChips
-            options={(['out', 'in', 'shared', 'twoSets'] as const).map((key) => ({ key, label: t(`atlas.accounts.${key}`) }))}
-            selected={choice.account}
-            onSelect={(key) => setChoice({ account: key as AtlasAccount })}
-          />
-        </Field>
-        <Field label={t('atlas.language')} style={styles.toggle}>
-          <ChoiceChips
-            options={[
-              { key: 'de', label: 'Deutsch' },
-              { key: 'en', label: 'English' },
-            ]}
-            selected={choice.language}
-            onSelect={(key) => setChoice({ language: key as Language })}
-          />
-        </Field>
-        <Field label={t('atlas.width')} style={styles.toggle}>
-          <ChoiceChips
-            options={(['all', ...deviceKeys] as const).map((key) => ({ key, label: t(`atlas.devices.${key}`) }))}
-            selected={choice.device}
-            onSelect={(key) => setChoice({ device: key as Choice['device'] })}
-          />
-        </Field>
-      </View>
-      {notes.map((note) => (
-        <Text key={note} variant="hint">
-          {note}
-        </Text>
-      ))}
-      <View style={styles.actions}>
-        <Button label={t('atlas.reload')} variant="secondary" size="small" fit onPress={() => setReloads((count) => count + 1)} />
-        <Button
-          label={t('atlas.openInTab')}
-          variant="secondary"
-          size="small"
-          fit
-          onPress={() => globalThis.open?.(frameUrl, '_blank')}
-        />
-      </View>
-
-      {Platform.OS === 'web' && loginOn !== null ? (
-        <View style={[styles.stage, { width: stageWidth }]}>
-          {shown.map((key, index) =>
-            // The first frame of a profile signs in and fills it; the others start once it is ready
-            index === 0 || ready.includes(profile) ? (
-              <DeviceFrame
-                key={`${key}-${frameUrl}`}
-                src={frameUrl}
-                label={t(`atlas.devices.${key}Size`, { width: devices[key].width })}
-                width={devices[key].width}
-                height={devices[key].height}
-                scale={scale}
-              />
-            ) : (
-              <View key={key} style={{ width: devices[key].width * scale }}>
-                <Text variant="hint">{t('atlas.waiting')}</Text>
-              </View>
-            ),
-          )}
-        </View>
+      {!mapped ? (
+        <>
+          <Field label={t('atlas.recipes')}>
+            <ChoiceChips
+              options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}
+              selected={choice.data}
+              onSelect={(key) => setChoice({ data: key as AtlasData })}
+            />
+          </Field>
+          <Field label={t('atlas.account')}>
+            <ChoiceChips
+              options={(['out', 'in', 'shared', 'twoSets'] as const).map((key) => ({ key, label: t(`atlas.accounts.${key}`) }))}
+              selected={choice.account}
+              onSelect={(key) => setChoice({ account: key as AtlasAccount })}
+            />
+          </Field>
+          <Field label={t('atlas.language')}>
+            <ChoiceChips
+              options={[
+                { key: 'de', label: 'Deutsch' },
+                { key: 'en', label: 'English' },
+              ]}
+              selected={choice.language}
+              onSelect={(key) => setChoice({ language: key as Language })}
+            />
+          </Field>
+          {notes.map((note) => (
+            <Text key={note} variant="hint">
+              {note}
+            </Text>
+          ))}
+          <View style={styles.actions}>
+            <Button label={t('atlas.reload')} variant="secondary" size="small" fit onPress={() => setReloads((count) => count + 1)} />
+            <Button label={t('atlas.openInTab')} variant="secondary" size="small" fit onPress={() => globalThis.open?.(frameUrl, '_blank')} />
+          </View>
+        </>
       ) : null}
-    </Screen>
+    </>
+  );
+
+  const map = (
+    <ScrollView>
+      <FlowChart
+        nodes={nodes}
+        edges={flowEdges({
+          add: t('atlas.flow.add'),
+          photo: t('atlas.flow.photo'),
+          writeLink: t('atlas.flow.writeLink'),
+          read: t('atlas.flow.read'),
+          save: t('atlas.flow.save'),
+          open: t('atlas.flow.open'),
+          edit: t('atlas.flow.edit'),
+          book: t('atlas.flow.book'),
+          recipe: t('atlas.flow.recipe'),
+          groceries: t('atlas.flow.groceries'),
+          settings: t('atlas.flow.settings'),
+          join: t('atlas.flow.join'),
+          afterJoining: t('atlas.flow.afterJoining'),
+          saveThenOpen: t('atlas.flow.saveThenOpen'),
+        })}
+        bands={flowBands({
+          adding: t('atlas.groups.adding'),
+          reading: t('atlas.groups.recipe'),
+          cookbooks: t('atlas.groups.cookbooks'),
+          groceries: t('atlas.groups.groceries'),
+          account: t('atlas.groups.account'),
+          links: t('atlas.groups.links'),
+        })}
+        width={flowSize.width}
+        height={flowSize.height}
+        selected={null}
+        onSelect={open}
+      />
+    </ScrollView>
+  );
+
+  const wide = window.width >= sideNavFrom;
+  const framed =
+    Platform.OS !== 'web' ? (
+      <View style={styles.key}>
+        <Notice title={t('atlas.webOnlyTitle')} text={t('atlas.webOnlyText')} />
+      </View>
+    ) : loginOn === null ? null : (
+      <FramePane src={frameUrl} title={t(`atlas.screens.${choice.screen}`)} />
+    );
+
+  return (
+    <SideNavLayout
+      storageKey="atlas.panes"
+      browseLabel={t('atlas.browse')}
+      closeLabel={t('common.close')}
+      resizeLabel={t('atlas.resizeList')}
+      asideResizeLabel={t('atlas.resizeControls')}
+      aside={controls}
+      nav={{
+        groups: [
+          { key: flow, label: t('atlas.flowTitle'), items: [] },
+          ...atlasGroups.map((group) => ({
+            key: group.key,
+            label: t(`atlas.groups.${group.key}`),
+            items: group.screens.map((item) => ({ key: item.key, label: t(`atlas.screens.${item.key}`) })),
+          })),
+        ],
+        selected: choice.screen,
+        onSelect: open,
+        query,
+        onQuery: setQuery,
+        searchLabel: t('atlas.search'),
+        clearLabel: t('list.clearSearch'),
+        emptyText: t('atlas.noMatch'),
+      }}
+    >
+      {wide ? (
+        mapped ? map : framed
+      ) : (
+        // Narrow: no columns, so the controls come first and the screen under them
+        <ScrollView contentContainerStyle={styles.narrow}>
+          {controls}
+          {mapped ? map : <View style={{ height: Math.max(480, window.height - 220) }}>{framed}</View>}
+        </ScrollView>
+      )}
     </SideNavLayout>
   );
 }
 
 const styles = StyleSheet.create({
   key: { gap: spacing.m },
-  toggles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
-  // A field wider than the row shrinks to it, so its chips wrap
-  toggle: { flexShrink: 1, minWidth: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
-  // Wider than the page's column, centered on the window
-  stage: { alignSelf: 'center', flexDirection: 'row', alignItems: 'flex-start', gap: spacing.l, marginTop: spacing.l },
+  pane: { flex: 1, minHeight: 0 },
+  size: { paddingHorizontal: pagePadding, paddingVertical: spacing.xs },
+  narrow: { padding: pagePadding, gap: spacing.l },
 });

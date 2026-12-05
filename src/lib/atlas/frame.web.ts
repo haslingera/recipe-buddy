@@ -3,8 +3,6 @@
 // the app starts, because the address changes as soon as the frame moves on. Only where the developer tools show.
 import { showDevTools } from '@/lib/devTools';
 
-export type AtlasMessage = { atlas: 'ready'; profile: string | null };
-
 const search = typeof window !== 'undefined' && showDevTools ? new URLSearchParams(window.location.search) : null;
 
 let framed = false;
@@ -45,10 +43,4 @@ export function atlasScene(name: string): boolean {
 
 export function inAtlasFrame(): boolean {
   return framed;
-}
-
-/** Tells the atlas around the frame that it is ready (signed in and filled), so the other widths can start. */
-export function notifyAtlas(message: AtlasMessage) {
-  if (!framed) return;
-  window.parent.postMessage(message, window.location.origin);
 }

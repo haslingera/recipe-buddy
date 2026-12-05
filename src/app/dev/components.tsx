@@ -32,6 +32,7 @@ import {
   Field,
   FeatureBand,
   FileDrop,
+  FlowChart,
   FloatingAction,
   FormSection,
   Grid,
@@ -46,6 +47,7 @@ import {
   Notice,
   Menu,
   PageHeader,
+  Panes,
   PeopleLine,
   Presence,
   Photo,
@@ -74,7 +76,7 @@ import {
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
-import { languageNames, languages, useLanguage } from '@/i18n';
+import { languageNames, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -100,24 +102,22 @@ export default function ComponentsScreen() {
   return <Catalog />;
 }
 
-// The index beside the catalog: every Section registers its title and every Specimen its name, so the index lists
-// them as they are on the page, and choosing or searching shows only the matching ones
+// The index beside the catalog: every Section registers its title and every Specimen its name, so the index lists the
+// sections as they are on the page. Choosing one shows that section with all of its variants on one page; the search
+// finds a section by its title or by the name of anything in it.
 type Registry = (section: string, name: string | null) => () => void;
 const RegistryContext = createContext<Registry>(() => () => {});
-/** Which sections and specimens are shown: null for all of them. */
-const ShownContext = createContext<{ sections: Set<string>; specimens: Set<string> } | null>(null);
+/** The keys of the sections that are shown. */
+const ShownContext = createContext<Set<string>>(new Set());
 const SectionContext = createContext('');
 
 const sectionKey = (section: string) => `s:${section}`;
-const specimenKey = (section: string, name: string) => `i:${section}::${name}`;
 
 function Catalog() {
-  const { t, language, setPreference } = useLanguage();
+  const { t, language } = useLanguage();
   const [toast, setToast] = useState(false);
   // The titles change with the language, so a choice made in the other one no longer counts
   const [choice, setChoice] = useState<{ key: string | null; language: string }>({ key: null, language });
-  const selected = choice.language === language ? choice.key : null;
-  const setSelected = (key: string | null) => setChoice({ key, language });
   const [query, setQuery] = useState('');
 
   // What registered, in page order: section → its specimens' names
@@ -131,8 +131,9 @@ function Catalog() {
         [...entries.current].map(([section, { names }]) => ({
           key: sectionKey(section),
           label: section,
-          // The index names the component; the page keeps the whole caption
-          items: [...new Set(names)].map((name) => ({ key: specimenKey(section, name), label: name.split(' (')[0] })),
+          items: [],
+          // Found by the search, not listed
+          keywords: [...new Set(names)].join(' '),
         })),
       );
     }, 0);
@@ -156,31 +157,26 @@ function Catalog() {
     [schedule],
   );
 
-  const shown = useMemo(() => {
-    if (!selected && !query.trim()) return null;
-    const sections = new Set<string>();
-    const specimens = new Set<string>();
-    for (const group of groups) {
-      const found = filterGroup(group, query);
-      if (!found) continue;
-      const items = selected && selected !== group.key ? found.items.filter((item) => item.key === selected) : found.items;
-      if (selected && selected !== group.key && !items.length) continue;
-      sections.add(group.key);
-      for (const item of items) specimens.add(item.key);
-    }
-    return { sections, specimens };
-  }, [groups, selected, query]);
+  // The first section until another is chosen; a search shows every section it finds
+  const chosen = choice.language === language ? choice.key : null;
+  const selected = chosen && groups.some((group) => group.key === chosen) ? chosen : (groups[0]?.key ?? null);
+  const shown = useMemo(
+    () => new Set(query.trim() ? groups.filter((group) => filterGroup(group, query)).map((group) => group.key) : selected ? [selected] : []),
+    [groups, selected, query],
+  );
 
   return (
     <>
     <SideNavLayout
       browseLabel={t('catalog.browse')}
       closeLabel={t('common.close')}
+      resizeLabel={t('catalog.resizeIndex')}
+      storageKey="catalog.panes"
       nav={{
         groups,
         selected,
-        onSelect: setSelected,
-        allLabel: t('atlas.states.all'),
+        onSelect: (key) => setChoice({ key, language }),
+        flat: true,
         query,
         onQuery: setQuery,
         searchLabel: t('catalog.search'),
@@ -192,18 +188,6 @@ function Catalog() {
     <ShownContext.Provider value={shown}>
     <Screen floating="bar" contentContainerStyle={styles.content}>
       <Text variant="hint">{t('catalog.intro')}</Text>
-      <ListGroup accessibilityRole="radiogroup">
-        {languages.map((value) => (
-          <ListRow
-            key={value}
-            title={languageNames[value]}
-            accessory="radio"
-            selected={language === value}
-            onPress={() => setPreference(value)}
-          />
-        ))}
-      </ListGroup>
-
       <Section title={t('catalog.colors')}>
         <View style={styles.swatches}>
           {Object.entries(colors).map(([name, value]) => (
@@ -712,9 +696,62 @@ function Catalog() {
         <Specimen name="SideNav (the index of the catalog and the screen atlas)">
           <SideNavCatalog />
         </Specimen>
-        <Specimen name="DeviceFrame (a page of the app at a device's size, drawn smaller; web only)">
+        <Specimen name="SideNav flat (the groups are the entries)">
+          <View style={styles.sideNavFrame}>
+            <SideNav
+              flat
+              groups={[
+                { key: 'a', label: t('catalog.colors'), items: [] },
+                { key: 'b', label: t('catalog.typography'), items: [] },
+                { key: 'c', label: t('catalog.buttons'), items: [] },
+              ]}
+              selected="b"
+              onSelect={noop}
+              query=""
+              onQuery={noop}
+              searchLabel={t('catalog.search')}
+              clearLabel={t('list.clearSearch')}
+              emptyText={t('catalog.noMatch')}
+            />
+          </View>
+        </Specimen>
+        <Specimen name="Panes (columns with lines that drag, or move with the arrow keys; the middle takes what is left)">
+          <View style={styles.panesFrame}>
+            <Panes
+              storageKey="catalog.panes.sample"
+              left={<Text variant="hint">{t('catalog.buttons')}</Text>}
+              right={<Text variant="hint">{t('catalog.rows')}</Text>}
+              leftLabel={t('catalog.resizeIndex')}
+              rightLabel={t('catalog.resizeIndex')}
+            >
+              <Text style={styles.paneText}>{t('catalog.sampleTitle')}</Text>
+            </Panes>
+          </View>
+        </Specimen>
+        <Specimen name="FlowChart (boxes in stripes, lines with corners and labels, the chosen box outlined; pressing a box chooses it)">
+          <FlowChart
+            width={560}
+            height={200}
+            selected="b"
+            onSelect={noop}
+            bands={[{ top: 10, bottom: 190, label: t('catalog.rows') }]}
+            nodes={[
+              { key: 'a', title: t('list.title'), sub: '2', x: 220, y: 30, width: 130, height: 46 },
+              { key: 'b', title: t('detail.edit'), sub: '3', x: 220, y: 120, width: 130, height: 46 },
+              { key: 'c', title: t('send.pageTitle'), x: 400, y: 120, width: 130, height: 46, dashed: true },
+            ]}
+            edges={[
+              { points: [[285, 76], [285, 120]], label: t('list.add'), labelAt: [320, 104] },
+              { points: [[350, 143], [400, 143]] },
+            ]}
+            bandsFrom={200}
+          />
+        </Specimen>
+        <Specimen name="DeviceFrame (a page of the app in the room it is given; web only)">
           <View style={styles.row}>
-            <DeviceFrame src="/dev/frame?testProfile=atlas-out-some-en&screen=overview&state=list&data=some" label="Phone · 390" width={390} height={844} scale={0.4} />
+            <View style={styles.deviceFrame}>
+              <DeviceFrame src="/dev/frame?testProfile=atlas-out-some-en&screen=overview&state=list&data=some" title="Overview" />
+            </View>
           </View>
         </Specimen>
       </Section>
@@ -1328,7 +1365,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const shown = useContext(ShownContext);
   useEffect(() => register(title, null), [register, title]);
   // Hidden rather than left out, so what it holds stays registered for the index
-  const hidden = shown !== null && !shown.sections.has(sectionKey(title));
+  const hidden = !shown.has(sectionKey(title));
   return (
     <SectionContext.Provider value={title}>
       <View style={[styles.section, hidden ? styles.hidden : null]}>
@@ -1341,12 +1378,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Specimen({ name, children }: { name: string; children: ReactNode }) {
   const register = useContext(RegistryContext);
-  const shown = useContext(ShownContext);
   const section = useContext(SectionContext);
   useEffect(() => register(section, name), [register, section, name]);
-  const hidden = shown !== null && !shown.specimens.has(specimenKey(section, name));
   return (
-    <View style={[styles.specimen, hidden ? styles.hidden : null]}>
+    <View style={styles.specimen}>
       <Text variant="hint" style={styles.caption}>
         {name}
       </Text>
@@ -1359,6 +1394,9 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },
+  deviceFrame: { width: 390, height: 420 },
+  panesFrame: { height: 160, borderWidth: 1, borderColor: colors.border, borderRadius: radius.small, overflow: 'hidden' },
+  paneText: { padding: spacing.l },
   section: { gap: spacing.l },
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },

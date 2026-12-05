@@ -1,41 +1,46 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { colors, pagePadding, spacing } from '@/theme';
+import { pagePadding, spacing } from '@/theme';
 
 import { Button } from './Button';
+import { Panes } from './Panes';
 import { Sheet } from './Sheet';
 import { SideNav } from './SideNav';
 
 /** From this window width the index stays beside the page; narrower, a button opens it in a sheet. */
 export const sideNavFrom = 900;
-export const sideNavWidth = 280;
 
 type Props = {
   nav: ComponentProps<typeof SideNav>;
   /** The button that opens the index on a narrow window. */
   browseLabel: string;
   closeLabel: string;
+  /** The name of the line that resizes the index. */
+  resizeLabel: string;
+  /** A column of controls on the right, from `sideNavFrom` on (narrower, the page holds them itself). */
+  aside?: ReactNode;
+  asideResizeLabel?: string;
+  /** Where the columns' widths are kept. */
+  storageKey: string;
   /** The page, usually a `Screen`. */
   children: ReactNode;
 };
 
 /**
  * A page with an index (`SideNav`) beside it, for the developer tools: on a wide window the index has its own column
- * and scrolls on its own, so it is always there; on a narrow one the page starts with a button that opens it.
+ * (and optionally controls another on the right), both resizable and scrolling on their own, so they are always
+ * there; on a narrow one the page starts with a button that opens the index.
  */
-export function SideNavLayout({ nav, browseLabel, closeLabel, children }: Props) {
+export function SideNavLayout({ nav, browseLabel, closeLabel, resizeLabel, aside, asideResizeLabel, storageKey, children }: Props) {
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
 
   if (width >= sideNavFrom) {
     return (
-      <View style={styles.wide}>
-        <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} keyboardShouldPersistTaps="handled">
-          <SideNav {...nav} />
-        </ScrollView>
-        <View style={styles.page}>{children}</View>
-      </View>
+      <Panes left={<SideNav {...nav} />} right={aside} storageKey={storageKey} leftLabel={resizeLabel} rightLabel={asideResizeLabel}>
+        {children}
+      </Panes>
     );
   }
 
@@ -63,9 +68,6 @@ export function SideNavLayout({ nav, browseLabel, closeLabel, children }: Props)
 }
 
 const styles = StyleSheet.create({
-  wide: { flex: 1, flexDirection: 'row' },
-  side: { width: sideNavWidth, flexGrow: 0, borderRightWidth: 1, borderRightColor: colors.border },
-  sideContent: { padding: pagePadding, paddingRight: spacing.l },
   page: { flex: 1, minWidth: 0 },
   bar: { paddingHorizontal: pagePadding, paddingTop: spacing.m, flexDirection: 'row' },
 });

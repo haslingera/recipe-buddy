@@ -1,11 +1,8 @@
-// The screen atlas's frames exist only on the web (DeviceFrame.web.tsx): iOS and Android can't show the app inside
+// The screen atlas's frame exists only on the web (DeviceFrame.web.tsx): iOS and Android can't show the app inside
 // itself. The atlas says so there instead.
 type Props = {
   src: string;
-  label: string;
-  width: number;
-  height: number;
-  scale: number;
+  title: string;
 };
 
 export function DeviceFrame(_props: Props) {
