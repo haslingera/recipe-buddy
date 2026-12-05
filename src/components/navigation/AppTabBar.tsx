@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
 
 import { TabBar, type Tab } from '@/components/ui';
-import { resetFloatingScroll } from '@/components/ui/floating';
+import { resetFloatingScroll, setFloatingBarVisible } from '@/components/ui/floating';
 import { BasketIcon, BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
@@ -34,8 +34,11 @@ export function AppTabBar() {
   // A page that comes in front starts at its top, so the bar and the add button are expanded again. When the bar is
   // not there (adding a recipe) it slides away; it keeps the tabs it had so they slide with it.
   useEffect(() => {
-    resetFloatingScroll();
-  }, [top?.key]);
+    setFloatingBarVisible(visible);
+  }, [visible]);
+  useEffect(() => {
+    if (visible) resetFloatingScroll();
+  }, [top?.key, visible]);
   if (!stack) return null;
 
   const items: Tab[] = [

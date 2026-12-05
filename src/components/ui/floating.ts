@@ -41,7 +41,7 @@ function setCondensed(next: boolean) {
   if (condensed === next) return;
   condensed = next;
   // The add button keeps the shape it had while its page was in front, for its way out
-  if (action) addState = { ...addState, condensed: next };
+  if (action && barVisible) addState = { ...addState, condensed: next };
   condensedListeners.forEach((listener) => listener());
   actionListeners.forEach((listener) => listener());
 }
@@ -130,11 +130,36 @@ let addState: FloatingAddState = {
   condensed: false,
 };
 
+// Whether the page in front has the tab bar. Without it the bar slides away as it is, add button and all
+let barVisible = true;
+let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+
 function setAction(next: FloatingActionSpec | null) {
   action = next;
-  addState = next ? { spec: next, present: true, condensed } : { ...addState, present: false };
+  if (leaveTimer) clearTimeout(leaveTimer);
+  leaveTimer = null;
+  if (next) {
+    if (barVisible) addState = { spec: next, present: true, condensed };
+    actionListeners.forEach((listener) => listener());
+    return;
+  }
+  // The next page's button arrives a moment after this one's goes (switching tabs): only when none comes does it leave
+  leaveTimer = setTimeout(() => {
+    leaveTimer = null;
+    if (!barVisible || action) return;
+    addState = { ...addState, present: false };
+    actionListeners.forEach((listener) => listener());
+  }, 80);
+}
+
+/** Whether the page in front has the tab bar; set by `AppTabBar`. */
+export function setFloatingBarVisible(visible: boolean) {
+  if (barVisible === visible) return;
+  barVisible = visible;
+  if (visible) addState = action ? { spec: action, present: true, condensed } : { ...addState, present: false };
   actionListeners.forEach((listener) => listener());
 }
+
 
 /** While the page is in front, its add action is the one the tab bar shows beside itself. */
 export function useRegisterFloatingAction(spec: FloatingActionSpec) {
