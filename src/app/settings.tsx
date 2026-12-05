@@ -4,12 +4,12 @@ import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
 import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
-import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
-import { useCollections } from '@/lib/collections';
+import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
@@ -43,6 +43,7 @@ export default function SettingsScreen() {
     <Screen>
       <PageHeader title={t('settings.title')} />
       <AccountSection />
+      <SharingSection />
 
       <Text variant="eyebrow" style={styles.section}>
         {t('settings.language')}
@@ -209,6 +210,31 @@ function RecipesSection() {
 }
 
 /** Signing in to sync, or the account and how its sync is doing. */
+/** Sharing all your recipes with the people you cook with: set up once, so it lives here. Signed out, sign-in comes first. */
+function SharingSection() {
+  const { t } = useLanguage();
+  const account = useAccount();
+  const { collections } = useCollections();
+  if (account.status === 'unknown') return null;
+  const shared = sharedCollection(collections);
+  return (
+    <>
+      <Text variant="eyebrow" style={styles.section}>
+        {t('spaces.section')}
+      </Text>
+      <ListGroup>
+        <ListRow
+          icon={UsersGroupIcon}
+          title={shared ? t('spaces.sharedWith', { names: namesLine(shared.others, t) }) : t('spaces.shareTitle')}
+          description={shared ? t('spaces.sharedHint') : t('spaces.shareHint')}
+          accessory="chevron"
+          onPress={() => router.push(account.status === 'signedIn' ? '/sharing' : '/sign-in')}
+        />
+      </ListGroup>
+    </>
+  );
+}
+
 function AccountSection() {
   const { t, language } = useLanguage();
   const account = useAccount();

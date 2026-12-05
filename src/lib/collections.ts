@@ -7,8 +7,10 @@ import type { Recipe } from '@/types/recipe';
 import { useAccount } from './account';
 import { supabase } from './supabase';
 
-// Collections (phase 7): every recipe on an account is in one. A collection is what is shared with other people; an
-// account starts with its own ("My recipes"). The list lives on the server (supabase/migrations) and is kept here per
+// Collections: every recipe on an account is in one. An account starts with its own; sharing your recipes means sharing
+// it, so someone who joins shares the inviter's. The app hardly shows them: with one there is no trace of it, and only
+// someone with two sets of recipes (their own kept apart, or a second group) switches between them, each named by its
+// people ("Andreas & Lena", "Just you"). The list lives on the server (supabase/migrations) and is kept here per
 // account, so the app shows it offline too. Signed out there are none: the app shows all recipes, as before.
 
 export type CollectionRole = 'owner' | 'editor' | 'viewer';
@@ -31,14 +33,13 @@ export type Collection = {
   names?: Record<string, string>;
 };
 
-/** What the overview shows: one collection, or every recipe of every collection. */
-export type CollectionChoice = { kind: 'all' } | { kind: 'collection'; collection: Collection };
+/** What the overview shows: one collection. */
+export type CollectionChoice = { kind: 'collection'; collection: Collection };
 
 export type CollectionProblem = 'offline' | 'failed' | 'limit';
 
 const listKey = (userId: string) => `collections.${userId}`;
 const currentKey = (userId: string) => `collections.current.${userId}`;
-const all = 'all';
 
 function read(key: string): string | null {
   try {
@@ -109,30 +110,53 @@ export function useCollections() {
     () => signedOut,
   );
   const collections = entry.collections;
-  const fallback = homeCollection(collections) ?? collections?.[0] ?? null;
+  // Without a choice, the recipes shared with others: someone who joined sees them first
+  const fallback = sharedCollection(collections) ?? homeCollection(collections) ?? collections?.[0] ?? null;
   const chosen = collections?.find((collection) => collection.id === entry.current) ?? fallback;
-  // "All recipes" only means something with more than one collection
-  const choice: CollectionChoice | null = !collections
-    ? null
-    : entry.current === all && collections.length > 1
-      ? { kind: 'all' }
-      : chosen
-        ? { kind: 'collection', collection: chosen }
-        : null;
+  const choice: CollectionChoice | null = chosen ? { kind: 'collection', collection: chosen } : null;
 
   return {
     userId,
     collections,
     choice,
-    /** Where a new recipe goes: the collection shown, or the default one while all are shown. Null while signed out. */
-    newRecipeCollection: choice?.kind === 'collection' && canEdit(choice.collection) ? choice.collection : fallback,
-    choose: (id: string | 'all') => {
+    /** Where a new recipe goes: the collection shown. Null while signed out. */
+    newRecipeCollection: chosen,
+    choose: (id: string) => {
       if (userId) update(userId, { current: id });
     },
   };
 }
 
-/** The account's own default collection, where new recipes go while all are shown. */
+/** The account's recipes shared with others, if it shares any. */
+export function sharedCollection(collections: Collection[] | null): Collection | null {
+  return collections?.find((collection) => collection.others.length > 0) ?? null;
+}
+
+/**
+ * The collections to switch between: the account's own default one is left out while it is empty and there is
+ * another (after joining someone with all your recipes, it stays behind unseen), unless it is the one shown.
+ */
+export function visibleCollections(
+  collections: Collection[] | null,
+  counts: Map<string, number>,
+  shownId: string | null,
+): Collection[] {
+  if (!collections) return [];
+  const home = homeCollection(collections);
+  return collections.filter(
+    (collection) => collection !== home || collections.length === 1 || collection.id === shownId || (counts.get(collection.id) ?? 0) > 0,
+  );
+}
+
+/** A set of recipes, named by the people in it: "Andreas & Lena", or "Just you"; a collection with a name of its own keeps it. */
+export function spaceName(collection: Collection, t: ReturnType<typeof useLanguage>['t']): string {
+  if (collection.name && !collection.isDefault) return collection.name;
+  if (!collection.others.length) return t('spaces.justYou');
+  const names = collection.others;
+  return names.length === 1 ? names[0] : t('spaces.names', { first: names.slice(0, -1).join(', '), last: names[names.length - 1] });
+}
+
+/** The account's own default collection. */
 export function homeCollection(collections: Collection[] | null): Collection | null {
   return collections?.find((collection) => collection.isDefault && collection.role === 'owner') ?? null;
 }

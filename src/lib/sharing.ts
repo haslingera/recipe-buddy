@@ -154,11 +154,11 @@ export function forgetMyName(userId: string) {
 // Invites --------------------------------------------------------------------------------------------------------------
 
 /**
- * The invite link to a collection of the account's own for a role: the open one if there is one (anyone with it can
- * join, until it is cancelled), otherwise a new one.
+ * The invite link to a collection of the account's own: the open one if there is one (anyone with it can join, until
+ * it is cancelled), otherwise a new one. Everyone who joins can add and change recipes.
  */
-export async function createInvite(collectionId: string, role: MemberRole): Promise<Answer<string>> {
-  const answer = await call<string>('create_invite', { p_collection: collectionId, p_role: role });
+export async function createInvite(collectionId: string): Promise<Answer<string>> {
+  const answer = await call<string>('create_invite', { p_collection: collectionId, p_role: 'editor' });
   return answer.problem ? answer : { data: inviteLink(answer.data), problem: null };
 }
 
@@ -227,13 +227,7 @@ export async function collectionPeople(collectionId: string): Promise<Answer<Per
   };
 }
 
-export async function setMemberRole(userId: string, collectionId: string, personId: string, role: MemberRole) {
-  const { problem } = await call('set_member_role', { p_collection: collectionId, p_user: personId, p_role: role });
-  if (!problem) await refresh(userId);
-  return problem;
-}
-
-/** The owner removes someone, or (with the account's own id) someone leaves. */
+/** The owner removes someone, or (with the account's own id) someone leaves. Either way they keep a copy of everything. */
 export async function removeMember(userId: string, collectionId: string, personId: string) {
   const { problem } = await call('remove_member', { p_collection: collectionId, p_user: personId });
   if (!problem) await refresh(userId);

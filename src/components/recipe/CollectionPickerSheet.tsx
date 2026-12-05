@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ListGroup, ListRow, Sheet, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
-import { type Collection, collectionName } from '@/lib/collections';
+import { type Collection, spaceName } from '@/lib/collections';
 import { labelGap } from '@/theme';
 
 type Props = {
@@ -26,7 +26,7 @@ export function CollectionPickerSheet({ mode, recipeTitle, from, targets, onPick
         <Text variant="heading">{mode === 'move' ? t('collections.moveTitle') : t('collections.copyTitle')}</Text>
         <Text variant="hint">
           {mode === 'move' && from
-            ? t('collections.moveHint', { title: recipeTitle, name: collectionName(from, t) })
+            ? t('collections.moveHint', { title: recipeTitle, name: spaceName(from, t) })
             : t('collections.copyHint', { title: recipeTitle })}
         </Text>
       </View>
@@ -35,7 +35,7 @@ export function CollectionPickerSheet({ mode, recipeTitle, from, targets, onPick
           {targets.map((collection) => (
             <ListRow
               key={collection.id}
-              title={collectionName(collection, t)}
+              title={spaceName(collection, t)}
               accessory="chevron"
               onPress={() => {
                 onClose();
