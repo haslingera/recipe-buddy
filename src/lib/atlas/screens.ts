@@ -14,6 +14,8 @@ export type AtlasState = {
   path: string;
   /** A state the screen shows without having to bring it about (an error, an open sheet), see `atlasScene`. */
   scene?: string;
+  /** Opens at the end of the page (a band under a long recipe). */
+  scroll?: 'end';
   /** Opens the form with an imported draft: from a link, or read from this many photos. */
   draft?: 'link' | number;
   /** Photos waiting on the photo import page. */
@@ -148,7 +150,30 @@ export const atlasGroups: AtlasGroup[] = [
         ],
       },
       { key: 'join', route: 'join', states: [{ key: 'question', label: 'joinQuestion', path: '/test-invite?as=anna', needsTestLogin: true }] },
-      { key: 'sent', route: 'sent/[token]', states: [{ key: 'gone', label: 'sentGone', path: '/sent/atlas' }] },
+      {
+        key: 'sent',
+        route: 'sent/[token]',
+        states: [
+          // What the link opens: a recipe as it was sent, in its shapes
+          { key: 'recipe', label: 'sentRecipe', path: '/sent/atlas-sample' },
+          { key: 'long', label: 'sentLong', path: '/sent/atlas-sample-long' },
+          { key: 'bare', label: 'sentBare', path: '/sent/atlas-sample-bare' },
+          // Someone with no recipes yet is shown what the app does: hints on the servings and cooking, and a band
+          { key: 'newcomer', label: 'sentNewcomer', path: '/sent/atlas-sample', scene: 'newcomer' },
+          { key: 'newcomerBand', label: 'sentNewcomerBand', path: '/sent/atlas-sample', scene: 'newcomer', scroll: 'end' },
+          { key: 'anonymous', label: 'sentAnonymous', path: '/sent/atlas-sample-anonymous', scene: 'newcomer' },
+          // Saving it
+          { key: 'saving', label: 'sentSaving', path: '/sent/atlas-sample', scene: 'saving' },
+          { key: 'signIn', label: 'sentSignIn', path: '/sent/atlas-sample', scene: 'signIn' },
+          { key: 'saved', label: 'sentSaved', path: '/sent/atlas-sample', scene: 'saved' },
+          { key: 'savedNewcomer', label: 'sentSavedNewcomer', path: '/sent/atlas-sample', scene: 'savedNewcomer' },
+          // A link that opens no recipe
+          { key: 'gone', label: 'sentGone', path: '/sent/atlas' },
+          { key: 'stopped', label: 'sentStopped', path: '/sent/atlas-sample', scene: 'stopped' },
+          { key: 'offline', label: 'sentOffline', path: '/sent/atlas-sample', scene: 'offline' },
+          { key: 'failed', label: 'sentFailed', path: '/sent/atlas-sample', scene: 'failed' },
+        ],
+      },
     ],
   },
 ];

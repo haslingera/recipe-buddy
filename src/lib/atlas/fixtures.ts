@@ -10,6 +10,7 @@ import { parseIngredientLine } from '@/lib/ingredient';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { remember } from '@/lib/useGroceries';
+import type { SentRecipe } from '@/lib/sendRecipe';
 import type { RecipeInput } from '@/types/recipe';
 
 export type AtlasData = 'none' | 'some' | 'many';
@@ -243,4 +244,18 @@ async function ensureGroceries(repository: RecipeRepository, data: AtlasData, la
     null,
   );
   remember(names.before.map((name) => ({ name, unit: '' })).reverse());
+}
+
+/** The sent recipes the atlas's sent-recipe page opens (`/sent/atlas-sample`, `-bare`, `-long`, `-anonymous`), as a link brings them. */
+export async function atlasSentRecipe(language: Language, kind: string): Promise<SentRecipe> {
+  const base = kind === 'bare' ? bare(language) : kind === 'long' ? long(language) : full(language, '');
+  const now = new Date().toISOString();
+  // Only the full one comes with its photo
+  const photo = kind === 'bare' || kind === 'long' ? null : (await samplePhoto()).uri;
+  return {
+    // A link made by someone with no name has none to show
+    senderName: kind === 'anonymous' ? '' : 'Andreas',
+    photo,
+    recipe: { ...base, id: 'atlas-sample', imagePath: null, notes: null, rating: null, collectionId: null, addedBy: null, cookbookIds: [], createdAt: now, updatedAt: now },
+  };
 }

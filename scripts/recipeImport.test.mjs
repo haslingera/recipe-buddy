@@ -724,3 +724,11 @@ test('bought before', () => {
   // What is still to buy is not suggested again
   assert.deepEqual(boughtBeforeFor(history, '', [grocery('Flour', 1, 'kg')]).map((entry) => entry.name), ['Mild cheese', 'Oat milk', 'milk']);
 });
+
+test('the atlas map has a box for every screen', async () => {
+  const { atlasGroups } = await import('../src/lib/atlas/screens.ts');
+  const { flowKeys } = await import('../src/lib/atlas/flow.ts');
+  const screens = atlasGroups.flatMap((group) => group.screens.map((screen) => screen.key));
+  assert.deepEqual(screens.filter((key) => !flowKeys.includes(key)), [], 'Add these screens to src/lib/atlas/flow.ts (and the arrow that leads to them)');
+  assert.deepEqual(flowKeys.filter((key) => !screens.includes(key)), [], 'These boxes have no screen in src/lib/atlas/screens.ts');
+});

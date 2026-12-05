@@ -5,7 +5,7 @@ import { Screen, Text } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasParam, notifyAtlas, setScenePath } from '@/lib/atlas/frame';
+import { atlasParam, setScenePath } from '@/lib/atlas/frame';
 import { ensureFixtures, importedRecipe, type AtlasData, type FixtureIds } from '@/lib/atlas/fixtures';
 import { findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
@@ -87,7 +87,6 @@ export default function AtlasFrameScreen() {
       }
       if (state?.photos) setPendingPhotos(await Promise.all(Array.from({ length: state.photos }, () => samplePhoto())));
 
-      notifyAtlas({ atlas: 'ready', profile });
       setScenePath(path);
       // A server route (the test invite) is not a screen the router knows
       if (path.startsWith('/test-invite')) window.location.replace(testLoginKey() ? `${path}&key=${encodeURIComponent(testLoginKey() as string)}` : path);
