@@ -13,13 +13,13 @@ export function sourceLink(note: string | null, url: string | null): string | nu
 }
 
 /**
- * A source note as shown in a line of text: a web address loses its scheme, "www." and trailing slash and is cut after
- * 40 characters ("cooking.nytimes.com/recipes/1019911-cauliflo…"); the note itself keeps the full address.
+ * A source note as shown in a line of text: a web address is cut down to its host, without scheme, "www." and
+ * anything after the domain ("https://cooking.nytimes.com/recipes/1019911-curry" is "cooking.nytimes.com"); the note
+ * itself keeps the full address. Any other note is shown as it is.
  */
 export function shortSource(note: string | null): string | null {
   const text = note?.trim();
   if (!text) return null;
   if (!/^https?:\/\/\S+$/i.test(text)) return note;
-  const short = text.replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-  return short.length > 40 ? `${short.slice(0, 39)}…` : short;
+  return text.replace(/^https?:\/\/(www\.)?/i, '').replace(/[/?#:].*$/, '');
 }
