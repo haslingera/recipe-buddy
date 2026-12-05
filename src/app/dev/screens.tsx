@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, DeviceFrame, Field, FlowChart, Notice, Select, SideNavLayout, sideNavFrom, Text, TextField } from '@/components/ui';
+import { Button, ChoiceChips, DeviceFrame, Field, FlowChart, Notice, Select, SideNavLayout, sideNavFrom, Text, TextField } from '@/components/ui';
 import { useLanguage, type Language } from '@/i18n';
 import type { AtlasData } from '@/lib/atlas/fixtures';
 import { breakpointOf } from '@/lib/atlas/breakpoints';
@@ -215,9 +215,7 @@ export default function ScreenAtlas() {
           {/* Last, so everything above stays where it is from screen to screen: only this changes */}
           {screen && screen.states.length > 1 ? (
             <Field label={t('atlas.state')}>
-              <Select
-                label={t('atlas.state')}
-                closeLabel={t('common.close')}
+              <ChoiceChips
                 options={screen.states.map((item) => ({ key: item.key, label: t(`atlas.states.${item.label}`) }))}
                 selected={choice.state}
                 onSelect={(key) => setChoice({ state: key })}

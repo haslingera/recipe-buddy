@@ -246,13 +246,16 @@ async function ensureGroceries(repository: RecipeRepository, data: AtlasData, la
   remember(names.before.map((name) => ({ name, unit: '' })).reverse());
 }
 
-/** The recipe the atlas's sent-recipe page opens (the link `/sent/atlas-sample`), as a link would bring it. */
-export function atlasSentRecipe(language: Language): SentRecipe {
-  const sample = full(language, '');
+/** The sent recipes the atlas's sent-recipe page opens (`/sent/atlas-sample`, `-bare`, `-long`, `-anonymous`), as a link brings them. */
+export async function atlasSentRecipe(language: Language, kind: string): Promise<SentRecipe> {
+  const base = kind === 'bare' ? bare(language) : kind === 'long' ? long(language) : full(language, '');
   const now = new Date().toISOString();
+  // Only the full one comes with its photo
+  const photo = kind === 'bare' || kind === 'long' ? null : (await samplePhoto()).uri;
   return {
-    senderName: 'Andreas',
-    photo: null,
-    recipe: { ...sample, id: 'atlas-sample', imagePath: null, notes: null, rating: null, collectionId: null, addedBy: null, cookbookIds: [], createdAt: now, updatedAt: now },
+    // A link made by someone with no name has none to show
+    senderName: kind === 'anonymous' ? '' : 'Andreas',
+    photo,
+    recipe: { ...base, id: 'atlas-sample', imagePath: null, notes: null, rating: null, collectionId: null, addedBy: null, cookbookIds: [], createdAt: now, updatedAt: now },
   };
 }
