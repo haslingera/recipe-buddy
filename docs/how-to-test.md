@@ -1,0 +1,81 @@
+# How to test
+
+## Before every commit
+
+```bash
+npx tsc --noEmit
+npm run lint
+npm test
+```
+
+`npm test` runs the pure logic (`scripts/recipeImport.test.mjs`: importers, grocery rows, tabs and more). It also fails
+when a route in `src/app` is missing from the screen atlas.
+
+## Run the app
+
+```bash
+npx expo start --web --port 8081
+```
+
+Open http://localhost:8081. Test a phone by making the browser window narrow (under 640px) or with the browser's device
+mode; the desktop layout starts at 640px and the two-column recipe page at 900px. Start it without `CI=1`, which turns
+file watching off and serves stale code.
+
+iOS and Android run the same code with SQLite instead of IndexedDB. Check anything touching storage, the keyboard, or
+the floating controls on a phone too (Android test app, installed from an EAS build; `main` updates it over the air).
+
+## Where to look
+
+- **Component catalog** (`/dev/components`, Settings › Components): every component in all its variants and states.
+- **Screen atlas** (`/dev/screens`, Settings › Development › Screens, web only): every screen in its states at phone,
+  tablet and computer width, with none, some or many recipes, and in German and English. Signed in, shared and two sets
+  need test login (previews); elsewhere every frame shows the app signed out.
+
+Both show in local development, pull request previews and at `https://recipe-buddy--dev.expo.app`, not on production.
+Every pull request gets a preview link as a comment.
+
+## Several accounts (web)
+
+`?testProfile=lena` makes a browser tab a device of its own: its own recipes, settings and session. Use one tab per
+person, for example `/?testProfile=lena` and `/?testProfile=max`.
+
+Where test login is on (previews and the `dev` alias, never production), the tab signs itself in as
+`<name>@recipe-buddy.test` with no code. Lena shares her recipes with Max, and Max also keeps his own apart, so he has
+two sets. On `dev`, the atlas asks once for the test login key.
+
+- `/test-invite?as=anna` gives a new user two recipes and opens Lena's invite link, to try joining.
+- `?testProfile=lena&testReset=1` (when opening the address), or Settings › Development › Reset test profile, wipes the
+  tab and makes the test world new. It takes about 15 seconds; reset Max's tab too, as Lena and Max share a world.
+
+Without test login, sign in with an email code under Settings, or stay signed out: everything except sync and sharing
+works without an account.
+
+## What to click through
+
+Try each at phone width and at about 1280px.
+
+**Tab bar and add button**
+- The four tabs switch pages; back from a tab leads to Recipes.
+- "Add recipe", "Add cookbook" and "Add item" float bottom right above the bar and clear the last row when scrolled.
+- The bar and button step aside while typing in a field on a touch device, and come back when it closes.
+- Pages for one task (adding, the form, signing in) and pages opened by link have no bar.
+
+**Grocery list**
+- Recipe page: "Add to grocery list" opens the sheet with the servings shown, all ticked except what is already on the
+  list. "Select all" shows a dash while only some are ticked. "Add N items" closes it and a toast confirms.
+- The Grocery list tab badge counts rows still to buy.
+- "Add item": type `500 g flour`, press Return, type `200 g flour`. It becomes one row, 700 g. The field stays open;
+  Return on an empty field closes it.
+- Suggestions under "Bought before" filter as you type. Tapping one after typing `2` adds it in the unit it was bought in.
+- Ticking moves a row to "Ticked off" a moment after its check is drawn. Unticking brings it back. "Remove" deletes
+  the ticked ones; the menu's "Remove all items" asks first.
+- The screen stays on while the list is open (check on a phone).
+
+**Sync and sharing** (two tabs, Lena and Max, or two devices signed in to one account)
+- Add an item as Lena: it appears for Max after a moment, with "Added by Lena" if it was typed in.
+- Tick it as Max: it moves to "Ticked off" for Lena. Remove it as Lena: it disappears for Max.
+- Signed out: items stay on the device; after signing in they join the list shown.
+- Max has two sets: switching sets (title menu on the overview) shows that set's list.
+
+**Other features** follow the same pattern: add or change something in one tab, check the other, and look at both
+languages (Settings › Language) and both widths.
