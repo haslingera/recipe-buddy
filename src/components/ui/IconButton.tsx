@@ -22,11 +22,23 @@ type Props = {
   floating?: boolean;
   /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
   filled?: boolean;
+  /** A filled one with no margins around it, to put it where it is wanted (the page's add button when it is condensed). */
+  flush?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
 /** A frameless icon button, e.g. in the header or next to a form row. As tall as a Button of the same size. */
-export function IconButton({ icon: IconComponent, label, onPress, tone = 'default', size = 'default', floating = false, filled = false, ref }: Props) {
+export function IconButton({
+  icon: IconComponent,
+  label,
+  onPress,
+  tone = 'default',
+  size = 'default',
+  floating = false,
+  filled = false,
+  flush = false,
+  ref,
+}: Props) {
   const metrics = controlMetrics(size);
   const fills = useFills();
 
@@ -44,7 +56,7 @@ export function IconButton({ icon: IconComponent, label, onPress, tone = 'defaul
         floating && styles.floating,
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
-        filled && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
+        filled && !flush && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
         filled ? [styles.filled, filledState(interaction(state))] : fillStyle(interaction(state), fills),
       ]}
     >

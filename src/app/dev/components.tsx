@@ -250,16 +250,12 @@ function Catalog() {
 
       <Section title={t('catalog.navigation')}>
         <TabBarPlayground />
-        <Specimen name='FloatingAction placement="inline" (from 640px: a pill beside the tab bar, as tall as its tab pills)'>
-          <FloatingAction placement="inline" compact={false} label={t('list.add')} onPress={noop} />
-          <FloatingAction placement="inline" compact={false} label={t('cookbooks.add')} onPress={noop} />
+        <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
+          <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
+          <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a round plus, the label is its accessible name and, on a computer, a tooltip)'>
-          <FloatingAction placement="inline" compact={false} condensed label={t('list.add')} onPress={noop} />
-        </Specimen>
-        <Specimen name='FloatingAction placement="inline" compact (a phone: above the tab bar; condensed it only loses its label)'>
-          <FloatingAction placement="inline" compact label={t('list.add')} onPress={noop} />
-          <FloatingAction placement="inline" compact condensed label={t('list.add')} onPress={noop} />
+        <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
+          <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -1478,12 +1474,12 @@ function TabBarPlayground() {
   const tabs = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 5 },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy)'>
+      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy; two digits make room for themselves)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
       <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>

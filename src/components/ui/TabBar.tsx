@@ -4,7 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { colors, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
-import { FloatingActionButton, shows } from './FloatingAction';
+import { ActionButton, shows } from './FloatingAction';
 import {
   useFloatingAddState,
   useFloatingAside,
@@ -83,7 +83,7 @@ export function TabBar({
   const condensed = forceCondensed ?? (placed ? scrolled : false);
 
   const folded = useToggleValue(condensed);
-  const shown = useToggleValue(visible);
+  const shown = useToggleValue(visible, motion.dock, visible, true);
   const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
@@ -161,7 +161,8 @@ export function TabBar({
                       },
                     ]}
                   >
-                    <View>
+                    {/* A count hangs off the icon's corner; beside a label it makes room for itself */}
+                    <View style={!compact && tab.badge ? { marginRight: tab.badge > 9 ? 16 : 8 } : null}>
                       <TabIcon size={icon} color={color} />
                       {tab.badge ? (
                         <View style={styles.badge}>
@@ -224,7 +225,7 @@ export function TabBar({
   const content = (
     <>
       <View style={[styles.barLayer, compact && styles.barLayerCompact]}>{bar}</View>
-      {add.spec ? <AddSlot spec={add.spec} present={add.present} compact={compact} condensed={add.condensed} /> : null}
+      {compact && add.spec ? <AddSlot spec={add.spec} present={add.present} condensed={add.condensed} /> : null}
     </>
   );
 
@@ -293,37 +294,15 @@ export function TabBar({
 }
 
 /**
- * The page's add button beside the bar (from 640px) or above it (a phone), and its way in and out: from 640px it comes out
- * of the bar's end and goes back into it, on a phone it comes in from the right edge and leaves that way, so it
- * never passes behind the bar. Sliding out also fades it.
+ * The page's add button above the bar on a phone, right-aligned, and its way in and out: it comes in from the right edge
+ * and leaves that way (a page without one, Settings), so it never passes behind the bar. Sliding out also fades it.
  */
-function AddSlot({
-  spec,
-  present,
-  compact,
-  condensed,
-}: {
-  spec: FloatingActionSpec;
-  present: boolean;
-  compact: boolean;
-  condensed: boolean;
-}) {
-  const here = useToggleValue(present);
+function AddSlot({ spec, present, condensed }: { spec: FloatingActionSpec; present: boolean; condensed: boolean }) {
+  const here = useToggleValue(present, motion.dock, present, true);
   const folded = useToggleValue(condensed);
   const [width, setWidth] = useState(140);
-  const away = compact ? width + 24 : -(width + 44);
-  const slide = [
-    {
-      translateX: here.interpolate({
-        inputRange: [0, 1],
-        outputRange: [away, 0],
-      }),
-    },
-  ];
-  const opacity = here.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [0, 1, 1],
-  });
+  const slide = [{ translateX: here.interpolate({ inputRange: [0, 1], outputRange: [width + 24, 0] }) }];
+  const opacity = here.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] });
   // Above the bar by as much as it is tall, as the button was before it left
   const bottom = folded.interpolate({
     inputRange: [0, 1],
@@ -335,16 +314,10 @@ function AddSlot({
     <Animated.View
       pointerEvents={present ? 'box-none' : 'none'}
       aria-hidden={!present}
-      style={[compact ? [styles.addAbove, { bottom }] : styles.addBeside, { opacity, transform: slide }]}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[styles.addAbove, { bottom, opacity, transform: slide }]}
     >
-      <FloatingActionButton
-        label={spec.label}
-        onPress={spec.onPress}
-        icon={spec.icon}
-        compact={compact}
-        condensed={condensed}
-        onWidth={setWidth}
-      />
+      <ActionButton label={spec.label} onPress={spec.onPress} icon={spec.icon} condensed={condensed} />
     </Animated.View>
   );
 }
@@ -378,7 +351,6 @@ const styles = StyleSheet.create({
     gap: floating.gap,
   },
   rowCompact: { flexDirection: 'row', alignItems: 'center' },
-  addBeside: { zIndex: 1 },
   addAbove: { position: 'absolute', right: 0, zIndex: 1 },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hidden: { display: 'none' },
@@ -401,7 +373,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: -5,
-    start: icon - 8,
+    start: icon - 6,
     minWidth: badgeSize,
     height: badgeSize,
     borderRadius: badgeSize / 2,
@@ -409,9 +381,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.mustard,
-    // A ring in the bar's color keeps it apart from the icon under it
-    borderWidth: 2,
-    borderColor: colors.surface,
   },
   badgeText: { fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 13 },
 });
