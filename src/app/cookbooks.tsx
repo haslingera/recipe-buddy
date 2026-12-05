@@ -41,16 +41,14 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen floating="bar" action={cookbooks?.length ? { label: t('cookbooks.add'), onPress: () => setCreating(true) } : undefined}>
+    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}>
       <PageHeader title={t('cookbooks.title')} />
       {cookbooks?.length ? (
         <RowList
           items={cookbooks}
           keyOf={(cookbook) => cookbook.id}
           replay={visit}
-          renderItem={(cookbook) => (
-            <CookbookRow cookbook={cookbook} recipes={inside.get(cookbook.id) ?? []} />
-          )}
+          renderItem={(cookbook) => <CookbookRow cookbook={cookbook} recipes={inside.get(cookbook.id) ?? []} />}
         />
       ) : cookbooks ? (
         <Appear replay={visit}>
@@ -59,7 +57,12 @@ export default function CookbooksScreen() {
               icon={BookIcon}
               title={t('cookbooks.emptyTitle')}
               text={t('cookbooks.emptyText')}
-              action={{ label: t('cookbooks.add'), icon: PlusIcon, onPress: () => setCreating(true) }}
+              action={{
+                label: t('cookbooks.add'),
+                icon: PlusIcon,
+                onPress: () => setCreating(true),
+              }}
+              quietAction
             />
           </Card>
         </Appear>

@@ -49,6 +49,7 @@ export { StarRating } from './StarRating';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { TabBar, type Tab } from './TabBar';
+export { TooltipBubble } from './TooltipBubble';
 export { TagField } from './TagField';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';

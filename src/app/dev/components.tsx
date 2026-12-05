@@ -65,6 +65,7 @@ import {
   StarRating,
   Stepper,
   TabBar,
+  TooltipBubble,
   Tappable,
   Text,
   TextLink,
@@ -249,12 +250,16 @@ function Catalog() {
 
       <Section title={t('catalog.navigation')}>
         <TabBarPlayground />
-        <Specimen name='FloatingAction placement="inline" (from 640px: a pill beside the tab bar on a page)'>
+        <Specimen name='FloatingAction placement="inline" (from 640px: a pill beside the tab bar, as tall as its tab pills)'>
           <FloatingAction placement="inline" compact={false} label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" compact={false} label={t('cookbooks.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='FloatingAction placement="inline" compact (a phone: a circle beside the tab bar, the label is its accessible name)'>
+        <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a round plus, the label is its accessible name and, on a computer, a tooltip)'>
+          <FloatingAction placement="inline" compact={false} condensed label={t('list.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" compact (a phone: above the tab bar; condensed it only loses its label)'>
           <FloatingAction placement="inline" compact label={t('list.add')} onPress={noop} />
+          <FloatingAction placement="inline" compact condensed label={t('list.add')} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -683,6 +688,17 @@ function Catalog() {
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
+            />
+          </Card>
+        </Specimen>
+        <Specimen name="EmptyState icon text action quietAction (the page's add button is in the tab bar too, so this one is quiet)">
+          <Card>
+            <EmptyState
+              icon={ChefHatIcon}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
+              quietAction
             />
           </Card>
         </Specimen>
@@ -1470,8 +1486,19 @@ function TabBarPlayground() {
       <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
+      <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>
+        <TabBar placement="inline" compact condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
       <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
+        <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TooltipBubble (names an icon-only control; it appears at once above it on hover or keyboard focus, never on touch)'>
+        <View style={{ height: 48, justifyContent: 'flex-end', alignItems: 'center' }}>
+          <TooltipBubble label={t('tabs.cookbooks')} />
+        </View>
       </Specimen>
     </>
   );

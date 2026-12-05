@@ -1,7 +1,9 @@
 import { useNavigationContainerRef, useRootNavigationState } from 'expo-router';
+import { useEffect } from 'react';
 import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
 
 import { TabBar, type Tab } from '@/components/ui';
+import { resetFloatingScroll } from '@/components/ui/floating';
 import { BasketIcon, BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
@@ -28,12 +30,23 @@ export function AppTabBar() {
   const groceries = useGroceryCount();
   const stack = pageStack(useRootNavigationState());
   const top = stack?.routes[stack.index];
-  if (!stack || !top || !pagesWithTabBar.has(top.name)) return null;
+  const visible = Boolean(stack && top && pagesWithTabBar.has(top.name));
+  // A page that comes in front starts at its top, so the bar and the add button are expanded again. When the bar is
+  // not there (adding a recipe) it slides away; it keeps the tabs it had so they slide with it.
+  useEffect(() => {
+    resetFloatingScroll();
+  }, [top?.key]);
+  if (!stack) return null;
 
   const items: Tab[] = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: groceries || undefined },
+    {
+      key: 'groceries',
+      label: t('tabs.groceries'),
+      icon: BasketIcon,
+      badge: groceries || undefined,
+    },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
   ];
 
@@ -45,8 +58,11 @@ export function AppTabBar() {
     // The router wants the whole state back, not just the pages: the stack as it is with its new pages (it gives a
     // page that is new its key)
     const next = { ...current, index: routes.length - 1, routes, stale: false };
-    navigation.dispatch({ ...CommonActions.reset(next as NavigationState), target: current.key });
+    navigation.dispatch({
+      ...CommonActions.reset(next as NavigationState),
+      target: current.key,
+    });
   };
 
-  return <TabBar tabs={items} selected={tabOf(stack.routes.slice(0, stack.index + 1))} onSelect={choose} />;
+  return <TabBar tabs={items} selected={tabOf(stack.routes.slice(0, stack.index + 1))} onSelect={choose} visible={visible} />;
 }

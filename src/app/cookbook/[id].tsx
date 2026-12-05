@@ -78,15 +78,24 @@ export default function CookbookScreen() {
       label={t('detail.more')}
       closeLabel={t('common.close')}
       actions={[
-        { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(true) },
-        { label: t('cookbooks.delete'), icon: TrashIcon, onPress: () => setDeleting(true), destructive: true },
+        {
+          label: t('cookbooks.edit'),
+          icon: PencilSimpleIcon,
+          onPress: () => setEditing(true),
+        },
+        {
+          label: t('cookbooks.delete'),
+          icon: TrashIcon,
+          onPress: () => setDeleting(true),
+          destructive: true,
+        },
       ]}
     />
   );
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={recipes.length ? { label: t('list.add'), onPress: addRecipe } : undefined}>
+    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }}>
       <Stack.Screen
         options={{
           title: cookbook.name,
@@ -109,7 +118,11 @@ export default function CookbookScreen() {
           autoCorrect={false}
           returnKeyType="search"
           inputMode="search"
-          trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+          trailing={
+            query ? (
+              <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+            ) : undefined
+          }
         />
       ) : null}
       {recipes.length && !shown.length ? (
@@ -141,13 +154,22 @@ export default function CookbookScreen() {
               icon={BookIcon}
               title={t('cookbooks.emptyCookbookTitle')}
               text={t('cookbooks.emptyCookbookText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
+              action={{
+                label: t('list.add'),
+                icon: PlusIcon,
+                onPress: addRecipe,
+              }}
+              quietAction
             />
           </Card>
         </Appear>
       ) : null}
       {editing ? (
-        <CookbookSheet cookbook={cookbook} onSave={(input) => repository.updateCookbook(cookbook.id, input)} onClose={() => setEditing(false)} />
+        <CookbookSheet
+          cookbook={cookbook}
+          onSave={(input) => repository.updateCookbook(cookbook.id, input)}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
       {deleting ? (
         <DeleteCookbookSheet

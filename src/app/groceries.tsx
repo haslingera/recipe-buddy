@@ -66,11 +66,14 @@ export default function GroceriesScreen() {
   }, []);
   const toggle = (row: GroceryRow, ticked: boolean) => {
     setMoving((current) => ({ ...current, [row.key]: ticked }));
-    const timer = setTimeout(async () => {
-      timers.current.delete(row.key);
-      await tick(row, ticked);
-      setMoving(({ [row.key]: _, ...rest }) => rest);
-    }, motion.base + motion.toast / 10);
+    const timer = setTimeout(
+      async () => {
+        timers.current.delete(row.key);
+        await tick(row, ticked);
+        setMoving(({ [row.key]: _, ...rest }) => rest);
+      },
+      motion.base + motion.toast / 10,
+    );
     timers.current.set(row.key, timer);
   };
 
@@ -105,7 +108,15 @@ export default function GroceriesScreen() {
       if (!text.trim()) setComposing(false);
       return;
     }
-    add([{ name: typed.name, amount: typed.amount, unit: typed.unit, recipeId: null, recipeTitle: null }]);
+    add([
+      {
+        name: typed.name,
+        amount: typed.amount,
+        unit: typed.unit,
+        recipeId: null,
+        recipeTitle: null,
+      },
+    ]);
     setText('');
   };
   const pick = (index: string) => {
@@ -152,7 +163,7 @@ export default function GroceriesScreen() {
 
   return (
     <>
-      <Screen floating="action" action={any && !composing ? { label: t('groceries.add'), onPress: startAdding } : undefined}>
+      <Screen floating="action" action={!composing ? { label: t('groceries.add'), onPress: startAdding } : undefined}>
         <Stack.Screen
           options={{
             // Beside the title where it is in the content; in the navigation bar on a phone
@@ -188,7 +199,12 @@ export default function GroceriesScreen() {
                 icon={BasketIcon}
                 title={t('groceries.emptyTitle')}
                 text={t('groceries.emptyText')}
-                action={{ label: t('groceries.add'), icon: PlusIcon, onPress: startAdding }}
+                action={{
+                  label: t('groceries.add'),
+                  icon: PlusIcon,
+                  onPress: startAdding,
+                }}
+                quietAction
               />
             </Card>
           </Appear>
@@ -206,7 +222,10 @@ export default function GroceriesScreen() {
           }}
           placeholder={t('groceries.placeholder')}
           submitLabel={t('groceries.submit')}
-          suggestions={suggestions.map((entry, index) => ({ key: String(index), label: entry.name }))}
+          suggestions={suggestions.map((entry, index) => ({
+            key: String(index),
+            label: entry.name,
+          }))}
           suggestionsLabel={t('groceries.boughtBefore')}
           onSuggestion={pick}
         />
@@ -218,5 +237,11 @@ export default function GroceriesScreen() {
 const styles = StyleSheet.create({
   sections: { gap: spacing.xl },
   ticked: { gap: spacing.xs },
-  tickedHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap, paddingBottom: spacing.xs },
+  tickedHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: labelGap,
+    paddingBottom: spacing.xs,
+  },
 });

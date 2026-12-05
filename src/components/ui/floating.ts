@@ -10,9 +10,9 @@ import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar sits, for the window as it is. The bar and the page's add button (when it has one) are one
- * row, centered in the window: on a phone it spans the window `floating.side` in from its edges, from 640px it is as
- * wide as its tabs and the button.
+ * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `floating.side` in from
+ * its edges, with the page's add button above it; from 640px the bar starts on the content's left edge and the button is
+ * right beside it.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
@@ -24,7 +24,7 @@ export function useFloatingLayout() {
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** Room between the window's sides and the row of bar and add button on a phone. */
+    /** Room between the window's sides and the bar on a phone. */
     left: compact ? floating.side + insets.left : 0,
     right: compact ? floating.side + insets.right : 0,
     /** Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar. */
@@ -32,15 +32,107 @@ export function useFloatingLayout() {
   };
 }
 
+// Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)
+let condensed = false;
+let lastOffset = 0;
+const condensedListeners = new Set<() => void>();
+
+function setCondensed(next: boolean) {
+  if (condensed === next) return;
+  condensed = next;
+  // The add button keeps the shape it had while its page was in front, for its way out
+  if (action) addState = { ...addState, condensed: next };
+  condensedListeners.forEach((listener) => listener());
+  actionListeners.forEach((listener) => listener());
+}
+
+/**
+ * A page's scroll position, for the bar and the add button to condense. Scrolling down condenses them, scrolling back up
+ * a little or being near the top expands them. Nothing in a page's scroll view needs to call this but `useCollapsingTitle`.
+ */
+export function trackFloatingScroll(offset: number) {
+  // The page moved by itself (its content changed size, as when cooking mode makes the steps larger), not the person
+  if (Date.now() < settlingUntil) {
+    lastOffset = offset;
+    return;
+  }
+  if (offset < 24) {
+    lastOffset = offset;
+    setCondensed(false);
+    return;
+  }
+  const change = offset - lastOffset;
+  if (change > 8) {
+    lastOffset = offset;
+    setCondensed(true);
+  } else if (change < -4) {
+    lastOffset = offset;
+    setCondensed(false);
+  }
+}
+
+// Scroll events right after the page's content changed size are the page adjusting itself
+let settlingUntil = 0;
+
+/**
+ * A page's content changed size (and `scrollable` says whether it can scroll at all now): what the scroll position
+ * does for a moment after is not the person scrolling, so it neither condenses nor expands. A page that doesn't scroll
+ * has nothing to condense for.
+ */
+export function floatingContentResized(scrollable: boolean) {
+  settlingUntil = Date.now() + 300;
+  if (!scrollable) setCondensed(false);
+}
+
+/** A new page (or tab) is in front, at its top: the bar and the add button are expanded again. */
+export function resetFloatingScroll() {
+  lastOffset = 0;
+  setCondensed(false);
+}
+
+/** Whether the page in front is scrolled down, so the bar and the add button are condensed. */
+export function useFloatingCondensed(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      condensedListeners.add(listener);
+      return () => {
+        condensedListeners.delete(listener);
+      };
+    },
+    () => condensed,
+    () => false,
+  );
+}
+
 /** A page's add action, as the tab bar shows it beside itself. */
-export type FloatingActionSpec = { label: string; onPress: () => void; icon: Icon };
+export type FloatingActionSpec = {
+  label: string;
+  onPress: () => void;
+  icon: Icon;
+};
 
 // The page in front has at most one add action; it is handed to the tab bar, which draws it beside the bar
 let action: FloatingActionSpec | null = null;
 const actionListeners = new Set<() => void>();
 
+/**
+ * The add button as the tab bar draws it: the last action there was (so it can slide out when the page in front has
+ * none), whether there is one now, and whether it was condensed while there was.
+ */
+export type FloatingAddState = {
+  spec: FloatingActionSpec | null;
+  present: boolean;
+  condensed: boolean;
+};
+let addState: FloatingAddState = {
+  spec: null,
+  present: false,
+  condensed: false,
+};
+
 function setAction(next: FloatingActionSpec | null) {
   action = next;
+  addState = next ? { spec: next, present: true, condensed } : { ...addState, present: false };
   actionListeners.forEach((listener) => listener());
 }
 
@@ -55,6 +147,20 @@ export function useRegisterFloatingAction(spec: FloatingActionSpec) {
         if (action === mine) setAction(null);
       };
     }, [label, onPress, icon]),
+  );
+}
+
+/** The add button for the tab bar to draw (see `FloatingAddState`). */
+export function useFloatingAddState(): FloatingAddState {
+  return useSyncExternalStore(
+    (listener) => {
+      actionListeners.add(listener);
+      return () => {
+        actionListeners.delete(listener);
+      };
+    },
+    () => addState,
+    () => addState,
   );
 }
 
@@ -123,7 +229,9 @@ export function focusedFieldRemoved() {
 
 /** A text input in the browser, where typing brings up a touch device's keyboard. */
 function typing(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+  return (
+    target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  );
 }
 
 // Something docked at the bottom of the window (the `Composer`) takes the floating controls' place while it is open,
