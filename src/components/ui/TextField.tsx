@@ -97,25 +97,41 @@ function heightFor(lines: number) {
 }
 
 /**
- * Sets a web textarea to the height of its text: shrink it, then give it the height of its content. Without a limit it
- * never scrolls, and with one (`maxHeight`) only when the text is really longer than that. The height comes from
- * rounded measurements (a 1.5px border is not a whole number of pixels on a phone's screen), so it can be a fraction of
- * a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is something to scroll to.
+ * Sets a web textarea to the height of its text. It is measured on an invisible copy off to the side, never by
+ * shrinking the field itself: shrinking makes the page shorter for a moment, and the browser then clamps (and so
+ * interrupts) the scroll of the page's scroll view, which showed as jumps and as a scroll that got stuck over a field.
+ * Without a limit the field never scrolls, and with one (`maxHeight`) only when the text is really longer than that.
+ * The height comes from rounded measurements (a 1.5px border is not a whole number of pixels on a phone's screen), so
+ * it can be a fraction of a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is
+ * something to scroll to.
  */
 function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
-  // Shrinking the field to measure it makes the page shorter for a moment, and a browser then clamps the scroll position
-  // of the page's scroll view, which would jump while the person is scrolling (or the footer's room is animating)
-  const scrolled: { element: HTMLElement; top: number }[] = [];
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    if (parent.scrollTop > 0) scrolled.push({ element: parent, top: parent.scrollTop });
-  }
-  element.style.height = 'auto';
-  element.style.overflowY = 'hidden';
+  const style = getComputedStyle(element);
+  const copy = element.cloneNode(false) as HTMLTextAreaElement;
+  copy.removeAttribute('id');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.tabIndex = -1;
+  copy.value = element.value || ' ';
+  Object.assign(copy.style, {
+    position: 'fixed',
+    top: '0',
+    left: '-10000px',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    height: 'auto',
+    minHeight: '0',
+    width: `${element.offsetWidth}px`,
+    overflowY: 'hidden',
+    boxSizing: style.boxSizing,
+  });
+  document.body.appendChild(copy);
   // The border the screen really draws: a 1.5px border is 1px on a normal screen
-  const natural = element.scrollHeight + element.offsetHeight - element.clientHeight;
-  element.style.height = `${natural}px`;
-  if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
-  for (const { element: parent, top } of scrolled) if (parent.scrollTop !== top) parent.scrollTop = top;
+  const natural = copy.scrollHeight + copy.offsetHeight - copy.clientHeight;
+  document.body.removeChild(copy);
+  const height = `${natural}px`;
+  if (element.style.height !== height) element.style.height = height;
+  const overflow = maxHeight !== undefined && natural > maxHeight + 2 ? 'auto' : 'hidden';
+  if (element.style.overflowY !== overflow) element.style.overflowY = overflow;
 }
 
 export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
