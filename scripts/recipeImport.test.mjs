@@ -732,3 +732,11 @@ test('the atlas map has a box for every screen', async () => {
   assert.deepEqual(screens.filter((key) => !flowKeys.includes(key)), [], 'Add these screens to src/lib/atlas/flow.ts (and the arrow that leads to them)');
   assert.deepEqual(flowKeys.filter((key) => !screens.includes(key)), [], 'These boxes have no screen in src/lib/atlas/screens.ts');
 });
+
+test('short ingredient names', async () => {
+  const { shortIngredientName } = await import('../src/lib/ingredientName.ts');
+  assert.equal(shortIngredientName('(1-inch) piece fresh ginger, peeled and chopped'), 'piece fresh ginger');
+  assert.equal(shortIngredientName('large head cauliflower (about 1¼ pounds), broken into florets'), 'large head cauliflower');
+  assert.equal(shortIngredientName('garlic cloves'), 'garlic cloves');
+  assert.equal(shortIngredientName('(optional)'), '(optional)');
+});

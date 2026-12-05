@@ -55,6 +55,7 @@ export { Text } from './Text';
 export { TabBar, type Tab } from './TabBar';
 export { TooltipBubble } from './TooltipBubble';
 export { TagField } from './TagField';
+export { TakeLine, type TakeItem } from './TakeLine';
 export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { TextLink } from './TextLink';
