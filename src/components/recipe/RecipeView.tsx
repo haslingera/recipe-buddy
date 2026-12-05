@@ -2,12 +2,13 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
+import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { StepRow } from './StepRow';
 import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, StarRating, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
-import { ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
+import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
@@ -19,7 +20,7 @@ import { useUnitSystem } from '@/lib/unitPreference';
 import { sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
-import type { Recipe } from '@/types/recipe';
+import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
 const sideBySideFrom = 900;
@@ -47,6 +48,8 @@ type Props = {
   bottom?: ReactNode;
   /** The cookbooks it is in, each opening its page. */
   cookbooks?: { id: string; name: string; onPress: () => void }[];
+  /** The grocery list, for "Add to grocery list" beside sharing the ingredients (the recipe page). */
+  groceries?: { items: GroceryItem[]; onAdd: (items: GroceryInput[]) => void };
   /** The page has the floating tab bar under it (the recipe page), so its end and the toast leave room for it. */
   tabBar?: boolean;
 };
@@ -56,7 +59,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -73,6 +76,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [copies, setCopies] = useState(0);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(false);
+  // What the toast says: what was copied, or what went on the grocery list
+  const [toastText, setToastText] = useState<{ title: string; text: string }>({ title: '', text: '' });
+  // The screen atlas can open it with the grocery sheet open (see src/lib/atlas/frame.web.ts)
+  const [shopping, setShopping] = useState(() => atlasScene('groceries'));
   useEffect(() => {
     if (!copies) return;
     const button = setTimeout(() => setCopied(false), 2000);
@@ -170,11 +177,26 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
               });
               if (outcome === 'copied') {
                 setCopied(true);
+                setToastText({
+                  title:
+                    recipe.ingredients.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: recipe.ingredients.length }),
+                  text: t('detail.copiedHint'),
+                });
                 setToast(true);
                 setCopies((count) => count + 1);
               }
             }}
           />
+          {groceries ? (
+            <Button
+              variant="secondary"
+              size="small"
+              fit
+              icon={BasketIcon}
+              label={t('detail.addToGroceries')}
+              onPress={() => setShopping(true)}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -403,10 +425,29 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           onClose={() => setWritingNotes(false)}
         />
       ) : null}
+      {shopping && groceries ? (
+        <GrocerySheet
+          recipe={recipe}
+          factor={factor}
+          servings={recipe.servings ? shownServings : null}
+          onListNow={groceries.items}
+          onAdd={(items) => {
+            setShopping(false);
+            groceries.onAdd(items);
+            setToastText({
+              title: items.length === 1 ? t('groceries.addedOne') : t('groceries.added', { count: items.length }),
+              text: items.length === 1 ? t('groceries.addedHintOne') : t('groceries.addedHint'),
+            });
+            setToast(true);
+            setCopies((count) => count + 1);
+          }}
+          onClose={() => setShopping(false)}
+        />
+      ) : null}
       <Toast
         visible={toast}
-        title={recipe.ingredients.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: recipe.ingredients.length })}
-        text={t('detail.copiedHint')}
+        title={toastText.title}
+        text={toastText.text}
         floating={tabBar ? 'bar' : undefined}
       />
     </>
@@ -425,7 +466,8 @@ const styles = StyleSheet.create({
   // The room under a heading, which the controls and then the list come after
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
-  share: { marginTop: spacing.m },
+  // Sharing them and putting them on the grocery list, side by side while there is room
+  share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   column: { gap: spacing.l },
   // The label, then the stars beside it; the stars' own room is part of their height
   rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },

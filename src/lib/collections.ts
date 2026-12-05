@@ -110,9 +110,7 @@ export function useCollections() {
     () => signedOut,
   );
   const collections = entry.collections;
-  // Without a choice, the recipes shared with others: someone who joined sees them first
-  const fallback = sharedCollection(collections) ?? homeCollection(collections) ?? collections?.[0] ?? null;
-  const chosen = collections?.find((collection) => collection.id === entry.current) ?? fallback;
+  const chosen = chosenCollection(collections, entry.current);
   const choice: CollectionChoice | null = chosen ? { kind: 'collection', collection: chosen } : null;
 
   return {
@@ -125,6 +123,17 @@ export function useCollections() {
       if (userId) update(userId, { current: id });
     },
   };
+}
+
+/** The collection shown: the one last chosen, else the recipes shared with others (someone who joined sees them first). */
+function chosenCollection(collections: Collection[] | null, current: string | null): Collection | null {
+  const fallback = sharedCollection(collections) ?? homeCollection(collections) ?? collections?.[0] ?? null;
+  return collections?.find((collection) => collection.id === current) ?? fallback;
+}
+
+/** Like `useCollections().newRecipeCollection`, outside React, for these collections of the account. Used by sync. */
+export function shownCollection(userId: string, collections: Collection[]): Collection | null {
+  return chosenCollection(collections, stored(userId).current);
 }
 
 /** The account's recipes shared with others, if it shares any. */

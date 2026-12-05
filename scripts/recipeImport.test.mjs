@@ -646,3 +646,81 @@ test('choosing a tab', () => {
   // Opened by link, with no overview under it yet
   assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
 });
+
+const { groceryRows, recipeGroceries, onList, rememberBought, boughtBeforeFor } = await import('../src/lib/groceries.ts');
+
+const grocery = (name, amount, unit, extra = {}) => ({
+  id: `${name}-${amount}-${extra.createdAt ?? ''}`,
+  name,
+  amount,
+  unit,
+  recipeId: null,
+  recipeTitle: null,
+  addedBy: null,
+  tickedAt: null,
+  collectionId: null,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  ...extra,
+});
+
+test('grocery rows add up the same thing', () => {
+  const { open, ticked } = groceryRows([
+    grocery('Flour', 500, 'g', { recipeTitle: 'Bread' }),
+    grocery('milk', null, ''),
+    grocery('flour ', 200, 'g', { recipeTitle: 'Pancakes', createdAt: '2026-12-01T11:00:00.000Z' }),
+    grocery('Flour', 1, 'kg'),
+    grocery('Eggs', 2, '', { tickedAt: '2026-12-02T10:00:00.000Z' }),
+    grocery('eggs', 4, '', { createdAt: '2026-12-01T12:00:00.000Z' }),
+    grocery('Milk', null, '', { addedBy: 'lena', createdAt: '2026-12-01T13:00:00.000Z' }),
+  ], 'me');
+  assert.deepEqual(open.map((row) => [row.name, row.amount, row.unit, row.items.length]), [
+    ['Flour', 700, 'g', 2],
+    ['milk', null, '', 2],
+    ['Flour', 1, 'kg', 1],
+    ['eggs', 4, '', 1],
+  ]);
+  assert.deepEqual(open[0].recipes, ['Bread', 'Pancakes']);
+  assert.deepEqual(open[1].addedBy, ['lena']);
+  // Ticked off ones are a row of their own
+  assert.deepEqual(ticked.map((row) => [row.name, row.amount]), [['Eggs', 2]]);
+});
+
+test('ticked rows, last ticked first', () => {
+  const { ticked } = groceryRows([
+    grocery('a', null, '', { tickedAt: '2026-12-02T10:00:00.000Z' }),
+    grocery('b', null, '', { tickedAt: '2026-12-02T11:00:00.000Z' }),
+  ]);
+  assert.deepEqual(ticked.map((row) => row.name), ['b', 'a']);
+});
+
+test('a recipe as groceries', () => {
+  const lines = recipeGroceries(
+    {
+      id: 'r1',
+      title: 'Cake ',
+      ingredients: [
+        { amount: 100, unit: 'g', name: 'Sugar' },
+        { amount: 2, unit: '', name: 'Eggs' },
+        { amount: 50, unit: 'g', name: 'sugar' },
+        { amount: null, unit: '', name: ' ' },
+      ],
+    },
+    2,
+  );
+  assert.deepEqual(lines.map((line) => [line.name, line.amount, line.unit, line.recipeTitle]), [
+    ['Sugar', 300, 'g', 'Cake'],
+    ['Eggs', 4, '', 'Cake'],
+  ]);
+  assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg')]), true);
+  assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
+});
+
+test('bought before', () => {
+  let history = rememberBought([], [{ name: 'Milk', unit: '' }, { name: 'Flour', unit: 'g' }]);
+  history = rememberBought(history, [{ name: 'milk', unit: 'l' }, { name: 'Oat milk', unit: '' }, { name: 'Mild cheese', unit: '' }]);
+  assert.deepEqual(history.map((entry) => entry.name), ['Mild cheese', 'Oat milk', 'milk', 'Flour']);
+  assert.deepEqual(boughtBeforeFor(history, 'mil', []).map((entry) => entry.name), ['Mild cheese', 'milk', 'Oat milk']);
+  // What is still to buy is not suggested again
+  assert.deepEqual(boughtBeforeFor(history, '', [grocery('Flour', 1, 'kg')]).map((entry) => entry.name), ['Mild cheese', 'Oat milk', 'milk']);
+});

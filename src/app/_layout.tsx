@@ -110,6 +110,7 @@ function AppStack() {
       {/* These pages show their title in the bar on a phone and large in the content (PageHeader) from 640px. `title` also names the tab and "back" */}
       <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />
       <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />
+      <Stack.Screen name="groceries" options={{ title: t('groceries.title'), headerTitle: barTitle, ...tabPage }} />
       <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerTitle: barTitle }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle, ...tabPage }} />

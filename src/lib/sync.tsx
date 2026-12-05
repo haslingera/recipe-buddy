@@ -5,7 +5,7 @@ import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
 import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
-import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds } from './collections';
+import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds, shownCollection } from './collections';
 import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
 import { supabase } from './supabase';
@@ -38,6 +38,7 @@ const changeDelayMs = 1500;
 // v2: every recipe came down once more for who added it (addedBy)
 const cursorKey = (userId: string) => `sync.cursor.v2.${userId}`;
 const cookbookCursorKey = (userId: string) => `sync.cookbooks.${userId}`;
+const groceryCursorKey = (userId: string) => `sync.groceries.${userId}`;
 const lastSyncedKey = (userId: string) => `sync.lastSynced.${userId}`;
 
 function read(key: string): string | null {
@@ -86,6 +87,22 @@ type RemoteCookbook = {
   synced_at: string;
 };
 
+type RemoteGrocery = {
+  id: string;
+  collection_id: string;
+  user_id: string | null;
+  name: string;
+  amount: number | null;
+  unit: string;
+  recipe_id: string | null;
+  recipe_title: string | null;
+  ticked_at: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  synced_at: string;
+};
+
 function toData({ id, collectionId, addedBy, imagePath, createdAt, updatedAt, deletedAt, ...data }: SyncRecipe) {
   return data;
 }
@@ -100,7 +117,7 @@ class SyncError extends Error {
 /** A failed request: no connection, the account is full, or something else. */
 function fail(error: { message?: string; code?: string; name?: string } | unknown): never {
   const { message = '', code = '', name = '' } = (error ?? {}) as { message?: string; code?: string; name?: string };
-  if (message.includes('recipe_limit')) throw new SyncError('limit', error);
+  if (message.includes('recipe_limit') || message.includes('grocery_limit')) throw new SyncError('limit', error);
   if (/fetch|network|load failed/i.test(`${message} ${name}`) || name === 'StorageUnknownError') {
     throw new SyncError('offline', error);
   }
@@ -188,6 +205,61 @@ async function downloadCookbooks(store: SyncStore, userId: string) {
   if (newest) write(cookbookCursorKey(userId), newest);
 }
 
+// The grocery list goes up and comes down like the cookbooks, with a cursor of its own
+async function uploadGroceries(store: SyncStore) {
+  for (const item of await store.changedGroceries()) {
+    if (!item.collectionId) continue;
+    const { data, error } = await supabase().rpc('save_grocery_item', {
+      p_id: item.id,
+      p_collection_id: item.collectionId,
+      p_name: item.name,
+      p_amount: item.amount,
+      p_unit: item.unit,
+      p_recipe_id: item.recipeId,
+      p_recipe_title: item.recipeTitle,
+      p_ticked_at: item.tickedAt,
+      p_created_at: item.createdAt,
+      p_updated_at: item.updatedAt,
+      p_deleted_at: item.deletedAt,
+    });
+    if (error) fail(error);
+    if (data === true) await store.markGroceryUploaded(item.id, item.updatedAt);
+  }
+}
+
+async function downloadGroceries(store: SyncStore, userId: string) {
+  const stored = read(groceryCursorKey(userId));
+  let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
+  let newest = stored;
+  for (;;) {
+    let query = supabase().from('grocery_items').select('*').order('synced_at').limit(pageSize);
+    if (after) query = query.gt('synced_at', after);
+    const { data, error } = await query;
+    if (error) fail(error);
+    const rows = (data ?? []) as RemoteGrocery[];
+    for (const row of rows) {
+      await store.applyRemoteGrocery({
+        id: row.id,
+        collectionId: row.collection_id,
+        name: row.name,
+        amount: row.amount,
+        unit: row.unit,
+        recipeId: row.recipe_id,
+        recipeTitle: row.recipe_title,
+        addedBy: row.user_id,
+        tickedAt: row.ticked_at ? iso(row.ticked_at) : null,
+        createdAt: iso(row.created_at),
+        updatedAt: iso(row.updated_at),
+        deletedAt: row.deleted_at ? iso(row.deleted_at) : null,
+      });
+      newest = row.synced_at;
+    }
+    if (rows.length < pageSize) break;
+    after = rows[rows.length - 1].synced_at;
+  }
+  if (newest) write(groceryCursorKey(userId), newest);
+}
+
 async function download(store: SyncStore, userId: string) {
   const stored = read(cursorKey(userId));
   let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
@@ -266,7 +338,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const followUp = useRef<() => void>(() => {});
 
   const countWaiting = useCallback(
-    async () => setStatus({ waiting: (await store.changed()).length + (await store.changedCookbooks()).length }),
+    async () =>
+      setStatus({
+        waiting: (await store.changed()).length + (await store.changedCookbooks()).length + (await store.changedGroceries()).length,
+      }),
     [store],
   );
 
@@ -291,6 +366,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           if (known.some((id) => !before.includes(id))) {
             write(cursorKey(userId), null);
             write(cookbookCursorKey(userId), null);
+            write(groceryCursorKey(userId), null);
           }
           const home = homeCollection(collections);
           // A change to a recipe the account may only view (its role changed meanwhile) can't go up: it stays as a new
@@ -300,10 +376,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             write(cursorKey(userId), null);
             write(cookbookCursorKey(userId), null);
           }
+          // The grocery list of the collection shown takes what was put on it signed out, or on another account
+          const list = shownCollection(userId, collections);
+          if (list && canEdit(list) && (await store.adoptGroceries(list.id, editable)) > 0) write(groceryCursorKey(userId), null);
           await uploadCookbooks(store);
           await upload(store);
+          await uploadGroceries(store);
           await downloadCookbooks(store, userId);
           await download(store, userId);
+          await downloadGroceries(store, userId);
           await store.dropOutside(known);
           const now = new Date().toISOString();
           write(lastSyncedKey(userId), now);
@@ -381,6 +462,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       forgetMyName(forgottenUserId);
       write(cursorKey(forgottenUserId), null);
       write(cookbookCursorKey(forgottenUserId), null);
+      write(groceryCursorKey(forgottenUserId), null);
       write(lastSyncedKey(forgottenUserId), null);
     },
     [store],

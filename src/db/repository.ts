@@ -1,4 +1,4 @@
-import type { Cookbook, CookbookInput, Recipe, RecipeInput } from '@/types/recipe';
+import type { Cookbook, CookbookInput, GroceryInput, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
 /** A picked photo, already cropped to 4:3: a file on iOS and Android, a blob address on the web. */
 export type PhotoFile = { uri: string };
@@ -33,6 +33,14 @@ export type RecipeRepository = {
    * cookbook are deleted too.
    */
   removeCookbook: (id: string, withRecipes: boolean) => Promise<void>;
+  /** Every item on the grocery lists, of every collection (screens show the one of the collection shown). */
+  listGroceries: () => Promise<GroceryItem[]>;
+  /** Puts items on the list of a collection (null while signed out). */
+  addGroceries: (items: GroceryInput[], collectionId: string | null) => Promise<void>;
+  /** Ticks items off, or puts them back on the list. */
+  tickGroceries: (ids: string[], ticked: boolean) => Promise<void>;
+  /** Takes items off the list for good. */
+  removeGroceries: (ids: string[]) => Promise<void>;
   /** Stores a photo and returns the `imagePath` to save on a recipe. A replaced photo is deleted by `update`. */
   savePhoto: (photo: PhotoFile) => Promise<string>;
   /** Where to load a stored photo from, or null if it is gone. */
@@ -48,6 +56,9 @@ export type SyncRecipe = Recipe & { deletedAt: string | null };
 
 /** A cookbook as sync sees it, with its delete mark like a recipe's. */
 export type SyncCookbook = Cookbook & { deletedAt: string | null };
+
+/** A grocery item as sync sees it, with its delete mark like a recipe's. */
+export type SyncGroceryItem = GroceryItem & { deletedAt: string | null };
 
 /**
  * The bookkeeping behind sync. Every local change marks its recipe as changed; sync uploads those and marks them done.
@@ -71,12 +82,12 @@ export type SyncStore = {
    */
   adopt: (defaultId: string, known: string[]) => Promise<number>;
   /**
-   * After a download: unchanged recipes and cookbooks of collections the account is no longer in (deleted, or left) go
+   * After a download: unchanged recipes, cookbooks and grocery items of collections the account is no longer in (deleted, or left) go
    * from this device, the recipes with their photos (unless another recipe uses the same photo).
    */
   dropOutside: (known: string[]) => Promise<void>;
   /**
-   * After signing out: every recipe and cookbook counts as changed and as not on any account, and delete marks go. Recipes keep
+   * After signing out: every recipe, cookbook and grocery item counts as changed and as not on any account, and delete marks go. Recipes keep
    * their collection, so signing in to the same account again finds them in place.
    */
   forgetAccount: () => Promise<void>;
@@ -85,6 +96,16 @@ export type SyncStore = {
   markCookbookUploaded: (id: string, updatedAt: string) => Promise<void>;
   /** Like `applyRemote`, for a cookbook. */
   applyRemoteCookbook: (cookbook: SyncCookbook) => Promise<boolean>;
+  /** Grocery items changed since they were last uploaded, delete marks included. */
+  changedGroceries: () => Promise<SyncGroceryItem[]>;
+  markGroceryUploaded: (id: string, updatedAt: string) => Promise<void>;
+  /** Like `applyRemote`, for a grocery item. */
+  applyRemoteGrocery: (item: SyncGroceryItem) => Promise<boolean>;
+  /**
+   * Like `adopt`, for the grocery list: a changed item in no collection yet goes onto the list shown (`listId`), one of
+   * a collection the account doesn't have onto it too, under a new id. Returns how many got a new id.
+   */
+  adoptGroceries: (listId: string, known: string[]) => Promise<number>;
   /** A stored photo's bytes, for the upload. */
   photoBytes: (imagePath: string) => Promise<Uint8Array | null>;
   hasPhoto: (imagePath: string) => Promise<boolean>;

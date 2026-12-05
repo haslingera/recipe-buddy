@@ -6,6 +6,7 @@
 export const tabs = [
   { key: 'recipes', route: 'index' },
   { key: 'cookbooks', route: 'cookbooks' },
+  { key: 'groceries', route: 'groceries' },
   { key: 'settings', route: 'settings' },
 ] as const satisfies readonly { key: string; route: string }[];
 

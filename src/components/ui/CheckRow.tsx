@@ -33,6 +33,11 @@ type Props = {
    * control with 4px around it. Pass null to keep that shape without a control, so the rows of one list look alike.
    */
   trailing?: ReactNode;
+  /**
+   * Some of what it stands for are ticked, not all ("Select all" over a list): the mark fills and shows a dash instead
+   * of the check. Ticking it then ticks all.
+   */
+  mixed?: boolean;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -55,12 +60,14 @@ const clear = 'rgba(62, 90, 59, 0)';
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
  * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
-export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing }: Props) {
+export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
   const reduce = useReduceMotion();
-  const [fill] = useState(() => new Animated.Value(checked ? 1 : 0));
+  // The mark is filled while ticked or partly ticked; the check is drawn only for ticked
+  const filled = checked || mixed;
+  const [fill] = useState(() => new Animated.Value(filled ? 1 : 0));
   const [draw] = useState(() => new Animated.Value(checked ? 1 : 0));
   // How much of the check is drawn. The line's dash is set from this, which an animated prop can't do on every platform
   const [drawn, setDrawn] = useState(checked ? 1 : 0);
@@ -74,23 +81,23 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
 
   useEffect(() => {
     if (reduce) {
-      fill.setValue(checked ? 1 : 0);
+      fill.setValue(filled ? 1 : 0);
       draw.setValue(checked ? 1 : 0);
       return;
     }
     // Ticking: the fill grows and the check follows a moment later. Unticking: both leave together, quickly
-    const timing = (value: Animated.Value, delay: number, easing: (input: number) => number) =>
+    const timing = (value: Animated.Value, on: boolean, delay: number, easing: (input: number) => number) =>
       Animated.timing(value, {
-        toValue: checked ? 1 : 0,
-        duration: checked ? motion.base : motion.back,
-        delay: checked ? delay : 0,
+        toValue: on ? 1 : 0,
+        duration: on ? motion.base : motion.back,
+        delay: on ? delay : 0,
         easing,
         useNativeDriver: false,
       });
-    const animation = Animated.parallel([timing(fill, 0, growCurve), timing(draw, drawDelay, drawCurve)]);
+    const animation = Animated.parallel([timing(fill, filled, 0, growCurve), timing(draw, checked, drawDelay, drawCurve)]);
     animation.start();
     return () => animation.stop();
-  }, [checked, reduce, fill, draw]);
+  }, [checked, filled, reduce, fill, draw]);
 
   // Dark while open, muted once ticked; the line comes with it. Solid colors, so nothing is see-through
   const color = done ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
@@ -111,7 +118,7 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
         <Animated.View style={[styles.fill, { transform: [{ scale: fill }] }]} />
         {/* In a view of its own, so it is painted over the fill, which is positioned */}
         <View style={styles.check}>
-          <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />
+          {mixed && !checked ? <View style={styles.dash} /> : <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />}
         </View>
       </Animated.View>
       <View style={styles.content}>
@@ -126,8 +133,8 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
   const press = {
     ...instantPress,
     accessibilityRole: 'checkbox' as const,
-    accessibilityState: { checked },
-    'aria-checked': checked,
+    accessibilityState: { checked: mixed && !checked ? ('mixed' as const) : checked },
+    'aria-checked': mixed && !checked ? ('mixed' as const) : checked,
     onPress: () => {
       haptics.select();
       onChange(!checked);
@@ -194,7 +201,9 @@ const styles = StyleSheet.create({
   // The green, growing from the middle of the mark
   // Inside the border, so its corners follow the mark's inner curve
   fill: { ...StyleSheet.absoluteFill, borderRadius: markRadius - markBorder, backgroundColor: colors.green },
-  check: { width: checkSize, height: checkSize },
+  check: { width: checkSize, height: checkSize, alignItems: 'center', justifyContent: 'center' },
+  // The dash of a partly ticked mark: as wide and as thick as the check's line
+  dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
   content: { flex: 1 },
   // The corners at the start follow the mark, those at the end the control, each with the room around it
   withTrailing: {

@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+
+import { useRecipeRepository } from '@/db';
+import type { GroceryInput, GroceryItem } from '@/types/recipe';
+
+import { useCollections } from './collections';
+import { groceryRows, rememberBought, type BoughtBefore, type GroceryRow } from './groceries';
+
+// The grocery list: one per collection, shared by everyone in it like its recipes, and shown for the collection the
+// overview shows. Signed out there is one, on the device. Something put on it before signing in (no collection yet)
+// shows on the list shown until sync puts it there.
+
+/** The list shown, as rows, and what changes it. Reloads whenever the repository changes. */
+export function useGroceries() {
+  const repository = useRecipeRepository();
+  const { userId, choice, newRecipeCollection } = useCollections();
+  const [all, setAll] = useState<GroceryItem[] | null>(null);
+  const load = useCallback(() => {
+    repository.listGroceries().then(setAll);
+  }, [repository]);
+  useEffect(() => {
+    load();
+    return repository.subscribe(load);
+  }, [repository, load]);
+
+  const shownId = choice?.collection.id ?? null;
+  const items = useMemo(
+    () => (all && shownId ? all.filter((item) => item.collectionId === null || item.collectionId === shownId) : all),
+    [all, shownId],
+  );
+  const rows = useMemo(() => (items ? groceryRows(items, userId) : null), [items, userId]);
+  const collectionId = newRecipeCollection?.id ?? null;
+
+  const add = useCallback(
+    async (inputs: GroceryInput[]) => {
+      if (!inputs.length) return;
+      await repository.addGroceries(inputs, collectionId);
+      // Typed in: offered again next time. A recipe's ingredients are remembered once they are bought
+      remember(inputs.filter((input) => !input.recipeId));
+    },
+    [repository, collectionId],
+  );
+  const tick = useCallback(
+    async (row: GroceryRow, ticked: boolean) => {
+      await repository.tickGroceries(
+        row.items.map((item) => item.id),
+        ticked,
+      );
+      if (ticked) remember([row]);
+    },
+    [repository],
+  );
+  const remove = useCallback(
+    (removed: GroceryRow[]) => repository.removeGroceries(removed.flatMap((row) => row.items.map((item) => item.id))),
+    [repository],
+  );
+
+  return { items, rows, add, tick, remove };
+}
+
+/** How many things are still to buy, for the tab's badge. */
+export function useGroceryCount(): number {
+  const { rows } = useGroceries();
+  return rows?.open.length ?? 0;
+}
+
+// Things bought before, for the suggestions while typing: kept on the device only (in `localStorage`, like settings)
+
+const historyKey = 'groceries.boughtBefore';
+let history: BoughtBefore | null = null;
+const historyListeners = new Set<() => void>();
+
+function readHistory(): BoughtBefore {
+  if (history) return history;
+  try {
+    const raw = localStorage.getItem(historyKey);
+    history = raw ? (JSON.parse(raw) as BoughtBefore) : [];
+  } catch {
+    history = [];
+  }
+  return history;
+}
+
+/** Puts things into the history of what was bought before (also used by the screen atlas's made-up list). */
+export function remember(items: Pick<GroceryItem, 'name' | 'unit'>[]) {
+  if (!items.length) return;
+  history = rememberBought(readHistory(), items);
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(history));
+  } catch {
+    // Without storage the suggestions last until the app closes
+  }
+  historyListeners.forEach((listener) => listener());
+}
+
+const empty: BoughtBefore = [];
+
+/** Things bought before on this device, the last one first. */
+export function useBoughtBefore(): BoughtBefore {
+  return useSyncExternalStore(
+    (listener) => {
+      historyListeners.add(listener);
+      return () => {
+        historyListeners.delete(listener);
+      };
+    },
+    readHistory,
+    () => empty,
+  );
+}

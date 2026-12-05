@@ -158,3 +158,13 @@ export function formatShownPart(unit: string, amount: number, language: Language
   if (!other) return formatPartQuantity(unit, amount, language, factor);
   return [formatScaledAmount(other.amount, language), unitLabel(other.unit, language, other.amount)].join(' ');
 }
+
+/**
+ * How much of a row of the grocery list: "500 g", "1½ l", "3". Amounts added up from scaled ones are written in quarters
+ * below ten, like a scaled amount.
+ */
+export function groceryQuantity({ amount, unit }: Pick<IngredientParts, 'amount' | 'unit'>, language: Language): string {
+  if (amount === null) return '';
+  if (amount < 10 && !Number.isInteger(amount) && Number.isInteger(amount * 4)) return formatPartQuantity(unit, amount, language);
+  return formatQuantity({ amount: Math.round(amount * 100) / 100, unit }, language);
+}

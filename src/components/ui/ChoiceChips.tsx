@@ -22,10 +22,12 @@ type Props = {
   noneLabel?: string;
   /** Called as soon as a chip is touched, before the press completes. Lets a text field keep its focus. */
   onTouchStart?: () => void;
+  /** With `scroll`: a tap on a chip leaves the keyboard up (chips over a text field being typed in). */
+  keepKeyboard?: boolean;
 };
 
 /** Options to pick from, as a row of pills that wraps. */
-export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false }: Props) {
+export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, keepKeyboard = false }: Props) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
   const choosing = selected !== undefined || selectedKeys !== undefined;
 
@@ -53,7 +55,11 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
 
   return scroll ? (
     // Runs to the page's edges, so a chip cut off there shows the row goes on; its first chip is on the content's edge
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={[styles.row, styles.scrollRow]}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps={keepKeyboard ? 'always' : undefined}
+      style={styles.scroller} contentContainerStyle={[styles.row, styles.scrollRow]}>
       {chips}
     </ScrollView>
   ) : (

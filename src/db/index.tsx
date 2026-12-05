@@ -13,6 +13,18 @@ import {
   markCookbookUploaded,
   updateCookbook,
 } from './cookbooks';
+import {
+  addGroceries,
+  adoptGroceries,
+  applyRemoteGrocery,
+  changedGroceries,
+  dropGroceriesOutside,
+  forgetGroceries,
+  listGroceries,
+  markGroceryUploaded,
+  removeGroceries,
+  tickGroceries,
+} from './groceries';
 import { migrateDb } from './migrations';
 import { hasPhoto, photoBytes, photoUrl, removePhoto, savePhoto, storePhoto } from './photos';
 import {
@@ -34,7 +46,7 @@ import {
 } from './recipes';
 import type { RecipeRepository } from './repository';
 
-export type { RecipeRepository, SyncRecipe, SyncStore } from './repository';
+export type { RecipeRepository, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
 const listeners = new Set<() => void>();
 
@@ -122,6 +134,19 @@ export function useRecipeRepository(): RecipeRepository {
         await deleteCookbook(db, id);
         notify();
       },
+      listGroceries: () => listGroceries(db),
+      addGroceries: async (items, collectionId) => {
+        await addGroceries(db, items, collectionId);
+        notify();
+      },
+      tickGroceries: async (ids, ticked) => {
+        await tickGroceries(db, ids, ticked);
+        notify();
+      },
+      removeGroceries: async (ids) => {
+        await removeGroceries(db, ids);
+        notify();
+      },
       savePhoto,
       photoUrl: async (imagePath) => photoUrl(imagePath),
       subscribe: (listener) => {
@@ -157,11 +182,13 @@ export function useRecipeRepository(): RecipeRepository {
           const gone = await dropOutside(db, known);
           for (const recipe of gone) await removeUnused(db, recipe.imagePath);
           const goneCookbooks = await dropCookbooksOutside(db, known);
-          if (gone.length || goneCookbooks) notify();
+          const goneGroceries = await dropGroceriesOutside(db, known);
+          if (gone.length || goneCookbooks || goneGroceries) notify();
         },
         forgetAccount: async () => {
           await forgetAccount(db);
           await forgetCookbooks(db);
+          await forgetGroceries(db);
           notify();
         },
         changedCookbooks: () => changedCookbooks(db),
@@ -171,6 +198,14 @@ export function useRecipeRepository(): RecipeRepository {
           if (taken) notify();
           return taken;
         },
+        changedGroceries: () => changedGroceries(db),
+        markGroceryUploaded: (id, updatedAt) => markGroceryUploaded(db, id, updatedAt),
+        applyRemoteGrocery: async (item) => {
+          const taken = await applyRemoteGrocery(db, item);
+          if (taken) notify();
+          return taken;
+        },
+        adoptGroceries: (listId, known) => adoptGroceries(db, listId, known),
         photoBytes,
         hasPhoto: async (imagePath) => hasPhoto(imagePath),
         storePhoto,

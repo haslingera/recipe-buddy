@@ -5,9 +5,11 @@ import * as Crypto from 'expo-crypto';
 
 import type { RecipeRepository } from '@/db/repository';
 import type { Language } from '@/i18n';
+import { recipeGroceries } from '@/lib/groceries';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
+import { remember } from '@/lib/useGroceries';
 import type { RecipeInput } from '@/types/recipe';
 
 export type AtlasData = 'none' | 'some' | 'many';
@@ -154,7 +156,10 @@ function readIds(): FixtureIds | null {
 export async function ensureFixtures(repository: RecipeRepository, data: AtlasData, language: Language): Promise<FixtureIds> {
   const known = readIds();
   if (data === 'none') return { recipes: {}, cookbooks: {} };
-  if (known && (await repository.get(known.recipes.full ?? ''))) return known;
+  if (known && (await repository.get(known.recipes.full ?? ''))) {
+    await ensureGroceries(repository, data, language, known);
+    return known;
+  }
 
   const photo = await repository.savePhoto(await samplePhoto());
   const recipes: Record<string, string> = {};
@@ -189,10 +194,53 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
   }
 
   const ids = { recipes, cookbooks };
+  await ensureGroceries(repository, data, language, ids);
   try {
     localStorage.setItem(storageKey, JSON.stringify(ids));
   } catch {
     // Without storage it is filled again next time
   }
   return ids;
+}
+
+const groceryNames = {
+  de: {
+    typed: ['2 l Milch', 'Kaffeebohnen', '1 Bund Petersilie'],
+    ticked: ['Brot', '6 Eier', 'Butter'],
+    many: ['Äpfel', '500 g Joghurt', 'Haferflocken', 'Spülmittel', '3 Zitronen', 'Parmesan', '1 kg Kartoffeln', 'Basilikum', 'Reis', 'Tomaten'],
+    before: ['Haferdrink', 'Bananen', 'Klopapier', 'Olivenöl', 'Zitronen', 'Parmesan', 'Reis', 'Milch', 'Mehl'],
+  },
+  en: {
+    typed: ['2 l milk', 'Coffee beans', '1 bunch parsley'],
+    ticked: ['Bread', '6 eggs', 'Butter'],
+    many: ['Apples', '500 g yoghurt', 'Oats', 'Washing-up liquid', '3 lemons', 'Parmesan', '1 kg potatoes', 'Basil', 'Rice', 'Tomatoes'],
+    before: ['Oat milk', 'Bananas', 'Toilet paper', 'Olive oil', 'Lemons', 'Parmesan', 'Rice', 'Milk', 'Flour'],
+  },
+};
+
+/**
+ * A grocery list for the made-up recipes, once (again if it was emptied since): two recipes' ingredients, a few things
+ * typed in, three ticked off, and things bought before for the suggestions.
+ */
+async function ensureGroceries(repository: RecipeRepository, data: AtlasData, language: Language, ids: FixtureIds) {
+  if (data === 'none' || (await repository.listGroceries()).length) return;
+  const names = groceryNames[language];
+  const typed = (line: string) => ({ ...parseIngredientLine(line), recipeId: null, recipeTitle: null });
+  const fromRecipe = async (key: string, take: number) => {
+    const recipe = await repository.get(ids.recipes[key] ?? '');
+    return recipe ? recipeGroceries(recipe).slice(0, take).map(({ key: _, ...input }) => input) : [];
+  };
+  await repository.addGroceries(names.ticked.map(typed), null);
+  const ticked = (await repository.listGroceries()).map((item) => item.id);
+  await repository.tickGroceries(ticked, true);
+  await repository.addGroceries(
+    [
+      ...(await fromRecipe('full', 6)),
+      ...(await fromRecipe('shakshuka', 4)),
+      ...names.typed.map(typed),
+      ...(data === 'many' ? names.many.map(typed) : []),
+    ],
+    null,
+  );
+  remember(names.before.map((name) => ({ name, unit: '' })).reverse());
 }
