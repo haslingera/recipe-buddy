@@ -41,7 +41,7 @@ function setCondensed(next: boolean) {
   if (condensed === next) return;
   condensed = next;
   // The add button keeps the shape it had while its page was in front, for its way out
-  if (action && barVisible) addState = { ...addState, condensed: next };
+  if (pageHasAdd && barVisible) addState = { ...addState, condensed: next };
   condensedListeners.forEach((listener) => listener());
   actionListeners.forEach((listener) => listener());
 }
@@ -126,37 +126,30 @@ export type FloatingAddState = {
 };
 let addState: FloatingAddState = {
   spec: null,
-  present: false,
+  present: true,
   condensed: false,
 };
 
-// Whether the page in front has the tab bar. Without it the bar slides away as it is, add button and all
+// What the route says about the page in front: whether it has the tab bar, and an add button beside it
 let barVisible = true;
-let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+let pageHasAdd = true;
 
 function setAction(next: FloatingActionSpec | null) {
   action = next;
-  if (leaveTimer) clearTimeout(leaveTimer);
-  leaveTimer = null;
-  if (next) {
-    if (barVisible) addState = { spec: next, present: true, condensed };
-    actionListeners.forEach((listener) => listener());
-    return;
-  }
-  // The next page's button arrives a moment after this one's goes (switching tabs): only when none comes does it leave
-  leaveTimer = setTimeout(() => {
-    leaveTimer = null;
-    if (!barVisible || action) return;
-    addState = { ...addState, present: false };
-    actionListeners.forEach((listener) => listener());
-  }, 80);
+  // The last button stays, for what it says while it slides away; whether it is there is the route's say
+  if (next) addState = { ...addState, spec: next };
+  actionListeners.forEach((listener) => listener());
 }
 
-/** Whether the page in front has the tab bar; set by `AppTabBar`. */
-export function setFloatingBarVisible(visible: boolean) {
-  if (barVisible === visible) return;
-  barVisible = visible;
-  if (visible) addState = action ? { spec: action, present: true, condensed } : { ...addState, present: false };
+/**
+ * What `AppTabBar` knows from the route. A page that has an add button has it there from the first moment, so it never
+ * leaves and returns while the page loads, and a page without the bar (adding a recipe) takes the bar away as it is,
+ * button and all.
+ */
+export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
+  barVisible = bar;
+  pageHasAdd = add;
+  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed };
   actionListeners.forEach((listener) => listener());
 }
 

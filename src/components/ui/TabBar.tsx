@@ -308,8 +308,7 @@ function AddSlot({
   compact: boolean;
   condensed: boolean;
 }) {
-  // It comes in after it is there, not already in place
-  const here = useToggleValue(present, motion.dock, false);
+  const here = useToggleValue(present);
   const folded = useToggleValue(condensed);
   const [width, setWidth] = useState(140);
   const away = compact ? width + 24 : -(width + 44);

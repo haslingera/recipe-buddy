@@ -29,6 +29,12 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
   'dev/components',
 ]);
 
+/**
+ * The pages that have an add button beside the tab bar (`FloatingAction`): the button is just there on them, and only
+ * leaves for a page without one (Settings). Known from the route, so it doesn't leave and return while a page loads.
+ */
+export const pagesWithAddButton: ReadonlySet<string> = new Set(['index', 'cookbooks', 'groceries', 'cookbook/[id]']);
+
 type StackRoute = { name: string };
 
 /** The tab a stack of pages belongs to: the last tab page in it, or Recipes when there is none (a recipe opened by link). */
@@ -44,7 +50,10 @@ export function tabOf(routes: readonly StackRoute[]): TabKey {
  * The stack after choosing a tab: the overview (the same one, if it is there, so it keeps its place) and the tab's page
  * on top, the one already open if there is one. Returns null when that tab's page is already on top.
  */
-export function stackForTab<Route extends StackRoute>(routes: readonly Route[], key: TabKey): (Route | { name: string })[] | null {
+export function stackForTab<Route extends StackRoute>(
+  routes: readonly Route[],
+  key: TabKey,
+): (Route | { name: string })[] | null {
   const route = tabs.find((tab) => tab.key === key)!.route;
   if (routes[routes.length - 1]?.name === route) return null;
   const home = routes[0]?.name === 'index' ? routes[0] : { name: 'index' };
