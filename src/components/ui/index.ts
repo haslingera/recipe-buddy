@@ -30,6 +30,7 @@ export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';
 export { MediaRow } from './MediaRow';
 export { Menu, type MenuAction } from './Menu';
+export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
 export { Panes } from './Panes';

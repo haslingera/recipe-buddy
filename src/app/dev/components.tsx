@@ -46,6 +46,7 @@ import {
   MediaRow,
   Notice,
   Menu,
+  Select,
   PageHeader,
   Panes,
   PeopleLine,
@@ -640,6 +641,14 @@ function Catalog() {
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />
+          </View>
+        </Specimen>
+      </Section>
+
+      <Section title={t('catalog.menu')}>
+        <Specimen name="Select (a dropdown for one choice)">
+          <View style={styles.row}>
+            <SelectSample />
           </View>
         </Specimen>
       </Section>
@@ -1502,5 +1511,19 @@ function TabBarPlayground() {
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
     </>
+  );
+}
+
+function SelectSample() {
+  const { t } = useLanguage();
+  const [selected, setSelected] = useState('some');
+  return (
+    <Select
+      label={t('atlas.recipes')}
+      closeLabel={t('common.close')}
+      options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}
+      selected={selected}
+      onSelect={setSelected}
+    />
   );
 }

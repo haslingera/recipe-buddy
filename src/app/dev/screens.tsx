@@ -2,14 +2,15 @@ import { Redirect } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, ChoiceChips, DeviceFrame, Field, FlowChart, Notice, SideNavLayout, sideNavFrom, Text, TextField } from '@/components/ui';
+import { Button, DeviceFrame, Field, FlowChart, Notice, Select, SideNavLayout, sideNavFrom, Text, TextField } from '@/components/ui';
 import { useLanguage, type Language } from '@/i18n';
 import type { AtlasData } from '@/lib/atlas/fixtures';
+import { breakpointOf } from '@/lib/atlas/breakpoints';
 import { flowBands, flowEdges, flowNodes, flowSize } from '@/lib/atlas/flow';
 import { atlasGroups, findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
 import { setTestLoginKey, testLoginKey } from '@/lib/testProfile';
-import { pagePadding, spacing } from '@/theme';
+import { colors, pagePadding, spacing } from '@/theme';
 
 type AtlasAccount = 'out' | 'in' | 'shared' | 'twoSets';
 /** `flow` is the map, which is no screen of the app but the way to find one. */
@@ -92,7 +93,8 @@ function FramePane({ src, title }: { src: string; title: string }) {
   return (
     <View style={styles.pane} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
       <View style={styles.size}>
-        <Text variant="hint">{t('atlas.frameWidth', { width })}</Text>
+        <Text variant="bodyStrong">{t('atlas.frameWidth', { width })}</Text>
+        <Text variant="hint">{t(`atlas.breakpoints.${breakpointOf(width)}`)}</Text>
       </View>
       <DeviceFrame key={src} src={src} title={title} />
     </View>
@@ -174,33 +176,30 @@ export default function ScreenAtlas() {
       {login.state === 'needsKey' ? <TestKeyNotice wrong={!!testLoginKey()} onSaved={login.check} /> : null}
       {login.state === 'off' ? <Notice title={t('atlas.noLoginTitle')} text={t('atlas.noLoginText')} /> : null}
       {mapped ? <Text variant="hint">{t('atlas.flowHint')}</Text> : null}
-      {!mapped && screen && screen.states.length > 1 ? (
-        <Field label={t('atlas.state')}>
-          <ChoiceChips
-            options={screen.states.map((item) => ({ key: item.key, label: t(`atlas.states.${item.label}`) }))}
-            selected={choice.state}
-            onSelect={(key) => setChoice({ state: key })}
-          />
-        </Field>
-      ) : null}
       {!mapped ? (
         <>
           <Field label={t('atlas.recipes')}>
-            <ChoiceChips
+            <Select
+              label={t('atlas.recipes')}
+              closeLabel={t('common.close')}
               options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}
               selected={choice.data}
               onSelect={(key) => setChoice({ data: key as AtlasData })}
             />
           </Field>
           <Field label={t('atlas.account')}>
-            <ChoiceChips
+            <Select
+              label={t('atlas.account')}
+              closeLabel={t('common.close')}
               options={(['out', 'in', 'shared', 'twoSets'] as const).map((key) => ({ key, label: t(`atlas.accounts.${key}`) }))}
               selected={choice.account}
               onSelect={(key) => setChoice({ account: key as AtlasAccount })}
             />
           </Field>
           <Field label={t('atlas.language')}>
-            <ChoiceChips
+            <Select
+              label={t('atlas.language')}
+              closeLabel={t('common.close')}
               options={[
                 { key: 'de', label: 'Deutsch' },
                 { key: 'en', label: 'English' },
@@ -209,15 +208,27 @@ export default function ScreenAtlas() {
               onSelect={(key) => setChoice({ language: key as Language })}
             />
           </Field>
+          <View style={styles.actions}>
+            <Button label={t('atlas.reload')} variant="secondary" size="small" fit onPress={() => setReloads((count) => count + 1)} />
+            <Button label={t('atlas.openInTab')} variant="secondary" size="small" fit onPress={() => globalThis.open?.(frameUrl, '_blank')} />
+          </View>
+          {/* Last, so everything above stays where it is from screen to screen: only this changes */}
+          {screen && screen.states.length > 1 ? (
+            <Field label={t('atlas.state')}>
+              <Select
+                label={t('atlas.state')}
+                closeLabel={t('common.close')}
+                options={screen.states.map((item) => ({ key: item.key, label: t(`atlas.states.${item.label}`) }))}
+                selected={choice.state}
+                onSelect={(key) => setChoice({ state: key })}
+              />
+            </Field>
+          ) : null}
           {notes.map((note) => (
             <Text key={note} variant="hint">
               {note}
             </Text>
           ))}
-          <View style={styles.actions}>
-            <Button label={t('atlas.reload')} variant="secondary" size="small" fit onPress={() => setReloads((count) => count + 1)} />
-            <Button label={t('atlas.openInTab')} variant="secondary" size="small" fit onPress={() => globalThis.open?.(frameUrl, '_blank')} />
-          </View>
         </>
       ) : null}
     </>
@@ -312,6 +323,7 @@ const styles = StyleSheet.create({
   key: { gap: spacing.m },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
   pane: { flex: 1, minHeight: 0 },
-  size: { paddingHorizontal: pagePadding, paddingVertical: spacing.xs },
+  // The line under it is where the page starts
+  size: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.m, paddingHorizontal: pagePadding, paddingVertical: spacing.s, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
   narrow: { padding: pagePadding, gap: spacing.l },
 });

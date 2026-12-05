@@ -678,6 +678,7 @@ const de = {
       saveThenOpen: 'speichern, dann öffnen',
     },
     frameWidth: 'Breite %{width} px',
+    breakpoints: { phone: 'Handy (unter 640 px)', narrow: 'Schmal (640 bis 899 px)', wide: 'Breit (ab 900 px)' },
     stateCount: { one: '1 Zustand', other: '%{count} Zustände' },
     resizeList: 'Größe der Liste ändern',
     resizeControls: 'Größe der Einstellungen ändern',
@@ -720,7 +721,7 @@ const de = {
       cookbookSome: 'Ein paar Rezepte', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
       groceriesList: 'Liste (leer ohne Rezepte)', groceriesTyping: 'Artikel eintippen', grocerySheet: 'Auf die Einkaufsliste',
       email: 'E-Mail', chooseFile: 'Datei wählen', all: 'Alle',
-      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link',
+      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentNewcomer: 'Zugeschickt, für Neue (mit Werbung)',
     },
   },
   catalog: {
@@ -1487,6 +1488,7 @@ const en: Translations = {
       saveThenOpen: 'save, then open',
     },
     frameWidth: 'Width %{width} px',
+    breakpoints: { phone: 'Phone (under 640 px)', narrow: 'Narrow (640 to 899 px)', wide: 'Wide (from 900 px)' },
     stateCount: { one: '1 state', other: '%{count} states' },
     resizeList: 'Resize the list',
     resizeControls: 'Resize the controls',
@@ -1529,7 +1531,7 @@ const en: Translations = {
       cookbookSome: 'A few recipes', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
       groceriesList: 'List (empty without recipes)', groceriesTyping: 'Typing an item', grocerySheet: 'Add to grocery list',
       email: 'Email', chooseFile: 'Choose a file', all: 'All',
-      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link',
+      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentNewcomer: 'A sent recipe, for newcomers (with the band)',
     },
   },
   catalog: {

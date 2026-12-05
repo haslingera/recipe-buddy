@@ -10,6 +10,7 @@ import { parseIngredientLine } from '@/lib/ingredient';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { remember } from '@/lib/useGroceries';
+import type { SentRecipe } from '@/lib/sendRecipe';
 import type { RecipeInput } from '@/types/recipe';
 
 export type AtlasData = 'none' | 'some' | 'many';
@@ -243,4 +244,15 @@ async function ensureGroceries(repository: RecipeRepository, data: AtlasData, la
     null,
   );
   remember(names.before.map((name) => ({ name, unit: '' })).reverse());
+}
+
+/** The recipe the atlas's sent-recipe page opens (the link `/sent/atlas-sample`), as a link would bring it. */
+export function atlasSentRecipe(language: Language): SentRecipe {
+  const sample = full(language, '');
+  const now = new Date().toISOString();
+  return {
+    senderName: 'Andreas',
+    photo: null,
+    recipe: { ...sample, id: 'atlas-sample', imagePath: null, notes: null, rating: null, collectionId: null, addedBy: null, cookbookIds: [], createdAt: now, updatedAt: now },
+  };
 }

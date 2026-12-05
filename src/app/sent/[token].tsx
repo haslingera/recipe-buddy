@@ -10,6 +10,9 @@ import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } 
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { atlasScene } from '@/lib/atlas/frame';
+import { atlasSentRecipe } from '@/lib/atlas/fixtures';
+import { showDevTools } from '@/lib/devTools';
 import { spaceName, useCollections } from '@/lib/collections';
 import { readSentRecipe, saveSentRecipe, type SentRecipe } from '@/lib/sendRecipe';
 import { spacing } from '@/theme';
@@ -24,7 +27,7 @@ import { spacing } from '@/theme';
  */
 export default function SentRecipeScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const [sent, setSent] = useState<SentRecipe | null | undefined>(undefined);
@@ -36,22 +39,28 @@ export default function SentRecipeScreen() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const account = useAccount();
   // Someone without recipes here is new to the app: it shows them what it does
-  const [newcomer, setNewcomer] = useState(false);
+  const [newcomer, setNewcomer] = useState(() => atlasScene('newcomer'));
   const [signingIn, setSigningIn] = useState(false);
   const saveAfterSignIn = useRef(false);
 
   useEffect(() => {
+    if (atlasScene('newcomer')) return;
     repository.list().then((recipes) => setNewcomer(recipes.length === 0));
   }, [repository]);
 
   useEffect(() => {
     if (!token) return;
-    readSentRecipe(token).then((answer) => {
+    // The screen atlas's made-up link (developer tools only)
+    const read =
+      showDevTools && token === 'atlas-sample'
+        ? Promise.resolve({ sent: atlasSentRecipe(language), stoppedBy: null, problem: null })
+        : readSentRecipe(token);
+    read.then((answer) => {
       setSent(answer.sent);
       setProblem(answer.problem);
       setStoppedBy(answer.stoppedBy);
     });
-  }, [token]);
+  }, [token, language]);
 
   const save = useCallback(async () => {
     if (!sent || busy || savedId) return;

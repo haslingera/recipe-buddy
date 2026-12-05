@@ -18,8 +18,8 @@ type Props = {
   rightLabel?: string;
 };
 
-const leftRange = { min: 180, max: 480, start: 260 };
-const rightRange = { min: 220, max: 520, start: 300 };
+const leftRange = { min: 180, start: 260 };
+const rightRange = { min: 220, start: 300 };
 /** The page is never squeezed below this. */
 const middleMin = 280;
 
@@ -47,8 +47,9 @@ export function Panes({ left, right, children, storageKey, leftLabel, rightLabel
   // What the other column leaves, so the middle keeps its minimum
   const limit = (side: 'left' | 'right', value: number, other: number) => {
     const range = side === 'left' ? leftRange : rightRange;
-    const room = total ? total - other - middleMin : range.max;
-    return clamp(value, range.min, Math.max(range.min, Math.min(range.max, room)));
+    // No maximum of their own: only the page keeps its minimum
+    const room = total ? total - other - middleMin : Infinity;
+    return clamp(value, range.min, Math.max(range.min, room));
   };
   const set = (next: { left: number; right: number }) => {
     setWidths(next);

@@ -148,7 +148,16 @@ export const atlasGroups: AtlasGroup[] = [
         ],
       },
       { key: 'join', route: 'join', states: [{ key: 'question', label: 'joinQuestion', path: '/test-invite?as=anna', needsTestLogin: true }] },
-      { key: 'sent', route: 'sent/[token]', states: [{ key: 'gone', label: 'sentGone', path: '/sent/atlas' }] },
+      {
+        key: 'sent',
+        route: 'sent/[token]',
+        states: [
+          { key: 'recipe', label: 'sentRecipe', path: '/sent/atlas-sample' },
+          // Someone with no recipes yet is shown what the app does: hints on the servings and cooking, and a band
+          { key: 'newcomer', label: 'sentNewcomer', path: '/sent/atlas-sample', scene: 'newcomer' },
+          { key: 'gone', label: 'sentGone', path: '/sent/atlas' },
+        ],
+      },
     ],
   },
 ];
