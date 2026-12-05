@@ -103,12 +103,19 @@ function heightFor(lines: number) {
  * a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is something to scroll to.
  */
 function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
+  // Shrinking the field to measure it makes the page shorter for a moment, and a browser then clamps the scroll position
+  // of the page's scroll view, which would jump while the person is scrolling (or the footer's room is animating)
+  const scrolled: { element: HTMLElement; top: number }[] = [];
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent.scrollTop > 0) scrolled.push({ element: parent, top: parent.scrollTop });
+  }
   element.style.height = 'auto';
   element.style.overflowY = 'hidden';
   // The border the screen really draws: a 1.5px border is 1px on a normal screen
   const natural = element.scrollHeight + element.offsetHeight - element.clientHeight;
   element.style.height = `${natural}px`;
   if (maxHeight !== undefined && natural > maxHeight + 2) element.style.overflowY = 'auto';
+  for (const { element: parent, top } of scrolled) if (parent.scrollTop !== top) parent.scrollTop = top;
 }
 
 export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
