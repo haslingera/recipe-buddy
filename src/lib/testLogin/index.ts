@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { useAccount } from '../account';
 import { setMyName } from '../sharing';
 import { supabase } from '../supabase';
-import { signsInByItself, takeResetRequest, testProfile } from '../testProfile';
+import { signsInByItself, takeResetRequest, testLoginKey, testProfile } from '../testProfile';
 
 let tried = false;
 
@@ -14,7 +14,7 @@ async function signInAsProfile(profile: string, reset: boolean) {
   try {
     const response = await fetch('/test-login', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(testLoginKey() ? { 'x-test-login-key': testLoginKey() as string } : {}) },
       body: JSON.stringify({ name: profile, reset }),
     });
     if (!response.ok) return null;

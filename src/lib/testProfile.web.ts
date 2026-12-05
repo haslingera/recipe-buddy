@@ -68,10 +68,34 @@ export function profiled(name: string): string {
  * Gives the tab a `localStorage` of its own: every key gets the profile's prefix, so the session, the chosen
  * collection, the name and the settings are the profile's. Also puts the profile in front of the tab's title.
  */
+// The browser's own storage, which a profile's tab replaces for the app; the test login key isn't the profile's
+let realStorage: Storage | null = null;
+const keyStorageKey = 'recipebuddy.testLoginKey';
+
+/** The key for test login on a deployment that asks for one (set once in the screen atlas), or null. */
+export function testLoginKey(): string | null {
+  try {
+    return (realStorage ?? window.localStorage).getItem(keyStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+export function setTestLoginKey(key: string | null) {
+  try {
+    const storage = realStorage ?? window.localStorage;
+    if (key) storage.setItem(keyStorageKey, key);
+    else storage.removeItem(keyStorageKey);
+  } catch {
+    // Not kept: asked for again
+  }
+}
+
 export function installTestProfile() {
   const profile = testProfile();
   if (!profile) return;
   const real = window.localStorage;
+  realStorage = real;
   const prefix = profiled('');
   // Only when the address was opened (typed, a link, our own button), not when the page is reloaded or gone back to,
   // so the parameter staying in the address (the router keeps it) doesn't reset again

@@ -1,3 +1,4 @@
+import { keyAccepted } from '@/lib/testLogin/server';
 import { sharedInviteCode } from '@/lib/testLogin/seed';
 
 // GET /test-invite (or /test-invite?as=anna): opens Lena's invite link as the test user `as` (default anna), who has
@@ -6,7 +7,10 @@ import { sharedInviteCode } from '@/lib/testLogin/seed';
 export async function GET(request: Request) {
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (process.env.ENABLE_TEST_LOGIN !== '1' || !secret) return new Response(null, { status: 404 });
-  const requested = new URL(request.url).searchParams.get('as') ?? 'anna';
+  const params = new URL(request.url).searchParams;
+  // Opened as a page, so the key (where one is needed) comes in the address
+  if (!keyAccepted(params.get('key'), { TEST_LOGIN_KEY: process.env.TEST_LOGIN_KEY })) return new Response(null, { status: 404 });
+  const requested = params.get('as') ?? 'anna';
   const as = /^[a-z0-9-]{1,24}$/.test(requested) ? requested : 'anna';
   try {
     const code = await sharedInviteCode(secret, as);

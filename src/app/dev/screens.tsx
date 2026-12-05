@@ -2,12 +2,13 @@ import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, ChoiceChips, DeviceFrame, Field, Notice, PageHeader, Screen, SideNavLayout, sideNavFrom, sideNavWidth, Text } from '@/components/ui';
+import { Button, ChoiceChips, DeviceFrame, Field, Notice, PageHeader, Screen, SideNavLayout, sideNavFrom, sideNavWidth, Text, TextField } from '@/components/ui';
 import { useLanguage, type Language } from '@/i18n';
 import type { AtlasData } from '@/lib/atlas/fixtures';
 import type { AtlasMessage } from '@/lib/atlas/frame';
 import { atlasGroups, findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
+import { setTestLoginKey, testLoginKey } from '@/lib/testProfile';
 import { compactBelow, pagePadding, spacing } from '@/theme';
 
 type AtlasAccount = 'out' | 'in' | 'shared' | 'twoSets';
@@ -35,15 +36,58 @@ function readChoice(language: Language, narrow: boolean): Choice {
   }
 }
 
-/** Whether this server signs test profiles in (pull request previews): an invalid name answers 400 there, 404 elsewhere. */
-function useTestLoginOn(): boolean | null {
-  const [on, setOn] = useState<boolean | null>(null);
+type TestLogin = 'checking' | 'on' | 'needsKey' | 'off';
+
+/**
+ * Whether this server signs test profiles in (pull request previews, and `dev` for whoever has its key): an invalid
+ * name answers 400 there, 401 where the key is missing or wrong, 404 where test login is off. `check` asks again,
+ * e.g. after the key was entered.
+ */
+function useTestLogin(): { state: TestLogin; check: () => void } {
+  const [state, setState] = useState<TestLogin>('checking');
+  const [round, setRound] = useState(0);
   useEffect(() => {
-    fetch('/test-login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: '!' }) })
-      .then((response) => setOn(response.status === 400))
-      .catch(() => setOn(false));
-  }, []);
-  return on;
+    const key = testLoginKey();
+    fetch('/test-login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(key ? { 'x-test-login-key': key } : {}) },
+      body: JSON.stringify({ name: '!' }),
+    })
+      .then((response) => setState(response.status === 400 ? 'on' : response.status === 401 ? 'needsKey' : 'off'))
+      .catch(() => setState('off'));
+  }, [round]);
+  return { state, check: () => setRound((count) => count + 1) };
+}
+
+/** Test login is on but asks for its key (the long-lived `dev` deployment): entered once, kept in this browser. */
+function TestKeyNotice({ wrong, onSaved }: { wrong: boolean; onSaved: () => void }) {
+  const { t } = useLanguage();
+  const [key, setKey] = useState('');
+  return (
+    <View style={styles.key}>
+      <Notice title={t('atlas.keyTitle')} text={t('atlas.keyText')} />
+      <Field label={t('atlas.keyLabel')} error={wrong ? t('atlas.keyWrong') : null}>
+        <TextField
+          accessibilityLabel={t('atlas.keyLabel')}
+          value={key}
+          onChangeText={setKey}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </Field>
+      <Button
+        label={t('atlas.keySave')}
+        size="small"
+        fit
+        disabled={!key.trim()}
+        onPress={() => {
+          setTestLoginKey(key.trim());
+          onSaved();
+        }}
+      />
+    </View>
+  );
 }
 
 /**
@@ -58,7 +102,8 @@ export default function ScreenAtlas() {
   const [reloads, setReloads] = useState(0);
   // Profiles whose first frame is ready (signed in, filled): the other widths of the same profile wait for it
   const [ready, setReady] = useState<string[]>([]);
-  const loginOn = useTestLoginOn();
+  const login = useTestLogin();
+  const loginOn = login.state === 'checking' ? null : login.state === 'on';
   const [query, setQuery] = useState('');
 
   const setChoice = (update: Partial<Choice>) => {
@@ -154,7 +199,8 @@ export default function ScreenAtlas() {
       <PageHeader title={t('atlas.title')} />
       <Text>{t('atlas.intro')}</Text>
       {Platform.OS !== 'web' ? <Notice title={t('atlas.webOnlyTitle')} text={t('atlas.webOnlyText')} /> : null}
-      {loginOn === false ? <Notice title={t('atlas.noLoginTitle')} text={t('atlas.noLoginText')} /> : null}
+      {login.state === 'needsKey' ? <TestKeyNotice wrong={!!testLoginKey()} onSaved={login.check} /> : null}
+      {login.state === 'off' ? <Notice title={t('atlas.noLoginTitle')} text={t('atlas.noLoginText')} /> : null}
 
       {screen ? <Text variant="heading">{t(`atlas.screens.${screen.key}`)}</Text> : null}
       {screen && screen.states.length > 1 ? (
@@ -242,6 +288,7 @@ export default function ScreenAtlas() {
 }
 
 const styles = StyleSheet.create({
+  key: { gap: spacing.m },
   toggles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
   // A field wider than the row shrinks to it, so its chips wrap
   toggle: { flexShrink: 1, minWidth: 0 },

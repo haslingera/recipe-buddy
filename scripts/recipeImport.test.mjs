@@ -605,3 +605,16 @@ test('the screen atlas has every screen', async () => {
   const missing = routes.filter((route) => !known.has(route));
   assert.deepEqual(missing, [], `Add these routes to src/lib/atlas/screens.ts: ${missing.join(', ')}`);
 });
+
+test('the test login key', async () => {
+  const { keyAccepted } = await import('../src/lib/testLogin/server.ts');
+  // Previews have no key to ask for
+  assert.equal(keyAccepted(null, {}), true);
+  assert.equal(keyAccepted('anything', {}), true);
+  const env = { TEST_LOGIN_KEY: 'correct-horse' };
+  assert.equal(keyAccepted('correct-horse', env), true);
+  assert.equal(keyAccepted(null, env), false);
+  assert.equal(keyAccepted('', env), false);
+  assert.equal(keyAccepted('correct-horsx', env), false);
+  assert.equal(keyAccepted('correct-horse-and-more', env), false);
+});

@@ -12,7 +12,7 @@ import { showDevTools } from '@/lib/devTools';
 import { setPendingImport } from '@/lib/linkImport';
 import { setPendingPhotos } from '@/lib/photoImport';
 import { samplePhoto } from '@/lib/samplePhoto';
-import { signsInByItself, testProfile } from '@/lib/testProfile';
+import { signsInByItself, testLoginKey, testProfile } from '@/lib/testProfile';
 
 /** The longest the frame waits for its test user to be signed in before it shows the screen anyway. */
 const signInWait = 25000;
@@ -90,7 +90,7 @@ export default function AtlasFrameScreen() {
       notifyAtlas({ atlas: 'ready', profile });
       setScenePath(path);
       // A server route (the test invite) is not a screen the router knows
-      if (path.startsWith('/test-invite')) window.location.replace(path);
+      if (path.startsWith('/test-invite')) window.location.replace(testLoginKey() ? `${path}&key=${encodeURIComponent(testLoginKey() as string)}` : path);
       else router.replace(path as never);
     })();
   }, [ready, profile, repository, language]);

@@ -7,6 +7,12 @@ export function profiled(name: string): string {
   return name;
 }
 
+export function testLoginKey(): string | null {
+  return null;
+}
+
+export function setTestLoginKey(_key: string | null) {}
+
 export function signsInByItself(_profile: string): boolean {
   return false;
 }
