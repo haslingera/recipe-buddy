@@ -12,6 +12,7 @@ export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 export { LargeTitle, useCollapsingTitle, type TitleMenu } from './CollapsingTitle';
 export { Divider } from './Divider';
 export { EmptyState } from './EmptyState';
+export { FeatureBand } from './FeatureBand';
 export { Field } from './Field';
 export { FileDrop } from './FileDrop';
 export { FormSection } from './FormSection';

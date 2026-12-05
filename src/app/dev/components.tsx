@@ -29,6 +29,7 @@ import {
   Divider,
   EmptyState,
   Field,
+  FeatureBand,
   FileDrop,
   FormSection,
   Grid,
@@ -203,6 +204,18 @@ function Catalog() {
         </Specimen>
         <Specimen name="MediaRow dimmed, no onPress">
           <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
+        </Specimen>
+        <Specimen name="FeatureBand (under a recipe someone sent, for a newcomer)">
+          <FeatureBand
+            title={t('tryIt.bandTitle', { name: 'Andreas' })}
+            features={[
+              { icon: LinkIcon, title: t('tryIt.saveTitle'), text: t('tryIt.saveText') },
+              { icon: ChefHatIcon, title: t('tryIt.cookTitle'), text: t('tryIt.cookText') },
+              { icon: ShareIcon, title: t('tryIt.listTitle'), text: t('tryIt.listText') },
+            ]}
+            action={{ label: t('tryIt.bandAction', { title: t('catalog.sampleTitle') }), onPress: noop }}
+            note={t('tryIt.bandNote')}
+          />
         </Specimen>
         {[0, 1, 2, 3, 4].map((count) => (
           <Specimen key={count} name={`MediaRow media={<PhotoCollage />} · ${count} photos`}>

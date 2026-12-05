@@ -40,6 +40,10 @@ type Props = {
   top?: ReactNode;
   /** Who added it, in a collection shared with others ("Added by Lena"); none for the account's own. */
   addedBy?: string | null;
+  /** Hints that invite trying the servings, the ticks and cooking mode (a recipe someone sent, for a newcomer). */
+  tryIt?: boolean;
+  /** A block after everything else, like what the app does under a recipe someone sent. */
+  bottom?: ReactNode;
   /** The cookbooks it is in, each opening its page. */
   cookbooks?: { id: string; name: string; onPress: () => void }[];
 };
@@ -49,7 +53,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -116,6 +120,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks }: Pro
           <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
         </View>
       ) : null}
+      {tryIt && recipe.ingredients.length ? (
+        <Text variant="hint" style={styles.controls}>
+          {recipe.servings ? t('tryIt.ingredients') : t('tryIt.ticks')}
+        </Text>
+      ) : null}
       {/* Only when something on the list really is in other units than the recipe's */}
       {converted ? (
         <Text variant="hint" style={styles.controls}>
@@ -179,6 +188,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks }: Pro
           {cooking ? (
             <Text variant="hint" style={styles.cookingHint}>
               {canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}
+            </Text>
+          ) : tryIt ? (
+            <Text variant="hint" style={styles.cookingHint}>
+              {canStayAwake === false ? t('tryIt.cookingNoWake') : t('tryIt.cooking')}
             </Text>
           ) : null}
         </View>
@@ -374,6 +387,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks }: Pro
             {arrive(6, steps)}
           </>
         )}
+        {bottom ? arrive(7, bottom) : null}
       </Screen>
       {writingNotes ? (
         <NotesSheet
