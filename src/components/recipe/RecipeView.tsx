@@ -17,7 +17,7 @@ import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
-import { sourceLink } from '@/lib/source';
+import { shortSource, sourceLink } from '@/lib/source';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
@@ -316,10 +316,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           // A website can be opened (in a new tab on the web); any other source is just named
           sourceUrl ? (
             <Text variant="hint">
-              {t('detail.sourceLabel')} <TextLink role="link" label={recipe.sourceNote} onPress={() => Linking.openURL(sourceUrl)} />
+              {t('detail.sourceLabel')} <TextLink role="link" label={shortSource(recipe.sourceNote) ?? recipe.sourceNote} onPress={() => Linking.openURL(sourceUrl)} />
             </Text>
           ) : (
-            <Text variant="hint">{t('detail.source', { source: recipe.sourceNote })}</Text>
+            <Text variant="hint">{t('detail.source', { source: shortSource(recipe.sourceNote) })}</Text>
           )
         ) : null}
         {addedBy ? <Text variant="hint">{t('detail.addedBy', { name: addedBy })}</Text> : null}

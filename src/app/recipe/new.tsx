@@ -9,6 +9,7 @@ import { useLanguage } from '@/i18n';
 import { spaceName, useCollections } from '@/lib/collections';
 import { takePendingCookbook } from '@/lib/cookbooks';
 import { clearPendingImport, readPendingImport } from '@/lib/linkImport';
+import { shortSource } from '@/lib/source';
 
 export default function NewRecipeScreen() {
   const repository = useRecipeRepository();
@@ -41,7 +42,7 @@ export default function NewRecipeScreen() {
         ) : imported ? (
           <Notice
             icon={LinkIcon}
-            title={t('importLink.importedFrom', { site: imported.recipe.sourceNote ?? '' })}
+            title={t('importLink.importedFrom', { site: shortSource(imported.recipe.sourceNote) ?? '' })}
             text={t('importLink.importedHint')}
           />
         ) : null
