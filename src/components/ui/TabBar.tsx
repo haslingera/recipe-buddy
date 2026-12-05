@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { colors, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
@@ -19,7 +19,6 @@ import { MeasureText } from './MeasureText';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 import { TooltipBubble } from './TooltipBubble';
-import { useReduceMotion } from './Appear';
 import { useToggleValue } from './useToggleValue';
 
 export type Tab = {
@@ -86,7 +85,6 @@ export function TabBar({
   const folded = useToggleValue(condensed);
   const shown = useToggleValue(visible, motion.base, visible, true);
   const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
-  const pill = useSelectedPill(selected);
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
   const [slidAway, setSlidAway] = useState(!visible);
@@ -113,10 +111,6 @@ export function TabBar({
       accessibilityRole="tablist"
       style={[styles.bar, compact ? styles.barCompact : styles.barWide, !placed && compact && styles.stretch]}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.pill, { left: pill.x, top: pill.y, width: pill.width, height: pill.height, opacity: pill.opacity }]}
-      />
       {tabs.map((tab) => {
         const on = tab.key === selected;
         const TabIcon = tab.icon;
@@ -126,11 +120,7 @@ export function TabBar({
         const labelFold = compact || !on ? folded : null;
         const labelStyle = compact ? styles.labelCompact : styles.labelWide;
         return (
-          <Animated.View
-            key={tab.key}
-            style={[{ height }, compact && styles.tabBox]}
-            onLayout={(event) => pill.onTabLayout(tab.key, event.nativeEvent.layout)}
-          >
+          <Animated.View key={tab.key} style={[{ height }, compact && styles.tabBox]}>
             <MeasureText
               text={tab.label}
               style={labelStyle}
@@ -303,77 +293,6 @@ export function TabBar({
   );
 }
 
-type TabLayout = { x: number; y: number; width: number; height: number };
-
-/**
- * The beige pill behind the selected tab, which slides to the next tab when another is chosen and otherwise follows its
- * tab while that moves (the bar condensing).
- */
-function useSelectedPill(selected: string | null) {
-  const reduce = useReduceMotion();
-  const [values] = useState(() => ({
-    x: new Animated.Value(0),
-    y: new Animated.Value(0),
-    width: new Animated.Value(0),
-    height: new Animated.Value(0),
-    opacity: new Animated.Value(0),
-  }));
-  const layouts = useRef<Record<string, TabLayout>>({});
-  const current = useRef<string | null>(selected);
-  const placed = useRef(false);
-
-  const place = (key: string, slide: boolean) => {
-    const layout = layouts.current[key];
-    if (!layout) return;
-    values.y.setValue(layout.y);
-    values.height.setValue(layout.height);
-    values.opacity.setValue(1);
-    if (!slide || reduce) {
-      values.x.setValue(layout.x);
-      values.width.setValue(layout.width);
-      return;
-    }
-    Animated.parallel([
-      Animated.timing(values.x, {
-        toValue: layout.x,
-        duration: motion.base,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: false,
-      }),
-      Animated.timing(values.width, {
-        toValue: layout.width,
-        duration: motion.base,
-        easing: Easing.inOut(Easing.cubic),
-        useNativeDriver: false,
-      }),
-    ]).start();
-  };
-
-  useEffect(() => {
-    current.current = selected;
-    if (!selected || !layouts.current[selected]) {
-      values.opacity.setValue(0);
-      placed.current = false;
-      return;
-    }
-    place(selected, placed.current);
-    placed.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
-
-  return {
-    ...values,
-    onTabLayout: (key: string, layout: TabLayout) => {
-      layouts.current[key] = layout;
-      // Its own tab moved or changed size (labels folding away): the pill goes with it, without sliding
-      if (key === current.current && (placed.current || !reduce)) {
-        place(key, false);
-        placed.current = true;
-      }
-    },
-  };
-}
-
 /**
  * The page's add button above the bar on a phone, right-aligned, and its way in and out: it comes in from the right edge
  * and leaves that way (a page without one, Settings), so it never passes behind the bar. Sliding out also fades it.
@@ -418,7 +337,6 @@ const styles = StyleSheet.create({
   barWide: { paddingHorizontal: 6, gap: 2 },
   stretch: { alignSelf: 'stretch' },
   // The bar is over the add button, which slides under it
-  pill: { position: 'absolute', borderRadius: radius.pill, backgroundColor: colors.pressedFill },
   barLayer: { zIndex: 2, flexShrink: 1 },
   barLayerCompact: { flex: 1 },
   dock: { position: 'absolute' },
