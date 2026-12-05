@@ -6,13 +6,14 @@ import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, StarRating, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
 import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
+import { shortIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
@@ -91,17 +92,15 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       clearTimeout(message);
     };
   }, [copies]);
-  // Ticks of the ingredients under the steps are their own, by step: "2:<ingredient id>"
-  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; stepTicks: Record<string, boolean>; servings: number | null }>({
+  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; servings: number | null }>({
     ticks: {},
-    stepTicks: {},
     servings: null,
   });
   // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
   // from them (and from `updatedAt`, which a sync can change without the recipe changing)
   const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null }) : undefined;
-  const current = view.stamp === stamp ? view : { ticks: {}, stepTicks: {}, servings: null };
-  const { ticks, stepTicks, servings } = current;
+  const current = view.stamp === stamp ? view : { ticks: {}, servings: null };
+  const { ticks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
   const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
   useStayAwake(cooking);
@@ -230,28 +229,21 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {/* Large steps have a hairline between them, the plain ones only space */}
             {cooking && index ? <Divider tight /> : null}
             <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0}>
-              {/* While cooking, what the step uses, to tick off as it goes in: the part this step takes, scaled like the list */}
-              {cooking && step.ingredients?.length
-                ? step.ingredients.map((link) => {
+              {/* While cooking, what the step uses as one quiet line: the part this step takes, scaled like the list. Ticking stays in the list above */}
+              {cooking && step.ingredients?.length ? (
+                <TakeLine
+                  label={t('cook.take')}
+                  items={step.ingredients.flatMap((link) => {
                     const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
-                    if (!ingredient) return null;
-                    const key = `${index}:${ingredient.id}`;
-                    return (
-                      <CheckRow
-                        key={key}
-                        size="small"
-                        value={
-                          link.amount != null && ingredient.amount !== null
-                            ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
-                            : formatShownQuantity(ingredient, language, factor, unitSystem).text
-                        }
-                        label={ingredient.name}
-                        checked={Boolean(stepTicks[key])}
-                        onChange={(checked) => change({ stepTicks: { ...stepTicks, [key]: checked } })}
-                      />
-                    );
-                  })
-                : null}
+                    if (!ingredient) return [];
+                    const amount =
+                      link.amount != null && ingredient.amount !== null
+                        ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                        : formatShownQuantity(ingredient, language, factor, unitSystem).text;
+                    return [{ amount, name: shortIngredientName(ingredient.name) }];
+                  })}
+                />
+              ) : null}
             </StepRow>
           </Fragment>
         ))

@@ -41,6 +41,7 @@ import {
   IconButton,
   Highlight,
   IconFacts,
+  TakeLine,
   ListGroup,
   ListRow,
   MediaRow,
@@ -356,6 +357,17 @@ function Catalog() {
             facts={[
               { value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
               { value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
+            ]}
+          />
+        </Specimen>
+        <Specimen name="TakeLine">
+          <TakeLine
+            label={t('cook.take')}
+            items={[
+              { amount: '1', name: 'piece ginger' },
+              { amount: '4', name: 'garlic cloves' },
+              { amount: '1½ tsp', name: 'ground coriander' },
+              { amount: '', name: 'salt' },
             ]}
           />
         </Specimen>
