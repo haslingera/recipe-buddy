@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -65,11 +65,14 @@ export function useKeyboardShown(): boolean {
     const onFocusIn = (event: FocusEvent) => setShown(typing(event.target));
     // The focus may move straight to another field, so look at where it went
     const onFocusOut = (event: FocusEvent) => setShown(typing(event.relatedTarget));
+    const recheck = () => setShown(typing(document.activeElement));
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
+    rechecks.add(recheck);
     return () => {
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
+      rechecks.delete(recheck);
     };
   }, []);
 
@@ -77,7 +80,52 @@ export function useKeyboardShown(): boolean {
   return Platform.OS === 'web' ? touch && shown : shown;
 }
 
+// A browser says nothing when the focused field is removed from the page, so whatever removes one says so here
+const rechecks = new Set<() => void>();
+
+/** A focused text field was just removed (web): the keyboard checks again where the focus is. */
+export function focusedFieldRemoved() {
+  // A moment later, so what came in its place (an add button that was hidden meanwhile) is listening by then
+  setTimeout(() => rechecks.forEach((recheck) => recheck()));
+}
+
 /** A text input in the browser, where typing brings up a touch device's keyboard. */
 function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+}
+
+// Something docked at the bottom of the window (the `Composer`) takes the floating controls' place while it is open,
+// keyboard or not (a computer has none)
+let docked = 0;
+const dockedListeners = new Set<() => void>();
+
+function subscribeDocked(listener: () => void) {
+  dockedListeners.add(listener);
+  return () => {
+    dockedListeners.delete(listener);
+  };
+}
+
+/** While the calling component is mounted (and `active`), the tab bar and the add button step aside. */
+export function useDockedAtBottom(active = true) {
+  useEffect(() => {
+    if (!active) return;
+    docked += 1;
+    dockedListeners.forEach((listener) => listener());
+    return () => {
+      docked -= 1;
+      dockedListeners.forEach((listener) => listener());
+    };
+  }, [active]);
+}
+
+/** Whether the floating controls step aside: the on-screen keyboard is up, or something is docked at the bottom. */
+export function useFloatingAside(): boolean {
+  const keyboard = useKeyboardShown();
+  const isDocked = useSyncExternalStore(
+    subscribeDocked,
+    () => docked > 0,
+    () => false,
+  );
+  return keyboard || isDocked;
 }

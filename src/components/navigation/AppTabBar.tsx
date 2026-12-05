@@ -2,9 +2,10 @@ import { useNavigationContainerRef, useRootNavigationState } from 'expo-router';
 import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
 
 import { TabBar, type Tab } from '@/components/ui';
-import { BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
+import { useGroceryCount } from '@/lib/useGroceries';
 
 type StackState = NavigationState;
 
@@ -23,6 +24,8 @@ function pageStack(state: NavigationState | PartialState<NavigationState> | unde
 export function AppTabBar() {
   const { t } = useLanguage();
   const navigation = useNavigationContainerRef();
+  // What is still to buy, on the grocery list's icon
+  const groceries = useGroceryCount();
   const stack = pageStack(useRootNavigationState());
   const top = stack?.routes[stack.index];
   if (!stack || !top || !pagesWithTabBar.has(top.name)) return null;
@@ -30,6 +33,7 @@ export function AppTabBar() {
   const items: Tab[] = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: groceries || undefined },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
   ];
 

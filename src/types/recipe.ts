@@ -81,3 +81,30 @@ export type Cookbook = {
 
 /** What the cookbook sheet edits. */
 export type CookbookInput = Pick<Cookbook, 'name' | 'description'>;
+
+/**
+ * One thing put on the grocery list: from a recipe (its ingredient, for the servings shown then) or typed in. The list
+ * shows those of the same name and unit as one row, their amounts added up (`src/lib/groceries.ts`), so each addition
+ * stays its own item and two people adding at once never overwrite each other.
+ */
+export type GroceryItem = {
+  id: string;
+  name: string;
+  amount: number | null;
+  /** Like an ingredient's: a key from `src/lib/units.ts`, or the text as typed. */
+  unit: string;
+  /** The recipe it came from (its title as it was then), or null for one typed in. */
+  recipeId: string | null;
+  recipeTitle: string | null;
+  /** Who added it: the account's user id as sync brings it, or null for one added on this device. */
+  addedBy: string | null;
+  /** When it was ticked off, or null while it is still to buy. */
+  tickedAt: string | null;
+  /** The collection whose list it is on, or null while it is on no account (signed out, or not synced yet). */
+  collectionId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** What adding to the list takes. */
+export type GroceryInput = Pick<GroceryItem, 'name' | 'amount' | 'unit' | 'recipeId' | 'recipeTitle'>;

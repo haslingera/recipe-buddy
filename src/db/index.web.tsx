@@ -3,11 +3,11 @@ import * as Crypto from 'expo-crypto';
 import type { ReactNode } from 'react';
 
 import { profiled } from '@/lib/testProfile';
-import type { Cookbook, Recipe, RecipeInput } from '@/types/recipe';
+import type { Cookbook, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
-import type { PhotoFile, RecipeRepository, SyncCookbook, SyncRecipe } from './repository';
+import type { PhotoFile, RecipeRepository, SyncCookbook, SyncGroceryItem, SyncRecipe } from './repository';
 
-export type { RecipeRepository, SyncRecipe, SyncStore } from './repository';
+export type { RecipeRepository, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
 // IndexedDB instead of SQLite on the web: SQLite's browser storage locks the file to one tab,
 // IndexedDB works in any number of tabs at once.
@@ -21,10 +21,13 @@ type PhotoRecord = { id: string; blob: Blob };
 type StoredRecipe = SyncRecipe & { changed: 0 | 1; onAccount: 0 | 1 };
 /** A cookbook as stored, with the same bookkeeping as a recipe. */
 type StoredCookbook = SyncCookbook & { changed: 0 | 1; onAccount: 0 | 1 };
+/** A grocery item as stored, with the same bookkeeping as a recipe. */
+type StoredGrocery = SyncGroceryItem & { changed: 0 | 1; onAccount: 0 | 1 };
 type RecipeDatabase = Dexie & {
   recipes: EntityTable<StoredRecipe, 'id'>;
   images: EntityTable<PhotoRecord, 'id'>;
   cookbooks: EntityTable<StoredCookbook, 'id'>;
+  groceries: EntityTable<StoredGrocery, 'id'>;
 };
 
 // Created lazily so static rendering at build time (Node, no IndexedDB) never touches them.
@@ -77,6 +80,10 @@ function getDatabase(): RecipeDatabase {
             recipe.cookbookIds ??= [];
           }),
       );
+    // The grocery list
+    database
+      .version(6)
+      .stores({ recipes: 'id, updatedAt, changed', images: 'id', cookbooks: 'id, changed', groceries: 'id, changed' });
   }
   return database;
 }
@@ -133,6 +140,14 @@ function toRecipe({ deletedAt, changed, onAccount, ...recipe }: StoredRecipe): R
 
 function toCookbook({ deletedAt, changed, onAccount, ...cookbook }: StoredCookbook): Cookbook {
   return cookbook;
+}
+
+function toGrocery({ deletedAt, changed, onAccount, ...item }: StoredGrocery): GroceryItem {
+  return item;
+}
+
+function toSyncGrocery({ changed, onAccount, ...item }: StoredGrocery): SyncGroceryItem {
+  return item;
 }
 
 function toSyncCookbook({ changed, onAccount, ...cookbook }: StoredCookbook): SyncCookbook {
@@ -302,6 +317,53 @@ const repository: RecipeRepository = {
     }
     notify();
   },
+  listGroceries: async () =>
+    (await getDatabase().groceries.toArray())
+      .filter((item) => !item.deletedAt)
+      .map(toGrocery)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  addGroceries: async (items, collectionId) => {
+    const start = Date.now();
+    // A millisecond apart, so the list keeps the order they were added in
+    const at = (index: number) => new Date(start + index).toISOString();
+    await getDatabase().groceries.bulkAdd(
+      items.map((input, index) => ({
+        ...input,
+        id: Crypto.randomUUID(),
+        addedBy: null,
+        tickedAt: null,
+        collectionId,
+        createdAt: at(index),
+        updatedAt: at(index),
+        deletedAt: null,
+        changed: 1 as const,
+        onAccount: 0 as const,
+      })),
+    );
+    notify();
+  },
+  tickGroceries: async (ids, ticked) => {
+    const now = new Date().toISOString();
+    await getDatabase()
+      .groceries.where('id')
+      .anyOf(ids)
+      .filter((item) => !item.deletedAt)
+      .modify({ tickedAt: ticked ? now : null, updatedAt: now, changed: 1 });
+    notify();
+  },
+  removeGroceries: async (ids) => {
+    const groceries = getDatabase().groceries;
+    const now = new Date().toISOString();
+    await getDatabase().transaction('rw', groceries, async () => {
+      for (const item of await groceries.bulkGet(ids)) {
+        if (!item || item.deletedAt) continue;
+        // Kept as a delete mark while the account has it, like a recipe
+        if (item.onAccount) await groceries.put({ ...item, deletedAt: now, updatedAt: now, changed: 1 });
+        else await groceries.delete(item.id);
+      }
+    });
+    notify();
+  },
   savePhoto,
   photoUrl,
   subscribe: (listener) => {
@@ -381,6 +443,14 @@ const repository: RecipeRepository = {
       return moved;
     },
     dropOutside: async (known) => {
+      const groceries = getDatabase().groceries;
+      const goneGroceries = await groceries
+        .filter((item) => !item.changed && item.collectionId !== null && !known.includes(item.collectionId))
+        .primaryKeys();
+      if (goneGroceries.length) {
+        await groceries.bulkDelete(goneGroceries);
+        notify();
+      }
       const cookbooks = getDatabase().cookbooks;
       const goneCookbooks = await cookbooks
         .filter((cookbook) => !cookbook.changed && cookbook.collectionId !== null && !known.includes(cookbook.collectionId))
@@ -401,7 +471,10 @@ const repository: RecipeRepository = {
     forgetAccount: async () => {
       const recipes = getDatabase().recipes;
       const cookbooks = getDatabase().cookbooks;
-      await getDatabase().transaction('rw', recipes, cookbooks, async () => {
+      const groceries = getDatabase().groceries;
+      await getDatabase().transaction('rw', recipes, cookbooks, groceries, async () => {
+        await groceries.filter((item) => !!item.deletedAt).delete();
+        await groceries.toCollection().modify({ changed: 1, onAccount: 0 });
         await recipes.filter((recipe) => !!recipe.deletedAt).delete();
         await recipes.toCollection().modify({ changed: 1, onAccount: 0 });
         await cookbooks.filter((cookbook) => !!cookbook.deletedAt).delete();
@@ -435,6 +508,51 @@ const repository: RecipeRepository = {
       else await cookbooks.put({ ...cookbook, deletedAt: null, changed: 0, onAccount: 1 });
       notify();
       return true;
+    },
+    changedGroceries: async () =>
+      (await getDatabase().groceries.where('changed').equals(1).sortBy('updatedAt')).map(toSyncGrocery),
+    markGroceryUploaded: async (id, updatedAt) => {
+      const groceries = getDatabase().groceries;
+      await getDatabase().transaction('rw', groceries, async () => {
+        const item = await groceries.get(id);
+        if (!item || item.updatedAt !== updatedAt) return;
+        if (item.deletedAt) await groceries.delete(id);
+        else await groceries.update(id, { changed: 0, onAccount: 1 });
+      });
+    },
+    applyRemoteGrocery: async (item) => {
+      const groceries = getDatabase().groceries;
+      const local = await groceries.get(item.id);
+      if (local?.changed && local.updatedAt >= item.updatedAt) return false;
+      if (
+        local
+          ? !local.changed && local.updatedAt === item.updatedAt && local.collectionId === item.collectionId &&
+            local.addedBy === item.addedBy
+          : item.deletedAt
+      ) {
+        return false;
+      }
+      if (item.deletedAt) await groceries.delete(item.id);
+      else await groceries.put({ ...item, deletedAt: null, changed: 0, onAccount: 1 });
+      notify();
+      return true;
+    },
+    adoptGroceries: async (listId, known) => {
+      const groceries = getDatabase().groceries;
+      let moved = 0;
+      await getDatabase().transaction('rw', groceries, async () => {
+        for (const item of await groceries.where('changed').equals(1).toArray()) {
+          if (item.collectionId === null) {
+            await groceries.update(item.id, { collectionId: listId });
+          } else if (!known.includes(item.collectionId)) {
+            // From another account: a new item on this one's list, under a new id
+            moved += 1;
+            await groceries.delete(item.id);
+            if (!item.deletedAt) await groceries.add({ ...item, id: Crypto.randomUUID(), collectionId: listId, addedBy: null, onAccount: 0 });
+          }
+        }
+      });
+      return moved;
     },
     photoBytes: async (imagePath) => {
       const record = await getDatabase().images.get(imagePath);

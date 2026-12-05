@@ -16,6 +16,7 @@ import { useAccount } from '@/lib/account';
 import { addedByName, canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
+import { useGroceries } from '@/lib/useGroceries';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
@@ -32,6 +33,7 @@ export default function RecipeDetailScreen() {
   // Which cookbooks it is in: the ticks, or a new cookbook to put it in
   const [filing, setFiling] = useState<'pick' | 'new' | null>(() => (atlasScene('cookbooks') ? 'pick' : null));
   const { all: allCookbooks } = useCookbooks();
+  const groceries = useGroceries();
   // How many recipes each collection has here, so an empty one left behind isn't offered as a place to move to
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
 
@@ -152,6 +154,7 @@ export default function RecipeDetailScreen() {
         photo={photo}
         mine={{ editable, onSave: saveMine }}
         tabBar
+        groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}
         cookbooks={inCookbooks.map((cookbook) => ({
           id: cookbook.id,

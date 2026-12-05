@@ -24,6 +24,7 @@ import {
   type ControlSize,
   Card,
   CheckRow,
+  Composer,
   Chip,
   ChoiceChips,
   Divider,
@@ -72,7 +73,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -252,6 +253,10 @@ function Catalog() {
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
         </Specimen>
+      </Section>
+
+      <Section title={t('catalog.composer')}>
+        <ComposerPlayground />
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
@@ -912,6 +917,9 @@ function CookingCatalog() {
           <CheckRow size="small" value="2 tbsp" label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} trailing={null} />
         </View>
       </Specimen>
+      <Specimen name="CheckRow mixed (over a list: some ticked shows a dash; ticking it ticks all)">
+        <SelectAllSpecimen />
+      </Specimen>
       <Specimen name="Stepper step format (amounts that aren't whole numbers; a label in the middle, not a field)">
         <Stepper
           size="small"
@@ -1381,12 +1389,70 @@ const styles = StyleSheet.create({
 });
 
 /** The tab bar in both looks, pressable, with a count on one tab. */
+function SelectAllSpecimen() {
+  const { t } = useLanguage();
+  const names = [t('catalog.sampleIngredient'), t('tabs.groceries')];
+  const [ticked, setTicked] = useState([true, false]);
+  const all = ticked.every(Boolean);
+  return (
+    <View>
+      <CheckRow
+        label={t('groceries.selectAll')}
+        checked={all}
+        mixed={!all && ticked.some(Boolean)}
+        done={false}
+        onChange={() => setTicked(ticked.map(() => !all))}
+      />
+      <Divider tight />
+      {names.map((name, index) => (
+        <CheckRow
+          key={name}
+          label={name}
+          checked={ticked[index]}
+          done={false}
+          onChange={(on) => setTicked(ticked.map((value, other) => (other === index ? on : value)))}
+        />
+      ))}
+    </View>
+  );
+}
+
+function ComposerPlayground() {
+  const { t } = useLanguage();
+  const [text, setText] = useState('');
+  const [added, setAdded] = useState<string[]>([]);
+  const suggestions = [t('catalog.sampleIngredient'), t('tabs.groceries')].filter((name) => name.toLowerCase().includes(text.trim().toLowerCase()));
+  return (
+    <Specimen name='Composer placement="inline" (docked on the keyboard on a page; Return or the arrow adds and keeps it open)'>
+      <View>
+        {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
+        <Composer
+          placement="inline"
+          value={text}
+          onChangeText={setText}
+          onSubmit={() => {
+            if (text.trim()) setAdded([...added, text.trim()]);
+            setText('');
+          }}
+          onClose={noop}
+          placeholder={t('groceries.placeholder')}
+          submitLabel={t('groceries.submit')}
+          suggestions={suggestions.map((name) => ({ key: name, label: name }))}
+          suggestionsLabel={t('groceries.boughtBefore')}
+          onSuggestion={(name) => setAdded([...added, name])}
+        />
+      </View>
+    </Specimen>
+  );
+}
+
 function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, badge: 5 },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 5 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
   ];
   return (

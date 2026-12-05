@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, floating, fonts, radius, shadow, spacing } from '@/theme';
 
-import { useFloatingLayout, useKeyboardShown } from './floating';
+import { useFloatingLayout, useFloatingAside } from './floating';
 import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
@@ -37,14 +37,14 @@ const badgeSize = 18;
  * spans the window `floating.side` in from its edges, each tab an icon above its label; from 640px it is only as wide
  * as its tabs, each a label beside its icon, and ends on the content's right edge. The selected tab sits in a beige pill,
  * a step darker than a hovered one.
- * It steps aside while the on-screen keyboard is up.
+ * It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({ tabs, selected, onSelect, placement = 'floating', compact: forceCompact }: Props) {
   const layout = useFloatingLayout();
-  const keyboard = useKeyboardShown();
+  const aside = useFloatingAside();
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
-  if (placed && keyboard) return null;
+  if (placed && aside) return null;
 
   return (
     <View

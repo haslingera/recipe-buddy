@@ -82,6 +82,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
           { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', scene: 'cookbooks', needsRecipes: true },
           { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', scene: 'send', needsRecipes: true, needsAccount: true },
+          { key: 'groceries', label: 'grocerySheet', path: '/recipe/{recipe:full}', scene: 'groceries', needsRecipes: true },
           { key: 'gone', label: 'recipeGone', path: '/recipe/gone' },
         ],
       },
@@ -106,6 +107,20 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
           { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
           { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'groceries',
+    screens: [
+      {
+        key: 'groceries',
+        route: 'groceries',
+        states: [
+          // With no recipes the list is empty too
+          { key: 'list', label: 'groceriesList', path: '/groceries' },
+          { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
         ],
       },
     ],

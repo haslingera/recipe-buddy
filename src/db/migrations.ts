@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 7;
+const DATABASE_VERSION = 8;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -83,6 +83,29 @@ export async function migrateDb(db: SQLiteDatabase) {
       );
     `);
     version = 7;
+  }
+
+  if (version === 7) {
+    // The grocery list: one row per thing put on it, with the same sync bookkeeping as recipes
+    await db.execAsync(`
+      CREATE TABLE groceries (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        amount REAL,
+        unit TEXT NOT NULL DEFAULT '',
+        recipe_id TEXT,
+        recipe_title TEXT,
+        added_by TEXT,
+        ticked_at TEXT,
+        collection_id TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        deleted_at TEXT,
+        changed INTEGER NOT NULL DEFAULT 1,
+        on_account INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+    version = 8;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
