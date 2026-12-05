@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 
 import { HeaderActions, IconButton, useCompact } from '@/components/ui';
+import { AppTabBar } from '@/components/navigation/AppTabBar';
 import { WebStyles } from '@/components/WebStyles';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
@@ -44,7 +45,11 @@ export default function RootLayout() {
         <SyncProvider>
           <StatusBar style="dark" />
           <WebStyles />
-          <AppStack />
+          <View style={{ flex: 1 }}>
+            <AppStack />
+            {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
+            <AppTabBar />
+          </View>
         </SyncProvider>
       </DatabaseProvider>
     </LanguageProvider>
@@ -56,6 +61,10 @@ const noTitle = () => null;
 // Nothing to go back to on the list. On the web the bar puts its title 4px after the left slot, so this slot is the
 // rest of the way to the content's edge (pagePadding), and the title lines up with the cards
 const listLeft = Platform.OS === 'web' ? () => <View style={{ width: pagePadding - 4 }} /> : () => null;
+
+// A tab's page (see src/lib/tabs.ts) isn't deeper than the one before it: no back button, no swiping back, and it
+// appears at once when its tab is chosen
+const tabPage = { headerLeft: listLeft, headerBackVisible: false, gestureEnabled: false, animation: 'none' } as const;
 
 function AppStack() {
   useTestLogin();
@@ -99,10 +108,11 @@ function AppStack() {
       }}
     >
       {/* These pages show their title in the bar on a phone and large in the content (PageHeader) from 640px. `title` also names the tab and "back" */}
-      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, headerLeft: listLeft }} />
+      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />
+      <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />
       <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle }} />
+      <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle, ...tabPage }} />
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
       {/* Its title is the collection's name, set by the page */}

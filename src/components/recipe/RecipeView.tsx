@@ -47,6 +47,8 @@ type Props = {
   bottom?: ReactNode;
   /** The cookbooks it is in, each opening its page. */
   cookbooks?: { id: string; name: string; onPress: () => void }[];
+  /** The page has the floating tab bar under it (the recipe page), so its end and the toast leave room for it. */
+  tabBar?: boolean;
 };
 
 /**
@@ -54,7 +56,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -332,7 +334,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 
   return (
     <>
-      <Screen titleInContent contentContainerStyle={styles.content}>
+      <Screen titleInContent floating={tabBar ? 'bar' : undefined} contentContainerStyle={styles.content}>
         {top ? arrive(0, top) : null}
         {sideBySide && cover ? (
           // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
@@ -405,6 +407,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         visible={toast}
         title={recipe.ingredients.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: recipe.ingredients.length })}
         text={t('detail.copiedHint')}
+        floating={tabBar ? 'bar' : undefined}
       />
     </>
   );

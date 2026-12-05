@@ -31,6 +31,7 @@ import {
   Field,
   FeatureBand,
   FileDrop,
+  FloatingAction,
   FormSection,
   Grid,
   GridCell,
@@ -62,6 +63,7 @@ import {
   type SideNavGroup,
   StarRating,
   Stepper,
+  TabBar,
   Tappable,
   Text,
   TextLink,
@@ -70,7 +72,7 @@ import {
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, languages, useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -187,7 +189,7 @@ function Catalog() {
     >
     <RegistryContext.Provider value={register}>
     <ShownContext.Provider value={shown}>
-    <Screen contentContainerStyle={styles.content}>
+    <Screen floating="bar" contentContainerStyle={styles.content}>
       <Text variant="hint">{t('catalog.intro')}</Text>
       <ListGroup accessibilityRole="radiogroup">
         {languages.map((value) => (
@@ -244,6 +246,14 @@ function Catalog() {
         />
       </Section>
 
+      <Section title={t('catalog.navigation')}>
+        <TabBarPlayground />
+        <Specimen name='FloatingAction placement="inline" (floats above the tab bar on a page)'>
+          <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
+          <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+      </Section>
+
       <Section title={t('catalog.iconButtons')}>
         <IconButtonPlayground />
       </Section>
@@ -253,14 +263,10 @@ function Catalog() {
         <Specimen name="PageHeader title">
           <PageHeader title={t('form.newTitle')} forceShow />
         </Specimen>
-        <Specimen name="PageHeader title action (shortLabel on a narrow window)">
-          <PageHeader title={t('list.title')} action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }} forceShow />
-        </Specimen>
         <Specimen name="PageHeader titleMenu (the title opens a choice, like the overview's collections)">
           <PageHeader
             title={t('collections.all')}
             titleMenu={{ label: t('collections.choose'), onPress: noop }}
-            action={{ label: t('list.add'), shortLabel: t('list.addShort'), onPress: noop }}
             forceShow
           />
         </Specimen>
@@ -1373,3 +1379,24 @@ const styles = StyleSheet.create({
   // As narrow as the room between the buttons of a phone's bar
   barTitleFrame: { flexDirection: 'row', maxWidth: 240 },
 });
+
+/** The tab bar in both looks, pressable, with a count on one tab. */
+function TabBarPlayground() {
+  const { t } = useLanguage();
+  const [selected, setSelected] = useState('recipes');
+  const tabs = [
+    { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, badge: 5 },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+  ];
+  return (
+    <>
+      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy)'>
+        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
+        <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+    </>
+  );
+}

@@ -3,6 +3,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } fro
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { useCollapsingTitle } from './CollapsingTitle';
+import { FloatingAction } from './FloatingAction';
+import { useFloatingLayout, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 
 /**
@@ -12,10 +14,16 @@ import { pageScroll } from './pageScroll';
 type Props = ScrollViewProps & {
   /** On a phone the page's own title is large in the content, right under the bar (the recipe page), not in the bar. */
   titleInContent?: boolean;
+  /** The page has the floating tab bar under it (`bar`), or the bar and an add button (`action`): its end leaves room for them. */
+  floating?: FloatingKind;
+  /** The page's add action, floating above the tab bar (`FloatingAction`). Implies `floating="action"`. */
+  action?: { label: string; onPress: () => void };
 };
 
-export function Screen({ contentContainerStyle, titleInContent, children, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, floating: under, action, children, ...props }: Props) {
+  const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
+  const layout = useFloatingLayout();
   const collapsing = useCollapsingTitle();
 
   return (
@@ -24,13 +32,19 @@ export function Screen({ contentContainerStyle, titleInContent, children, ...pro
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingTop: pageTopPadding(width, titleInContent) }, contentContainerStyle]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: pageTopPadding(width, titleInContent) },
+          floating && { paddingBottom: layout.room(floating === 'action') },
+          contentContainerStyle,
+        ]}
         {...pageScroll}
         {...collapsing.scrollProps}
         {...props}
       >
         {collapsing.wrap(children)}
       </ScrollView>
+      {action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
 }

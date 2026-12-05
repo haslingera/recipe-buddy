@@ -1,0 +1,48 @@
+import { useNavigationContainerRef, useRootNavigationState } from 'expo-router';
+import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
+
+import { TabBar, type Tab } from '@/components/ui';
+import { BookIcon, ChefHatIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { useLanguage } from '@/i18n';
+import { pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
+
+type StackState = NavigationState;
+
+/** The root layout's stack. Expo Router puts it inside a route of its own (its root slot) when it has one. */
+function pageStack(state: NavigationState | PartialState<NavigationState> | undefined): StackState | null {
+  if (!state?.routes?.length) return null;
+  const only = state.routes.length === 1 ? state.routes[0] : null;
+  if (only?.name === '__root' && only.state) return pageStack(only.state as NavigationState);
+  return state as StackState;
+}
+
+/**
+ * The floating tab bar over the whole app, shown on the tabs' pages and the pages opened from them. Choosing a tab
+ * resets the one stack of pages to the overview with that tab's page on top (see `src/lib/tabs.ts`).
+ */
+export function AppTabBar() {
+  const { t } = useLanguage();
+  const navigation = useNavigationContainerRef();
+  const stack = pageStack(useRootNavigationState());
+  const top = stack?.routes[stack.index];
+  if (!stack || !top || !pagesWithTabBar.has(top.name)) return null;
+
+  const items: Tab[] = [
+    { key: 'recipes', label: t('tabs.recipes'), icon: ChefHatIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+  ];
+
+  const choose = (key: string) => {
+    const current = pageStack(navigation.getRootState());
+    if (!current) return;
+    const routes = stackForTab(current.routes.slice(0, current.index + 1), key as TabKey);
+    if (!routes) return;
+    // The router wants the whole state back, not just the pages: the stack as it is with its new pages (it gives a
+    // page that is new its key)
+    const next = { ...current, index: routes.length - 1, routes, stale: false };
+    navigation.dispatch({ ...CommonActions.reset(next as NavigationState), target: current.key });
+  };
+
+  return <TabBar tabs={items} selected={tabOf(stack.routes.slice(0, stack.index + 1))} onSelect={choose} />;
+}

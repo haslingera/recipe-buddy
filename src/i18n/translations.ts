@@ -1,11 +1,15 @@
 const de = {
+  tabs: {
+    recipes: 'Rezepte',
+    cookbooks: 'Kochbücher',
+    settings: 'Einstellungen',
+  },
   list: {
     addedBy: 'von %{name}',
     title: 'Meine Rezepte',
     emptyTitle: 'Noch keine Rezepte',
     emptyText: 'Füge dein erstes Rezept per Link oder Foto hinzu oder schreib es selbst.',
     add: 'Rezept hinzufügen',
-    addShort: 'Neu',
     search: 'Rezepte durchsuchen',
     clearSearch: 'Suche löschen',
     tagFilters: 'Nach Tags filtern',
@@ -152,6 +156,7 @@ const de = {
     countOne: '1 Rezept',
     countMany: '%{count} Rezepte',
     new: 'Neues Kochbuch',
+    add: 'Kochbuch hinzufügen',
     emptyTitle: 'Noch keine Kochbücher',
     emptyText: 'Stell Rezepte zusammen, die zusammengehören, etwa Weihnachtsbäckerei oder schnelle Abendessen. Ein Rezept kann in mehreren sein.',
     newTitle: 'Neues Kochbuch',
@@ -695,6 +700,7 @@ const de = {
     typography: 'Schrift',
     buttons: 'Buttons',
     toast: 'Hinweis (Toast)',
+    navigation: 'Navigation',
     toastShow: 'Hinweis zeigen',
     iconButtons: 'Icon-Buttons',
     chips: 'Chips',
@@ -766,13 +772,17 @@ const de = {
 export type Translations = typeof de;
 
 const en: Translations = {
+  tabs: {
+    recipes: 'Recipes',
+    cookbooks: 'Cookbooks',
+    settings: 'Settings',
+  },
   list: {
     addedBy: 'by %{name}',
     title: 'My recipes',
     emptyTitle: 'No recipes yet',
     emptyText: 'Add your first recipe from a link or a photo, or write it yourself.',
     add: 'Add recipe',
-    addShort: 'Add',
     search: 'Search recipes',
     clearSearch: 'Clear search',
     tagFilters: 'Filter by tags',
@@ -919,6 +929,7 @@ const en: Translations = {
     countOne: '1 recipe',
     countMany: '%{count} recipes',
     new: 'New cookbook',
+    add: 'Add cookbook',
     emptyTitle: 'No cookbooks yet',
     emptyText: 'Gather recipes that belong together, like Christmas baking or quick weeknight dinners. A recipe can be in several.',
     newTitle: 'New cookbook',
@@ -1462,6 +1473,7 @@ const en: Translations = {
     typography: 'Type',
     buttons: 'Buttons',
     toast: 'Toast',
+    navigation: 'Navigation',
     toastShow: 'Show the toast',
     iconButtons: 'Icon buttons',
     chips: 'Chips',

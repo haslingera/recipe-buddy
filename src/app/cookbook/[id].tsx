@@ -18,7 +18,6 @@ import {
   Text,
   TextField,
   TextLink,
-  useCompact,
   useScreenVisit,
 } from '@/components/ui';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -36,7 +35,6 @@ export default function CookbookScreen() {
   const { t } = useLanguage();
   const repository = useRecipeRepository();
   const visit = useScreenVisit();
-  const compact = useCompact();
   const { all } = useCookbooks();
   const { collections, userId } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
@@ -60,7 +58,7 @@ export default function CookbookScreen() {
 
   if (all && !cookbook) {
     return (
-      <Screen>
+      <Screen floating="bar">
         <EmptyState title={t('cookbooks.gone')} />
       </Screen>
     );
@@ -74,7 +72,8 @@ export default function CookbookScreen() {
   const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
   return (
-    <Screen>
+    // While it is empty, the button in the empty state takes over
+    <Screen floating="bar" action={recipes.length ? { label: t('list.add'), onPress: addRecipe } : undefined}>
       <Stack.Screen
         options={{
           title: cookbook.name,
@@ -88,17 +87,12 @@ export default function CookbookScreen() {
                   { label: t('cookbooks.delete'), icon: TrashIcon, onPress: () => setDeleting(true), destructive: true },
                 ]}
               />
-              {/* On a phone the title row is gone, so the add action is here, as in the overview */}
-              {compact && recipes.length ? <IconButton icon={PlusIcon} label={t('list.add')} onPress={addRecipe} filled /> : null}
             </HeaderActions>
           ),
         }}
       />
       <View style={styles.header}>
-        <PageHeader
-          title={cookbook.name}
-          action={recipes.length ? { label: t('list.add'), shortLabel: t('list.addShort'), onPress: addRecipe } : undefined}
-        />
+        <PageHeader title={cookbook.name} />
         {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
       </View>
       {recipes.length > 5 ? (

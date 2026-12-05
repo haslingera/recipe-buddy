@@ -151,6 +151,7 @@ export default function RecipeDetailScreen() {
         recipe={recipe}
         photo={photo}
         mine={{ editable, onSave: saveMine }}
+        tabBar
         addedBy={addedByName(recipe, collections, userId)}
         cookbooks={inCookbooks.map((cookbook) => ({
           id: cookbook.id,

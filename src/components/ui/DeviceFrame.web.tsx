@@ -36,6 +36,9 @@ export function DeviceFrame({ src, label, width, height, scale }: Props) {
             height,
             border: 0,
             display: 'block',
+            // The box around it is the drawn (smaller) size; in a flex box the frame would shrink to it and the page
+            // inside would lay itself out for a window that short
+            flexShrink: 0,
             background: colors.background,
             transform: `scale(${scale})`,
             transformOrigin: '0 0',

@@ -117,6 +117,21 @@ export function titleGap(windowWidth: number): number {
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
 export const pageWidth = 960;
 
+/**
+ * The floating tab bar and the add button above it. On a phone the bar spans the window, `side` in from its edges; from
+ * 640px it is only as wide as its tabs and ends on the content's right edge, like the add button above it.
+ */
+export const floating = {
+  /** Height of the bar on a phone (icon above its label) and from 640px (label beside the icon). */
+  barHeight: 62,
+  barHeightWide: 56,
+  /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
+  side: 12,
+  bottom: 14,
+  /** Room between the bar and the add button above it. */
+  gap: 12,
+};
+
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
 
@@ -134,6 +149,22 @@ export const shadow = {
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
+  },
+  /** The tab bar, floating over the page: soft and wide, so it lifts off without a hard edge. */
+  floatingBar: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
+  floatingAction: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   /** The knob of a switch: a hairline of depth, no more. */
   thumb: {

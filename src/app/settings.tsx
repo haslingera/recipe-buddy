@@ -40,7 +40,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <Screen>
+    <Screen floating="bar">
       <PageHeader title={t('settings.title')} />
       <AccountSection />
       <SharingSection />

@@ -618,3 +618,31 @@ test('the test login key', async () => {
   assert.equal(keyAccepted('correct-horsx', env), false);
   assert.equal(keyAccepted('correct-horse-and-more', env), false);
 });
+
+const { tabOf, stackForTab } = await import('../src/lib/tabs.ts');
+
+test('the tab a stack of pages belongs to', () => {
+  const names = (...list) => list.map((name) => ({ name }));
+  assert.equal(tabOf(names('index')), 'recipes');
+  assert.equal(tabOf(names('index', 'recipe/[id]')), 'recipes');
+  assert.equal(tabOf(names('index', 'cookbooks', 'cookbook/[id]', 'recipe/[id]')), 'cookbooks');
+  assert.equal(tabOf(names('index', 'settings', 'sharing')), 'settings');
+  // A recipe opened by link has nothing under it but the overview
+  assert.equal(tabOf(names('recipe/[id]')), 'recipes');
+});
+
+test('choosing a tab', () => {
+  const home = { name: 'index', key: 'index-1' };
+  const cookbooks = { name: 'cookbooks', key: 'cookbooks-1' };
+  const recipe = { name: 'recipe/[id]', key: 'recipe-1' };
+  // The overview keeps its place, the tab's page goes on top of it
+  assert.deepEqual(stackForTab([home, recipe], 'cookbooks'), [home, { name: 'cookbooks' }]);
+  assert.deepEqual(stackForTab([home, cookbooks, recipe], 'recipes'), [home]);
+  // Back to a tab's own page from deeper in it
+  assert.deepEqual(stackForTab([home, cookbooks, recipe], 'cookbooks'), [home, cookbooks]);
+  // Nothing to do on the tab's own page
+  assert.equal(stackForTab([home], 'recipes'), null);
+  assert.equal(stackForTab([home, cookbooks], 'cookbooks'), null);
+  // Opened by link, with no overview under it yet
+  assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
+});
