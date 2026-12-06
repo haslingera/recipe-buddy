@@ -235,6 +235,7 @@ export function TabBar({
   const scrimCondensedHeight = (compact ? floating.scrimCompactCondensed : floating.scrimCondensed) + layout.bottom;
   return (
     <>
+      {/* The height runs in JS and the fade natively, which one animated view can't do on iOS and Android: two nested */}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -244,22 +245,23 @@ export function TabBar({
               inputRange: [0, 1],
               outputRange: [scrimHeight, scrimCondensedHeight],
             }),
-            opacity: shown,
           },
           gone && styles.hidden,
         ]}
       >
-        <Svg width="100%" height="100%" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id="floatingScrim" x1="0" y1="1" x2="0" y2="0">
-              <Stop offset="0" stopColor={colors.background} stopOpacity={0.6} />
-              <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.6} />
-              <Stop offset="0.62" stopColor={colors.background} stopOpacity={0.4} />
-              <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#floatingScrim)" />
-        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="floatingScrim" x1="0" y1="1" x2="0" y2="0">
+                <Stop offset="0" stopColor={colors.background} stopOpacity={0.6} />
+                <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.6} />
+                <Stop offset="0.62" stopColor={colors.background} stopOpacity={0.4} />
+                <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#floatingScrim)" />
+          </Svg>
+        </Animated.View>
       </Animated.View>
       <Animated.View
         pointerEvents={visible ? 'box-none' : 'none'}
@@ -326,14 +328,17 @@ function AddSlot({
       (height) => height + floating.barPadding * 2 + StyleSheet.hairlineWidth * 2 + floating.gap,
     ),
   });
+  // `bottom` runs in JS and the slide and fade natively: one animated view can't have both, so the slide is nested
   return (
     <Animated.View
       pointerEvents={present ? 'box-none' : 'none'}
       aria-hidden={!present}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.addAbove, { bottom, opacity, transform: slide }]}
+      style={[styles.addAbove, { bottom }]}
     >
-      <ActionButton label={spec.label} onPress={spec.onPress} icon={spec.icon} condensed={condensed} />
+      <Animated.View style={{ opacity, transform: slide }}>
+        <ActionButton label={spec.label} onPress={spec.onPress} icon={spec.icon} condensed={condensed} />
+      </Animated.View>
     </Animated.View>
   );
 }
