@@ -12,7 +12,7 @@ import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIco
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
-import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
+import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { shortIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
@@ -119,7 +119,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const wide = sideBySide;
   // In the unit system chosen in Settings, where an amount converts
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
-  const converted = quantities.some((quantity) => quantity.converted);
+  const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
+  const converted = quantities.some((quantity) => quantity.converted) || names.some((name, index) => name !== recipe.ingredients[index].name);
 
   const ingredients = (
     <View>
@@ -150,7 +151,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           <CheckRow
             size="small"
             value={quantities[index].text}
-            label={ingredient.name}
+            label={names[index]}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
           />
@@ -240,7 +241,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                       link.amount != null && ingredient.amount !== null
                         ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
                         : formatShownQuantity(ingredient, language, factor, unitSystem).text;
-                    return [{ amount, name: shortIngredientName(ingredient.name) }];
+                    return [{ amount, name: formatShownName(shortIngredientName(ingredient.name), language, unitSystem) }];
                   })}
                 />
               ) : null}

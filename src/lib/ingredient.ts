@@ -1,6 +1,7 @@
 import { localeFor, type Language } from '@/i18n';
 
 import { formatAmount } from './format';
+import { convertNameUnits } from './nameUnits';
 import { splitRangeEnd, tidyName } from './ingredientText';
 import { convertAmount, roundAmount, type UnitSystem } from './unitConversion';
 import { findUnitKey, unitLabel } from './units';
@@ -163,6 +164,11 @@ export function formatShownQuantity(
     return { text, converted: true };
   }
   return { text: [formatScaledAmount(other.amount, language), unitLabel(other.unit, language, other.amount)].join(' '), converted: true };
+}
+
+/** An ingredient's name with the sizes written in it ("14-ounce can") in the chosen unit system. */
+export function formatShownName(name: string, language: Language, system: UnitSystem): string {
+  return convertNameUnits(name, system, localeFor(language));
 }
 
 /** The part of an ingredient a step uses, like `formatPartQuantity`, in the chosen unit system where it converts. */
