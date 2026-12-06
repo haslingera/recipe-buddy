@@ -53,7 +53,15 @@ export function scaleAmounts<S extends StepLike>(
   }
 
   return {
-    ingredients: ingredients.map((item) => (item.amount === null ? item : { ...item, amount: scale(item.id, item.amount, item.unit) })),
+    ingredients: ingredients.map((item) =>
+      item.amount === null
+        ? item
+        : {
+            ...item,
+            amount: scale(item.id, item.amount, item.unit),
+            ...(item.amountMax !== undefined ? { amountMax: scale(`${item.id}:max`, item.amountMax, item.unit) } : {}),
+          },
+    ),
     steps: steps.map((step) =>
       step.ingredients?.some((link) => typeof link.amount === 'number')
         ? {
@@ -72,7 +80,15 @@ export function scaleAmounts<S extends StepLike>(
 export function unscaleAmounts<S extends StepLike>(ingredients: Ingredient[], steps: S[], scaling: Scaling): { ingredients: Ingredient[]; steps: S[] } {
   const back = (key: string, amount: number) => (scaling.scaled[key] === amount && scaling.written[key] !== undefined ? scaling.written[key] : amount);
   return {
-    ingredients: ingredients.map((item) => (item.amount === null ? item : { ...item, amount: back(item.id, item.amount) })),
+    ingredients: ingredients.map((item) =>
+      item.amount === null
+        ? item
+        : {
+            ...item,
+            amount: back(item.id, item.amount),
+            ...(item.amountMax !== undefined ? { amountMax: back(`${item.id}:max`, item.amountMax) } : {}),
+          },
+    ),
     steps: steps.map((step) =>
       step.ingredients?.some((link) => typeof link.amount === 'number')
         ? {

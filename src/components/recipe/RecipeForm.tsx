@@ -1,9 +1,10 @@
 import * as Crypto from 'expo-crypto';
+import { Stack } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, Button, HeaderActions, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -602,6 +603,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     </FormSection>
   );
 
+  const compact = useCompact();
+  const headerSave = <Button size="small" fit label={saving ? t('form.saving') : submitLabel} onPress={submit} disabled={saving} />;
+
   const footer = (
     <View style={styles.footer}>
       <Button
@@ -620,7 +624,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
       <Screen>
-        <PageHeader title={heading} />
+        {/* Save is always in reach at the top: in the navigation bar on a phone, beside the title from 640px */}
+        <Stack.Screen options={{ headerRight: compact ? () => <HeaderActions>{headerSave}</HeaderActions> : undefined }} />
+        <PageHeader title={heading} trailing={compact ? undefined : headerSave} />
         {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
             photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
             twelve, with the photo first. The description and source always span all twelve */}

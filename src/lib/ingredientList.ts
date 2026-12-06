@@ -9,7 +9,7 @@ import { formatShownQuantity } from './ingredient';
 import type { UnitSystem } from './unitConversion';
 
 export function ingredientListText(
-  ingredients: Pick<Ingredient, 'amount' | 'unit' | 'name'>[],
+  ingredients: Pick<Ingredient, 'amount' | 'amountMax' | 'unit' | 'name'>[],
   language: Language,
   factor = 1,
   system: UnitSystem = 'written',

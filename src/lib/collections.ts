@@ -142,19 +142,15 @@ export function sharedCollection(collections: Collection[] | null): Collection |
 }
 
 /**
- * The collections to switch between: the account's own default one is left out while it is empty and there is
- * another (after joining someone with all your recipes, it stays behind unseen), unless it is the one shown.
+ * The collections to switch between: all of them. The account's own one stays even when it is empty (after moving
+ * everything into the shared recipes, or deleting it all), so there is always a way back to it.
  */
 export function visibleCollections(
   collections: Collection[] | null,
-  counts: Map<string, number>,
-  shownId: string | null,
+  _counts?: Map<string, number>,
+  _shownId?: string | null,
 ): Collection[] {
-  if (!collections) return [];
-  const home = homeCollection(collections);
-  return collections.filter(
-    (collection) => collection !== home || collections.length === 1 || collection.id === shownId || (counts.get(collection.id) ?? 0) > 0,
-  );
+  return collections ?? [];
 }
 
 /** A set of recipes, named by the people in it: "Andreas & Lena", or "Just you"; a collection with a name of its own keeps it. */
