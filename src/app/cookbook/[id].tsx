@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AddRecipesSheet } from '@/components/recipe/AddRecipesSheet';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
@@ -17,16 +18,18 @@ import {
   Text,
   TextField,
   TextLink,
+  Toast,
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { addedByName, useCollections } from '@/lib/collections';
+import { atlasScene } from '@/lib/atlas/frame';
+import { addedByName, addedByYou, homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
-import { labelGap, spacing } from '@/theme';
+import { labelGap, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
@@ -40,13 +43,20 @@ export default function CookbookScreen() {
   const { collections, userId } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  // Every recipe, for choosing which to add
+  const [everyRecipe, setEveryRecipe] = useState<Recipe[]>([]);
+  const [adding, setAdding] = useState(() => atlasScene('addRecipes'));
+  const [added, setAdded] = useState(0);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const load = () => {
-      repository.list().then((list) => setRecipes(list.filter((recipe) => recipe.cookbookIds.includes(id))));
+      repository.list().then((list) => {
+        setEveryRecipe(list);
+        setRecipes(list.filter((recipe) => recipe.cookbookIds.includes(id)));
+      });
     };
     load();
     return repository.subscribe(load);
@@ -66,10 +76,16 @@ export default function CookbookScreen() {
   }
   if (!cookbook || !recipes) return null;
 
-  const addRecipe = () => {
+  const newRecipe = () => {
+    setAdding(false);
     setPendingCookbook(cookbook.id);
     router.push('/add');
   };
+  // The recipes of the cookbook's collection that aren't in it yet; without any, there is only a new one to write
+  const home = homeCollection(collections);
+  const place = (collectionId: string | null) => collectionId ?? home?.id ?? null;
+  const candidates = everyRecipe.filter((recipe) => !recipe.cookbookIds.includes(cookbook.id) && place(recipe.collectionId) === place(cookbook.collectionId));
+  const addRecipe = () => (candidates.length ? setAdding(true) : newRecipe());
   const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
   const menu = (
@@ -141,6 +157,7 @@ export default function CookbookScreen() {
             <RecipeRow
               recipe={recipe}
               addedBy={addedByName(recipe, collections, userId)}
+                addedByYou={addedByYou(recipe, collections, userId)}
               onPress={() => router.push(`/recipe/${recipe.id}`)}
             />
           )}
@@ -151,6 +168,28 @@ export default function CookbookScreen() {
           <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
         </Card>
       ) : null}
+      {adding ? (
+        <AddRecipesSheet
+          recipes={candidates}
+          onNew={newRecipe}
+          onAdd={async (ids) => {
+            for (const recipeId of ids) {
+              const recipe = everyRecipe.find((other) => other.id === recipeId);
+              if (recipe) await repository.setCookbooks(recipeId, [...recipe.cookbookIds, cookbook.id]);
+            }
+            setAdding(false);
+            setAdded(ids.length);
+            setTimeout(() => setAdded(0), motion.toast);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      ) : null}
+      <Toast
+        visible={added > 0}
+        title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
+        text={cookbook.name}
+        floating="bar"
+      />
       {editing ? (
         <CookbookSheet
           cookbook={cookbook}

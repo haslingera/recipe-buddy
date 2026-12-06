@@ -31,6 +31,7 @@ import { CaretDownIcon } from './icons';
 import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
+import { PageScrollContext, type PageScroll } from './scrollContext';
 
 type ViewHandle = ComponentRef<typeof View>;
 type Watched = { title: string; ref: RefObject<ViewHandle | null> };
@@ -53,6 +54,23 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
   const { width } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef(0);
+  const offset = useRef(0);
+  const listeners = useRef(new Set<() => void>());
+  const pageScroll = useRef<PageScroll>({
+    offset: () => offset.current,
+    scrollTo: (y) => scroll.current?.scrollTo({ y, animated: false }),
+    frame: () =>
+      new Promise((resolve) => {
+        const node = scroll.current as unknown as (ViewHandle & { getNativeScrollRef?: () => ViewHandle | null }) | null;
+        const frame = node?.getNativeScrollRef?.() ?? node;
+        if (!frame) return resolve(null);
+        frame.measureInWindow((_x, top, _width, height) => resolve({ top, height }));
+      }),
+    subscribe: (listener) => {
+      listeners.current.add(listener);
+      return () => listeners.current.delete(listener);
+    },
+  });
   const [watched, setWatched] = useState<Watched | null>(null);
   // Once a title has been watched, the bar's option has to be reset when it goes, not just left out
   const [used, setUsed] = useState(false);
@@ -86,6 +104,8 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
     scrollProps: {
       ref: scroll,
       onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        offset.current = event.nativeEvent.contentOffset.y;
+        listeners.current.forEach((listener) => listener());
         check();
         // The floating tab bar and add button condense while the page scrolls down
         trackFloatingScroll(event.nativeEvent.contentOffset.y);
@@ -96,7 +116,11 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
       },
       onContentSizeChange: (_width: number, height: number) => floatingContentResized(height > viewport.current + 1),
     },
-    wrap: (children: ReactNode) => <TitleContext.Provider value={register}>{children}</TitleContext.Provider>,
+    wrap: (children: ReactNode) => (
+      <PageScrollContext.Provider value={pageScroll.current}>
+        <TitleContext.Provider value={register}>{children}</TitleContext.Provider>
+      </PageScrollContext.Provider>
+    ),
     bar: used ? (
       <Stack.Screen
         options={{

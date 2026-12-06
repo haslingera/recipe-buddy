@@ -34,7 +34,6 @@ export function useFloatingLayout() {
 
 // Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)
 let condensed = false;
-let lastOffset = 0;
 const condensedListeners = new Set<() => void>();
 
 function setCondensed(next: boolean) {
@@ -53,23 +52,36 @@ function setCondensed(next: boolean) {
 export function trackFloatingScroll(offset: number) {
   // The page moved by itself (its content changed size, as when cooking mode makes the steps larger), not the person
   if (Date.now() < settlingUntil) {
-    lastOffset = offset;
+    extreme = offset;
     return;
   }
   if (offset < 24) {
-    lastOffset = offset;
+    extreme = offset;
     setCondensed(false);
     return;
   }
-  const change = offset - lastOffset;
-  if (change > 8) {
-    lastOffset = offset;
-    setCondensed(true);
-  } else if (change < -4) {
-    lastOffset = offset;
-    setCondensed(false);
+  // The bar changes only after a real stretch in one direction, measured from where the scroll last turned, so a quick
+  // flick up and down doesn't open and close it
+  if (condensed) {
+    extreme = Math.max(extreme, offset);
+    if (extreme - offset > expandAfter) {
+      extreme = offset;
+      setCondensed(false);
+    }
+  } else {
+    extreme = Math.min(extreme, offset);
+    if (offset - extreme > condenseAfter) {
+      extreme = offset;
+      setCondensed(true);
+    }
   }
 }
+
+// How far the page has to travel the other way before the bar follows: down to condense, a little more up to expand
+const condenseAfter = 24;
+const expandAfter = 72;
+// Where the scroll last turned
+let extreme = 0;
 
 // Scroll events right after the page's content changed size are the page adjusting itself
 let settlingUntil = 0;
@@ -86,7 +98,7 @@ export function floatingContentResized(scrollable: boolean) {
 
 /** A new page (or tab) is in front, at its top: the bar and the add button are expanded again. */
 export function resetFloatingScroll() {
-  lastOffset = 0;
+  extreme = 0;
   setCondensed(false);
 }
 

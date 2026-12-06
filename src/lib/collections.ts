@@ -142,19 +142,15 @@ export function sharedCollection(collections: Collection[] | null): Collection |
 }
 
 /**
- * The collections to switch between: the account's own default one is left out while it is empty and there is
- * another (after joining someone with all your recipes, it stays behind unseen), unless it is the one shown.
+ * The collections to switch between: all of them. The account's own one stays even when it is empty (after moving
+ * everything into the shared recipes, or deleting it all), so there is always a way back to it.
  */
 export function visibleCollections(
   collections: Collection[] | null,
-  counts: Map<string, number>,
-  shownId: string | null,
+  _counts?: Map<string, number>,
+  _shownId?: string | null,
 ): Collection[] {
-  if (!collections) return [];
-  const home = homeCollection(collections);
-  return collections.filter(
-    (collection) => collection !== home || collections.length === 1 || collection.id === shownId || (counts.get(collection.id) ?? 0) > 0,
-  );
+  return collections ?? [];
 }
 
 /** A set of recipes, named by the people in it: "Andreas & Lena", or "Just you"; a collection with a name of its own keeps it. */
@@ -238,6 +234,20 @@ export function addedByName(
   if (!recipe.addedBy || !userId || recipe.addedBy === userId) return null;
   const collection = collections?.find((candidate) => candidate.id === recipe.collectionId);
   return collection?.names?.[recipe.addedBy] ?? null;
+}
+
+/**
+ * Whether the account's own recipe is in a collection shared with others, where "added by you" tells it apart from
+ * what the others added. A recipe not brought by sync yet has no `addedBy` and counts as the account's own.
+ */
+export function addedByYou(
+  recipe: Pick<Recipe, 'addedBy' | 'collectionId'>,
+  collections: Collection[] | null,
+  userId: string | null,
+): boolean {
+  if (!userId || (recipe.addedBy && recipe.addedBy !== userId)) return false;
+  const collection = collections?.find((candidate) => candidate.id === recipe.collectionId);
+  return Boolean(collection && collection.others.length > 0);
 }
 
 /** The ids of the collections this device last knew of the account, before a sync fetches them again. */

@@ -740,3 +740,20 @@ test('short ingredient names', async () => {
   assert.equal(shortIngredientName('garlic cloves'), 'garlic cloves');
   assert.equal(shortIngredientName('(optional)'), '(optional)');
 });
+
+const { convertNameUnits } = await import('../src/lib/nameUnits.ts');
+
+test('sizes in ingredient names follow the unit system', () => {
+  assert.equal(convertNameUnits('can black beans', 'metric'), 'can black beans');
+  assert.equal(convertNameUnits('14-ounce can chickpeas', 'written'), '14-ounce can chickpeas');
+  assert.equal(convertNameUnits('14-ounce can chickpeas', 'metric'), '400-g can chickpeas');
+  assert.equal(convertNameUnits('14 ounces canned tomatoes', 'metric'), '400 g canned tomatoes');
+  assert.equal(convertNameUnits('(1-inch) piece ginger', 'metric'), '(2.5-cm) piece ginger');
+  assert.equal(convertNameUnits('(1–2 inches) piece ginger', 'metric'), '(2.5–5 cm) piece ginger');
+  assert.equal(convertNameUnits('2 pounds potatoes', 'metric'), '900 g potatoes');
+  assert.equal(convertNameUnits('8 fl oz milk', 'metric'), '240 ml milk');
+  assert.equal(convertNameUnits('2.5-cm piece ginger', 'us'), '1-inch piece ginger');
+  assert.equal(convertNameUnits('400 g can tomatoes', 'us'), '14 oz can tomatoes');
+  assert.equal(convertNameUnits('Cinnamon (ground)', 'metric'), 'Cinnamon (ground)');
+  assert.equal(convertNameUnits('10 in the oven', 'metric'), '10 in the oven');
+});

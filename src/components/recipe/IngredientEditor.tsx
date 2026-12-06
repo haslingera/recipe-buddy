@@ -2,14 +2,14 @@ import * as Crypto from 'expo-crypto';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, IconButton, Presence, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, ChoiceChips, DragHandle, IconButton, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
 import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { formatIngredientLine, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
 import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
-import { labelGap, spacing } from '@/theme';
+import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
 export type IngredientEditorHandle = {
@@ -51,6 +51,50 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
   const [drafts, setDraftsState] = useState<Record<string, string>>({});
   const draftsRef = useRef(drafts);
   const [focused, setFocused] = useState<string | null>(null);
+
+  // Dragging: every ingredient and every group title is a row; a group's title moves with its ingredients
+  const rowKeys = ingredients.flatMap((item, index) => [...(startsGroup(ingredients, index) && item.group ? [`${groupPrefix}${item.id}`] : []), item.id]);
+  const reorder = useReorder({
+    keys: rowKeys,
+    blockOf: (key) => {
+      if (!key.startsWith(groupPrefix)) return [key];
+      const list = latest.current;
+      const start = list.findIndex((item) => item.id === key.slice(groupPrefix.length));
+      let end = start + 1;
+      while (end < list.length && list[end].group === list[start].group) end += 1;
+      return [key, ...list.slice(start, end).map((item) => item.id)];
+    },
+    // A group can only land before another group's title, or at the end: never inside one, or above ingredients without a group
+    canDropAt: (block, others, insert) => !block[0].startsWith(groupPrefix) || insert === others.length || others[insert].startsWith(groupPrefix),
+    onMove: (block, insert) => {
+      const list = latest.current;
+      const byId = new Map(list.map((item) => [item.id, item]));
+      const groupOf = (key: string) => byId.get(key.startsWith(groupPrefix) ? key.slice(groupPrefix.length) : key)?.group;
+      const others = rowKeys.filter((key) => !block.includes(key));
+      const rows = [...others.slice(0, insert), ...block, ...others.slice(insert)];
+      let next = rows.filter((key) => !key.startsWith(groupPrefix)).map((key) => byId.get(key)!);
+      if (!block[0].startsWith(groupPrefix)) {
+        // One ingredient joins the group of the row above it, or has none at the very top
+        const at = rows.indexOf(block[0]);
+        const group = at > 0 ? groupOf(rows[at - 1]) : undefined;
+        next = next.map((item) => {
+          if (item.id !== block[0]) return item;
+          const { group: _old, ...rest } = item;
+          return group ? { ...rest, group } : rest;
+        });
+      }
+      onChange(next);
+    },
+  });
+  const handleFor = (key: string, name: string) =>
+    rowKeys.length > 1 ? (
+      <DragHandle
+        handle={reorder.handle(key)}
+        label={t('form.moveItem', { name })}
+        moveUpLabel={t('form.moveUp')}
+        moveDownLabel={t('form.moveDown')}
+      />
+    ) : null;
   // A group started with "Add group", whose title is being typed: it has no ingredients yet
   const [pendingGroup, setPendingGroupState] = useState<string | null>(null);
   const pendingRef = useRef<string | null>(null);
@@ -310,7 +354,9 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
               {
                 key: `${groupPrefix}${item.id}`,
                 node: (
+                  <View {...reorder.row(`${groupPrefix}${item.id}`)}>
                   <GroupTitleField
+                    handle={handleFor(`${groupPrefix}${item.id}`, item.group ?? '')}
                     inputRef={(node) => {
                       if (node) inputs.current.set(`${groupPrefix}${item.id}`, node);
                       else inputs.current.delete(`${groupPrefix}${item.id}`);
@@ -326,6 +372,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                     onAdd={() => addToGroup(item.id)}
                     onRemove={() => removeGroup(item.id, false)}
                   />
+                  </View>
                 ),
               },
               ]
@@ -333,6 +380,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
             {
               key: item.id,
               node: (
+                <View {...reorder.row(item.id)}>
                 <View style={styles.item} {...hoverGroup.row('field')}>
                   <TextField
                     ref={(node) => {
@@ -358,7 +406,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                       if (backspace(item.id)) event.preventDefault();
                     }}
                     trailing={
-                      <View {...hoverGroup.reveal}>
+                      <View {...hoverGroup.reveal} style={styles.actions}>
                         <IconButton
                           size="small"
                           icon={XIcon}
@@ -366,10 +414,12 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                           label={t('form.removeIngredient', { name: item.name.trim() || t('form.ingredientLine') })}
                           onPress={() => remove(item.id)}
                         />
+                        {handleFor(item.id, item.name.trim() || t('form.ingredientLine'))}
                       </View>
                     }
                   />
                   <Presence items={underField(item.id)} />
+                </View>
                 </View>
               ),
             },
@@ -405,7 +455,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
 
       <View style={styles.adds}>
         <AddButton label={t('form.addIngredient')} onPress={startAdding} />
-        <AddButton flush={false} label={t('form.addGroup')} onPress={addGroup} />
+        <AddButton label={t('form.addGroup')} onPress={addGroup} />
       </View>
     </View>
   );
@@ -419,10 +469,13 @@ const styles = StyleSheet.create({
   hint: { paddingTop: labelGap },
   units: { paddingTop: spacing.s },
   actions: { flexDirection: 'row', gap: spacing.xs },
-  adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
+  // Both buttons are flush, so a wrapped one is on the same edge as the first; the column gap makes up for the pull left
+  adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s + (controlHeight - 28) / 2 },
 });
 
 type GroupTitleFieldProps = {
+  /** The handle that drags the group, once there is more than one row. */
+  handle?: ReactNode;
   inputRef: (node: TextFieldRef | null) => void;
   /** The first thing in the list: no room above it. */
   first: boolean;
@@ -440,7 +493,7 @@ type GroupTitleFieldProps = {
 };
 
 /** The field of a group's title among the ingredients, in the semibold face, with its add and remove buttons. */
-function GroupTitleField({ inputRef, first, pending, value, under, onChangeText, onEnter, onFocus, onBlur, onAdd, onRemove }: GroupTitleFieldProps) {
+function GroupTitleField({ handle, inputRef, first, pending, value, under, onChangeText, onEnter, onFocus, onBlur, onAdd, onRemove }: GroupTitleFieldProps) {
   const { t } = useLanguage();
   const title = value.trim() || t('form.groupTitle');
   return (
@@ -460,6 +513,7 @@ function GroupTitleField({ inputRef, first, pending, value, under, onChangeText,
           <View {...hoverGroup.reveal} style={styles.actions}>
             {pending ? null : <IconButton size="small" icon={PlusIcon} tone="muted" label={t('form.addToGroup', { name: title })} onPress={onAdd} />}
             <IconButton size="small" icon={XIcon} tone="muted" label={t('form.removeGroup', { name: title })} onPress={onRemove} />
+            {handle}
           </View>
         }
       />

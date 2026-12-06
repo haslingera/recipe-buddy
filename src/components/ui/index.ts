@@ -63,3 +63,4 @@ export { Toast } from './Toast';
 export { Toggle } from './Toggle';
 export { useCompact } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';
+export { DragHandle, useReorder } from './reorder';

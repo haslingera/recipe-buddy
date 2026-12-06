@@ -12,7 +12,7 @@ import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIco
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
-import { formatShownPart, formatShownQuantity } from '@/lib/ingredient';
+import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { shortIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
@@ -119,7 +119,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const wide = sideBySide;
   // In the unit system chosen in Settings, where an amount converts
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
-  const converted = quantities.some((quantity) => quantity.converted);
+  const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
+  const converted = quantities.some((quantity) => quantity.converted) || names.some((name, index) => name !== recipe.ingredients[index].name);
 
   const ingredients = (
     <View>
@@ -150,7 +151,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           <CheckRow
             size="small"
             value={quantities[index].text}
-            label={ingredient.name}
+            label={names[index]}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
           />
@@ -240,7 +241,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                       link.amount != null && ingredient.amount !== null
                         ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
                         : formatShownQuantity(ingredient, language, factor, unitSystem).text;
-                    return [{ amount, name: shortIngredientName(ingredient.name) }];
+                    return [{ amount, name: formatShownName(shortIngredientName(ingredient.name), language, unitSystem) }];
                   })}
                 />
               ) : null}
@@ -253,19 +254,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
-  // The person's own rating and notes, under the ingredients. The rating has a label of its own, so it isn't read as part
-  // of the notes. Without notes the block says so; the button under them is the same quiet one for adding and editing,
+  // The person's own rating sits under the title and their notes under the ingredients (below the preparation on a phone).
+  // Without notes the block says so; the button under them is the same quiet one for adding and editing,
   // as writing a note is not done all the time
   const rating = (
-    <View style={styles.rating}>
-      <Text variant="label">{t('detail.rating')}</Text>
-      <StarRating
-        value={recipe.rating}
-        onChange={editable && mine ? (value) => mine.onSave({ rating: value }) : undefined}
-        label={t('detail.rating')}
-        starLabel={(count) => t('detail.ratingStar', { count })}
-      />
-    </View>
+    <StarRating
+      value={recipe.rating}
+      onChange={editable && mine ? (value) => mine.onSave({ rating: value }) : undefined}
+      label={t('detail.rating')}
+      starLabel={(count) => t('detail.ratingStar', { count })}
+    />
   );
   const notes = (
     <View>
@@ -303,6 +301,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     <View style={styles.intro}>
       <View style={styles.header}>
         <LargeTitle title={recipe.title} trailing={titleAction} />
+        {/* Right under the title: how it was liked is the first thing to know about it */}
+        {mine && (recipe.rating || editable) ? <View style={styles.rating}>{rating}</View> : null}
         {recipe.description ? <Text>{recipe.description}</Text> : null}
         {recipe.sourceNote ? (
           // A website can be opened (in a new tab on the web); any other source is just named
@@ -385,7 +385,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                   {mine ? (
                     <>
                       <Divider />
-                      {rating}
                       {notes}
                     </>
                   ) : null}
@@ -401,10 +400,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {arrive(4, ingredients)}
             {/* Hairlines set the sections apart where they are one below the other */}
             {arrive(4, <Divider />)}
-            {mine ? arrive(5, rating) : null}
-            {mine ? arrive(5, notes) : null}
-            {mine ? arrive(5, <Divider />) : null}
-            {arrive(6, steps)}
+            {arrive(5, steps)}
+            {/* Notes after the preparation, where a phone's long page ends */}
+            {mine ? arrive(6, <Divider />) : null}
+            {mine ? arrive(6, notes) : null}
           </>
         )}
         {bottom ? arrive(7, bottom) : null}
@@ -463,8 +462,8 @@ const styles = StyleSheet.create({
   // Sharing them and putting them on the grocery list, side by side while there is room
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   column: { gap: spacing.l },
-  // The label, then the stars beside it; the stars' own room is part of their height
-  rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  // The stars' own room is part of their height, so they sit on the title's edge with a little pulled back
+  rating: { marginStart: -spacing.s, marginVertical: -spacing.xs },
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
 });

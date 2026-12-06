@@ -11,10 +11,10 @@ import { BookIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, Tras
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
+import { DeleteRecipeSheet } from '@/components/recipe/DeleteRecipeSheet';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useAccount } from '@/lib/account';
 import { addedByName, canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
-import { confirmDestructive } from '@/lib/confirm';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { useGroceries } from '@/lib/useGroceries';
 import type { Recipe } from '@/types/recipe';
@@ -32,6 +32,7 @@ export default function RecipeDetailScreen() {
   // The screen atlas can open it with a sheet open (see src/lib/atlas/frame.web.ts)
   const [sending, setSending] = useState(() => atlasScene('send'));
   // Which cookbooks it is in: the ticks, or a new cookbook to put it in
+  const [deleting, setDeleting] = useState(() => atlasScene('delete'));
   const [filing, setFiling] = useState<'pick' | 'new' | null>(() => (atlasScene('cookbooks') ? 'pick' : null));
   const { all: allCookbooks } = useCookbooks();
   const groceries = useGroceries();
@@ -63,16 +64,9 @@ export default function RecipeDetailScreen() {
     await repository.update(recipe.id, { ...input, ...mine });
   }
 
+  // Asked in a sheet of the app: the browser's own dialog doesn't always show on iOS Safari
   async function remove() {
     if (!recipe) return;
-    haptics.warning();
-    const confirmed = await confirmDestructive({
-      title: t('detail.deleteConfirmTitle'),
-      message: t('detail.deleteConfirmMessage', { title: recipe.title }),
-      actionLabel: t('detail.deleteConfirmAction'),
-      cancelLabel: t('common.cancel'),
-    });
-    if (!confirmed) return;
     await repository.remove(recipe.id);
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -136,7 +130,10 @@ export default function RecipeDetailScreen() {
                 onPress: () => (only ? copyTo(only) : setPicking('copy')),
               }]
             : []),
-          ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: remove, destructive: true }] : []),
+          ...(editable ? [{ label: t('detail.delete'), icon: TrashIcon, onPress: () => {
+            haptics.warning();
+            setDeleting(true);
+          }, destructive: true }] : []),
         ]}
       />
   ) : null;
@@ -191,6 +188,7 @@ export default function RecipeDetailScreen() {
           onClose={() => setPicking(null)}
         />
       ) : null}
+      {deleting ? <DeleteRecipeSheet title={recipe.title} onDelete={remove} onClose={() => setDeleting(false)} /> : null}
       {sending && account.status === 'signedIn' ? (
         <SendRecipeSheet userId={account.userId} recipe={recipe} onClose={() => setSending(false)} />
       ) : null}

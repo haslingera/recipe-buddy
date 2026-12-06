@@ -25,7 +25,7 @@ import {
 import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { addedByName, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
+import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
@@ -163,6 +163,7 @@ export default function RecipeListScreen() {
               <RecipeRow
                 recipe={recipe}
                 addedBy={addedByName(recipe, collections, userId)}
+                addedByYou={addedByYou(recipe, collections, userId)}
                 onPress={() => router.push(`/recipe/${recipe.id}`)}
               />
             )}

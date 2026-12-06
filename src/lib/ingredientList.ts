@@ -5,17 +5,17 @@ import type { Language } from '@/i18n';
 import type { Ingredient } from '@/types/recipe';
 
 import { combined } from './combinedIngredients';
-import { formatShownQuantity } from './ingredient';
+import { formatShownName, formatShownQuantity } from './ingredient';
 import type { UnitSystem } from './unitConversion';
 
 export function ingredientListText(
-  ingredients: Pick<Ingredient, 'amount' | 'unit' | 'name'>[],
+  ingredients: Pick<Ingredient, 'amount' | 'amountMax' | 'unit' | 'name'>[],
   language: Language,
   factor = 1,
   system: UnitSystem = 'written',
 ): string {
   return combined(ingredients)
-    .map((ingredient) => [formatShownQuantity(ingredient, language, factor, system).text, ingredient.name.trim()].filter(Boolean).join(' '))
+    .map((ingredient) => [formatShownQuantity(ingredient, language, factor, system).text, formatShownName(ingredient.name.trim(), language, system)].filter(Boolean).join(' '))
     .filter(Boolean)
     .join('\n');
 }

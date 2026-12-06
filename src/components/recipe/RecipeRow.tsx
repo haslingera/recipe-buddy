@@ -11,17 +11,20 @@ type Props = {
   place?: string;
   /** Who added it, in a collection shared with others. */
   addedBy?: string | null;
+  /** Added by the account itself, in a collection shared with others. */
+  addedByYou?: boolean;
   onPress: () => void;
 };
 
-/** A recipe in the overview: its title, total time and source (or its collection, and who added it), after its photo. */
-export function RecipeRow({ recipe, place, addedBy, onPress }: Props) {
+/** A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo. */
+export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress }: Props) {
   const { t } = useLanguage();
   const photo = usePhotoUri(recipe.imagePath ?? null);
   const time = totalTime(recipe.prepTime, recipe.cookTime);
-  // In a shared collection who added it says more than where it came from
-  const by = addedBy ? t('list.addedBy', { name: addedBy }) : null;
-  const meta = [time !== null ? formatMinutes(time, t) : null, place, by ?? (place ? null : shortSource(recipe.sourceNote))]
+  // The source, and in a shared collection who added it, so what is what is easy to tell apart
+  const source = shortSource(recipe.sourceNote);
+  const by = addedBy ? t('list.addedBy', { name: addedBy }) : addedByYou ? t('list.addedByYou') : null;
+  const meta = [time !== null ? formatMinutes(time, t) : null, place, source && !place ? t('list.source', { source }) : null, by]
     .filter(Boolean)
     .join(' · ');
 
