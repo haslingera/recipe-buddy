@@ -227,7 +227,7 @@ export function TabBar({
   const content = (
     <>
       <View style={[styles.barLayer, compact && styles.barLayerCompact]}>{bar}</View>
-      {compact && add.spec ? <AddSlot spec={add.spec} present={add.present} condensed={add.condensed} /> : null}
+      {compact && add.spec ? <AddSlot spec={add.spec} present={add.present} condensed={add.condensed} instant={add.instant} /> : null}
     </>
   );
 
@@ -299,8 +299,22 @@ export function TabBar({
  * The page's add button above the bar on a phone, right-aligned, and its way in and out: it comes in from the right edge
  * and leaves that way (a page without one, Settings), so it never passes behind the bar. Sliding out also fades it.
  */
-function AddSlot({ spec, present, condensed }: { spec: FloatingActionSpec; present: boolean; condensed: boolean }) {
+function AddSlot({
+  spec,
+  present,
+  condensed,
+  instant,
+}: {
+  spec: FloatingActionSpec;
+  present: boolean;
+  condensed: boolean;
+  instant: boolean;
+}) {
   const here = useToggleValue(present, motion.base, present, true);
+  // The bar was away and comes back on a page without the button: it is simply not there, it doesn't fly out
+  useEffect(() => {
+    if (instant) here.setValue(present ? 1 : 0);
+  }, [instant, present, here]);
   const folded = useToggleValue(condensed);
   const [width, setWidth] = useState(140);
   const slide = [{ translateX: here.interpolate({ inputRange: [0, 1], outputRange: [width + 24, 0] }) }];
