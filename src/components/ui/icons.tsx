@@ -363,3 +363,17 @@ export const BasketIcon = icon(
     </G>
   </>,
 );
+
+/** Six dots in two columns, the handle for dragging a row. Drawn to match the set (not from Solar). */
+export const DragHandleIcon = icon(
+  <>
+    <G fill="currentColor">
+      <Circle cx="9" cy="6" r="1.7" />
+      <Circle cx="15" cy="6" r="1.7" />
+      <Circle cx="9" cy="12" r="1.7" />
+      <Circle cx="15" cy="12" r="1.7" />
+      <Circle cx="9" cy="18" r="1.7" />
+      <Circle cx="15" cy="18" r="1.7" />
+    </G>
+  </>,
+);

@@ -67,6 +67,8 @@ import {
   filterGroup,
   type SideNavGroup,
   StarRating,
+  DragHandle,
+  useReorder,
   Stepper,
   TabBar,
   TooltipBubble,
@@ -1083,6 +1085,9 @@ function CookingCatalog() {
         <StarRating value={rating} label={t('detail.ratingShown', { count: rating ?? 0 })} />
         <StarRating value={null} label={t('detail.ratingShown', { count: 0 })} />
       </Specimen>
+      <Specimen name="DragHandle + useReorder (drag a handle, or press the arrow keys on it; the others glide aside)">
+        <ReorderDemo />
+      </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
         <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} />
@@ -1559,5 +1564,31 @@ function SelectSample() {
       selected={selected}
       onSelect={setSelected}
     />
+  );
+}
+
+/** A short list to try dragging on. */
+function ReorderDemo() {
+  const { t } = useLanguage();
+  const [items, setItems] = useState(['Mehl', 'Eier', 'Zucker', 'Butter']);
+  const reorder = useReorder({
+    keys: items,
+    onMove: ([key], insert) =>
+      setItems((list) => {
+        const rest = list.filter((item) => item !== key);
+        return [...rest.slice(0, insert), key, ...rest.slice(insert)];
+      }),
+  });
+  return (
+    <View>
+      {items.map((item) => (
+        <View key={item} {...reorder.row(item)}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.s }}>
+            <Text>{item}</Text>
+            <DragHandle handle={reorder.handle(item)} label={t('form.moveItem', { name: item })} moveUpLabel={t('form.moveUp')} moveDownLabel={t('form.moveDown')} />
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }

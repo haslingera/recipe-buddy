@@ -1,9 +1,10 @@
 import type { ReactNode, Ref } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { IconButton, TextField, type TextFieldRef } from '@/components/ui';
 import { XIcon } from '@/components/ui/icons';
 import { hoverGroup } from '@/components/ui/interaction';
+import { spacing } from '@/theme';
 
 type Props = {
   value: string;
@@ -16,6 +17,8 @@ type Props = {
   /** Accessible name of the field, e.g. "Step 1". */
   label: string;
   removeLabel: string;
+  /** The handle that drags the step, once there is more than one. */
+  handle?: ReactNode;
   autoFocus?: boolean;
   /** A quiet message under the field. */
   note?: string | null;
@@ -37,7 +40,7 @@ type Props = {
  * and its remove button inside at the right (with a mouse it shows on hover or keyboard focus, on touch always). No
  * label above, so the first step starts level with the ingredient line beside it.
  */
-export function StepField({ value, onChangeText, onRemove, placeholder, number, label, removeLabel, autoFocus, note, footer, onFooterPress, onSubmit, onBackspaceEmpty, onFocus, onBlur, ref }: Props) {
+export function StepField({ value, onChangeText, onRemove, placeholder, number, label, removeLabel, handle, autoFocus, note, footer, onFooterPress, onSubmit, onBackspaceEmpty, onFocus, onBlur, ref }: Props) {
   return (
     <View {...hoverGroup.row('field')}>
       <TextField
@@ -65,9 +68,10 @@ export function StepField({ value, onChangeText, onRemove, placeholder, number, 
         onFocus={onFocus}
         onBlur={onBlur}
         trailing={
-          onRemove ? (
-            <View {...hoverGroup.reveal}>
-              <IconButton size="small" icon={XIcon} tone="muted" label={removeLabel} onPress={onRemove} />
+          onRemove || handle ? (
+            <View {...hoverGroup.reveal} style={styles.actions}>
+              {onRemove ? <IconButton size="small" icon={XIcon} tone="muted" label={removeLabel} onPress={onRemove} /> : null}
+              {handle}
             </View>
           ) : undefined
         }
@@ -75,3 +79,7 @@ export function StepField({ value, onChangeText, onRemove, placeholder, number, 
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: spacing.xs },
+});

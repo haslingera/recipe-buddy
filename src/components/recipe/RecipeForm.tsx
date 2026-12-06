@@ -4,7 +4,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, Button, HeaderActions, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, Button, DragHandle, HeaderActions, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -506,6 +506,17 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     .filter((item) => item.name.trim() && !steps.some((step) => step.ingredients?.some((link) => link.ingredientId === item.id)))
     .map((item) => item.name.trim());
 
+  const stepOrder = useReorder({
+    keys: steps.map((step) => step.key),
+    onMove: ([key], insert) =>
+      setSteps((list) => {
+        const moved = list.find((step) => step.key === key);
+        if (!moved) return list;
+        const rest = list.filter((step) => step.key !== key);
+        return [...rest.slice(0, insert), moved, ...rest.slice(insert)];
+      }),
+  });
+
   const stepsSection = (
     <FormSection title={t('form.steps')}>
       <View>
@@ -513,8 +524,19 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
           items={steps.map((step, index) => ({
             key: step.key,
             node: (
+              <View {...stepOrder.row(step.key)}>
               <View style={styles.step}>
                 <StepField
+                  handle={
+                    steps.length > 1 ? (
+                      <DragHandle
+                        handle={stepOrder.handle(step.key)}
+                        label={t('form.moveItem', { name: t('form.stepLabel', { number: index + 1 }) })}
+                        moveUpLabel={t('form.moveUp')}
+                        moveDownLabel={t('form.moveDown')}
+                      />
+                    ) : undefined
+                  }
                   ref={(node) => {
                     if (node) stepInputs.current.set(step.key, node);
                     else stepInputs.current.delete(step.key);
@@ -562,6 +584,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
                     else leave();
                   }}
                 />
+              </View>
               </View>
             ),
           }))}
