@@ -23,7 +23,7 @@ import {
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { addedByName, useCollections } from '@/lib/collections';
+import { addedByName, addedByYou, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { labelGap, spacing } from '@/theme';
@@ -141,6 +141,7 @@ export default function CookbookScreen() {
             <RecipeRow
               recipe={recipe}
               addedBy={addedByName(recipe, collections, userId)}
+                addedByYou={addedByYou(recipe, collections, userId)}
               onPress={() => router.push(`/recipe/${recipe.id}`)}
             />
           )}

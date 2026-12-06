@@ -9,7 +9,7 @@ import { useLanguage } from '@/i18n';
 import { formatIngredientLine, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
 import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
-import { labelGap, spacing } from '@/theme';
+import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
 export type IngredientEditorHandle = {
@@ -405,7 +405,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
 
       <View style={styles.adds}>
         <AddButton label={t('form.addIngredient')} onPress={startAdding} />
-        <AddButton flush={false} label={t('form.addGroup')} onPress={addGroup} />
+        <AddButton label={t('form.addGroup')} onPress={addGroup} />
       </View>
     </View>
   );
@@ -419,7 +419,8 @@ const styles = StyleSheet.create({
   hint: { paddingTop: labelGap },
   units: { paddingTop: spacing.s },
   actions: { flexDirection: 'row', gap: spacing.xs },
-  adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
+  // Both buttons are flush, so a wrapped one is on the same edge as the first; the column gap makes up for the pull left
+  adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s + (controlHeight - 28) / 2 },
 });
 
 type GroupTitleFieldProps = {

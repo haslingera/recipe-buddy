@@ -84,6 +84,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
           { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', scene: 'cookbooks', needsRecipes: true },
           { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', scene: 'send', needsRecipes: true, needsAccount: true },
+          { key: 'delete', label: 'deleteSheet', path: '/recipe/{recipe:full}', scene: 'delete', needsRecipes: true },
           { key: 'groceries', label: 'grocerySheet', path: '/recipe/{recipe:full}', scene: 'groceries', needsRecipes: true },
           { key: 'gone', label: 'recipeGone', path: '/recipe/gone' },
         ],

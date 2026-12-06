@@ -27,14 +27,13 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
   const fills = useFills();
   const metrics = controlMetrics('small');
 
-  // Shown only: small and not asking to be pressed
+  // Shown only: small and quiet, the stars given and no outlines for the ones missing
   if (!onChange) {
     return (
       <View style={styles.row} accessibilityRole="image" accessibilityLabel={label}>
-        {stars.map((star) => {
-          const Star = star <= (value ?? 0) ? StarFilledIcon : StarIcon;
-          return <Star key={star} size={14} color={star <= (value ?? 0) ? colors.mustard : colors.borderStrong} />;
-        })}
+        {stars.filter((star) => star <= (value ?? 0)).map((star) => (
+          <StarFilledIcon key={star} size={12} color={colors.mustard} />
+        ))}
       </View>
     );
   }
@@ -64,6 +63,6 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   star: { alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
 });

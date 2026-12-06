@@ -122,6 +122,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   useEffect(() => {
     latest.current = { steps, ingredients };
   });
+  // An ingredient added or renamed after the steps were written links to the steps that mention it, once typing pauses
+  const ingredientsSeen = useRef(ingredients);
+  useEffect(() => {
+    if (ingredientsSeen.current === ingredients) return;
+    ingredientsSeen.current = ingredients;
+    const timer = setTimeout(() => latest.current.steps.forEach((step) => detect(step.key)), 700);
+    return () => clearTimeout(timer);
+  }, [ingredients]);
   useEffect(() => {
     const timers = detectTimers.current;
     return () => timers.forEach((timer) => clearTimeout(timer));

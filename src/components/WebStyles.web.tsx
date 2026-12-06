@@ -22,6 +22,19 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  /* The page's own color, so no white shows where the browser's bars or the keyboard move the page */
+  background-color: ${colors.background};
+}
+/* iOS Safari doesn't resize the page for the keyboard (and the bars come and go): the page is pinned to what is
+   visible, which the effect below measures, so sheets and fields sit above the keyboard instead of being cut off */
+@supports (-webkit-touch-callout: none) {
+  body {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--visible-top, 0px);
+    height: var(--visible-height, 100%);
+  }
 }
 /* Controls are pressed, not read: clicking one twice quickly would select its text instead of pressing it again */
 [role="switch"],
@@ -132,6 +145,23 @@ export function WebStyles() {
     if (meta && !meta.getAttribute('content')?.includes('interactive-widget')) {
       meta.setAttribute('content', `${meta.getAttribute('content') ?? 'width=device-width, initial-scale=1'}, interactive-widget=resizes-content`);
     }
+    // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
+    // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const follow = () => {
+      root.style.setProperty('--visible-height', `${viewport.height}px`);
+      root.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    };
+    follow();
+    viewport.addEventListener('resize', follow);
+    viewport.addEventListener('scroll', follow);
+    return () => {
+      viewport.removeEventListener('resize', follow);
+      viewport.removeEventListener('scroll', follow);
+    };
   }, []);
 
   return (

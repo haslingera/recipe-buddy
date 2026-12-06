@@ -240,6 +240,20 @@ export function addedByName(
   return collection?.names?.[recipe.addedBy] ?? null;
 }
 
+/**
+ * Whether the account's own recipe is in a collection shared with others, where "added by you" tells it apart from
+ * what the others added. A recipe not brought by sync yet has no `addedBy` and counts as the account's own.
+ */
+export function addedByYou(
+  recipe: Pick<Recipe, 'addedBy' | 'collectionId'>,
+  collections: Collection[] | null,
+  userId: string | null,
+): boolean {
+  if (!userId || (recipe.addedBy && recipe.addedBy !== userId)) return false;
+  const collection = collections?.find((candidate) => candidate.id === recipe.collectionId);
+  return Boolean(collection && collection.others.length > 0);
+}
+
 /** The ids of the collections this device last knew of the account, before a sync fetches them again. */
 export function knownCollectionIds(userId: string): string[] {
   return (stored(userId).collections ?? []).map((collection) => collection.id);
