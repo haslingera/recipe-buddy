@@ -135,11 +135,14 @@ export type FloatingAddState = {
   spec: FloatingActionSpec | null;
   present: boolean;
   condensed: boolean;
+  /** The bar was away while this changed (adding a recipe, then its page): the button jumps, it doesn't slide out in view. */
+  instant: boolean;
 };
 let addState: FloatingAddState = {
   spec: null,
   present: true,
   condensed: false,
+  instant: false,
 };
 
 // What the route says about the page in front: whether it has the tab bar, and an add button beside it
@@ -159,9 +162,10 @@ function setAction(next: FloatingActionSpec | null) {
  * button and all.
  */
 export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
+  const cameBack = bar && !barVisible;
   barVisible = bar;
   pageHasAdd = add;
-  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed };
+  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed, instant: cameBack };
   actionListeners.forEach((listener) => listener());
 }
 
