@@ -1,7 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import {
   Appear,
@@ -61,7 +60,6 @@ export default function GroceriesScreen() {
   // Where the line of what was ticked off starts in the page, and whether it has scrolled past it (a phone)
   const [tickedTop, setTickedTop] = useState(0);
   const [pinned, setPinned] = useState(false);
-  const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
   // Kept on while shopping: only while this page is the one in front
@@ -212,12 +210,15 @@ export default function GroceriesScreen() {
       <Screen
         anchor={anchored && any ? 'end' : undefined}
         // The page follows its end when something is added, or the panel for adding comes, goes or grows
-        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}`}
-        // The end of the list sits right above the panel, or where it was if that is higher already (no keyboard), so it
-        // only moves when it has to; and only once the panel's height is known, so it doesn't drop first and rise after
+        endKey={`${latestAdded}|${composing ? composerHeight : 0}`}
+        // On iOS and Android the end of the list rides up with the keyboard to sit right above the panel on it
+        liftWithKeyboard={anchored}
+        docked={composing ? composerHeight : 0}
+        // In a browser (which shrinks the page for a keyboard) the end of the list sits right above the panel, or where
+        // it was if that is higher already, so it only moves when it has to; and only once the panel's height is known
         contentContainerStyle={
-          anchored && composing && composerHeight
-            ? { paddingBottom: Math.max(floatingLayout.room('action'), composerHeight + keyboardHeight + spacing.l) }
+          anchored && composing && composerHeight && Platform.OS === 'web'
+            ? { paddingBottom: Math.max(floatingLayout.room('action'), composerHeight + spacing.l) }
             : undefined
         }
         floating="action"
