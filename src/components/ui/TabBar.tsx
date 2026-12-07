@@ -337,7 +337,7 @@ function AddSlot({
       style={[styles.addAbove, { bottom }]}
     >
       <Animated.View style={{ opacity, transform: slide }}>
-        <ActionButton label={spec.label} onPress={spec.onPress} icon={spec.icon} condensed={condensed} />
+        <ActionButton round label={spec.label} onPress={spec.onPress} icon={spec.icon} />
       </Animated.View>
     </Animated.View>
   );

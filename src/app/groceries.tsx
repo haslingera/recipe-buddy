@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -27,12 +27,12 @@ import { boughtBeforeFor, type GroceryRow } from '@/lib/groceries';
 import { groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { labelGap, motion, spacing } from '@/theme';
+import { labelGap, spacing } from '@/theme';
 
 /**
- * The grocery list: what is still to buy, then what is ticked off. Ticking moves a row down a moment after its check is
- * drawn; "Remove" takes the ticked ones off for good. The floating "Add item" opens a field on the keyboard that takes
- * one line after another ("500 g flour"), with things bought before to tap. The screen stays on while it is open.
+ * The grocery list: what is still to buy, then what is ticked off. Ticking moves a row down at once; "Remove" takes the
+ * ticked ones off for good. The floating "Add item" opens a field on the keyboard that takes one line after another
+ * ("500 g flour"), with things bought before to tap. The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
   const compact = useCompact();
@@ -57,31 +57,15 @@ export default function GroceriesScreen() {
   );
   useStayAwake(focused);
 
-  // A row ticked here shows its tick first and moves to the other section a moment later, once the check is drawn
-  const [moving, setMoving] = useState<Record<string, boolean>>({});
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach((timer) => clearTimeout(timer));
-  }, []);
-  const toggle = (row: GroceryRow, ticked: boolean) => {
-    setMoving((current) => ({ ...current, [row.key]: ticked }));
-    const timer = setTimeout(
-      async () => {
-        timers.current.delete(row.key);
-        await tick(row, ticked);
-        setMoving(({ [row.key]: _, ...rest }) => rest);
-      },
-      motion.base + motion.toast / 10,
-    );
-    timers.current.set(row.key, timer);
-  };
+  // A row ticked here moves to the other section at once, so it never looks as if the tick didn't take
+  const toggle = (row: GroceryRow, ticked: boolean) => tick(row, ticked);
 
   const nameOf = (row: GroceryRow, userId: string) =>
     collections?.find((collection) => collection.id === row.items[0].collectionId)?.names?.[userId] ?? null;
   const hintOf = (row: GroceryRow) => {
     const people = row.addedBy.map((userId) => nameOf(row, userId)).filter((name) => name !== null);
-    return [...row.recipes, ...people.map((name) => t('groceries.addedBy', { name }))].join(' · ') || null;
+    // Only the things to buy: which recipe they are for doesn't matter in the shop
+    return people.map((name) => t('groceries.addedBy', { name })).join(' · ') || null;
   };
   const item = (row: GroceryRow) => ({
     key: row.key,
@@ -90,7 +74,7 @@ export default function GroceriesScreen() {
         value={groceryQuantity(row, language) || undefined}
         label={row.name}
         hint={hintOf(row)}
-        checked={moving[row.key] ?? row.ticked}
+        checked={row.ticked}
         onChange={(checked) => toggle(row, checked)}
       />
     ),

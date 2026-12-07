@@ -35,6 +35,7 @@ import {
   FileDrop,
   FlowChart,
   FloatingAction,
+  PageSubmit,
   FilledMark,
   FormSection,
   Grid,
@@ -228,6 +229,11 @@ function Catalog() {
           <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.share')} onPress={noop} />
           <Button variant="secondary" size="small" fit icon={CopyIcon} label={t('detail.copy')} onPress={noop} />
         </Specimen>
+        <Specimen name='Button wide (the stacked choices of a sheet: primary, then secondary and text as wide as it)'>
+          <Button label={t('form.save')} onPress={noop} />
+          <Button variant="secondary" wide label={t('form.discardRecipe')} onPress={noop} />
+          <Button variant="text" wide label={t('form.keepEditing')} onPress={noop} />
+        </Specimen>
         <ConfirmedButton />
       </Section>
 
@@ -248,6 +254,17 @@ function Catalog() {
         </Specimen>
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" round (on a phone, above the tab bar: a full-size raised plus that keeps its size while the page scrolls; the label is its accessible name)'>
+          <FloatingAction placement="inline" round label={t('list.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom over a band of the page, a problem with saving above it)'>
+          <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />
+          <PageSubmit placement="inline" compact label={t('form.save')} error={t('form.saveFailed')} onPress={noop} />
+        </Specimen>
+        <Specimen name='PageSubmit placement="inline" compact={false} (from 640px: at the top right of the page, on the title&apos;s line, staying while the page scrolls)'>
+          <PageSubmit placement="inline" compact={false} label={t('form.saveChanges')} hint="⌘ Enter" onPress={noop} />
+          <PageSubmit placement="inline" compact={false} busy label={t('form.saving')} onPress={noop} />
         </Specimen>
       </Section>
 

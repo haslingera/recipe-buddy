@@ -34,6 +34,7 @@ export { Menu, type MenuAction } from './Menu';
 export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
+export { PageSubmit, usePageSubmitRoom, useTitleRoom } from './PageSubmit';
 export { Panes } from './Panes';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';

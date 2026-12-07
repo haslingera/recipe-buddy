@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
@@ -140,7 +141,10 @@ async function uploadPhoto(store: SyncStore, imagePath: string) {
   }
 }
 
-async function upload(store: SyncStore) {
+/** Every upload adds the collections it changed to `touched`, so the other devices in them can be told. */
+type Touched = Set<string>;
+
+async function upload(store: SyncStore, touched: Touched) {
   for (const recipe of await store.changed()) {
     // Every changed recipe has its collection by now (`adopt`)
     if (!recipe.collectionId) continue;
@@ -157,13 +161,16 @@ async function upload(store: SyncStore) {
     if (error) fail(error);
     const [result] = (data ?? []) as { saved: boolean; unused_photo: string | null }[];
     // Not saved: the account has a newer change of it, which the download brings and which then wins here too
-    if (result?.saved) await store.markUploaded(recipe.id, recipe.updatedAt);
+    if (result?.saved) {
+      await store.markUploaded(recipe.id, recipe.updatedAt);
+      touched.add(recipe.collectionId);
+    }
     if (result?.unused_photo) await supabase().storage.from(bucket).remove([result.unused_photo]);
   }
 }
 
 // Cookbooks go up before the recipes in them, and come down the same way as recipes, with a cursor of their own
-async function uploadCookbooks(store: SyncStore) {
+async function uploadCookbooks(store: SyncStore, touched: Touched) {
   for (const cookbook of await store.changedCookbooks()) {
     if (!cookbook.collectionId) continue;
     const { data, error } = await supabase().rpc('save_cookbook', {
@@ -176,7 +183,10 @@ async function uploadCookbooks(store: SyncStore) {
       p_deleted_at: cookbook.deletedAt,
     });
     if (error) fail(error);
-    if (data === true) await store.markCookbookUploaded(cookbook.id, cookbook.updatedAt);
+    if (data === true) {
+      await store.markCookbookUploaded(cookbook.id, cookbook.updatedAt);
+      touched.add(cookbook.collectionId);
+    }
   }
 }
 
@@ -209,7 +219,7 @@ async function downloadCookbooks(store: SyncStore, userId: string) {
 }
 
 // The grocery list goes up and comes down like the cookbooks, with a cursor of its own
-async function uploadGroceries(store: SyncStore) {
+async function uploadGroceries(store: SyncStore, touched: Touched) {
   for (const item of await store.changedGroceries()) {
     if (!item.collectionId) continue;
     const { data, error } = await supabase().rpc('save_grocery_item', {
@@ -226,7 +236,10 @@ async function uploadGroceries(store: SyncStore) {
       p_deleted_at: item.deletedAt,
     });
     if (error) fail(error);
-    if (data === true) await store.markGroceryUploaded(item.id, item.updatedAt);
+    if (data === true) {
+      await store.markGroceryUploaded(item.id, item.updatedAt);
+      touched.add(item.collectionId);
+    }
   }
 }
 
@@ -304,6 +317,63 @@ async function download(store: SyncStore, userId: string) {
   }
   if (newest) write(cursorKey(userId), newest);
 }
+
+/**
+ * "Something changed" between the devices of a collection, so a ticked grocery shows on the other phone in the shop
+ * within seconds, not at its next sync. One Supabase Realtime broadcast channel per collection: a device that uploaded
+ * something pings it, the others sync. The ping carries nothing but the fact; the data still comes through the
+ * (row level secured) downloads. While the app is in the background the connection may drop, and coming back to the
+ * front syncs anyway.
+ */
+class LiveChannels {
+  private channels = new Map<string, RealtimeChannel>();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  /** What a ping from another device starts: the provider's sync. */
+  onChange: () => void = () => {};
+
+  /** Listens to these collections, and to no others. */
+  listen(collectionIds: string[]) {
+    for (const [id, channel] of this.channels) {
+      if (collectionIds.includes(id)) continue;
+      supabase().removeChannel(channel);
+      this.channels.delete(id);
+    }
+    for (const id of collectionIds) {
+      if (this.channels.has(id)) continue;
+      const channel = supabase()
+        .channel(liveTopic(id))
+        .on('broadcast', { event: liveEvent }, () => this.changed())
+        .subscribe();
+      this.channels.set(id, channel);
+    }
+  }
+
+  /** Tells the other devices in these collections to sync. */
+  ping(collectionIds: Iterable<string>) {
+    for (const id of collectionIds) {
+      // Not listened to yet (a collection made in this run): the others look at their next sync anyway
+      this.channels
+        .get(id)
+        ?.send({ type: 'broadcast', event: liveEvent, payload: {} })
+        .catch(() => {});
+    }
+  }
+
+  // A few pings in a row (one per upload of the other device) make one sync
+  private changed() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.onChange();
+    }, liveDelayMs);
+  }
+}
+
+const liveTopic = (collectionId: string) => `collection-changes:${collectionId}`;
+const liveEvent = 'changed';
+const liveDelayMs = 150;
+const live = new LiveChannels();
 
 // The status, as a small store the settings screen reads
 let status: SyncStatus = { syncing: false, lastSynced: null, problem: null, waiting: 0 };
@@ -385,13 +455,20 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           // The grocery list of the collection shown takes what was put on it signed out, or on another account
           const list = shownCollection(userId, collections);
           if (list && canEdit(list) && (await store.adoptGroceries(list.id, editable)) > 0) write(groceryCursorKey(userId), null);
-          await uploadCookbooks(store);
-          await upload(store);
-          await uploadGroceries(store);
+          const touched: Touched = new Set();
+          try {
+            await uploadCookbooks(store, touched);
+            await upload(store, touched);
+            await uploadGroceries(store, touched);
+          } finally {
+            // Whatever went up, the others in its collections fetch it now rather than at their next look
+            live.ping(touched);
+          }
           await downloadCookbooks(store, userId);
           await download(store, userId);
           await downloadGroceries(store, userId);
           await store.dropOutside(known);
+          live.listen(known);
           const now = new Date().toISOString();
           write(lastSyncedKey(userId), now);
           setStatus({ lastSynced: now, problem: null });
@@ -415,12 +492,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     followUp.current = syncNow;
+    live.onChange = syncNow;
   }, [syncNow]);
 
   // Signed in (or at start, still signed in): sync once, with this account's last time shown meanwhile
   useEffect(() => {
     if (!userId) {
       setStatus({ syncing: false, lastSynced: null, problem: null, waiting: 0 });
+      live.listen([]);
       return;
     }
     setStatus({ lastSynced: read(lastSyncedKey(userId)), problem: null });
