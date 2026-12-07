@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,13 +82,28 @@ export function Composer({
   // and the floating controls come back (`useKeyboardShown`)
   useEffect(() => () => focusedFieldRemoved(), []);
 
+  // A browser scrolls a field it focuses into view, and this one is still below the window: the whole page would jump
+  // up and slide back as the panel rises. So it takes the focus without that (still within the tap, for a phone's keyboard)
+  useLayoutEffect(() => {
+    if (!docked || Platform.OS !== 'web') return;
+    (input.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+    // Only as it comes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // It rises from below the window as it comes. Its height is only known once drawn, so it starts well out of sight
-  const [height, setHeight] = useState(400);
+  // (so it only starts rising once its height is known: a change of height midway would make it jump)
+  const [height, setHeight] = useState(0);
   const [rise] = useState(() => new Animated.Value(docked && !reduce ? 1 : 0));
+  const measured = height > 0;
   useEffect(() => {
-    if (!docked || reduce) return;
-    Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start();
-  }, [docked, reduce, rise]);
+    if (!docked || reduce || !measured) return;
+    // A frame later, once the page has taken in the panel's height, so the work of that frame doesn't eat its start
+    const frame = requestAnimationFrame(() =>
+      Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start(),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [docked, reduce, rise, measured]);
 
   // It slides back down, then the page takes it away
   const leaving = useRef(false);
@@ -154,7 +169,7 @@ export function Composer({
         docked && {
           transform: [
             {
-              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, height + 24] }), drag),
+              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, (height || 600) + 24] }), drag),
             },
           ],
         },
@@ -191,7 +206,7 @@ export function Composer({
             placeholder={placeholder}
             value={value}
             onChangeText={onChangeText}
-            autoFocus={docked}
+            autoFocus={docked && Platform.OS !== 'web'}
             returnKeyType="done"
             enterKeyHint={editing ? 'done' : 'enter'}
             onEnter={() => {

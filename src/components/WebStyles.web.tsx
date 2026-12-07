@@ -21,6 +21,9 @@ html,
 body {
   height: 100%;
   overflow: hidden;
+  /* Not even by a script or the browser: something drawn below the window (a panel rising onto it) would otherwise let
+     the browser scroll the whole app up to show a field in it, and slide it back as the panel rises */
+  overflow: clip;
   overscroll-behavior: none;
   /* The page's own color, so no white shows where the browser's bars or the keyboard move the page */
   background-color: ${colors.background};

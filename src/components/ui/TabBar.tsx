@@ -12,6 +12,7 @@ import {
   useSheetIsUp,
   useFloatingCondensed,
   useFloatingLayout,
+  useKeyboardShown,
   type BarAction,
   type FloatingActionSpec,
 } from './floating';
@@ -107,11 +108,14 @@ export function TabBar({
 
   const folded = useToggleValue(condensed);
   const shown = useToggleValue(visible, motion.base, visible, true);
-  // Stepping aside is instant (it would otherwise ride up on the keyboard as it fades); it stays mounted, so coming
-  // back is only a native slide and fade, not a new bar built while the keyboard goes down
+  // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
+  // bottom without one it slides away like for a sheet. It stays mounted, so coming back is only a slide and fade, not
+  // a new bar built while the keyboard goes down
+  const keyboardUp = useKeyboardShown();
+  const instantAside = aside && keyboardUp;
   useEffect(() => {
-    if (aside) shown.setValue(0);
-  }, [aside, shown]);
+    if (instantAside) shown.setValue(0);
+  }, [instantAside, shown]);
   const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
@@ -124,7 +128,7 @@ export function TabBar({
       setSlidAway(false);
     };
   }, [visible]);
-  const gone = aside || (!visible && slidAway);
+  const gone = instantAside || (!visible && slidAway);
 
   const tabHeight = compact ? floating.tabHeight : floating.tabHeightWide;
   const height = folded.interpolate({
@@ -276,8 +280,10 @@ export function TabBar({
     </>
   );
 
-  const scrimHeight = (compact ? floating.scrimCompact : floating.scrim) + layout.bottom;
-  const scrimCondensedHeight = (compact ? floating.scrimCompactCondensed : floating.scrimCondensed) + layout.bottom;
+  // The fade ends where the bar does: from the window's bottom edge to the bar's top, condensing with it
+  const barFrame = floating.barPadding * 2 + StyleSheet.hairlineWidth * 2 + layout.bottom;
+  const scrimHeight = tabHeight + barFrame;
+  const scrimCondensedHeight = floating.tabHeightCondensed + barFrame;
   return (
     <>
       {/* The height runs in JS and the fade natively, which one animated view can't do on iOS and Android: two nested */}

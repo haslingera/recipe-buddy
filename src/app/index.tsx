@@ -170,7 +170,7 @@ export default function RecipeListScreen() {
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room() }]}
+        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room('action') }]}
         {...pageScroll}
         {...collapsing.scrollProps}
       >
