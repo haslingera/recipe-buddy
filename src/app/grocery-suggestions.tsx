@@ -6,6 +6,7 @@ import { ClockIcon, XIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { groceryQuantity } from '@/lib/ingredient';
+import { shownIngredientName } from '@/lib/ingredientName';
 import { forget, forgetAll, useBoughtBefore } from '@/lib/useGroceries';
 import { colors, spacing } from '@/theme';
 
@@ -44,7 +45,7 @@ export default function GrocerySuggestionsScreen() {
                   <View>
                     <View style={styles.row}>
                       <MediaRow
-                        title={entry.name}
+                        title={shownIngredientName(entry.name, false)}
                         description={groceryQuantity({ amount: entry.amount ?? null, unit: entry.unit }, language) || undefined}
                         media={<ClockIcon size={22} color={colors.muted} />}
                         trailing={

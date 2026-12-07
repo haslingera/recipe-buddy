@@ -299,7 +299,8 @@ export default function GroceriesScreen() {
           submitLabel={editing ? t('groceries.save') : t('groceries.submit')}
           suggestions={suggestions.map((entry, index) => ({
             key: String(index),
-            label: entry.name,
+            // A chip names the thing on its own, so it starts with a capital however it was typed
+            label: shownIngredientName(entry.name, false),
             icon: entry.source === 'history' ? ClockIcon : PlusIcon,
             detail: entry.source === 'history' && entry.amount !== null ? groceryQuantity(entry, language) : undefined,
             match: entry.match,
