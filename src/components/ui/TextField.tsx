@@ -4,6 +4,7 @@ import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleP
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { focusedFieldRemoved } from './floating';
 import { haptics } from './haptics';
 import { Divider } from './Divider';
 import type { Icon } from './icons';
@@ -187,6 +188,12 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
     });
     return () => animation.stop();
   }, [footer, target, still, room, shown]);
+
+  // A browser says nothing when a focused field is removed (the sign-in code field once signed in), so the floating
+  // tab bar would keep thinking the keyboard is up: tell it to look again
+  useEffect(() => () => {
+    if (Platform.OS === 'web') focusedFieldRemoved();
+  }, []);
 
   const setRefs = useCallback(
     (node: Input | null) => {
