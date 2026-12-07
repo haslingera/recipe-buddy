@@ -6,10 +6,12 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
+import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { atlasScene } from '@/lib/atlas/frame';
 import { pagePhotosFromFiles } from '@/lib/pagePhotos';
+import { allTags } from '@/lib/tags';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
 import { spacing } from '@/theme';
 
@@ -23,6 +25,7 @@ const withKeys = (photos: { uri: string }[]): PagePhoto[] => photos.map(({ uri }
  */
 export default function FromPhotoScreen() {
   const { t } = useLanguage();
+  const repository = useRecipeRepository();
   const compact = useCompact();
   const hasTouch = useHasTouch();
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
@@ -45,7 +48,10 @@ export default function FromPhotoScreen() {
     setBusy(true);
     setProblem(null);
     setPickError(null);
-    const result = await importFromPhotos(photos.map((photo) => photo.source));
+    const result = await importFromPhotos(
+      photos.map((photo) => photo.source),
+      allTags(await repository.list()),
+    );
     if (result) {
       setBusy(false);
       setProblem(result);

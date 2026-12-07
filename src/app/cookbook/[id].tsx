@@ -29,6 +29,7 @@ import { atlasScene } from '@/lib/atlas/frame';
 import { addedByName, addedByYou, homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
+import { useShownRecipes } from '@/lib/useTranslations';
 import { labelGap, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
@@ -42,9 +43,11 @@ export default function CookbookScreen() {
   const { all } = useCookbooks();
   const { collections, userId } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
-  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
-  // Every recipe, for choosing which to add
-  const [everyRecipe, setEveryRecipe] = useState<Recipe[]>([]);
+  // Every recipe, for choosing which to add, in the app's language
+  const [stored, setStored] = useState<Recipe[] | null>(null);
+  const translated = useShownRecipes(stored);
+  const everyRecipe = useMemo(() => translated ?? [], [translated]);
+  const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
   const [adding, setAdding] = useState(() => atlasScene('addRecipes'));
   const [added, setAdded] = useState(0);
   const [query, setQuery] = useState('');
@@ -53,10 +56,7 @@ export default function CookbookScreen() {
 
   useEffect(() => {
     const load = () => {
-      repository.list().then((list) => {
-        setEveryRecipe(list);
-        setRecipes(list.filter((recipe) => recipe.cookbookIds.includes(id)));
-      });
+      repository.list().then(setStored);
     };
     load();
     return repository.subscribe(load);

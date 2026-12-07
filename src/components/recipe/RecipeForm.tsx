@@ -15,6 +15,7 @@ import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredie
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
+import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
 import { CoverPhotoField } from './CoverPhotoField';
@@ -48,6 +49,10 @@ type Props = {
   initialPhoto?: { uri: string } | null;
   /** A short note above the form, like where an imported recipe came from (`Notice`). */
   notice?: ReactNode;
+  /** What the import filled in: marked in the form, and taken out and put back by the switch in `fillNotice`. */
+  fills?: Fills | null;
+  /** The note about what was filled in, with its switch, in place of `notice` when there are `fills`. */
+  fillNotice?: (on: boolean, onChange: (on: boolean) => void) => ReactNode;
   submitLabel: string;
   /** A quiet line under the Save button, like which collection a new recipe goes into. */
   submitHint?: string;
@@ -56,7 +61,7 @@ type Props = {
 
 type Extra = 'description' | 'source';
 
-export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel, submitHint, onSubmit }: Props) {
+export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, onSubmit }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
@@ -135,6 +140,56 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
     const timers = detectTimers.current;
     return () => timers.forEach((timer) => clearTimeout(timer));
   }, []);
+  // What the import filled in is in the form while this is on; the switch takes it out and puts it back. A field
+  // changed by hand since keeps what was typed
+  const [fillOn, setFillOn] = useState(true);
+  const baseServings = initial?.servings === fills?.servings ? defaultServings : (initial?.servings ?? defaultServings);
+  function switchFill(on: boolean) {
+    if (!fills) return;
+    setFillOn(on);
+    const swap = <T,>(current: T, filled: T, base: T): T => (on ? (current === base ? filled : current) : current === filled ? base : current);
+    const { title: filledTitle, description: filledDescription, prepTime: filledPrep, cookTime: filledCook, servings: filledServings } = fills;
+    if (filledTitle !== undefined) setTitle((value) => swap(value, filledTitle, ''));
+    if (filledDescription !== undefined) setDescription((value) => swap(value, filledDescription, ''));
+    if (filledPrep !== undefined) setPrepTime((value) => swap(value, String(filledPrep), ''));
+    if (filledCook !== undefined) setCookTime((value) => swap(value, String(filledCook), ''));
+    if (filledServings !== undefined) {
+      setServings((value) => swap<number | null>(value, filledServings, baseServings));
+      setWrittenFor((value) => swap<number | null>(value, filledServings, baseServings));
+    }
+    let next = [...ingredients];
+    if (on) {
+      for (const { index, ingredient } of [...fills.added].sort((a, b) => a.index - b.index)) {
+        if (!next.some((item) => item.id === ingredient.id)) next.splice(Math.min(index, next.length), 0, ingredient);
+      }
+      next = next.map((item) => fills.amounts.find(({ was }) => was.id === item.id && sameIngredient(item, was))?.filled ?? item);
+    } else {
+      const added = new Set(fills.added.map(({ ingredient }) => ingredient.id));
+      next = next.filter((item) => !added.has(item.id)).map((item) => fills.amounts.find(({ filled }) => filled.id === item.id && sameIngredient(item, filled))?.was ?? item);
+    }
+    changeIngredients(next);
+    // The steps that used an ingredient put back use it again
+    if (on) {
+      setSteps((list) =>
+        list.map((step, index) => {
+          const links = fills.added.flatMap(({ links: uses }) => uses.filter((use) => use.step === index).map((use) => use.link));
+          const have = step.ingredients ?? [];
+          const extra = links.filter((link) => !have.some((other) => other.ingredientId === link.ingredientId));
+          return extra.length ? { ...step, ingredients: [...have, ...extra] } : step;
+        }),
+      );
+    }
+  }
+  // Marked while it is in the form as it was filled in
+  const isFilled = <T,>(value: T, filled: T | undefined) => !!fills && fillOn && filled !== undefined && value === filled;
+  const markedIngredients = new Set(
+    fills && fillOn
+      ? [
+          ...fills.added.map(({ ingredient }) => ingredient.id),
+          ...fills.amounts.filter(({ filled }) => ingredients.some((item) => item.id === filled.id && sameIngredient(item, filled))).map(({ filled }) => filled.id),
+        ].filter((id) => ingredients.some((item) => item.id === id))
+      : [],
+  );
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
   const [focusedStep, setFocusedStep] = useState<string | null>(null);
   // The step whose ingredients are being picked
@@ -305,6 +360,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         // Written on the recipe page, not here, but kept through an edit
         notes: initial?.notes ?? null,
         rating: initial?.rating ?? null,
+        // Kept as they are: a translation of an older version of the recipe is simply no longer used
+        language: initial?.language ?? null,
+        translations: initial?.translations ?? {},
       });
       haptics.success();
     } catch {
@@ -356,6 +414,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         setTitleMissing(false);
       }}
       placeholder={t('form.titlePlaceholder')}
+      marked={isFilled(title, fills?.title)}
+      mark={t('fill.filledIn')}
       autoFocus={!initial}
       returnKeyType="next"
       onEnter={() => prepInput.current?.focus()}
@@ -378,6 +438,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         hint={t('form.optionalHint')}
         suffix={t('form.minutes')}
         ref={prepInput}
+        marked={isFilled(prepTime, fills?.prepTime?.toString())}
+        mark={t('fill.estimate')}
         value={prepTime}
         onChangeText={setPrepTime}
         numeric
@@ -394,6 +456,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
         hint={t('form.optionalHint')}
         suffix={t('form.minutes')}
         ref={cookInput}
+        marked={isFilled(cookTime, fills?.cookTime?.toString())}
+        mark={t('fill.estimate')}
         value={cookTime}
         onChangeText={setCookTime}
         numeric
@@ -418,6 +482,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
               {kind === 'description' ? (
                 <TextField
                         label={t('form.description')}
+                  marked={isFilled(description, fills?.description)}
+                  mark={t('fill.filledIn')}
                   value={description}
                   onChangeText={setDescription}
                   multiline
@@ -479,6 +545,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
   const ingredientsSection = (
     <FormSection
       title={t('form.ingredients')}
+      mark={isFilled(servings, fills?.servings) ? t('fill.servingsEstimate') : null}
       accessory={
         // The amounts below are for this many servings
         <ServingsControl
@@ -496,7 +563,13 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
       <View>
         {/* Its room opens and closes with it; the space under it is inside, so nothing jumps */}
         <Presence items={scaleLine ? [{ key: 'scale', node: <View style={styles.scaleLine}>{scaleLine}</View> }] : []} />
-        <IngredientEditor ref={ingredientEditor} ingredients={ingredients} onChange={changeIngredients} onDone={goToSteps} />
+        <IngredientEditor
+          ref={ingredientEditor}
+          ingredients={ingredients}
+          onChange={changeIngredients}
+          onDone={goToSteps}
+          marked={markedIngredients}
+        />
       </View>
     </FormSection>
   );
@@ -654,7 +727,11 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, submitLabel
             photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
             twelve, with the photo first. The description and source always span all twelve */}
         <Grid columns={12} middleGap={spacing.xxl}>
-          {notice ? (
+          {fills && fillNotice ? (
+            <GridCell column={1} span={12}>
+              {fillNotice(fillOn, switchFill)}
+            </GridCell>
+          ) : notice ? (
             <GridCell column={1} span={12}>
               {notice}
             </GridCell>
@@ -726,3 +803,8 @@ const styles = StyleSheet.create({
   // On top of the grid's row gap, which fits fields: a new block starts 32px below the one before
   nextBlock: { paddingTop: spacing.l },
 });
+
+/** The same ingredient as written: amount, range, unit and name. */
+function sameIngredient(a: Ingredient, b: Ingredient): boolean {
+  return a.amount === b.amount && (a.amountMax ?? null) === (b.amountMax ?? null) && a.unit === b.unit && a.name === b.name;
+}

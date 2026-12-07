@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, labelGap, textStyles } from '@/theme';
 
+import { FilledMark } from './FilledMark';
 import { Text } from './Text';
 
 type Props = {
@@ -12,13 +13,15 @@ type Props = {
   hint?: string;
   /** What is wrong with the input. It shows beside the label, in place of the hint, so nothing below moves. */
   error?: string | null;
+  /** Says the content was filled in for the person (`FilledMark`), after the label, in place of the hint (it has a value now). */
+  mark?: string | null;
   style?: StyleProp<ViewStyle>;
   /** The control, and any message under it; they are all `labelGap` apart. */
   children: ReactNode;
 };
 
 /** A control with its label above. Every labelled control uses this, so labels sit the same way everywhere. */
-export function Field({ label, hint, error, style, children }: Props) {
+export function Field({ label, hint, error, mark, style, children }: Props) {
   return (
     <View style={[styles.field, style]}>
       {label ? (
@@ -29,9 +32,10 @@ export function Field({ label, hint, error, style, children }: Props) {
             <Text variant="label" color={colors.accent} accessibilityLiveRegion="polite">
               {error}
             </Text>
-          ) : hint ? (
+          ) : hint && !mark ? (
             <Text variant="hint">{hint}</Text>
           ) : null}
+          {mark && !error ? <FilledMark label={mark} /> : null}
         </View>
       ) : null}
       {children}

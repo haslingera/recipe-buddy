@@ -7,6 +7,8 @@ import type { RecipeRepository } from '@/db/repository';
 import type { Language } from '@/i18n';
 import { recipeGroceries } from '@/lib/groceries';
 import { parseIngredientLine } from '@/lib/ingredient';
+import type { QueuedLink } from '@/lib/linkQueue';
+import type { ImportedDraft } from '@/lib/recipeImport/jsonLd';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { remember } from '@/lib/useGroceries';
@@ -34,6 +36,8 @@ function input(base: Partial<RecipeInput> & { title: string }, draft: Draft = { 
     ingredients.push({ id: Crypto.randomUUID(), ...parseIngredientLine(line), ...(group ? { group } : {}) });
   }
   return {
+    language: null,
+    translations: {},
     description: null,
     servings: null,
     prepTime: null,
@@ -259,3 +263,17 @@ export async function atlasSentRecipe(language: Language, kind: string): Promise
     recipe: { ...base, id: 'atlas-sample', imagePath: null, notes: null, rating: null, collectionId: null, addedBy: null, cookbookIds: [], createdAt: now, updatedAt: now },
   };
 }
+
+/** Links added without a connection, one in each state but reading, for the overview's state with waiting links. */
+export function queuedLinks(language: Language): QueuedLink[] {
+  const addedAt = new Date().toISOString();
+  const draft = { ...importedDraft, title: language === 'de' ? 'Zitronen-Ricotta-Pasta' : 'Lemon ricotta pasta' };
+  return [
+    { id: 'atlas-waiting', url: 'https://www.chefkoch.de/rezepte/1234/linsen-dal.html', addedAt, state: 'waiting' },
+    { id: 'atlas-ready', url: 'https://cooking.example.com/lemon-ricotta-pasta', addedAt, state: 'ready', result: { draft, sourceUrl: 'https://cooking.example.com/lemon-ricotta-pasta' } },
+    { id: 'atlas-limit', url: 'https://www.bbcgoodfood.com/recipes/shakshuka', addedAt, state: 'limit' },
+    { id: 'atlas-failed', url: 'https://www.example.com/blog/our-trip', addedAt, state: 'failed' },
+  ];
+}
+
+const importedDraft: ImportedDraft = { title: '', description: null, servings: null, prepTime: null, cookTime: null, ingredients: [], steps: [], imageUrl: null };

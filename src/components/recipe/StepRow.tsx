@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Skeleton, Text } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 
 type Props = {
@@ -13,18 +13,20 @@ type Props = {
   wide?: boolean;
   /** The first of the list, which sits right under the controls above it. */
   first?: boolean;
+  /** The text is on its way (being translated): lines stand in for it, read out as this. */
+  pending?: string;
   /** Under the text, inside the step's room: e.g. the ingredients it uses, to tick off. */
   children?: ReactNode;
 };
 
 /** One step of the preparation: "Step 1" above its text. */
-export function StepRow({ label, text, cooking = false, wide = false, first = false, children }: Props) {
+export function StepRow({ label, text, cooking = false, wide = false, first = false, pending, children }: Props) {
   return (
     <View style={[cooking ? styles.cooking : styles.row, first && styles.first]}>
       <Text variant={cooking ? (wide ? 'cookLabelLarge' : 'cookLabel') : 'label'} color={colors.muted}>
         {label}
       </Text>
-      <Text variant={cooking ? (wide ? 'cookStepLarge' : 'cookStep') : 'body'}>{text}</Text>
+      {pending ? <Skeleton label={pending} /> : <Text variant={cooking ? (wide ? 'cookStepLarge' : 'cookStep') : 'body'}>{text}</Text>}
       {children ? <View style={styles.below}>{children}</View> : null}
     </View>
   );

@@ -474,6 +474,9 @@ test('recipe files: this app\'s export reads back exactly', () => {
     tags: ['quick'],
     notes: 'Less salt',
     rating: 4,
+    language: 'en',
+    // Not read back: made again when needed
+    translations: { de: { card: { stamp: 'x', title: 'Zitronennudeln', tags: [], ingredients: {} } } },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
   };
@@ -482,7 +485,7 @@ test('recipe files: this app\'s export reads back exactly', () => {
   const found = readRecipeFile(bytes);
   assert.equal(found.length, 2);
   const { id: _id, createdAt: _c, updatedAt: _u, ...input } = recipe;
-  assert.deepEqual(found[0].exact, { ...input, imagePath: null });
+  assert.deepEqual(found[0].exact, { ...input, imagePath: null, translations: {} });
   assert.deepEqual([...found[0].photo], [...photoBytes]);
   assert.equal(found[1].photo, null);
   // Zipped once more to send it
@@ -756,4 +759,113 @@ test('sizes in ingredient names follow the unit system', () => {
   assert.equal(convertNameUnits('400 g can tomatoes', 'us'), '14 oz can tomatoes');
   assert.equal(convertNameUnits('Cinnamon (ground)', 'metric'), 'Cinnamon (ground)');
   assert.equal(convertNameUnits('10 in the oven', 'metric'), '10 in the oven');
+});
+
+test("the model's answer: what it filled in, and the search cards", () => {
+  const answer = JSON.stringify({
+    found: true,
+    language: 'DE',
+    title: 'Käsespätzle',
+    description: 'Spätzle mit Bergkäse.',
+    servings: 4,
+    prepTime: 20,
+    cookTime: 25,
+    ingredients: ['400 g Mehl', '', '150 ml Wasser', '30 g Butter'],
+    ingredientGroups: [null, null, null, null],
+    steps: ['Teig rühren.', 'Zwiebeln in der Butter braten.'],
+    stepIngredients: [[1, 3], [4]],
+    tags: ['Pasta', 'vegetarisch', 'käse', 'zu viel'],
+    filled: { title: false, description: true, servings: true, prepTime: false, cookTime: true, ingredients: [4, 9], amounts: [{ ingredient: 3, was: 'Wasser' }, { ingredient: 4, was: 'Butter' }] },
+    cards: {
+      en: { title: 'CHEESE SPAETZLE', tags: ['pasta'], ingredients: ['400 g flour', '', '150 ml water', '30 g butter'], groups: [null, null, null, null] },
+      de: { title: 'Käsespätzle', tags: [], ingredients: ['400 g Mehl'], groups: [] },
+    },
+  });
+  const draft = draftFromModelAnswer(answer, null);
+  assert.equal(draft.language, 'de');
+  assert.deepEqual(draft.tags, ['pasta', 'vegetarisch', 'käse']);
+  // The empty line is left out, so the numbers move: the butter (4) is the third kept ingredient
+  assert.deepEqual(draft.filled, { description: true, servings: true, cookTime: true, ingredients: [2], amounts: [{ ingredient: 1, was: 'Wasser' }] });
+  assert.deepEqual(draft.cards.en, { title: 'Cheese spaetzle', tags: ['pasta'], ingredients: ['400 g flour', '150 ml water', '30 g butter'], groups: [null, null, null] });
+  // A card that doesn't have a line for every ingredient is left out
+  assert.equal(draft.cards.de, undefined);
+  // Nothing filled in: no `filled`
+  assert.equal(draftFromModelAnswer(JSON.stringify({ found: true, title: 'X', ingredients: ['a'], steps: [], filled: { ingredients: [] } }), null).filled, undefined);
+});
+
+test('a recipe shown in another language', async () => {
+  const { shownIn, missing, applyAnswer, translatedState, cardStamp, bodyStamp, translationRequest } = await import('../src/lib/translation.ts');
+  const recipe = {
+    id: 'r', title: 'Käsespätzle', description: 'Weich.', servings: 4, prepTime: null, cookTime: null,
+    ingredients: [
+      { id: 'a', amount: 400, unit: 'g', name: 'Mehl', group: 'Teig' },
+      { id: 'b', amount: 1, unit: 'Messerspitze', name: 'Muskat' },
+    ],
+    steps: [{ text: 'Rühren.', ingredients: [{ ingredientId: 'a' }] }],
+    imagePath: null, sourceNote: null, sourceUrl: null, tags: ['käse'], notes: null, rating: null,
+    collectionId: null, addedBy: null, cookbookIds: [], language: 'de', translations: {},
+    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+  // In its own language nothing is missing and nothing changes
+  assert.deepEqual(missing(recipe, 'de'), { card: false, body: false });
+  assert.equal(shownIn(recipe, 'de'), recipe);
+  assert.deepEqual(missing(recipe, 'en'), { card: true, body: true });
+  // A known unit isn't sent, one typed as text is
+  assert.deepEqual(translationRequest(recipe, { card: true, body: false }).card.ingredients.map((item) => item.unit), ['', 'Messerspitze']);
+
+  const stored = applyAnswer(recipe, 'en', {
+    id: 'r',
+    language: 'de',
+    card: { title: 'Cheese spaetzle', tags: ['cheese'], ingredients: { a: { name: 'flour', group: 'Dough' }, b: { name: 'nutmeg', unit: 'pinch of the knife' } } },
+    body: { description: 'Soft.', steps: ['Stir.'] },
+  });
+  const translated = { ...recipe, ...stored };
+  assert.equal(translatedState(translated, 'en'), 'full');
+  const shown = shownIn(translated, 'en');
+  assert.equal(shown.title, 'Cheese spaetzle');
+  assert.deepEqual(shown.ingredients, [
+    { id: 'a', amount: 400, unit: 'g', name: 'flour', group: 'Dough' },
+    { id: 'b', amount: 1, unit: 'pinch of the knife', name: 'nutmeg' },
+  ]);
+  assert.deepEqual(shown.steps, [{ text: 'Stir.', ingredients: [{ ingredientId: 'a' }] }]);
+  assert.equal(shown.description, 'Soft.');
+
+  // Changing a step leaves the card in use and the rest out until it is made again
+  const edited = { ...translated, steps: [{ text: 'Gut rühren.' }] };
+  assert.notEqual(bodyStamp(edited), bodyStamp(translated));
+  assert.equal(cardStamp(edited), cardStamp(translated));
+  assert.deepEqual(missing(edited, 'en'), { card: false, body: true });
+  assert.equal(shownIn(edited, 'en').steps[0].text, 'Gut rühren.');
+  assert.equal(shownIn(edited, 'en').title, 'Cheese spaetzle');
+
+  // A recipe that turns out to be in the language asked for only gets its language
+  const unknown = { ...recipe, language: null };
+  assert.deepEqual(applyAnswer(unknown, 'de', { id: 'r', language: 'de' }), { language: 'de', translations: {} });
+});
+
+test('translation requests and answers are checked', async () => {
+  const { translationBody, answersFrom } = await import('../src/lib/recipeImport/translate.ts');
+  const card = { title: 'Käsespätzle', tags: ['käse'], ingredients: [{ id: 'a', name: 'Mehl', unit: '', group: null }] };
+  assert.equal(translationBody({ target: 'fr', recipes: [{ id: 'r', card }] }), null);
+  assert.equal(translationBody({ target: 'en', recipes: [] }), null);
+  assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r' }] }), null);
+  assert.ok(translationBody({ target: 'en', recipes: [{ id: 'r', card }] }));
+
+  const asked = [{ id: 'r', card, body: { description: null, steps: ['Rühren.', 'Kochen.'] } }, { id: 's', card }];
+  const answers = answersFrom(
+    JSON.stringify({
+      recipes: [
+        { id: 'r', language: 'de', card: { title: 'Cheese spaetzle', tags: ['cheese'], ingredients: [{ id: 'a', name: 'flour', unit: 'x', group: 'y' }] }, body: { description: 'Made up', steps: ['Stir.'] } },
+        { id: 's', language: 'EN' },
+        { id: 'z', language: 'de' },
+      ],
+    }),
+    asked,
+  );
+  // The body with a step missing is left out, and nothing is added where nothing was given
+  assert.deepEqual(answers, [
+    { id: 'r', language: 'de', card: { title: 'Cheese spaetzle', tags: ['cheese'], ingredients: { a: { name: 'flour' } } } },
+    { id: 's', language: 'en' },
+  ]);
+  assert.deepEqual(answersFrom('not json', asked), []);
 });

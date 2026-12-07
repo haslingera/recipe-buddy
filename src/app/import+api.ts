@@ -1,12 +1,15 @@
 import { withinImportLimit } from '@/lib/recipeImport/importLimit';
-import { importRecipe } from '@/lib/recipeImport/importRecipe';
+import { importRecipe, tagList } from '@/lib/recipeImport/importRecipe';
 
 // POST /import with { "url": "https://…" }. Answers { draft, sourceUrl } or { error }.
 // Runs on the server (EAS Hosting) because a browser may not fetch other sites' pages, and the model's key stays here.
 export async function POST(request: Request) {
   let url: unknown;
+  let knownTags: string[] = [];
   try {
-    url = ((await request.json()) as { url?: unknown }).url;
+    const body = (await request.json()) as { url?: unknown; tags?: unknown };
+    url = body.url;
+    knownTags = tagList(body.tags);
   } catch {
     url = undefined;
   }
@@ -16,6 +19,7 @@ export async function POST(request: Request) {
     const result = await importRecipe(url, {
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
       GEMINI_MODEL: process.env.GEMINI_MODEL,
+      knownTags,
       withinLimit: () => withinImportLimit(request, { SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }),
     });
     // Shows in the Expo Hosting logs of the deployment
@@ -28,3 +32,4 @@ export async function POST(request: Request) {
     return Response.json({ error: 'unavailable', reason }, { status: 500 });
   }
 }
+

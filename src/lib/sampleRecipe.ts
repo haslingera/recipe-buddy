@@ -157,6 +157,8 @@ export function sampleRecipe(language: Language, kind: SampleKind = 'shakshuka')
     imagePath: null,
     sourceNote: sample.source,
     sourceUrl: null,
+    language,
+    translations: {},
     tags: [],
     notes: null,
     rating: null,

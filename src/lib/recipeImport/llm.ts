@@ -1,5 +1,6 @@
-// The fallback for pages without schema.org data: a language model reads the page's text. Server only.
-import { unshout, type ImportedDraft } from './jsonLd';
+// The language model's part of every import: it reads a page's text or a post's caption, or tidies and completes a
+// page's own recipe data, and writes the search card in the other languages. Server only.
+import { unshout, type FilledIn, type ImportedDraft } from './jsonLd';
 
 export type Options = {
   apiKey: string;
@@ -8,37 +9,70 @@ export type Options = {
 };
 
 const intro = {
-  page: 'You read the text of a web page and copy out the recipe on it. Do not invent anything.',
+  page: 'You read the text of a web page and copy out the recipe on it.',
   // A post's video shows the recipe, which the model can't see, so only what is written counts
-  post: `You read the caption of a social media post with a cooking video and copy out the recipe written in it. Do not
-invent anything, and do not add ingredients or steps the caption does not name. "found" is false if the caption does
-not list the ingredients. Leave out hashtags, mentions and calls to follow, like or comment. The title is the dish's
-name, not the post's first line.`,
+  post: `You read the caption of a social media post with a cooking video and copy out the recipe written in it. Leave
+out hashtags, mentions and calls to follow, like or comment. The title is the dish's name, not the post's first line.
+A caption often names only some of the ingredients and no steps: copy out what it has.`,
+  // The page's own recipe data (schema.org), already read: only tidied and completed
+  data: `You get a recipe as the web page's own recipe data gives it, as JSON. It is usually right: keep it as it is
+wherever it is fine, word for word, and only tidy and complete it by the rules below.`,
 };
 
 export type Source = keyof typeof intro;
 
+/** The rules every import shares: what to copy, how to tidy it, what may be filled in, and the answer's shape. */
 export const answerShape = `Answer with one JSON object and nothing else, in exactly this shape:
-{"found": boolean, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "ingredientGroups": (string | null)[], "steps": string[], "stepIngredients": number[][]}
-- "found" is false if the page does not contain one recipe.
-- Keep the page's language. Do not translate.
+{"found": boolean, "language": string, "title": string, "description": string | null, "servings": number | null, "prepTime": number | null, "cookTime": number | null, "totalTime": number | null, "ingredients": string[], "ingredientGroups": (string | null)[], "steps": string[], "stepIngredients": number[][], "tags": string[], "filled": {"title": boolean, "description": boolean, "servings": boolean, "prepTime": boolean, "cookTime": boolean, "ingredients": number[], "amounts": [{"ingredient": number, "was": string}]}, "cards": {"de"?: {"title": string, "tags": string[], "ingredients": string[], "groups": (string | null)[]}, "en"?: {...the same}}}
+- "found" is false only if there is no recipe at all: no ingredients and no preparation steps.
+- "language" is the language the recipe is written in, as a two-letter code ("de", "en", "it", …).
+- Keep the recipe's language. Do not translate it (only "cards" is in other languages).
 - Write everything in the normal capitalization of its language, never in capital letters only, even where the page
   prints it that way: "SPAGHETTI CARBONARA" is "Spaghetti carbonara", "APFELKUCHEN VOM BLECH" is "Apfelkuchen vom Blech".
-- "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil".
-- "ingredientGroups": one entry per ingredient, in the same order: the title of the group the page lists it under
-  ("Für den Teig", "For the dressing"), without a colon, or null when the page doesn't group its ingredients. A group's
+- "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil". Two ingredients in one line become two
+  entries ("salt and pepper" is "salt" and "pepper"; "2 eggs and 1 yolk" is "2 eggs" and "1 egg yolk").
+- "ingredientGroups": one entry per ingredient, in the same order: the title of the group the recipe lists it under
+  ("Für den Teig", "For the dressing"), without a colon, or null when the recipe doesn't group its ingredients. A group's
   title is never an ingredient of its own.
-- "steps": one entry per preparation step, without numbering.
+- "steps": one entry per preparation step, without numbering. Leave out what is not a step of the recipe: stories,
+  advertising, tips about the website, "jump to recipe", serving suggestions that are only a sales pitch. One long
+  paragraph that holds several steps becomes those steps, each a sentence or a few; keep every word that matters.
 - "stepIngredients": one entry per step, in the same order: the numbers of the ingredients that step uses, counting the
   entries of "ingredients" from 1, or [] for a step that uses none. Count an ingredient the step means without naming
   it exactly too ("the oil" for olive oil, "the vegetables" for the carrots and leeks). If an ingredient is listed
   twice (sugar for the dough and for the glaze), give the entry the step means.
-- "prepTime", "cookTime" and "totalTime" are minutes, or null if the page does not say. Leave a time null rather than guess it.
-  "prepTime" is the work before and besides the cooking: Vorbereitung, Vorbereitungszeit, Arbeitszeit, active or hands-on
-  time. "cookTime" is the time on the stove or in the oven: Kochzeit, Garzeit, Backzeit, Backen, cook or bake time.
-  "totalTime" is the time for the whole dish: Gesamtzeit, total time. German "Zubereitung" or "Zubereitungszeit" is the
-  work besides the cooking ("prepTime") only next to a cooking or baking time; given on its own it is "totalTime".
-- "description" is at most two sentences taken from the page, or null.`;
+- "prepTime", "cookTime" and "totalTime" are minutes. "prepTime" is the work before and besides the cooking:
+  Vorbereitung, Vorbereitungszeit, Arbeitszeit, active or hands-on time. "cookTime" is the time on the stove or in the
+  oven: Kochzeit, Garzeit, Backzeit, Backen, cook or bake time. "totalTime" is the time for the whole dish: Gesamtzeit,
+  total time. German "Zubereitung" or "Zubereitungszeit" is the work besides the cooking ("prepTime") only next to a
+  cooking or baking time; given on its own it is "totalTime".
+- "description" is one or two short sentences that say what the dish is. Keep the source's own when it does that;
+  shorten a longer one to its point, and replace one that doesn't describe this dish.
+- "tags": up to 3 short tags in the recipe's language, lower case, that say what kind of dish it is ("vegetarian",
+  "dessert", "pasta"). Prefer these, when they fit: KNOWN_TAGS.
+- Filling in: never invent a recipe. Only where the source leaves something out that follows from what it does say, fill
+  it in and say so in "filled" (true, or the numbers of the ingredients):
+  - "description" when there is none (true in "filled"; a shortened or replaced one is not filled in).
+  - "prepTime" and "cookTime" when not given: estimate them from the steps ("bake for 40 minutes"), and only if the
+    steps are there. Never when "totalTime" is given.
+  - "servings" when not given: estimate from the amounts, and only if there are amounts.
+  - "title" when there is none: the name of the dish the recipe makes.
+  - an ingredient a step uses that the list leaves out: add it to "ingredients" (with the amount the step gives, if
+    any) and give its number in "filled.ingredients".
+  - an ingredient without an amount whose amount a step gives ("add 150 ml of the water"): put it in the line, and in
+    "filled.amounts" give the ingredient's number and the line as the source wrote it in "was".
+  Never write steps the source doesn't have, never add an ingredient no step names, and never guess an amount no step
+  gives. Leave a field null or empty rather than guess beyond these rules. Everything else in "filled" is false or [].
+- "cards": the title, the tags and every ingredient line (in the same order, one per entry of "ingredients"), with the
+  group titles ("groups", one per ingredient, null where "ingredientGroups" is null), translated into German ("de")
+  and English ("en"), leaving out the one that is the recipe's own language. Translate naturally, as a cookbook in
+  that language would write it, and keep the amounts and units as they are. Leave out "cards" if "found" is false.`;
+
+/** The rules with the collection's tags put in, for the model to prefer. */
+export function rulesWith(knownTags: string[]): string {
+  const tags = knownTags.slice(0, 60).map((tag) => JSON.stringify(tag)).join(', ');
+  return answerShape.replace('KNOWN_TAGS', tags || '(none yet)');
+}
 
 function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : null;
@@ -73,6 +107,7 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null, pa
   // A page that only gives the total time: shown as cooking time rather than lost, as with the page's own data
   const totalTime = prepTime === null && cookTime === null ? numberOrNull(record.totalTime) : null;
 
+  const kept = keptPlaces(record);
   return {
     title,
     description: typeof record.description === 'string' && record.description.trim() ? record.description.trim() : null,
@@ -84,7 +119,75 @@ export function draftFromModelAnswer(answer: string, imageUrl: string | null, pa
     ...stepLinks(record, steps.length),
     ...groups(record),
     imageUrl,
+    ...(typeof record.language === 'string' && /^[a-z]{2}$/.test(record.language.trim().toLowerCase())
+      ? { language: record.language.trim().toLowerCase() }
+      : {}),
+    ...(lines(record.tags).length ? { tags: lines(record.tags).map((tag) => tag.toLowerCase()).slice(0, 3) } : {}),
+    ...filledIn(record.filled, kept),
+    ...cards(record.cards, kept, ingredients.length),
   };
+}
+
+/** For each ingredient number the model gives (from 1), its place among the kept ingredients (from 0). */
+function keptPlaces(record: Record<string, unknown>): Map<number, number> {
+  const given = Array.isArray(record.ingredients) ? record.ingredients : [];
+  const places = new Map<number, number>();
+  given.forEach((item, index) => {
+    if (typeof item === 'string' && item.trim()) places.set(index + 1, places.size);
+  });
+  return places;
+}
+
+/** What the model says it filled in, with its numbers as places; nothing when it filled in nothing. */
+function filledIn(value: unknown, places: Map<number, number>): { filled?: FilledIn } {
+  if (typeof value !== 'object' || value === null) return {};
+  const record = value as Record<string, unknown>;
+  const filled: FilledIn = {};
+  for (const key of ['title', 'description', 'servings', 'prepTime', 'cookTime'] as const) if (record[key] === true) filled[key] = true;
+  const added = Array.isArray(record.ingredients)
+    ? [...new Set(record.ingredients.flatMap((number) => (typeof number === 'number' && places.has(number) ? [places.get(number)!] : [])))]
+    : [];
+  if (added.length) filled.ingredients = added;
+  const amounts = Array.isArray(record.amounts)
+    ? record.amounts.flatMap((item) => {
+        const { ingredient, was } = (item ?? {}) as { ingredient?: unknown; was?: unknown };
+        if (typeof ingredient !== 'number' || !places.has(ingredient) || typeof was !== 'string' || !was.trim()) return [];
+        const place = places.get(ingredient)!;
+        return added.includes(place) ? [] : [{ ingredient: place, was: was.trim() }];
+      })
+    : [];
+  if (amounts.length) filled.amounts = amounts;
+  return Object.keys(filled).length ? { filled } : {};
+}
+
+/** The search cards in the other languages, each only if it has a line for every kept ingredient. */
+function cards(value: unknown, places: Map<number, number>, count: number): { cards?: ImportedDraft['cards'] } {
+  if (typeof value !== 'object' || value === null) return {};
+  const result: NonNullable<ImportedDraft['cards']> = {};
+  for (const language of ['de', 'en'] as const) {
+    const card = (value as Record<string, unknown>)[language];
+    if (typeof card !== 'object' || card === null) continue;
+    const { title, tags, ingredients, groups: titles } = card as Record<string, unknown>;
+    if (typeof title !== 'string' || !title.trim() || !Array.isArray(ingredients)) continue;
+    // Lines for the ingredients that were kept, by the model's numbering; a card that doesn't fit is left out
+    const lineFor = new Map<number, string>();
+    ingredients.forEach((line, index) => {
+      const place = places.get(index + 1);
+      if (place !== undefined && typeof line === 'string' && line.trim()) lineFor.set(place, line.trim());
+    });
+    if (lineFor.size !== count) continue;
+    result[language] = {
+      title: unshout(title.trim()),
+      tags: lines(tags).map((tag) => tag.toLowerCase()),
+      ingredients: Array.from({ length: count }, (_, place) => lineFor.get(place)!),
+      groups: Array.from({ length: count }, (_, place) => {
+        const number = [...places].find(([, kept]) => kept === place)?.[0];
+        const group = Array.isArray(titles) && number !== undefined ? titles[number - 1] : null;
+        return typeof group === 'string' && group.trim() ? group.trim().replace(/\s*:$/, '') : null;
+      }),
+    };
+  }
+  return Object.keys(result).length ? { cards: result } : {};
 }
 
 /** The group of each kept ingredient, or nothing when the answer has none or doesn't fit the ingredients. */
@@ -126,9 +229,10 @@ function stepLinks(record: Record<string, unknown>, stepCount: number): { stepIn
 }
 
 /** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
-export async function recipeFromText(text: string, imageUrl: string | null, options: Options, source: Source = 'page'): Promise<ImportedDraft | null> {
-  const ask = (prompt: string) => askModel([{ text: `${prompt}\n\n${source === 'post' ? 'CAPTION' : 'PAGE TEXT'}:\n${text}` }], options);
-  const prompt = `${intro[source]}\n${answerShape}`;
+export async function recipeFromText(text: string, imageUrl: string | null, options: Options, source: Source = 'page', knownTags: string[] = []): Promise<ImportedDraft | null> {
+  const label = source === 'post' ? 'CAPTION' : source === 'data' ? 'RECIPE DATA' : 'PAGE TEXT';
+  const ask = (prompt: string) => askModel([{ text: `${prompt}\n\n${label}:\n${text}` }], options, 40_000);
+  const prompt = `${intro[source]}\n${rulesWith(knownTags)}`;
   let answer: string;
   try {
     answer = await ask(prompt);
@@ -137,6 +241,26 @@ export async function recipeFromText(text: string, imageUrl: string | null, opti
     answer = await ask(`${prompt}\n${inOwnWords}`);
   }
   return draftFromModelAnswer(answer, imageUrl);
+}
+
+/**
+ * A page's own recipe data, tidied and completed by the model like any other import. Its photo stays the page's.
+ * Throws if the service cannot be reached; null if the model's answer is no use.
+ */
+export async function reviewDraft(draft: ImportedDraft, options: Options, knownTags: string[] = []): Promise<ImportedDraft | null> {
+  const data = {
+    title: draft.title,
+    description: draft.description,
+    servings: draft.servings,
+    prepTime: draft.prepTime,
+    cookTime: draft.cookTime,
+    ingredients: draft.ingredients,
+    steps: draft.steps,
+  };
+  const reviewed = await recipeFromText(JSON.stringify(data, null, 1), draft.imageUrl, options, 'data', knownTags);
+  // The model keeps what the page said; a time the page gave stays the page's
+  if (!reviewed) return null;
+  return { ...reviewed, title: reviewed.title || draft.title };
 }
 
 /**

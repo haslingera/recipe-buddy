@@ -16,8 +16,8 @@ export type AtlasState = {
   scene?: string;
   /** Opens at the end of the page (a band under a long recipe). */
   scroll?: 'end';
-  /** Opens the form with an imported draft: from a link, or read from this many photos. */
-  draft?: 'link' | number;
+  /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), or read from this many photos. */
+  draft?: 'link' | 'filled' | number;
   /** Photos waiting on the photo import page. */
   photos?: number;
   /** Shown with some recipes even when "None" is chosen, as it is about one of them. */
@@ -34,7 +34,16 @@ export type AtlasGroup = { key: string; screens: AtlasScreen[] };
 export const atlasGroups: AtlasGroup[] = [
   {
     key: 'start',
-    screens: [{ key: 'overview', route: 'index', states: [{ key: 'list', label: 'list', path: '/' }] }],
+    screens: [
+      {
+        key: 'overview',
+        route: 'index',
+        states: [
+          { key: 'list', label: 'list', path: '/' },
+          { key: 'queued', label: 'queuedLinks', path: '/', scene: 'queued' },
+        ],
+      },
+    ],
   },
   {
     key: 'adding',
@@ -65,6 +74,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'blank', label: 'blank', path: '/recipe/new' },
           { key: 'fromLink', label: 'fromLink', path: '/recipe/new?from=import', draft: 'link' },
+          { key: 'fromLinkFilled', label: 'fromLinkFilled', path: '/recipe/new?from=import', draft: 'filled' },
           { key: 'fromPhotos', label: 'fromPhotos', path: '/recipe/new?from=photo', draft: 2 },
         ],
       },
@@ -81,6 +91,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'bare', label: 'recipeBare', path: '/recipe/{recipe:bare}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/{recipe:long}', needsRecipes: true },
           { key: 'cooking', label: 'cooking', path: '/recipe/{recipe:long}', scene: 'cooking', needsRecipes: true },
+          { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', scene: 'translating', needsRecipes: true },
+          { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', scene: 'translated', needsRecipes: true },
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
           { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', scene: 'cookbooks', needsRecipes: true },
           { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', scene: 'send', needsRecipes: true, needsAccount: true },

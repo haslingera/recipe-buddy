@@ -1,22 +1,20 @@
 // Reading a recipe from photos (a cookbook page, a card, a handwritten note) with a vision model. Server only.
 import type { ImportedDraft } from './jsonLd';
-import { answerShape, askModel, draftFromModelAnswer, inOwnWords, RecitationError, type Options } from './llm';
+import { askModel, rulesWith, draftFromModelAnswer, inOwnWords, RecitationError, type Options } from './llm';
 import { maxImages, maxPhotos, type DishBox, type PhotoImportError } from './photoTypes';
 
 export { maxPhotos, type DishBox, type PhotoImportError };
 export type PhotoImportResult = { draft: ImportedDraft; dish: DishBox | null } | { error: PhotoImportError; reason?: string };
 
-const prompt = `You read photos of a recipe: a page of a cookbook or magazine, a recipe card, a handwritten note or a
+const prompt = (knownTags: string[]) => `You read photos of a recipe: a page of a cookbook or magazine, a recipe card, a handwritten note or a
 screenshot. The photos are in order and together show one recipe (for example two pages of a book, or both sides of a
 card), and they may overlap: copy what two photos both show only once. A long screenshot comes as several photos cut
-from it from top to bottom, each overlapping the next a little. Copy out that recipe exactly as written. Do not invent anything and do not add ingredients or steps that are not
-written there. Read handwriting carefully. If the photos show more than one recipe, take the one shown most completely.
-In the rules below, "the page" means the photos.
-${answerShape}
+from it from top to bottom, each overlapping the next a little. Copy out that recipe as written. Read handwriting carefully. If the photos show more than one recipe, take the one shown most completely.
+In the rules below, "the page" and "the source" mean the photos.
+${rulesWith(knownTags)}
 - The photos may show only part of a recipe, for example a page with only some of its steps, or only its ingredients.
-  That still counts as a recipe: copy out what is there, and "found" is true. "found" is false only if the photos show
-  no ingredients and no preparation steps at all. This replaces the rule about "found" above.
-- "title" is the recipe's title as written on the photos, or "" if they don't show it. Never make one up.
+  That still counts as a recipe: copy out what is there, and "found" is true.
+- "title" is the recipe's title as written on the photos. If they don't show one, it is the dish's name, filled in.
 - Also add "dish": where a photograph or drawing of the finished dish is printed on the photos, as
   {"photo": <number of the photo, starting at 1>, "box": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000
   relative to that photo. If a photo shows the dish itself rather than a page, the box is the dish on it.
@@ -54,18 +52,18 @@ export function photosFromBody(body: unknown): string[] | null {
   return photos as string[];
 }
 
-export async function recipeFromPhotos(photos: string[], options: Options): Promise<PhotoImportResult> {
+export async function recipeFromPhotos(photos: string[], options: Options, knownTags: string[] = []): Promise<PhotoImportResult> {
   const images = photos.flatMap((data, index) => [{ text: `PHOTO ${index + 1}:` }, { inlineData: { mimeType: 'image/jpeg', data } }]);
   // Photos take the model longer than a page's text
   const ask = (question: string) => askModel([{ text: question }, ...images], options, 45_000);
   let answer: string;
   try {
     try {
-      answer = await ask(prompt);
+      answer = await ask(prompt(knownTags));
     } catch (error) {
       // A recipe printed in a book or on a big site: Gemini won't copy it word for word, so it writes the steps itself
       if (!(error instanceof RecitationError)) throw error;
-      answer = await ask(`${prompt}\n${inOwnWords}`);
+      answer = await ask(`${prompt(knownTags)}\n${inOwnWords}`);
     }
   } catch (error) {
     return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };

@@ -10,6 +10,7 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
+import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
@@ -34,6 +35,7 @@ import {
   FileDrop,
   FlowChart,
   FloatingAction,
+  FilledMark,
   FormSection,
   Grid,
   GridCell,
@@ -77,11 +79,13 @@ import {
   TextLink,
   TextField,
   Toast,
+  Skeleton,
   Toggle,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
+import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -301,6 +305,13 @@ function Catalog() {
             onPress={noop}
           />
         </Specimen>
+        <Specimen name='MediaRow descriptionTone="accent" trailing · QueuedLinkRow (a link waiting for a connection, in each state)'>
+          <RowList
+            items={queuedLinks(language)}
+            keyOf={(link) => link.id}
+            renderItem={(link) => <QueuedLinkRow link={link} onOpen={noop} onRemove={noop} />}
+          />
+        </Specimen>
         <Specimen name="MediaRow dimmed, no onPress">
           <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
         </Specimen>
@@ -386,6 +397,9 @@ function Catalog() {
             text={t('send.saveHint')}
             action={<Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} onPress={noop} />}
           />
+        </Specimen>
+        <Specimen name='Notice tone="mustard" children (what RecipeBuddy filled in, with the switch to take it out)'>
+          <FillNoticeCatalog />
         </Specimen>
         <Specimen name="Card">
           <Card>
@@ -576,6 +590,22 @@ function Catalog() {
         </Specimen>
         <Specimen name="TagField (tags as chips; Enter or a comma adds one, Backspace takes the last one back; suggestions under it)">
           <TagFieldCatalog />
+        </Specimen>
+        <Specimen name="TextField marked mark · FilledMark · FormSection mark (filled in by RecipeBuddy, to check)">
+          <>
+            <TextField label={t('form.description')} multiline marked mark={t('fill.filledIn')} defaultValue={t('catalog.sampleStep')} />
+            <TextField label={t('form.cookTime')} numeric suffix="min" marked mark={t('fill.estimate')} defaultValue="25" />
+            <FormSection title={t('form.ingredients')} mark={t('fill.servingsEstimate')}>
+              <Divider />
+            </FormSection>
+            <FilledMark label={t('fill.filledIn')} />
+          </>
+        </Specimen>
+        <Specimen name="Skeleton lines label (text that is on its way, e.g. being translated)">
+          <>
+            <Skeleton lines={1} label={t('translation.translating', { language: t('languageNames.en') })} />
+            <Skeleton lines={3} label={t('translation.translating', { language: t('languageNames.en') })} />
+          </>
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
@@ -1590,5 +1620,20 @@ function ReorderDemo() {
         </View>
       ))}
     </View>
+  );
+}
+
+function FillNoticeCatalog() {
+  const { t } = useLanguage();
+  const [on, setOn] = useState(true);
+  return (
+    <Notice
+      icon={StarsIcon}
+      tone="mustard"
+      title={on ? t('fill.titleMany', { count: 3 }) : t('fill.offTitle')}
+      text={on ? `${t('fill.partDescription')}, ${t('fill.partCook')} ${t('fill.and')} ${t('fill.partIngredientOne')}. ${t('fill.markedBelow')}` : t('fill.offText', { count: 3 })}
+    >
+      <Toggle size="small" label={t('fill.switch')} value={on} onChange={setOn} />
+    </Notice>
   );
 }

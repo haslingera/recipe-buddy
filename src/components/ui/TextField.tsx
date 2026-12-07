@@ -34,6 +34,12 @@ type Props = TextInputProps & {
   hint?: string;
   /** What is wrong with the input, shown beside the label (so it needs a `label`); the frame turns accent too. */
   error?: string | null;
+  /**
+   * The content was filled in for the person: a mustard frame on a faint wash, and with a label, `mark` beside it
+   * (`FilledMark`, e.g. "Filled in"). Typing or an error takes the frame's color back.
+   */
+  marked?: boolean;
+  mark?: string | null;
   /** A quiet message under the field, e.g. what Enter does right now. */
   note?: string | null;
   containerStyle?: StyleProp<ViewStyle>;
@@ -136,7 +142,7 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (element.style.overflowY !== overflow) element.style.overflowY = overflow;
 }
 
-export function TextField({ label, hint, error, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
   const numeric = numericOnly || code;
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
@@ -225,7 +231,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
   }, [multiline, maxLines, room]);
 
   return (
-    <Field label={label} hint={hint} error={error} style={containerStyle}>
+    <Field label={label} hint={hint} error={error} mark={marked ? mark : null} style={containerStyle}>
       <View style={beside ? styles.besideRow : null}>
         <View style={beside ? styles.besideField : null}>
           <AnimatedInput
@@ -251,6 +257,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
               strong ? styles.strong : null,
               kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
               code ? styles.code : null,
+              marked ? styles.marked : null,
               error ? styles.invalid : null,
               style,
             ]}
@@ -376,6 +383,7 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', start: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
   invalid: { borderColor: colors.accent },
+  marked: { borderColor: colors.mustard, backgroundColor: colors.filledWash },
   code: { fontFamily: fonts.bodySemiBold, fontSize: 22, letterSpacing: 8, fontVariant: ['tabular-nums'] },
   // Takes back the field's own gap, which would otherwise be there with no note
   notePlace: { marginTop: -labelGap },

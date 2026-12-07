@@ -21,6 +21,12 @@ export type RecipeRepository = {
   copy: (id: string, collectionId: string) => Promise<string | null>;
   /** Also deletes the recipe's photo. A recipe that is on the account is kept as a delete mark until sync passes it on. */
   remove: (id: string) => Promise<void>;
+  /**
+   * Stores what a translation found: the recipe's language and its translations. Only if the recipe is still the
+   * version `basedOn` (its `updatedAt`) the translation was made from; answers whether it was stored. It counts as a
+   * change for sync but leaves the recipe where it is in the list.
+   */
+  setTranslations: (id: string, basedOn: string, language: string | null, translations: Recipe['translations']) => Promise<boolean>;
   /** The cookbooks a recipe is in (replacing the ones it was in). */
   setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
   /** Every cookbook, by name. */

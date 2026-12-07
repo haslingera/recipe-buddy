@@ -26,6 +26,33 @@ export type Step = {
   ingredients?: StepIngredient[];
 };
 
+/**
+ * A recipe's search card in another language: what the overview shows and searches (title, tags, ingredient names,
+ * group titles and units typed as text). Made with the import, or later when a list needs it. `stamp` is that of the
+ * recipe's own title, tags and ingredients it was made from (`cardStamp` in `src/lib/translation.ts`), so a card of
+ * an older version is simply not used.
+ */
+export type TranslatedCard = {
+  stamp: string;
+  title: string;
+  tags: string[];
+  /** By ingredient id. `unit` only for a unit typed as text (a known unit's key is shown in the active language anyway). */
+  ingredients: Record<string, { name: string; unit?: string; group?: string }>;
+};
+
+/** The rest of a recipe in another language, made the first time it is opened in that language. */
+export type TranslatedBody = {
+  stamp: string;
+  description: string | null;
+  /** One per step, in order. */
+  steps: string[];
+};
+
+export type RecipeTranslation = { card?: TranslatedCard; body?: TranslatedBody };
+
+/** By app language ("de", "en"). Only ever written through the repository's `setTranslations`. */
+export type RecipeTranslations = { de?: RecipeTranslation; en?: RecipeTranslation };
+
 export type Recipe = {
   id: string;
   title: string;
@@ -60,6 +87,13 @@ export type Recipe = {
    * Changed only through the repository's `setCookbooks`; an id whose cookbook is gone is simply ignored.
    */
   cookbookIds: string[];
+  /**
+   * The language the recipe is written in ("de", "en", or another code), or null while it isn't known (written by
+   * hand, or from before this existed; the first translation finds it out).
+   */
+  language: string | null;
+  /** The recipe in the app's other languages, made when needed. See `src/lib/translation.ts`. */
+  translations: RecipeTranslations;
   createdAt: string;
   updatedAt: string;
 };

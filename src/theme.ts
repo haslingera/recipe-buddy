@@ -23,6 +23,10 @@ export const colors = {
   mustardHover: '#D49A2E',
   mustardPressed: '#C48B26',
   peach: '#EBC3A8',
+  // A field the import filled in: a mustard frame on a faint mustard wash
+  filledWash: '#FBF0D9',
+  // A translucent mustard wash, for the circle of a note about something filled in
+  mustardWash: 'rgba(227, 169, 60, 0.28)',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
   accentHover: '#9E3720',
   accentPressed: '#88301C',

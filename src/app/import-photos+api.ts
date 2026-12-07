@@ -1,5 +1,5 @@
 import { withinImportLimit } from '@/lib/recipeImport/importLimit';
-import { defaultModel } from '@/lib/recipeImport/importRecipe';
+import { defaultModel, tagList } from '@/lib/recipeImport/importRecipe';
 import { photosFromBody, recipeFromPhotos } from '@/lib/recipeImport/photos';
 
 // POST /import-photos with { "photos": ["<base64 JPEG>", …] } (in order, at most 4). Answers { draft, dish } or { error }.
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await recipeFromPhotos(photos, { apiKey, model: process.env.GEMINI_MODEL || defaultModel });
+    const result = await recipeFromPhotos(photos, { apiKey, model: process.env.GEMINI_MODEL || defaultModel }, tagList((body as { tags?: unknown }).tags));
     // Shows in the Expo Hosting logs of the deployment
     if ('error' in result) console.warn(`Photo import of ${photos.length} photo(s) failed: ${result.error}${result.reason ? ` (${result.reason})` : ''}`);
     return Response.json(result, { status: 'error' in result ? (result.error === 'unavailable' ? 502 : 422) : 200 });

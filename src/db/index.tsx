@@ -41,6 +41,7 @@ import {
   moveRecipe,
   recipesInCookbook,
   setRecipeCookbooks,
+  setRecipeTranslations,
   updateRecipe,
   writeRemote,
 } from './recipes';
@@ -106,6 +107,11 @@ export function useRecipeRepository(): RecipeRepository {
         await deleteRecipe(db, id);
         await removeUnused(db, before?.imagePath ?? null);
         notify();
+      },
+      setTranslations: async (id, basedOn, language, translations) => {
+        const stored = await setRecipeTranslations(db, id, basedOn, language, translations);
+        if (stored) notify();
+        return stored;
       },
       setCookbooks: async (id, cookbookIds) => {
         await setRecipeCookbooks(db, id, cookbookIds);

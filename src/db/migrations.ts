@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 8;
+const DATABASE_VERSION = 9;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -106,6 +106,15 @@ export async function migrateDb(db: SQLiteDatabase) {
       );
     `);
     version = 8;
+  }
+
+  if (version === 8) {
+    // The language a recipe is written in and its translations (JSON), made when another language needs them
+    await db.execAsync(`
+      ALTER TABLE recipes ADD COLUMN language TEXT;
+      ALTER TABLE recipes ADD COLUMN translations TEXT NOT NULL DEFAULT '{}';
+    `);
+    version = 9;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
