@@ -6,7 +6,7 @@ import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { CookbooksPickerSheet } from '@/components/recipe/CookbooksPickerSheet';
 import { DeleteRecipeSheet } from '@/components/recipe/DeleteRecipeSheet';
 import { SendRecipeSheet } from '@/components/recipe/SendRecipeSheet';
-import { haptics, Toast, type BarAction, type MenuAction } from '@/components/ui';
+import { haptics, Toast, type BarAction, type MenuAction, SheetPresence } from '@/components/ui';
 import { BookIcon, CheckCircleIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -26,7 +26,7 @@ type Options = {
   onCopied?: (copyId: string) => void;
   /** "Select multiple" in a row's menu starts selecting with that recipe; without it the menu doesn't offer it. */
   onSelect?: (id: string) => void;
-  /** The page is a list with an add button: the toast rises above that button too, not only above the tab bar. */
+  /** The page is a list with an add button: on a phone the toast takes that button's row (`Toast floating="action"`). */
   list?: boolean;
 };
 
@@ -239,48 +239,58 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
 
   const sheets: ReactNode = (
     <>
-      {open?.kind === 'cookbooks' ? <CookbooksSheet recipes={fresh(open.recipes)} cookbooks={cookbooksFor(open.recipes[0])} onNew={() => setOpen({ kind: 'newCookbook', recipes: open.recipes })} onClose={close} /> : null}
-      {open?.kind === 'newCookbook' ? (
-        <CookbookSheet
-          onSave={async (input) => {
-            const id = await repository.createCookbook(input, place(open.recipes[0].collectionId));
-            for (const recipe of open.recipes) {
-              const now = await repository.get(recipe.id);
-              if (now) await repository.setCookbooks(recipe.id, [...now.cookbookIds, id]);
-            }
-          }}
-          onClose={() => setOpen({ kind: 'cookbooks', recipes: open.recipes })}
-        />
-      ) : null}
-      {open?.kind === 'move' || open?.kind === 'copy' ? (
-        <CollectionPickerSheet
-          mode={open.kind}
-          recipeTitle={open.recipes[0].title}
-          count={open.recipes.length}
-          from={context(open.recipes[0]).inside}
-          targets={context(open.recipes[0]).targets}
-          onPick={(collection) => (open.kind === 'move' ? moveTo(open.recipes, collection) : copyTo(open.recipes[0], collection))}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
-      {open?.kind === 'delete' ? (
-        <DeleteRecipeSheet
-          title={open.recipes[0].title}
-          count={open.recipes.length}
-          onDelete={async () => {
-            const several = open.recipes.length > 1;
-            for (const recipe of open.recipes) await repository.remove(recipe.id);
-            setOpen(null);
-            end();
-            if (onDeleted && !several) onDeleted();
-            else setToast({ title: several ? t('select.deletedRecipes', { count: open.recipes.length }) : t('select.deletedRecipe') });
-          }}
-          onClose={close}
-        />
-      ) : null}
-      {open?.kind === 'send' && account.status === 'signedIn' ? (
-        <SendRecipeSheet userId={account.userId} recipe={open.recipe} onClose={() => setOpen(null)} />
-      ) : null}
+      <SheetPresence>
+        {open?.kind === 'cookbooks' ? <CookbooksSheet recipes={fresh(open.recipes)} cookbooks={cookbooksFor(open.recipes[0])} onNew={() => setOpen({ kind: 'newCookbook', recipes: open.recipes })} onClose={close} /> : null}
+      </SheetPresence>
+      <SheetPresence>
+        {open?.kind === 'newCookbook' ? (
+          <CookbookSheet
+            onSave={async (input) => {
+              const id = await repository.createCookbook(input, place(open.recipes[0].collectionId));
+              for (const recipe of open.recipes) {
+                const now = await repository.get(recipe.id);
+                if (now) await repository.setCookbooks(recipe.id, [...now.cookbookIds, id]);
+              }
+            }}
+            onClose={() => setOpen({ kind: 'cookbooks', recipes: open.recipes })}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {open?.kind === 'move' || open?.kind === 'copy' ? (
+          <CollectionPickerSheet
+            mode={open.kind}
+            recipeTitle={open.recipes[0].title}
+            count={open.recipes.length}
+            from={context(open.recipes[0]).inside}
+            targets={context(open.recipes[0]).targets}
+            onPick={(collection) => (open.kind === 'move' ? moveTo(open.recipes, collection) : copyTo(open.recipes[0], collection))}
+            onClose={() => setOpen(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {open?.kind === 'delete' ? (
+          <DeleteRecipeSheet
+            title={open.recipes[0].title}
+            count={open.recipes.length}
+            onDelete={async () => {
+              const several = open.recipes.length > 1;
+              for (const recipe of open.recipes) await repository.remove(recipe.id);
+              setOpen(null);
+              end();
+              if (onDeleted && !several) onDeleted();
+              else setToast({ title: several ? t('select.deletedRecipes', { count: open.recipes.length }) : t('select.deletedRecipe') });
+            }}
+            onClose={close}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {open?.kind === 'send' && account.status === 'signedIn' ? (
+          <SendRecipeSheet userId={account.userId} recipe={open.recipe} onClose={() => setOpen(null)} />
+        ) : null}
+      </SheetPresence>
       <Toast visible={toast !== null} title={toast?.title ?? ''} text={toast?.text} floating={list ? 'action' : 'bar'} />
     </>
   );

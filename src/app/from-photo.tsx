@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
-import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact } from '@/components/ui';
+import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -124,9 +124,11 @@ export default function FromPhotoScreen() {
           ) : null}
         </View>
       </View>
-      {choosing ? (
-        <PagePhotoSheet limit={maxPhotos - photos.length} onClose={() => setChoosing(false)} onPicked={add} onError={setPickError} />
-      ) : null}
+      <SheetPresence>
+        {choosing ? (
+          <PagePhotoSheet limit={maxPhotos - photos.length} onClose={() => setChoosing(false)} onPicked={add} onError={setPickError} />
+        ) : null}
+      </SheetPresence>
     </Screen>
   );
 }

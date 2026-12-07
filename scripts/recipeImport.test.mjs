@@ -650,7 +650,7 @@ test('choosing a tab', () => {
   assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
 });
 
-const { groceryRows, recipeGroceries, onList, rememberBought, boughtBeforeFor } = await import('../src/lib/groceries.ts');
+const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');
 
 const grocery = (name, amount, unit, extra = {}) => ({
   id: `${name}-${amount}-${extra.createdAt ?? ''}`,
@@ -677,16 +677,39 @@ test('grocery rows add up the same thing', () => {
     grocery('eggs', 4, '', { createdAt: '2026-12-01T12:00:00.000Z' }),
     grocery('Milk', null, '', { addedBy: 'lena', createdAt: '2026-12-01T13:00:00.000Z' }),
   ], 'me');
+  // The last added on top; a row is as new as its newest item, so the milk added again comes up
   assert.deepEqual(open.map((row) => [row.name, row.amount, row.unit, row.items.length]), [
-    ['Flour', 700, 'g', 2],
     ['milk', null, '', 2],
-    ['Flour', 1, 'kg', 1],
     ['eggs', 4, '', 1],
+    ['Flour', 700, 'g', 2],
+    ['Flour', 1, 'kg', 1],
   ]);
-  assert.deepEqual(open[0].recipes, ['Bread', 'Pancakes']);
-  assert.deepEqual(open[1].addedBy, ['lena']);
+  assert.deepEqual(open[2].recipes, ['Bread', 'Pancakes']);
+  assert.deepEqual(open[0].addedBy, ['lena']);
   // Ticked off ones are a row of their own
   assert.deepEqual(ticked.map((row) => [row.name, row.amount]), [['Eggs', 2]]);
+});
+
+test('grocery rows added together keep their order', () => {
+  const at = (ms) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + ms).toISOString();
+  const { open } = groceryRows([
+    grocery('sugar', 100, 'g', { createdAt: at(0) }),
+    grocery('eggs', 2, '', { createdAt: at(1) }),
+    grocery('butter', 50, 'g', { createdAt: at(2) }),
+    grocery('milk', null, '', { createdAt: at(60_000) }),
+  ]);
+  assert.deepEqual(open.map((row) => row.name), ['milk', 'sugar', 'eggs', 'butter']);
+});
+
+test('grocery rows the other way round, for a phone: the last added at the end, additions in order', () => {
+  const at = (ms) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + ms).toISOString();
+  const { open } = groceryRows([
+    grocery('sugar', 100, 'g', { createdAt: at(0) }),
+    grocery('eggs', 2, '', { createdAt: at(1) }),
+    grocery('butter', 50, 'g', { createdAt: at(2) }),
+    grocery('milk', null, '', { createdAt: at(60_000) }),
+  ]);
+  assert.deepEqual(newestLast(open).map((row) => row.name), ['sugar', 'eggs', 'butter', 'milk']);
 });
 
 test('ticked rows, last ticked first', () => {
@@ -868,6 +891,22 @@ test('translation requests and answers are checked', async () => {
     { id: 's', language: 'en' },
   ]);
   assert.deepEqual(answersFrom('not json', asked), []);
+});
+
+test('grocery suggestions: history first, then the dictionary', () => {
+  const history = rememberBought([], [{ name: 'Milk', unit: 'l', amount: 1 }, { name: 'Bananas', unit: '' }]);
+  const dictionary = ['Mince', 'Milk', 'Mint', 'Oat milk', 'Äpfel', 'Butter'];
+  // Nothing typed: what was bought before, the last first
+  assert.deepEqual(grocerySuggestions(history, dictionary, '', []).map((s) => s.name), ['Bananas', 'Milk']);
+  // Typed: history, then the dictionary, each name once; a word inside the name counts after the start
+  const mi = grocerySuggestions(history, dictionary, 'Mi', []);
+  assert.deepEqual(mi.map((s) => [s.name, s.source]), [['Milk', 'history'], ['Mince', 'dictionary'], ['Mint', 'dictionary'], ['Oat milk', 'dictionary']]);
+  assert.deepEqual(mi[0].match, [0, 2]);
+  assert.equal(mi[0].amount, 1);
+  assert.deepEqual(mi[3].match, [4, 6]);
+  // Without accents, and nothing that is on the list still to buy
+  assert.deepEqual(grocerySuggestions([], dictionary, 'apf', []).map((s) => s.name), ['Äpfel']);
+  assert.deepEqual(grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => s.name), ['Mince', 'Mint', 'Oat milk']);
 });
 
 test('selecting several rows', async () => {

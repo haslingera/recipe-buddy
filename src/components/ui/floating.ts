@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { floating, spacing } from '@/theme';
@@ -225,9 +226,9 @@ export function useKeyboardShown(): boolean {
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
-      // iOS tells before the keyboard moves, Android only once it has
-      const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setShown(true));
-      const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setShown(false));
+      // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
+      const show = KeyboardEvents.addListener('keyboardWillShow', () => setShown(true));
+      const hide = KeyboardEvents.addListener('keyboardWillHide', () => setShown(false));
       return () => {
         show.remove();
         hide.remove();
@@ -340,6 +341,41 @@ export function useRowToast(): RowToast | null {
     },
     () => rowToast,
     () => null,
+  );
+}
+
+// A sheet up from the bottom (on a phone): the tab bar and the add button slide away as it rises and come back as it
+// sinks, as if the two changed places
+
+let sheets = 0;
+const sheetListeners = new Set<() => void>();
+
+function subscribeSheets(listener: () => void) {
+  sheetListeners.add(listener);
+  return () => {
+    sheetListeners.delete(listener);
+  };
+}
+
+/** While the calling component is mounted (and `active`), the floating controls slide away. */
+export function useSheetUp(active = true) {
+  useEffect(() => {
+    if (!active) return;
+    sheets += 1;
+    sheetListeners.forEach((listener) => listener());
+    return () => {
+      sheets -= 1;
+      sheetListeners.forEach((listener) => listener());
+    };
+  }, [active]);
+}
+
+/** Whether a sheet from the bottom is up. */
+export function useSheetIsUp(): boolean {
+  return useSyncExternalStore(
+    subscribeSheets,
+    () => sheets > 0,
+    () => false,
   );
 }
 

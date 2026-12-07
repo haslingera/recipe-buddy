@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
-import { Field, ListGroup, ListRow, PhotoField, Sheet, Text } from '@/components/ui';
+import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
@@ -63,15 +63,17 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         fill={fill}
       />
       {error ? <Text variant="error">{error}</Text> : null}
-      {choosing ? (
-        <Sheet onClose={() => setChoosing(false)} closeLabel={t('common.close')}>
-          <Text variant="heading">{t('form.photoSheetTitle')}</Text>
-          <ListGroup>
-            {canTakePhoto ? <ListRow icon={CameraIcon} title={t('form.photoTake')} onPress={() => pick('camera')} /> : null}
-            <ListRow icon={ImageIcon} title={t('form.photoChoose')} onPress={() => pick('library')} />
-          </ListGroup>
-        </Sheet>
-      ) : null}
+      <SheetPresence>
+        {choosing ? (
+          <Sheet onClose={() => setChoosing(false)} closeLabel={t('common.close')}>
+            <Text variant="heading">{t('form.photoSheetTitle')}</Text>
+            <ListGroup>
+              {canTakePhoto ? <ListRow icon={CameraIcon} title={t('form.photoTake')} onPress={() => pick('camera')} /> : null}
+              <ListRow icon={ImageIcon} title={t('form.photoChoose')} onPress={() => pick('library')} />
+            </ListGroup>
+          </Sheet>
+        ) : null}
+      </SheetPresence>
     </Field>
   );
 }

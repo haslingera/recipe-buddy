@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SentLinkSheet } from '@/components/recipe/SentLinkSheet';
-import { Card, EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, useScreenVisit } from '@/components/ui';
+import { Card, EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, useScreenVisit, SheetPresence } from '@/components/ui';
 import { LinkIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -59,7 +59,9 @@ export default function SentRecipesScreen() {
       ) : problem ? (
         <Text variant="error">{t(`send.${problem === 'nameMissing' ? 'failed' : problem}`)}</Text>
       ) : null}
-      {open ? <SentLinkSheet link={open} onStopped={reload} onClose={() => setOpen(null)} /> : null}
+      <SheetPresence>
+        {open ? <SentLinkSheet link={open} onStopped={reload} onClose={() => setOpen(null)} /> : null}
+      </SheetPresence>
     </Screen>
   );
 }

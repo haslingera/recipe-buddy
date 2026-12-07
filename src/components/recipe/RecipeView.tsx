@@ -6,7 +6,7 @@ import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -441,35 +441,39 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         )}
         {bottom ? arrive(7, bottom) : null}
       </Screen>
-      {writingNotes ? (
-        <NotesSheet
-          initial={recipe.notes}
-          onSave={(notes) => {
-            setWritingNotes(false);
-            mine?.onSave({ notes });
-          }}
-          onClose={() => setWritingNotes(false)}
-        />
-      ) : null}
-      {shopping && groceries ? (
-        <GrocerySheet
-          recipe={recipe}
-          factor={factor}
-          servings={recipe.servings ? shownServings : null}
-          onListNow={groceries.items}
-          onAdd={(items) => {
-            setShopping(false);
-            groceries.onAdd(items);
-            setToastText({
-              title: items.length === 1 ? t('groceries.addedOne') : t('groceries.added', { count: items.length }),
-              text: items.length === 1 ? t('groceries.addedHintOne') : t('groceries.addedHint'),
-            });
-            setToast(true);
-            setCopies((count) => count + 1);
-          }}
-          onClose={() => setShopping(false)}
-        />
-      ) : null}
+      <SheetPresence>
+        {writingNotes ? (
+          <NotesSheet
+            initial={recipe.notes}
+            onSave={(notes) => {
+              setWritingNotes(false);
+              mine?.onSave({ notes });
+            }}
+            onClose={() => setWritingNotes(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {shopping && groceries ? (
+          <GrocerySheet
+            recipe={recipe}
+            factor={factor}
+            servings={recipe.servings ? shownServings : null}
+            onListNow={groceries.items}
+            onAdd={(items) => {
+              setShopping(false);
+              groceries.onAdd(items);
+              setToastText({
+                title: items.length === 1 ? t('groceries.addedOne') : t('groceries.added', { count: items.length }),
+                text: items.length === 1 ? t('groceries.addedHintOne') : t('groceries.addedHint'),
+              });
+              setToast(true);
+              setCopies((count) => count + 1);
+            }}
+            onClose={() => setShopping(false)}
+          />
+        ) : null}
+      </SheetPresence>
       <Toast
         visible={toast}
         title={toastText.title}

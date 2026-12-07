@@ -5,6 +5,7 @@ import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme
 
 import { useReduceMotion } from './Appear';
 import { focusedFieldRemoved } from './floating';
+import { FocusHalo, focusedFrame } from './FocusHalo';
 import { haptics } from './haptics';
 import { Divider } from './Divider';
 import type { Icon } from './icons';
@@ -142,7 +143,9 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (element.style.overflowY !== overflow) element.style.overflowY = overflow;
 }
 
-export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, ...props }: Props) {
+export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, onFocus, onBlur, ...props }: Props) {
+  // iOS and Android draw the focus themselves (the web in CSS): the accent frame with the soft ring around it
+  const [focused, setFocused] = useState(false);
   const numeric = numericOnly || code;
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
@@ -234,6 +237,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     <Field label={label} hint={hint} error={error} mark={marked ? mark : null} style={containerStyle}>
       <View style={beside ? styles.besideRow : null}>
         <View style={beside ? styles.besideField : null}>
+          <FocusHalo visible={focused} />
           <AnimatedInput
             ref={setRefs as never}
             accessibilityLabel={label}
@@ -259,12 +263,21 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
               code ? styles.code : null,
               marked ? styles.marked : null,
+              focused ? focusedFrame : null,
               error ? styles.invalid : null,
               style,
             ]}
             {...(autofill ? autofillProps[autofill] : noAutofill)}
             aria-invalid={error ? true : undefined}
             {...props}
+            onFocus={(event) => {
+              setFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setFocused(false);
+              onBlur?.(event);
+            }}
             onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
             {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
             {...(Platform.OS === 'web'

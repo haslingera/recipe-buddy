@@ -27,8 +27,43 @@ function rowKey(item: Pick<GroceryItem, 'name' | 'unit' | 'amount'>, ticked: boo
   return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}`;
 }
 
+/** Items added together (a recipe's ingredients) are a millisecond apart: closer than this, they are one addition. */
+const sameAddition = 100;
+
 /**
- * The rows of the list: still to buy (in the order they were first added, so new things come at the end) and ticked off
+ * The rows still to buy, the last added on top, where they are seen while adding (the panel for adding covers the end
+ * of the list). A row is as new as its newest item, so adding to it brings it up. The rows of one addition keep their
+ * order among themselves, so a recipe's ingredients read as in the recipe.
+ */
+function newestFirst(rows: GroceryRow[]): GroceryRow[] {
+  return additions(rows).reverse().flat();
+}
+
+/**
+ * The same rows the other way round, the last added at the end, for a list that grows from the bottom of a phone's
+ * screen: the rows of one addition still keep their order among themselves.
+ */
+export function newestLast(rows: GroceryRow[]): GroceryRow[] {
+  return additions(rows).flat();
+}
+
+/** The rows by addition, the oldest first: rows added within a moment of each other are one addition, in their order. */
+function additions(rows: GroceryRow[]): GroceryRow[][] {
+  const newest = (row: GroceryRow) => Math.max(...row.items.map((item) => Date.parse(item.createdAt)));
+  const sorted = [...rows].sort((a, b) => newest(a) - newest(b));
+  const groups: GroceryRow[][] = [];
+  let last = -Infinity;
+  for (const row of sorted) {
+    const time = newest(row);
+    if (time - last >= sameAddition || !groups.length) groups.push([]);
+    groups[groups.length - 1].push(row);
+    last = time;
+  }
+  return groups;
+}
+
+/**
+ * The rows of the list: still to buy (the last added on top, see `newestFirst`) and ticked off
  * (the last one ticked first). Items of the same name and unit are one row (both with an amount, or neither, like
  * `combined`), so adding flour twice adds up, and the row ticks as one. One added after the rest was ticked off is a row
  * of its own until it is ticked too.
@@ -56,7 +91,7 @@ export function groceryRows(items: GroceryItem[], userId: string | null = null):
   const all = [...rows.values()];
   const lastTicked = (row: GroceryRow) => row.items.reduce((last, item) => (item.tickedAt! > last ? item.tickedAt! : last), '');
   return {
-    open: all.filter((row) => !row.ticked),
+    open: newestFirst(all.filter((row) => !row.ticked)),
     ticked: all.filter((row) => row.ticked).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
   };
 }
@@ -88,22 +123,31 @@ export function onList(name: string, items: GroceryItem[]): boolean {
   return items.some((item) => item.tickedAt === null && nameKey(item.name) === key);
 }
 
-/** Things bought before, kept on the device for the suggestions: the last one first. */
-export type BoughtBefore = { name: string; unit: string }[];
+/** Things bought before, kept on the device for the suggestions: the last one first, with the amount last bought. */
+export type BoughtBefore = { name: string; unit: string; amount?: number | null }[];
 
-const historySize = 60;
+// Everything added by hand stays a suggestion, until it is forgotten (`forgetBought`)
+const historySize = 300;
 
 /** The history with these things in front (each name once, the newest spelling and unit kept). */
-export function rememberBought(history: BoughtBefore, items: Pick<GroceryItem, 'name' | 'unit'>[]): BoughtBefore {
+export function rememberBought(
+  history: BoughtBefore,
+  items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[],
+): BoughtBefore {
   const next = [...history];
   for (const item of items) {
     const name = item.name.trim();
     if (!name) continue;
     const at = next.findIndex((entry) => nameKey(entry.name) === nameKey(name));
     if (at >= 0) next.splice(at, 1);
-    next.unshift({ name, unit: item.unit });
+    next.unshift({ name, unit: item.unit, amount: item.amount ?? null });
   }
   return next.slice(0, historySize);
+}
+
+/** The history without this name (holding its suggestion forgets it). */
+export function forgetBought(history: BoughtBefore, name: string): BoughtBefore {
+  return history.filter((entry) => nameKey(entry.name) !== nameKey(name));
 }
 
 /**
@@ -128,4 +172,69 @@ export function boughtBeforeFor(history: BoughtBefore, typed: string, items: Gro
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .slice(0, limit)
     .map((candidate) => candidate.entry);
+}
+
+/** A suggestion while adding to the list: from the history (with what was bought last time) or the dictionary. */
+export type GrocerySuggestion = {
+  name: string;
+  unit: string;
+  amount: number | null;
+  source: 'history' | 'dictionary';
+  /** Where the typed text is in the name, to show it in bold; null while nothing is typed. */
+  match: [start: number, end: number] | null;
+};
+
+// Without case or accents, so "apfel" finds "Äpfel"
+const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+
+/**
+ * Suggestions for what is being typed. Nothing typed: what was bought before, the last first. Typing: things bought
+ * before, then the dictionary's (`groceryDictionary`, in the app's language), each kind with the names that start with
+ * it first and then those with a word that does. A name is suggested once, and what is on the list still to buy is
+ * left out.
+ */
+export function grocerySuggestions(
+  history: BoughtBefore,
+  dictionary: string[],
+  typed: string,
+  items: GroceryItem[],
+  limit = 8,
+): GrocerySuggestion[] {
+  const text = loose(typed);
+  const seen = new Set<string>();
+  const fresh = (name: string) => {
+    const key = loose(name);
+    if (seen.has(key) || onList(name, items)) return false;
+    seen.add(key);
+    return true;
+  };
+  if (!text) {
+    return history
+      .filter((entry) => fresh(entry.name))
+      .slice(0, limit)
+      .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: null }));
+  }
+  const rank = (name: string) => {
+    const key = loose(name);
+    if (key.startsWith(text)) return 0;
+    return key.split(/[\s-]+/).some((word) => word.startsWith(text)) ? 1 : -1;
+  };
+  const ranked = <T extends { name: string }>(list: T[]) =>
+    list
+      .map((entry, index) => ({ entry, index, rank: rank(entry.name) }))
+      .filter((candidate) => candidate.rank >= 0)
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .map((candidate) => candidate.entry);
+  // The bold part: where the typed text is in the name, if it can be found as typed (accents aside, the lengths agree)
+  const matchIn = (name: string): GrocerySuggestion['match'] => {
+    const at = name.toLocaleLowerCase().indexOf(typed.trim().toLocaleLowerCase());
+    return at >= 0 ? [at, at + typed.trim().length] : null;
+  };
+  const fromHistory: GrocerySuggestion[] = ranked(history)
+    .filter((entry) => fresh(entry.name))
+    .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: matchIn(entry.name) }));
+  const fromDictionary: GrocerySuggestion[] = ranked(dictionary.map((name) => ({ name })))
+    .filter((entry) => fresh(entry.name))
+    .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
+  return [...fromHistory, ...fromDictionary].slice(0, limit);
 }

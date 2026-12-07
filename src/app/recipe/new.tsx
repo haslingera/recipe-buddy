@@ -41,6 +41,7 @@ export default function NewRecipeScreen() {
       }
       initial={imported?.recipe}
       initialPhoto={imported?.photo}
+      draft={imported !== null}
       fills={imported?.fills}
       // What RecipeBuddy filled in, at the very top, with the switch that takes it out and puts it back
       fillNotice={(on, onChange) => (

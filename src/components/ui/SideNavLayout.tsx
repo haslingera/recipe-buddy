@@ -5,7 +5,7 @@ import { pagePadding, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Panes } from './Panes';
-import { Sheet } from './Sheet';
+import { Sheet, SheetPresence } from './Sheet';
 import { SideNav } from './SideNav';
 
 /** From this window width the index stays beside the page; narrower, a button opens it in a sheet. */
@@ -50,19 +50,21 @@ export function SideNavLayout({ nav, browseLabel, closeLabel, resizeLabel, aside
         <Button label={browseLabel} variant="secondary" size="small" fit onPress={() => setOpen(true)} />
       </View>
       {children}
-      {open ? (
-        <Sheet onClose={() => setOpen(false)} closeLabel={closeLabel}>
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <SideNav
-              {...nav}
-              onSelect={(key) => {
-                nav.onSelect(key);
-                setOpen(false);
-              }}
-            />
-          </ScrollView>
-        </Sheet>
-      ) : null}
+      <SheetPresence>
+        {open ? (
+          <Sheet onClose={() => setOpen(false)} closeLabel={closeLabel}>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <SideNav
+                {...nav}
+                onSelect={(key) => {
+                  nav.onSelect(key);
+                  setOpen(false);
+                }}
+              />
+            </ScrollView>
+          </Sheet>
+        ) : null}
+      </SheetPresence>
     </View>
   );
 }

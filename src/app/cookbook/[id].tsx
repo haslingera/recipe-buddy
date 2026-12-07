@@ -25,6 +25,7 @@ import {
   useCompact,
   useRegisterBarActions,
   useScreenVisit,
+  SheetPresence,
 } from '@/components/ui';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -138,22 +139,7 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen
-      floating="bar"
-      action={{ label: t('list.add'), onPress: addRecipe }}
-      selection={selected ? selectAll : null}
-      overlay={
-        <>
-          {actions.sheets}
-          <Toast
-            visible={added > 0}
-            title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
-            text={cookbook.name}
-            floating="action"
-          />
-        </>
-      }
-    >
+    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
       <Stack.Screen
         options={{
           title,
@@ -224,43 +210,56 @@ export default function CookbookScreen() {
           <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
         </Card>
       ) : null}
-      {adding ? (
-        <AddRecipesSheet
-          recipes={candidates}
-          onNew={newRecipe}
-          onAdd={async (ids) => {
-            for (const recipeId of ids) {
-              const recipe = everyRecipe.find((other) => other.id === recipeId);
-              if (recipe) await repository.setCookbooks(recipeId, [...recipe.cookbookIds, cookbook.id]);
-            }
-            setAdding(false);
-            setAdded(ids.length);
-            setTimeout(() => setAdded(0), motion.toast);
-          }}
-          onClose={() => setAdding(false)}
-        />
-      ) : null}
-      {editing ? (
-        <CookbookSheet
-          cookbook={cookbook}
-          onSave={(input) => repository.updateCookbook(cookbook.id, input)}
-          onClose={() => setEditing(false)}
-        />
-      ) : null}
-      {deleting ? (
-        <DeleteCookbookSheet
-          cookbooks={[cookbook]}
-          count={recipes.length}
-          elsewhere={elsewhere}
-          onDelete={async (withRecipes) => {
-            await repository.removeCookbook(cookbook.id, withRecipes);
-            setDeleting(false);
-            if (router.canGoBack()) router.back();
-            else router.replace('/cookbooks');
-          }}
-          onClose={() => setDeleting(false)}
-        />
-      ) : null}
+      <SheetPresence>
+        {adding ? (
+          <AddRecipesSheet
+            recipes={candidates}
+            onNew={newRecipe}
+            onAdd={async (ids) => {
+              for (const recipeId of ids) {
+                const recipe = everyRecipe.find((other) => other.id === recipeId);
+                if (recipe) await repository.setCookbooks(recipeId, [...recipe.cookbookIds, cookbook.id]);
+              }
+              setAdding(false);
+              setAdded(ids.length);
+              setTimeout(() => setAdded(0), motion.toast);
+            }}
+            onClose={() => setAdding(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      {actions.sheets}
+      <Toast
+        visible={added > 0}
+        title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
+        text={cookbook.name}
+        floating="action"
+      />
+      <SheetPresence>
+        {editing ? (
+          <CookbookSheet
+            cookbook={cookbook}
+            onSave={(input) => repository.updateCookbook(cookbook.id, input)}
+            onClose={() => setEditing(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {deleting ? (
+          <DeleteCookbookSheet
+            cookbooks={[cookbook]}
+            count={recipes.length}
+            elsewhere={elsewhere}
+            onDelete={async (withRecipes) => {
+              await repository.removeCookbook(cookbook.id, withRecipes);
+              setDeleting(false);
+              if (router.canGoBack()) router.back();
+              else router.replace('/cookbooks');
+            }}
+            onClose={() => setDeleting(false)}
+          />
+        ) : null}
+      </SheetPresence>
     </Screen>
   );
 }

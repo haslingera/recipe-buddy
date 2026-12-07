@@ -1,147 +1,213 @@
-import { useEffect, useRef } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, labelGap, pagePadding, pageWidth, spacing } from '@/theme';
+import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
+import { Button } from './Button';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { focusedFieldRemoved, useDockedAtBottom, useKeyboardShown } from './floating';
-import { ArrowUpIcon } from './icons';
+import { CheckIcon, PlusIcon, TrashIcon } from './icons';
 import { IconButton } from './IconButton';
+import { SheetHandle, useSwipeDown } from './Sheet';
 import { Text } from './Text';
 import { TextField, type TextFieldRef } from './TextField';
 
 type Props = {
   value: string;
   onChangeText: (text: string) => void;
-  /** Return or the arrow: the line is done. The field stays open, empty, for the next one. */
+  /** Return or the round button: the line is done. Adding keeps the field open, empty, for the next one. */
   onSubmit: () => void;
-  /** The field lost the focus (the keyboard went down, or a tap elsewhere): the composer is done. */
+  /** Done, a swipe down, or the focus leaving for good (the keyboard went down, a tap elsewhere): the composer is done. */
   onClose: () => void;
+  /** What it is doing, at the top of the panel ("Add items", "Edit item"). */
+  title: string;
+  /** The button that closes it ("Done"). */
+  doneLabel: string;
   placeholder: string;
-  /** Accessible name of the arrow button. */
+  /** Accessible name of the round button beside the field ("Add", "Save"). */
   submitLabel: string;
   /** Things to pick instead of typing them, above the field; none hides the row. */
   suggestions?: ChoiceOption[];
-  /** What the suggestions are ("Bought before"). */
-  suggestionsLabel?: string;
   onSuggestion?: (key: string) => void;
+  /** Changing one thing instead of adding: the round button saves (a check), and a bin before the field removes it. */
+  editing?: { removeLabel: string; onRemove: () => void } | null;
   /**
    * docked: on the keyboard at the bottom of the window, over the page, like a message field (it takes the focus at
    * once). inline: where it is put, for the catalog.
    */
   placement?: 'docked' | 'inline';
+  /** Its height once drawn, so a page can keep the end of its content above it. */
+  onHeight?: (height: number) => void;
 };
 
 /**
- * A field docked on the keyboard to add one thing after another, like writing messages: Return (or the arrow) adds the
- * line and keeps the field open for the next. Suggestions to tap sit above it in one row that scrolls sideways.
+ * A panel docked on the keyboard to add one thing after another: a field with a round + beside it (Return does the
+ * same), which adds the line and keeps the field open for the next. Suggestions to tap sit above it in one row that
+ * scrolls sideways. There is no dark layer: the page stays in view and scrolls above it. It slides up as it comes and
+ * back down as it goes; Done or a swipe down on its top closes it. With `editing` it changes one thing instead.
  */
 export function Composer({
   value,
   onChangeText,
   onSubmit,
   onClose,
+  title,
+  doneLabel,
   placeholder,
   submitLabel,
   suggestions = [],
-  suggestionsLabel,
   onSuggestion,
+  editing,
   placement = 'docked',
+  onHeight,
 }: Props) {
   const input = useRef<TextFieldRef>(null);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardShown();
+  const reduce = useReduceMotion();
   const docked = placement === 'docked';
   // It takes the place of the tab bar and the add button
   useDockedAtBottom(docked);
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (closing.current) clearTimeout(closing.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (closing.current) clearTimeout(closing.current);
+    },
+    [],
+  );
   // A browser says nothing when a focused field is removed, so once it is gone the keyboard's state is looked at again
   // and the floating controls come back (`useKeyboardShown`)
   useEffect(() => () => focusedFieldRemoved(), []);
 
-  // A tap on a suggestion or the arrow takes the focus away for a moment (on the web); only a focus that stays away
-  // closes it
+  // It rises from below the window as it comes. Its height is only known once drawn, so it starts well out of sight
+  const [height, setHeight] = useState(400);
+  const [rise] = useState(() => new Animated.Value(docked && !reduce ? 1 : 0));
+  useEffect(() => {
+    if (!docked || reduce) return;
+    Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start();
+  }, [docked, reduce, rise]);
+
+  // It slides back down, then the page takes it away
+  const close = () => {
+    if (closing.current) clearTimeout(closing.current);
+    input.current?.blur();
+    if (!docked || reduce) {
+      onClose();
+      return;
+    }
+    Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
+  };
+  // A finger dragging its top down: the panel follows it, and far or fast enough closes it
+  const { drag, handlers: swipeHandlers } = useSwipeDown(close);
+
+  // A tap on a suggestion or the round button takes the focus away for a moment (on the web); only a focus that stays
+  // away closes it
   const blurred = () => {
     if (!docked) return;
     if (closing.current) clearTimeout(closing.current);
     closing.current = setTimeout(() => {
-      if (!input.current?.isFocused()) onClose();
+      if (!input.current?.isFocused()) close();
     }, 150);
   };
   const refocus = () => input.current?.focus();
+  const submit = () => {
+    onSubmit();
+    if (!editing) refocus();
+  };
 
   const panel = (
-    <View style={[styles.panel, docked && styles.docked, docked && { paddingBottom: spacing.s + (keyboard ? 0 : insets.bottom) }]}>
+    <Animated.View
+      onLayout={(event) => {
+        setHeight(event.nativeEvent.layout.height);
+        onHeight?.(event.nativeEvent.layout.height);
+      }}
+      style={[
+        styles.panel,
+        docked && styles.docked,
+        docked && { paddingBottom: spacing.s + (keyboard ? 0 : insets.bottom) },
+        docked && {
+          transform: [
+            {
+              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, height + 24] }), drag),
+            },
+          ],
+        },
+      ]}
+    >
       <View style={styles.column}>
-        {suggestions.length ? (
-          <View style={styles.suggestions}>
-            {suggestionsLabel ? (
-              <Text variant="label" color={colors.muted}>
-                {suggestionsLabel}
-              </Text>
-            ) : null}
-            <ChoiceChips
-              options={suggestions}
-              scroll
-              keepKeyboard
-              onTouchStart={refocus}
-              onSelect={(key) => {
-                onSuggestion?.(key);
-                refocus();
-              }}
-            />
+        {/* Its top: a handle to swipe it down, what it is doing and Done */}
+        <View {...(docked ? swipeHandlers : null)}>
+          <SheetHandle />
+          <View style={styles.header}>
+            <Text variant="label" color={colors.muted}>
+              {title}
+            </Text>
+            <Button variant="text" size="small" fit label={doneLabel} onPress={close} />
           </View>
+        </View>
+        {suggestions.length && !editing ? (
+          <ChoiceChips
+            options={suggestions}
+            scroll
+            keepKeyboard
+            onTouchStart={refocus}
+            onSelect={(key) => {
+              onSuggestion?.(key);
+              refocus();
+            }}
+          />
         ) : null}
-        <TextField
-          ref={input}
-          accessibilityLabel={placeholder}
-          placeholder={placeholder}
-          value={value}
-          onChangeText={onChangeText}
-          autoFocus={docked}
-          returnKeyType="done"
-          enterKeyHint="enter"
-          onEnter={() => {
-            onSubmit();
-            refocus();
-          }}
-          onBlur={blurred}
-          trailing={
-            <IconButton
-              size="small"
-              filled
-              icon={ArrowUpIcon}
-              label={submitLabel}
-              onPress={() => {
-                onSubmit();
-                refocus();
-              }}
-            />
-          }
-        />
+        <View style={styles.entry}>
+          {editing ? <IconButton icon={TrashIcon} tone="muted" label={editing.removeLabel} onPress={editing.onRemove} /> : null}
+          <TextField
+            ref={input}
+            accessibilityLabel={placeholder}
+            placeholder={placeholder}
+            value={value}
+            onChangeText={onChangeText}
+            autoFocus={docked}
+            returnKeyType="done"
+            enterKeyHint={editing ? 'done' : 'enter'}
+            onEnter={() => {
+              // Return on an empty field: done
+              if (!value.trim()) close();
+              else submit();
+            }}
+            onBlur={blurred}
+            containerStyle={styles.field}
+          />
+          <IconButton filled flush icon={editing ? CheckIcon : PlusIcon} label={submitLabel} onPress={submit} />
+        </View>
       </View>
-    </View>
+    </Animated.View>
   );
 
   if (!docked) return panel;
   return (
-    // Lifted by the keyboard like a sheet
-    <KeyboardAvoidingView behavior="padding" style={styles.overlay} pointerEvents="box-none">
-      {panel}
-    </KeyboardAvoidingView>
+    <View style={styles.overlay} pointerEvents="box-none">
+      {/* Rides on the keyboard as it moves, frame by frame (a browser shrinks the page itself) */}
+      <KeyboardStickyView>{panel}</KeyboardStickyView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  panel: { paddingTop: spacing.m, paddingBottom: spacing.s },
-  // Over the page, across the window, with a hairline where the page goes under it
-  docked: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: pagePadding },
+  panel: { paddingBottom: spacing.s },
+  // Over the page, across the window, with rounded top corners and a soft shadow where the page goes under it
+  docked: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
+    paddingHorizontal: pagePadding,
+    ...shadow.sheet,
+  },
   // Its content stays in the page's column on a wide screen
   column: { width: '100%', maxWidth: pageWidth - 2 * pagePadding, alignSelf: 'center', gap: spacing.s },
-  suggestions: { gap: labelGap },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
+  entry: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  field: { flex: 1 },
 });

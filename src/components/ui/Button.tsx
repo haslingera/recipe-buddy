@@ -32,12 +32,14 @@ type Props = {
   size?: ControlSize;
   /** A primary button only as wide as its content, at the start of its line, instead of the full width. */
   fit?: boolean;
+  /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
+  wide?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, size = 'default', fit, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, size = 'default', fit, wide, style, ref }: Props) {
   const color = variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -65,6 +67,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
           fit && styles.fit,
+          wide && styles.wide,
           disabled && !busy && styles.disabled,
           style,
         ];
@@ -146,6 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   fit: { alignSelf: 'flex-start' },
+  wide: { alignSelf: 'stretch' },
   label: { fontFamily: fonts.bodySemiBold },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },

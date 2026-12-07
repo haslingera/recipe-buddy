@@ -9,6 +9,7 @@ import {
   useFloatingAddState,
   useRowToast,
   useFloatingAside,
+  useSheetIsUp,
   useFloatingCondensed,
   useFloatingLayout,
   type BarAction,
@@ -80,9 +81,12 @@ export function TabBar({
   placement = 'floating',
   compact: forceCompact,
   condensed: forceCondensed,
-  visible = true,
+  visible: onPage = true,
   actions,
 }: Props) {
+  // A sheet up from the bottom takes its place: it slides away as the sheet rises and back as it sinks
+  const sheetUp = useSheetIsUp();
+  const visible = onPage && !sheetUp;
   const layout = useFloatingLayout();
   const aside = useFloatingAside();
   // A toast takes the add button's row on a phone; the button slides out for it and comes back after
@@ -411,7 +415,7 @@ function AddSlot({
       style={[styles.addAbove, { bottom }]}
     >
       <Animated.View style={{ opacity, transform: slide }}>
-        <ActionButton label={spec.label} onPress={spec.onPress} icon={spec.icon} condensed={condensed} />
+        <ActionButton round label={spec.label} onPress={spec.onPress} icon={spec.icon} />
       </Animated.View>
     </Animated.View>
   );

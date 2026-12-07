@@ -42,6 +42,11 @@ const TitleContext = createContext<((watched: Watched) => () => void) | null>(nu
 // Where the web bar starts its title: 4px after the left slot, which holds the back button
 const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
 
+/** How near its end a page still counts as being at its end. */
+const endSlack = 4;
+/** How long a page follows its end after something was added there: while the new row's room opens. */
+const followTime = 600;
+
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
@@ -50,15 +55,31 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
  */
-export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
+export function useCollapsingTitle({
+  back = true,
+  anchorEnd = false,
+  endKey,
+}: {
+  back?: boolean;
+  anchorEnd?: boolean;
+  /** For a page anchored at its end: changes whenever something is added at the end, which the page then follows. */
+  endKey?: unknown;
+} = {}) {
   const { width } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef(0);
   const offset = useRef(0);
+  const content = useRef(0);
+  // Until when the page follows its end as it grows (something was just added there, see `endKey`)
+  const followUntil = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const pageScroll = useRef<PageScroll>({
     offset: () => offset.current,
-    scrollTo: (y) => scroll.current?.scrollTo({ y, animated: false }),
+    scrollTo: (y) => {
+      // Known at once, before the scroll event says so, so a page anchored at its end doesn't pull back to its end
+      offset.current = y;
+      scroll.current?.scrollTo({ y, animated: false });
+    },
     frame: () =>
       new Promise((resolve) => {
         const node = scroll.current as unknown as (ViewHandle & { getNativeScrollRef?: () => ViewHandle | null }) | null;
@@ -100,6 +121,19 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
   const contentStart = Math.max(0, (width - pageWidth) / 2) + pagePadding;
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
+  // Known at once, before the scroll event says so, so the next change can tell whether the page is still at its end
+  const toEnd = () => {
+    offset.current = Math.max(0, content.current - viewport.current);
+    scroll.current?.scrollToEnd({ animated: false });
+  };
+
+  useEffect(() => {
+    if (!anchorEnd || !content.current) return;
+    followUntil.current = Date.now() + followTime;
+    offset.current = Math.max(0, content.current - viewport.current);
+    scroll.current?.scrollToEnd({ animated: false });
+  }, [anchorEnd, endKey]);
+
   return {
     scrollProps: {
       ref: scroll,
@@ -112,9 +146,19 @@ export function useCollapsingTitle({ back = true }: { back?: boolean } = {}) {
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {
+        const atEnd = offset.current + viewport.current >= content.current - endSlack;
         viewport.current = event.nativeEvent.layout.height;
+        // A page anchored at its end stays there while it gets shorter (a phone's keyboard in a browser)
+        if (anchorEnd && atEnd) toEnd();
       },
-      onContentSizeChange: (_width: number, height: number) => floatingContentResized(height > viewport.current + 1),
+      onContentSizeChange: (_width: number, height: number) => {
+        floatingContentResized(height > viewport.current + 1);
+        // A page anchored at its end (the grocery list on a phone) opens there, and follows what is added there while
+        // its room opens, so what was just added is always in view
+        const first = !content.current;
+        content.current = height;
+        if (anchorEnd && (first || Date.now() < followUntil.current)) toEnd();
+      },
     },
     wrap: (children: ReactNode) => (
       <PageScrollContext.Provider value={pageScroll.current}>

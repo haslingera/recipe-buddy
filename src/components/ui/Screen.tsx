@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -19,17 +18,22 @@ type Props = ScrollViewProps & {
   floating?: FloatingKind;
   /** The page's add action, floating above the tab bar (`FloatingAction`). Implies `floating="action"`. */
   action?: { label: string; onPress: () => void };
+  /**
+   * `end`: the content sits at the end of the page while it is short and the page opens scrolled to its end, following
+   * what is added there (the grocery list on a phone, where the thumb is).
+   */
+  anchor?: 'end';
+  /** With `anchor="end"`: changes whenever something is added at the end (or the room under it changes), which the page then follows. */
+  endKey?: unknown;
   /** While several rows of the page's list are selected: Select all and Cancel take the add action's place (`SelectionControls`). */
   selection?: SelectionProps | null;
-  /** What floats over the window rather than scrolling with the content, like a `Toast`, which is placed against its parent's bottom. */
-  overlay?: ReactNode;
 };
 
-export function Screen({ contentContainerStyle, titleInContent, floating: under, action, selection, overlay, children, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, floating: under, action, anchor, endKey, selection, children, ...props }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
   const layout = useFloatingLayout();
-  const collapsing = useCollapsingTitle();
+  const collapsing = useCollapsingTitle({ anchorEnd: anchor === 'end', endKey });
 
   return (
     <>
@@ -41,6 +45,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
           styles.content,
           { paddingTop: pageTopPadding(width, titleInContent) },
           floating && { paddingBottom: layout.room() },
+          anchor === 'end' && styles.atEnd,
           contentContainerStyle,
         ]}
         {...pageScroll}
@@ -50,11 +55,11 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
         {collapsing.wrap(children)}
       </ScrollView>
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
-      {overlay}
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  atEnd: { flexGrow: 1, justifyContent: 'flex-end' },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

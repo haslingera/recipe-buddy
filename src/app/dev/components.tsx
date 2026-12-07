@@ -37,6 +37,7 @@ import {
   FileDrop,
   FlowChart,
   FloatingAction,
+  PageSubmit,
   FilledMark,
   FormSection,
   Grid,
@@ -83,6 +84,7 @@ import {
   Toast,
   Skeleton,
   Toggle,
+  SheetPresence,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -230,6 +232,11 @@ function Catalog() {
           <Button variant="secondary" size="small" fit icon={ShareIcon} label={t('detail.share')} onPress={noop} />
           <Button variant="secondary" size="small" fit icon={CopyIcon} label={t('detail.copy')} onPress={noop} />
         </Specimen>
+        <Specimen name='Button wide (the stacked choices of a sheet: primary, then secondary and text as wide as it)'>
+          <Button label={t('form.save')} onPress={noop} />
+          <Button variant="secondary" wide label={t('form.discardRecipe')} onPress={noop} />
+          <Button variant="text" wide label={t('form.keepEditing')} onPress={noop} />
+        </Specimen>
         <ConfirmedButton />
       </Section>
 
@@ -250,6 +257,17 @@ function Catalog() {
         </Specimen>
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" round (on a phone, above the tab bar: a full-size raised plus that keeps its size while the page scrolls; the label is its accessible name)'>
+          <FloatingAction placement="inline" round label={t('list.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom over a band of the page, a problem with saving above it)'>
+          <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />
+          <PageSubmit placement="inline" compact label={t('form.save')} error={t('form.saveFailed')} onPress={noop} />
+        </Specimen>
+        <Specimen name='PageSubmit placement="inline" compact={false} (from 640px: at the top right of the page, on the title&apos;s line, staying while the page scrolls)'>
+          <PageSubmit placement="inline" compact={false} label={t('form.saveChanges')} hint="⌘ Enter" onPress={noop} />
+          <PageSubmit placement="inline" compact={false} busy label={t('form.saving')} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -1004,6 +1022,9 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
+      <Specimen name="CheckRow onLongPress (a grocery: a tap ticks, holding it edits)">
+        <CheckRow value="1 l" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} onLongPress={noop} />
+      </Specimen>
       <Specimen name="CheckRow size=&quot;small&quot; (36px, for a list that is read as much as it is ticked)">
         <View>
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
@@ -1095,16 +1116,18 @@ function CookingCatalog() {
       </Specimen>
       <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">
         <Button variant="secondary" label={t('form.stepIngredientsChange')} onPress={() => setSheet(true)} />
-        {sheet ? (
-          <StepIngredientsSheet
-            stepIndex={1}
-            text={t('catalog.sampleStep')}
-            ingredients={catalogIngredients}
-            allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
-            onChange={setLinks}
-            onClose={() => setSheet(false)}
-          />
-        ) : null}
+        <SheetPresence>
+          {sheet ? (
+            <StepIngredientsSheet
+              stepIndex={1}
+              text={t('catalog.sampleStep')}
+              ingredients={catalogIngredients}
+              allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
+              onChange={setLinks}
+              onClose={() => setSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="Notes (plain text under a heading, with the small secondary button below it: Edit, or Add a note with a plus while there are none) · NotesSheet">
         <View style={{ gap: spacing.s }}>
@@ -1121,16 +1144,18 @@ function CookingCatalog() {
             />
           </View>
         </View>
-        {notesSheet ? (
-          <NotesSheet
-            initial={notes}
-            onSave={(next) => {
-              setNotes(next);
-              setNotesSheet(false);
-            }}
-            onClose={() => setNotesSheet(false)}
-          />
-        ) : null}
+        <SheetPresence>
+          {notesSheet ? (
+            <NotesSheet
+              initial={notes}
+              onSave={(next) => {
+                setNotes(next);
+                setNotesSheet(false);
+              }}
+              onClose={() => setNotesSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="StarRating (five stars; the current star again clears it) · without onChange: shown only, small, as in the overview's rows">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }}>
@@ -1306,13 +1331,15 @@ function FormCatalog() {
       </Specimen>
       <Specimen name="Sheet">
         <Button variant="secondary" label={t('catalog.openSheet')} onPress={() => setSheet(true)} />
-        {sheet ? (
-          <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
-            <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
-            <Text>{t('catalog.sampleStep')}</Text>
-            <Button label={t('form.done')} onPress={() => setSheet(false)} />
-          </Sheet>
-        ) : null}
+        <SheetPresence>
+          {sheet ? (
+            <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
+              <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
+              <Text>{t('catalog.sampleStep')}</Text>
+              <Button label={t('form.done')} onPress={() => setSheet(false)} />
+            </Sheet>
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
@@ -1551,28 +1578,57 @@ function ComposerPlayground() {
   const { t } = useLanguage();
   const [text, setText] = useState('');
   const [added, setAdded] = useState<string[]>([]);
-  const suggestions = [t('catalog.sampleIngredient'), t('tabs.groceries')].filter((name) => name.toLowerCase().includes(text.trim().toLowerCase()));
+  const typed = text.trim().toLowerCase();
+  const names = [t('catalog.sampleIngredient'), t('tabs.groceries')];
+  const suggestions = names
+    .filter((name) => name.toLowerCase().includes(typed))
+    .map((name, index) => {
+      const at = name.toLowerCase().indexOf(typed);
+      return {
+        key: name,
+        label: name,
+        icon: index === 0 ? ClockIcon : PlusIcon,
+        detail: index === 0 ? '500 g' : undefined,
+        match: typed ? ([at, at + typed.length] as [number, number]) : null,
+      };
+    });
+  const props = {
+    placement: 'inline' as const,
+    value: text,
+    onChangeText: setText,
+    onClose: noop,
+    doneLabel: t('groceries.done'),
+    placeholder: t('groceries.placeholder'),
+  };
   return (
-    <Specimen name='Composer placement="inline" (docked on the keyboard on a page; Return or the arrow adds and keeps it open)'>
-      <View>
-        {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
+    <>
+      <Specimen name='Composer placement="inline" (docked on the keyboard on a page: slides up, no dark layer; the round + or Return adds and keeps it open; Done or a swipe down on its top closes it; suggestions with what kind they are, the typed part bold)'>
+        <View>
+          {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
+          <Composer
+            {...props}
+            title={t('groceries.addTitle')}
+            onSubmit={() => {
+              if (text.trim()) setAdded([...added, text.trim()]);
+              setText('');
+            }}
+            submitLabel={t('groceries.submit')}
+            suggestions={suggestions}
+            onSuggestion={(name) => setAdded([...added, name])}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="Composer editing (one thing: a bin before the field, the round button saves with a check)">
         <Composer
-          placement="inline"
-          value={text}
-          onChangeText={setText}
-          onSubmit={() => {
-            if (text.trim()) setAdded([...added, text.trim()]);
-            setText('');
-          }}
-          onClose={noop}
-          placeholder={t('groceries.placeholder')}
-          submitLabel={t('groceries.submit')}
-          suggestions={suggestions.map((name) => ({ key: name, label: name }))}
-          suggestionsLabel={t('groceries.boughtBefore')}
-          onSuggestion={(name) => setAdded([...added, name])}
+          {...props}
+          value="500 g flour"
+          title={t('groceries.editTitle')}
+          onSubmit={noop}
+          submitLabel={t('groceries.save')}
+          editing={{ removeLabel: t('groceries.removeItem'), onRemove: noop }}
         />
-      </View>
-    </Specimen>
+      </Specimen>
+    </>
   );
 }
 

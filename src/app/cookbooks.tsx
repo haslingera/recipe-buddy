@@ -19,6 +19,7 @@ import {
   useCompact,
   useRegisterBarActions,
   useScreenVisit,
+  SheetPresence,
 } from '@/components/ui';
 import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -123,18 +124,7 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen
-      floating="bar"
-      action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}
-      selection={selected ? selectAll : null}
-      overlay={
-        <Toast
-          visible={deleted > 0}
-          title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
-          floating="action"
-        />
-      }
-    >
+    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }} selection={selected ? selectAll : null}>
       <Stack.Screen
         options={{
           title,
@@ -184,23 +174,34 @@ export default function CookbooksScreen() {
           <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
         </Card>
       ) : null}
-      {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
-      {editing ? (
-        <CookbookSheet
-          cookbook={editing}
-          onSave={(input) => repository.updateCookbook(editing.id, input)}
-          onClose={() => setEditing(null)}
-        />
-      ) : null}
-      {deleting?.length ? (
-        <DeleteCookbookSheet
-          cookbooks={deleting}
-          count={deletingRecipes.length}
-          elsewhere={elsewhere}
-          onDelete={remove}
-          onClose={() => setDeleting(null)}
-        />
-      ) : null}
+      <SheetPresence>
+        {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
+      </SheetPresence>
+      <SheetPresence>
+        {editing ? (
+          <CookbookSheet
+            cookbook={editing}
+            onSave={(input) => repository.updateCookbook(editing.id, input)}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {deleting?.length ? (
+          <DeleteCookbookSheet
+            cookbooks={deleting}
+            count={deletingRecipes.length}
+            elsewhere={elsewhere}
+            onDelete={remove}
+            onClose={() => setDeleting(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <Toast
+        visible={deleted > 0}
+        title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
+        floating="action"
+      />
     </Screen>
   );
 }

@@ -1,14 +1,17 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import {
   Appear,
   Card,
   CheckRow,
   Composer,
+  Divider,
   EmptyState,
   HeaderActions,
+  IconButton,
   Menu,
   PageHeader,
   Presence,
@@ -18,34 +21,43 @@ import {
   useCompact,
   useScreenVisit,
 } from '@/components/ui';
-import { BasketIcon, TrashIcon } from '@/components/ui/icons';
+import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
+import { usePageScroll } from '@/components/ui/scrollContext';
+import { BasketIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
-import { useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
-import { boughtBeforeFor, type GroceryRow } from '@/lib/groceries';
-import { groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
-import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
+import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
+import { groceryDictionary } from '@/lib/groceryDictionary';
+import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
+import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { labelGap, motion, spacing } from '@/theme';
+import { labelGap, pagePadding, spacing } from '@/theme';
 
 /**
- * The grocery list: what is still to buy, then what is ticked off. Ticking moves a row down a moment after its check is
- * drawn; "Remove" takes the ticked ones off for good. The floating "Add item" opens a field on the keyboard that takes
- * one line after another ("500 g flour"), with things bought before to tap. The screen stays on while it is open.
+ * The grocery list: what is still to buy (the last added on top), then what is ticked off. Pressing a row ticks it and
+ * it moves down at once; "Remove" takes the ticked ones off for good. The floating + opens a panel on the keyboard that
+ * takes one line after another ("500 g flour"), with suggestions to tap: things bought before and a dictionary of
+ * groceries. Holding a row (or, with a mouse, its pencil) edits it in the same panel. The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
   const compact = useCompact();
+  const hasTouch = useHasTouch();
   const { t, language } = useLanguage();
   const visit = useScreenVisit();
-  const { collections } = useCollections();
-  const { items, rows, add, tick, remove } = useGroceries();
+  const { items, rows, add, tick, edit, remove } = useGroceries();
   const history = useBoughtBefore();
-  // The screen atlas can open it typing (see src/lib/atlas/frame.web.ts). It stays open there, as only one of its
-  // frames can have the focus
+  // Adding (the panel on the keyboard), or editing one row (by its key). The screen atlas can open it typing (see
+  // src/lib/atlas/frame.web.ts); it stays open there, as only one of its frames can have the focus
   const [shownTyping] = useState(() => atlasScene('typing'));
-  const [composing, setComposing] = useState(shownTyping);
+  const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
+  const [composing, setComposing] = useState<{ editing: string | null } | null>(shownTyping ? { editing: null } : null);
   const [text, setText] = useState('');
+  // On a phone what was ticked off is folded into one line at the top until it is asked for
+  const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
+  const [composerHeight, setComposerHeight] = useState(0);
+  const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
+  const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
   // Kept on while shopping: only while this page is the one in front
   const [focused, setFocused] = useState(false);
@@ -57,31 +69,18 @@ export default function GroceriesScreen() {
   );
   useStayAwake(focused);
 
-  // A row ticked here shows its tick first and moves to the other section a moment later, once the check is drawn
-  const [moving, setMoving] = useState<Record<string, boolean>>({});
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach((timer) => clearTimeout(timer));
-  }, []);
-  const toggle = (row: GroceryRow, ticked: boolean) => {
-    setMoving((current) => ({ ...current, [row.key]: ticked }));
-    const timer = setTimeout(
-      async () => {
-        timers.current.delete(row.key);
-        await tick(row, ticked);
-        setMoving(({ [row.key]: _, ...rest }) => rest);
-      },
-      motion.base + motion.toast / 10,
-    );
-    timers.current.set(row.key, timer);
+  // On a phone there is nothing to see for editing, so a line under the list says how, until it has been done once
+  const [editHint, setEditHint] = useState(() => !readFlag(editHintKey));
+  const openEditor = (row: GroceryRow) => {
+    setText(formatIngredientLine({ amount: row.amount, unit: row.unit, name: row.name }, language));
+    setComposing({ editing: row.key });
   };
-
-  const nameOf = (row: GroceryRow, userId: string) =>
-    collections?.find((collection) => collection.id === row.items[0].collectionId)?.names?.[userId] ?? null;
-  const hintOf = (row: GroceryRow) => {
-    const people = row.addedBy.map((userId) => nameOf(row, userId)).filter((name) => name !== null);
-    return [...row.recipes, ...people.map((name) => t('groceries.addedBy', { name }))].join(' · ') || null;
+  const startEditing = (row: GroceryRow) => {
+    if (editHint) {
+      setEditHint(false);
+      writeFlag(editHintKey);
+    }
+    openEditor(row);
   };
   const item = (row: GroceryRow) => ({
     key: row.key,
@@ -89,34 +88,42 @@ export default function GroceriesScreen() {
       <CheckRow
         value={groceryQuantity(row, language) || undefined}
         label={row.name}
-        hint={hintOf(row)}
-        checked={moving[row.key] ?? row.ticked}
-        onChange={(checked) => toggle(row, checked)}
+        checked={row.ticked}
+        // Ticking is what a row is for while shopping: it moves to the other section at once
+        onChange={(checked) => tick(row, checked)}
+        onLongPress={() => startEditing(row)}
+        // With a mouse there is no holding: a pencil shows while the row is hovered
+        trailing={
+          hasTouch ? undefined : (
+            <View {...hoverGroup.reveal}>
+              <IconButton size="small" icon={PencilSimpleIcon} label={t('groceries.edit', { name: row.name })} onPress={() => startEditing(row)} />
+            </View>
+          )
+        }
       />
     ),
   });
 
   // What is typed: its name part decides the suggestions, its amount goes along with a suggestion tapped
   const typed = parseIngredientLine(text);
+  const dictionary = useMemo(() => groceryDictionary.map((entry) => entry[language]), [language]);
   const suggestions = useMemo(
-    () => boughtBeforeFor(history, typed.amount === null ? text : typed.name, items ?? []),
-    [history, text, typed.amount, typed.name, items],
+    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? []),
+    [history, dictionary, text, typed.amount, typed.name, items],
   );
+  const close = () => {
+    if (shownTyping) return;
+    setComposing(null);
+    setText('');
+  };
   const submit = () => {
-    if (!typed.name) {
-      // Return on an empty field: done
-      if (!text.trim()) setComposing(false);
+    if (editing) {
+      if (typed.name) edit(editing, { name: typed.name, amount: typed.amount, unit: typed.unit });
+      close();
       return;
     }
-    add([
-      {
-        name: typed.name,
-        amount: typed.amount,
-        unit: typed.unit,
-        recipeId: null,
-        recipeTitle: null,
-      },
-    ]);
+    if (!typed.name) return;
+    add([{ name: typed.name, amount: typed.amount, unit: typed.unit, recipeId: null, recipeTitle: null }]);
     setText('');
   };
   const pick = (index: string) => {
@@ -125,9 +132,9 @@ export default function GroceriesScreen() {
     add([
       {
         name: entry.name,
-        amount: typed.amount,
-        // "2" and then milk: in the unit it was bought in before
-        unit: typed.amount === null ? '' : typed.unit || entry.unit,
+        // "2" and then milk: two in the unit it was bought in before; nothing typed: what was bought last time
+        amount: typed.amount ?? entry.amount,
+        unit: typed.amount === null ? (entry.amount === null ? '' : entry.unit) : typed.unit || entry.unit,
         recipeId: null,
         recipeTitle: null,
       },
@@ -136,8 +143,15 @@ export default function GroceriesScreen() {
   };
 
   if (!rows) return null;
+  // The screen atlas's editing scene: the first thing on the list, once there is a list
+  if (shownEditing && rows.open[0]) {
+    setShownEditing(false);
+    openEditor(rows.open[0]);
+  }
   const any = rows.open.length + rows.ticked.length > 0;
-  const startAdding = () => setComposing(true);
+  // A phone's list grows from the bottom (see below)
+  const anchored = compact;
+  const latestAdded = (items ?? []).reduce((latest, item) => (item.createdAt > latest ? item.createdAt : latest), '');
   const menu = (
     <Menu
       label={t('detail.more')}
@@ -163,7 +177,47 @@ export default function GroceriesScreen() {
 
   return (
     <>
-      <Screen floating="action" action={!composing ? { label: t('groceries.add'), onPress: startAdding } : undefined}>
+      {anchored ? (
+        // Stays at the top while the list scrolls under it
+        <Presence
+          items={
+            rows.ticked.length
+              ? [
+                  {
+                    key: 'ticked',
+                    node: (
+                      <View style={styles.tickedBar}>
+                        <View style={styles.tickedBarRow}>
+                          <Text variant="label">
+                            {t('groceries.tickedOff', { count: rows.ticked.length })}
+                            {' · '}
+                            <TextLink
+                              label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
+                              onPress={() => setTickedOpen((open) => !open)}
+                            />
+                          </Text>
+                          <Text variant="label">
+                            <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
+                          </Text>
+                        </View>
+                        <Divider tight />
+                      </View>
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
+      ) : null}
+      <Screen
+        anchor={anchored && any ? 'end' : undefined}
+        // The page follows its end when something is added, or the panel for adding comes, goes or grows
+        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}`}
+        // While the panel for adding is up, the end of the list sits right above it
+        contentContainerStyle={anchored && composing ? { paddingBottom: composerHeight + keyboardHeight + spacing.l } : undefined}
+        floating="action"
+        action={!composing ? { label: t('groceries.add'), onPress: () => setComposing({ editing: null }) } : undefined}
+      >
         <Stack.Screen
           options={{
             // Beside the title where it is in the content; in the navigation bar on a phone
@@ -171,11 +225,36 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {any ? (
+        {any && anchored ? (
+          // On a phone the list grows from the bottom, where the thumb is: the last added at the end, right above the
+          // add button (or the panel for adding), and what was ticked off unfolds under the line at the top
+          <>
+            <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
+            <ScrollToTopWhen active={tickedOpen} />
+            <View style={styles.grow} />
+            {rows.open.length ? (
+              <View>
+                {hasTouch && editHint ? (
+                  <Text variant="hint" style={styles.editHintAbove}>
+                    {t('groceries.editHint')}
+                  </Text>
+                ) : null}
+                <Presence items={newestLast(rows.open).map(item)} />
+              </View>
+            ) : (
+              <Text variant="hint">{t('groceries.allTicked')}</Text>
+            )}
+          </>
+        ) : any ? (
           <Appear replay={visit} style={styles.sections}>
             {rows.open.length ? (
               <View>
                 <Presence items={rows.open.map(item)} />
+                {hasTouch && editHint ? (
+                  <Text variant="hint" style={styles.editHint}>
+                    {t('groceries.editHint')}
+                  </Text>
+                ) : null}
               </View>
             ) : (
               <Text variant="hint">{t('groceries.allTicked')}</Text>
@@ -200,29 +279,78 @@ export default function GroceriesScreen() {
       </Screen>
       {composing ? (
         <Composer
+          // A new panel for each thing edited, so it comes up again
+          key={composing.editing ?? 'add'}
+          title={editing ? t('groceries.editTitle') : t('groceries.addTitle')}
+          doneLabel={t('groceries.done')}
           value={text}
           onChangeText={setText}
           onSubmit={submit}
-          onClose={() => {
-            if (shownTyping) return;
-            setComposing(false);
-            setText('');
-          }}
+          onClose={close}
           placeholder={t('groceries.placeholder')}
-          submitLabel={t('groceries.submit')}
+          submitLabel={editing ? t('groceries.save') : t('groceries.submit')}
           suggestions={suggestions.map((entry, index) => ({
             key: String(index),
             label: entry.name,
+            icon: entry.source === 'history' ? ClockIcon : PlusIcon,
+            detail: entry.source === 'history' && entry.amount !== null ? groceryQuantity(entry, language) : undefined,
+            match: entry.match,
+            // Things added before stay suggestions until they are held, which forgets them
+            onLongPress: entry.source === 'history' ? () => forget(entry.name) : undefined,
           }))}
-          suggestionsLabel={t('groceries.boughtBefore')}
           onSuggestion={pick}
+          onHeight={setComposerHeight}
+          editing={
+            editing
+              ? {
+                  removeLabel: t('groceries.removeItem'),
+                  onRemove: () => {
+                    remove([editing]);
+                    close();
+                  },
+                }
+              : null
+          }
         />
       ) : null}
     </>
   );
 }
 
+/** Brings the page's top into view once `active` turns on (the ticked items unfolding under the line at the top). */
+function ScrollToTopWhen({ active }: { active: boolean }) {
+  const scroll = usePageScroll();
+  useEffect(() => {
+    if (active) scroll?.scrollTo(0);
+  }, [active, scroll]);
+  return null;
+}
+
+// Kept on the device once someone has edited an item, so the hint about how goes for good
+const editHintKey = 'groceries.editHintSeen';
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string) {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    // Without storage the hint comes back next time
+  }
+}
+
 const styles = StyleSheet.create({
+  editHint: { paddingTop: spacing.s },
+  editHintAbove: { paddingBottom: spacing.s },
+  grow: { flexGrow: 1 },
+  tickedBar: { paddingHorizontal: pagePadding, paddingTop: spacing.s, gap: spacing.s },
+  tickedBarRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
   sections: { gap: spacing.xl },
   ticked: { gap: spacing.xs },
   tickedHeader: {

@@ -1,12 +1,14 @@
 import * as Crypto from 'expo-crypto';
-import { Stack } from 'expo-router';
+import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, Button, DragHandle, HeaderActions, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, Presence, Screen, TagField, Text, TextField, type TextFieldRef } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, useTitleRoom, type TextFieldRef, SheetPresence } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
+import { atlasScene } from '@/lib/atlas/frame';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
@@ -19,6 +21,7 @@ import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
 import { CoverPhotoField } from './CoverPhotoField';
+import { UnsavedChangesSheet } from './UnsavedChangesSheet';
 import { IngredientEditor, type IngredientEditorHandle } from './IngredientEditor';
 import { ServingsControl } from './ServingsControl';
 import { StepField } from './StepField';
@@ -54,14 +57,16 @@ type Props = {
   /** The note about what was filled in, with its switch, in place of `notice` when there are `fills`. */
   fillNotice?: (on: boolean, onChange: (on: boolean) => void) => ReactNode;
   submitLabel: string;
-  /** A quiet line under the Save button, like which collection a new recipe goes into. */
+  /** A quiet line at the end of the form, like which collection a new recipe goes into. */
   submitHint?: string;
+  /** Nothing of it is stored yet (an imported recipe): leaving asks even when nothing was changed. */
+  draft?: boolean;
   onSubmit: (input: RecipeInput) => Promise<void>;
 };
 
 type Extra = 'description' | 'source';
 
-export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, onSubmit }: Props) {
+export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, draft = false, onSubmit }: Props) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
@@ -312,6 +317,18 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
     return true;
   }
 
+  // Unsaved changes: leaving (back, a swipe, the browser's back, closing the tab) asks first. What the form holds is
+  // compared with what it opened with; an imported draft is unsaved from the start
+  const snapshot = JSON.stringify([title, description, servings, prepTime, cookTime, sourceNote, tags, photoChange, ingredients, steps.map((step) => [step.text, step.ingredients])]);
+  const [opened] = useState(snapshot);
+  const dirty = draft || snapshot !== opened;
+  // The way out that was held up, taken once the person decides to leave anyway
+  // The screen atlas can open it asking (see src/lib/atlas/frame.web.ts)
+  const [leaving, setLeaving] = useState<(() => void) | null>(() => (atlasScene('unsaved') ? () => {} : null));
+  // Back, the swipe back, Android's back button and the browser's are held up by the navigator, which on the web also
+  // has the browser ask before the tab is closed or reloaded
+  const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => setLeaving(() => repeat));
+
   async function submit() {
     // A line still being typed in the ingredients counts too
     const finalIngredients = ingredientEditor.current?.commitPending() ?? ingredients;
@@ -328,6 +345,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
     }
     setError(null);
     setSaving(true);
+    // The page the save opens is never held up by the question
+    disablePrevention();
     try {
       let imagePath = initial?.imagePath ?? null;
       if (photoChange === 'removed') imagePath = null;
@@ -673,56 +692,53 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           </Text>
         ) : null}
       </View>
-      {linkingIndex >= 0 ? (
-        <StepIngredientsSheet
-          stepIndex={linkingIndex}
-          text={steps[linkingIndex].text}
-          ingredients={ingredients.filter((item) => item.name.trim())}
-          allLinks={steps.map((step) => step.ingredients)}
-          onChange={(links) =>
-            setSteps((list) =>
-              list.map((item, index) => {
-                if (index !== linkingIndex) return item;
-                // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
-                const before = item.ingredients ?? [];
-                const next = links.map((link) => {
-                  const old = before.find((other) => other.ingredientId === link.ingredientId);
-                  return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
-                });
-                return { ...item, ingredients: next };
-              }),
-            )
-          }
-          onClose={() => setLinkingStep(null)}
-        />
-      ) : null}
+      <SheetPresence>
+        {linkingIndex >= 0 ? (
+          <StepIngredientsSheet
+            stepIndex={linkingIndex}
+            text={steps[linkingIndex].text}
+            ingredients={ingredients.filter((item) => item.name.trim())}
+            allLinks={steps.map((step) => step.ingredients)}
+            onChange={(links) =>
+              setSteps((list) =>
+                list.map((item, index) => {
+                  if (index !== linkingIndex) return item;
+                  // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
+                  const before = item.ingredients ?? [];
+                  const next = links.map((link) => {
+                    const old = before.find((other) => other.ingredientId === link.ingredientId);
+                    return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
+                  });
+                  return { ...item, ingredients: next };
+                }),
+              )
+            }
+            onClose={() => setLinkingStep(null)}
+          />
+        ) : null}
+      </SheetPresence>
     </FormSection>
   );
 
   const compact = useCompact();
-  const headerSave = <Button size="small" fit label={saving ? t('form.saving') : submitLabel} onPress={submit} disabled={saving} />;
+  const submitRoom = usePageSubmitRoom();
+  const titleRoom = useTitleRoom();
 
-  const footer = (
-    <View style={styles.footer}>
-      <Button
-        ref={saveButton}
-        label={saving ? t('form.saving') : submitLabel}
-        hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
-        onPress={submit}
-        disabled={saving}
-      />
-      {submitHint ? <Text variant="hint">{submitHint}</Text> : null}
-      {error ? <Text variant="error">{error}</Text> : null}
-    </View>
-  );
+  // Which collection it goes into, and (from 640px, where the button is at the top) a problem with saving
+  const footer =
+    submitHint || (error && !compact) ? (
+      <View style={styles.footer}>
+        {submitHint ? <Text variant="hint">{submitHint}</Text> : null}
+        {error && !compact ? <Text variant="error">{error}</Text> : null}
+      </View>
+    ) : null;
 
   return (
     // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      <Screen>
-        {/* Save is always in reach at the top: in the navigation bar on a phone, beside the title from 640px */}
-        <Stack.Screen options={{ headerRight: compact ? () => <HeaderActions>{headerSave}</HeaderActions> : undefined }} />
-        <PageHeader title={heading} trailing={compact ? undefined : headerSave} />
+      <Screen contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}>
+        {/* The title keeps clear of the Save button beside it from 640px */}
+        <PageHeader title={heading} trailing={compact ? undefined : titleRoom.spacer} />
         {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
             photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
             twelve, with the photo first. The description and source always span all twelve */}
@@ -778,11 +794,39 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           <GridCell column={twoColumns ? 7 : 1} span={half}>
             <View style={styles.nextBlock}>{stepsSection}</View>
           </GridCell>
-          <GridCell column={1} span={half}>
-            <View style={styles.nextBlock}>{footer}</View>
-          </GridCell>
+          {footer ? (
+            <GridCell column={1} span={half}>
+              <View style={styles.nextBlock}>{footer}</View>
+            </GridCell>
+          ) : null}
         </Grid>
       </Screen>
+      {/* The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px */}
+      <PageSubmit
+        ref={saveButton}
+        label={saving ? t('form.saving') : submitLabel}
+        hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
+        onPress={submit}
+        busy={saving}
+        error={compact ? error : null}
+        onLayout={titleRoom.measure}
+      />
+      <SheetPresence>
+        {leaving ? (
+          <UnsavedChangesSheet
+            isNew={!initial || draft}
+            onSave={() => {
+              setLeaving(null);
+              submit();
+            }}
+            onDiscard={() => {
+              setLeaving(null);
+              leaving();
+            }}
+            onClose={() => setLeaving(null)}
+          />
+        ) : null}
+      </SheetPresence>
     </KeyboardAvoidingView>
   );
 }

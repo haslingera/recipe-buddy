@@ -108,6 +108,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'full', label: 'recipeFull', path: '/recipe/edit/{recipe:full}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/edit/{recipe:long}', needsRecipes: true },
+          { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', scene: 'unsaved', needsRecipes: true },
         ],
       },
     ],
@@ -148,6 +149,8 @@ export const atlasGroups: AtlasGroup[] = [
           // With no recipes the list is empty too
           { key: 'list', label: 'groceriesList', path: '/groceries' },
           { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
+          { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
+          { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
         ],
       },
     ],
@@ -160,6 +163,7 @@ export const atlasGroups: AtlasGroup[] = [
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
+      { key: 'grocerySuggestions', route: 'grocery-suggestions', states: [{ key: 'list', label: 'list', path: '/grocery-suggestions' }] },
       { key: 'credits', route: 'credits', states: [{ key: 'list', label: 'list', path: '/credits' }] },
       { key: 'components', route: 'dev/components', states: [{ key: 'all', label: 'all', path: '/dev/components' }] },
     ],

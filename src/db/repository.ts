@@ -47,6 +47,11 @@ export type RecipeRepository = {
   tickGroceries: (ids: string[], ticked: boolean) => Promise<void>;
   /** Takes items off the list for good. */
   removeGroceries: (ids: string[]) => Promise<void>;
+  /**
+   * Changes what a row of the list says. Its first item takes the new name, amount and unit (and keeps its place and who
+   * added it); the others of the row go, as the new amount replaces their total.
+   */
+  editGroceries: (ids: string[], change: Pick<GroceryItem, 'name' | 'amount' | 'unit'>) => Promise<void>;
   /** Stores a photo and returns the `imagePath` to save on a recipe. A replaced photo is deleted by `update`. */
   savePhoto: (photo: PhotoFile) => Promise<string>;
   /** Where to load a stored photo from, or null if it is gone. */

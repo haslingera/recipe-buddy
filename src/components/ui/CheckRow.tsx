@@ -38,6 +38,8 @@ type Props = {
    * of the check. Ticking it then ticks all.
    */
   mixed?: boolean;
+  /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
+  onLongPress?: () => void;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -60,7 +62,7 @@ const clear = 'rgba(62, 90, 59, 0)';
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
  * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
-export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false }: Props) {
+export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false, onLongPress }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
@@ -95,6 +97,12 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
       haptics.select();
       onChange(!checked);
     },
+    onLongPress: onLongPress
+      ? () => {
+          haptics.tap();
+          onLongPress();
+        }
+      : undefined,
     hitSlop,
   };
 

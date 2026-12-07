@@ -4,7 +4,7 @@ import { useRecipeRepository } from '@/db';
 import type { GroceryInput, GroceryItem } from '@/types/recipe';
 
 import { useCollections } from './collections';
-import { groceryRows, rememberBought, type BoughtBefore, type GroceryRow } from './groceries';
+import { forgetBought, groceryRows, rememberBought, type BoughtBefore, type GroceryRow } from './groceries';
 
 // The grocery list: one per collection, shared by everyone in it like its recipes, and shown for the collection the
 // overview shows. Signed out there is one, on the device. Something put on it before signing in (no collection yet)
@@ -50,12 +50,20 @@ export function useGroceries() {
     },
     [repository],
   );
+  const edit = useCallback(
+    (row: GroceryRow, change: Pick<GroceryItem, 'name' | 'amount' | 'unit'>) =>
+      repository.editGroceries(
+        row.items.map((item) => item.id),
+        change,
+      ),
+    [repository],
+  );
   const remove = useCallback(
     (removed: GroceryRow[]) => repository.removeGroceries(removed.flatMap((row) => row.items.map((item) => item.id))),
     [repository],
   );
 
-  return { items, rows, add, tick, remove };
+  return { items, rows, add, tick, edit, remove };
 }
 
 /** How many things are still to buy, for the tab's badge. */
@@ -82,13 +90,35 @@ function readHistory(): BoughtBefore {
 }
 
 /** Puts things into the history of what was bought before (also used by the screen atlas's made-up list). */
-export function remember(items: Pick<GroceryItem, 'name' | 'unit'>[]) {
+export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[]) {
   if (!items.length) return;
   history = rememberBought(readHistory(), items);
   try {
     localStorage.setItem(historyKey, JSON.stringify(history));
   } catch {
     // Without storage the suggestions last until the app closes
+  }
+  historyListeners.forEach((listener) => listener());
+}
+
+/** Forgets a suggestion from the history (holding its chip, or its row in Settings › Suggestions). */
+export function forget(name: string) {
+  history = forgetBought(readHistory(), name);
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(history));
+  } catch {
+    // Without storage it is forgotten until the app closes
+  }
+  historyListeners.forEach((listener) => listener());
+}
+
+/** Forgets every suggestion from the history (Settings › Suggestions). */
+export function forgetAll() {
+  history = [];
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(history));
+  } catch {
+    // Without storage it is forgotten until the app closes
   }
   historyListeners.forEach((listener) => listener());
 }

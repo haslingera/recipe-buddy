@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
-import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
-import { CheckCircleIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { haptics, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
+import { CheckCircleIcon, ClockIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
@@ -15,6 +15,7 @@ import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
 import { deleteAccount, signOut, useSync, useSyncStatus } from '@/lib/sync';
+import { useBoughtBefore } from '@/lib/useGroceries';
 import { useSentLinks } from '@/lib/useSentLinks';
 import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
@@ -28,6 +29,8 @@ export default function SettingsScreen() {
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const unitSystem = useUnitSystem();
+  // The things the grocery list suggests while typing, managed on a page of their own
+  const remembered = useBoughtBefore().length;
   const unitChoices: { value: UnitSystem; label: string; hint: string }[] = [
     { value: 'written', label: t('settings.unitsWritten'), hint: t('settings.unitsWrittenHint') },
     { value: 'metric', label: t('settings.unitsMetric'), hint: t('settings.unitsMetricHint') },
@@ -77,6 +80,23 @@ export default function SettingsScreen() {
         ))}
       </ListGroup>
       <Text variant="hint">{t('settings.unitsNote')}</Text>
+
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.grocerySection')}
+      </Text>
+      <ListGroup>
+        <ListRow
+          icon={ClockIcon}
+          title={t('settings.grocerySuggestions')}
+          description={
+            remembered === 0
+              ? t('settings.grocerySuggestionsNone')
+              : t(remembered === 1 ? 'settings.grocerySuggestionsOne' : 'settings.grocerySuggestionsCount', { count: remembered })
+          }
+          accessory="chevron"
+          onPress={() => router.push('/grocery-suggestions')}
+        />
+      </ListGroup>
 
       <RecipesSection />
 
@@ -351,7 +371,9 @@ function AccountSection() {
       ) : problem ? (
         <Text variant="hint">{t(`account.${problem}`)}</Text>
       ) : null}
-      {naming ? <NameSheet userId={userId} initial={myName ?? null} onClose={() => setNaming(false)} /> : null}
+      <SheetPresence>
+        {naming ? <NameSheet userId={userId} initial={myName ?? null} onClose={() => setNaming(false)} /> : null}
+      </SheetPresence>
     </>
   );
 }
