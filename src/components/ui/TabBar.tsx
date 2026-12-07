@@ -8,6 +8,7 @@ import { ActionButton, shows } from './FloatingAction';
 import {
   useFloatingAddState,
   useFloatingAside,
+  useSheetIsUp,
   useFloatingCondensed,
   useFloatingLayout,
   type FloatingActionSpec,
@@ -72,8 +73,11 @@ export function TabBar({
   placement = 'floating',
   compact: forceCompact,
   condensed: forceCondensed,
-  visible = true,
+  visible: onPage = true,
 }: Props) {
+  // A sheet up from the bottom takes its place: it slides away as the sheet rises and back as it sinks
+  const sheetUp = useSheetIsUp();
+  const visible = onPage && !sheetUp;
   const layout = useFloatingLayout();
   const aside = useFloatingAside();
   const add = useFloatingAddState();

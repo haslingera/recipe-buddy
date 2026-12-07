@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Keyboard, Platform, StyleSheet, View, type GestureResponderEvent, type KeyboardEvent } from 'react-native';
+import { Animated, Easing, Keyboard, Platform, StyleSheet, View, type KeyboardEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
@@ -10,6 +10,7 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { focusedFieldRemoved, useDockedAtBottom, useKeyboardShown } from './floating';
 import { CheckIcon, PlusIcon, TrashIcon } from './icons';
 import { IconButton } from './IconButton';
+import { SheetHandle, useSwipeDown } from './Sheet';
 import { Text } from './Text';
 import { TextField, type TextFieldRef } from './TextField';
 
@@ -38,9 +39,6 @@ type Props = {
    */
   placement?: 'docked' | 'inline';
 };
-
-/** How far down a swipe has to go to close it. */
-const swipeToClose = 48;
 
 /**
  * A panel docked on the keyboard to add one thing after another: a field with a round + beside it (Return does the
@@ -115,8 +113,6 @@ export function Composer({
   // It rises from below the window as it comes. Its height is only known once drawn, so it starts well out of sight
   const [height, setHeight] = useState(400);
   const [rise] = useState(() => new Animated.Value(docked && !reduce ? 1 : 0));
-  // Follows a finger dragging its top down
-  const [drag] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (!docked || reduce) return;
     Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start();
@@ -133,32 +129,7 @@ export function Composer({
     Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
   };
   // A finger dragging its top down: the panel follows it, and far or fast enough closes it
-  const swipeStart = useRef<{ y: number; time: number } | null>(null);
-  const swipeHandlers = {
-    onStartShouldSetResponder: () => false,
-    onMoveShouldSetResponder: (event: GestureResponderEvent) => {
-      swipeStart.current ??= { y: event.nativeEvent.pageY, time: Date.now() };
-      return event.nativeEvent.pageY - swipeStart.current.y > 6;
-    },
-    onResponderMove: (event: GestureResponderEvent) => {
-      if (swipeStart.current) drag.setValue(Math.max(0, event.nativeEvent.pageY - swipeStart.current.y));
-    },
-    onResponderRelease: (event: GestureResponderEvent) => {
-      const from = swipeStart.current;
-      swipeStart.current = null;
-      if (!from) return;
-      const distance = event.nativeEvent.pageY - from.y;
-      if (distance > swipeToClose || distance / Math.max(1, Date.now() - from.time) > 0.5) close();
-      else Animated.timing(drag, { toValue: 0, duration: motion.fast, useNativeDriver: true }).start();
-    },
-    onResponderTerminate: () => {
-      swipeStart.current = null;
-      drag.setValue(0);
-    },
-    onTouchEnd: () => {
-      swipeStart.current = null;
-    },
-  };
+  const { drag, handlers: swipeHandlers } = useSwipeDown(close);
 
   // A tap on a suggestion or the round button takes the focus away for a moment (on the web); only a focus that stays
   // away closes it
@@ -194,7 +165,7 @@ export function Composer({
       <View style={styles.column}>
         {/* Its top: a handle to swipe it down, what it is doing and Done */}
         <View {...(docked ? swipeHandlers : null)}>
-          <View style={styles.handle} />
+          <SheetHandle />
           <View style={styles.header}>
             <Text variant="label" color={colors.muted}>
               {title}
@@ -260,7 +231,6 @@ const styles = StyleSheet.create({
   },
   // Its content stays in the page's column on a wide screen
   column: { width: '100%', maxWidth: pageWidth - 2 * pagePadding, alignSelf: 'center', gap: spacing.s },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginTop: spacing.s },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   field: { flex: 1 },
