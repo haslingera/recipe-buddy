@@ -44,7 +44,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
         contentContainerStyle={[
           styles.content,
           { paddingTop: pageTopPadding(width, titleInContent) },
-          floating && { paddingBottom: layout.room() },
+          floating && { paddingBottom: layout.room(floating) },
           anchor === 'end' && styles.atEnd,
           contentContainerStyle,
         ]}

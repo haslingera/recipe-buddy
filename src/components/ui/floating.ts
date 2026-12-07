@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { floating, spacing } from '@/theme';
+import { controlHeight, floating, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import type { Icon } from './icons';
@@ -28,8 +28,12 @@ export function useFloatingLayout() {
     /** Room between the window's sides and the bar on a phone. */
     left: compact ? floating.side + insets.left : 0,
     right: compact ? floating.side + insets.right : 0,
-    /** Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar. */
-    room: () => bottom + barHeight + spacing.xl,
+    /**
+     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar, and on a phone of
+     * the add button above it (`action`), whose row is the bar's width.
+     */
+    room: (kind: FloatingKind = 'bar') =>
+      bottom + barHeight + spacing.xl + (compact && kind === 'action' ? controlHeight + floating.gap : 0),
   };
 }
 

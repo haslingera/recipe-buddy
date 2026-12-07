@@ -31,6 +31,7 @@ import {
   useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
+import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -164,13 +165,13 @@ export default function RecipeListScreen() {
               }
             : null),
           // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact),
+          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
         }}
       />
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room() }]}
+        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room('action') }]}
         {...pageScroll}
         {...collapsing.scrollProps}
       >

@@ -21,6 +21,7 @@ import {
   useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
+import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -129,7 +130,7 @@ export default function CookbooksScreen() {
         options={{
           title,
           // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact),
+          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
         }}
       />
       <PageHeader title={title} />

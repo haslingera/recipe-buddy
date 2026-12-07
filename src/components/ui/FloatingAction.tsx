@@ -30,8 +30,8 @@ type Props = {
  * right edge, and stays there while the page scrolls; on a phone it sits at the bottom, above the tab bar and
  * right-aligned, which is easier to reach, where it keeps the default size while the page scrolls: the label folds
  * away and a round plus of the same height stays (`fullSize`): the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
- * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar
- * only (`useFloatingLayout().room()`; `Screen floating` does).
+ * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
+ * button's row above it, so the last row never sits under it (`useFloatingLayout().room('action')`; `Screen floating` does).
  */
 export function FloatingAction({ label, onPress, icon = PlusIcon, placement = 'floating', condensed, fullSize }: Props) {
   if (placement === 'inline') {
@@ -140,8 +140,18 @@ export function shows(state: unknown): boolean {
  * button was, Select all (or none) at the right end, the count as the title (the page sets it). Without a selection,
  * or from 640px, nothing changes.
  */
-export function selectionBarOptions(selection: SelectionProps | null, compact: boolean) {
-  if (!selection || !compact) return {};
+type BarSlot = ((props: never) => ReactNode) | undefined;
+
+export function selectionBarOptions<Restore extends { headerLeft?: BarSlot; headerRight?: BarSlot; gestureEnabled: boolean }>(
+  selection: SelectionProps | null,
+  compact: boolean,
+  /**
+   * What the bar has when not selecting, to put back once the selection ends: a page's options are only ever merged,
+   * so Cancel and Select all would otherwise stay.
+   */
+  restore: Restore,
+) {
+  if (!selection || !compact) return { headerRight: undefined, ...restore };
   return {
     headerLeft: () => (
       <HeaderActions side="left">

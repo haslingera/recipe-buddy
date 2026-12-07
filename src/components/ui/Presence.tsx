@@ -61,7 +61,9 @@ type Props = {
  */
 export function Presence({ items, swap = false, arrive = false }: Props) {
   const reduce = useInstant();
-  const [initial] = useState(() => new Set(arrive ? [] : items.map((item) => item.key)));
+  // Only the items of the first render just show: one that comes back later under the same key (a grocery unticked
+  // again) arrives like any other, or it would appear at once while what it replaces is still closing
+  const [initial, setInitial] = useState(() => new Set(arrive ? [] : items.map((item) => item.key)));
   const [previous, setPrevious] = useState(items);
   const [leaving, setLeaving] = useState<Leaving[]>([]);
 
@@ -70,6 +72,7 @@ export function Presence({ items, swap = false, arrive = false }: Props) {
     const present = new Set(items.map((item) => item.key));
     const before = merge(previous, leaving);
     setPrevious(items);
+    if (initial.size) setInitial(new Set());
     const replaced = swap && items.some((item) => !previous.some((other) => other.key === item.key));
     setLeaving(
       reduce || replaced

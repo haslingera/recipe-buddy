@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
@@ -82,17 +82,35 @@ export function Composer({
   // and the floating controls come back (`useKeyboardShown`)
   useEffect(() => () => focusedFieldRemoved(), []);
 
+  // A browser scrolls a field it focuses into view, and this one is still below the window: the whole page would jump
+  // up and slide back as the panel rises. So it takes the focus without that (still within the tap, for a phone's keyboard)
+  useLayoutEffect(() => {
+    if (!docked || Platform.OS !== 'web') return;
+    (input.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+    // Only as it comes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // It rises from below the window as it comes. Its height is only known once drawn, so it starts well out of sight
-  const [height, setHeight] = useState(400);
+  // (so it only starts rising once its height is known: a change of height midway would make it jump)
+  const [height, setHeight] = useState(0);
   const [rise] = useState(() => new Animated.Value(docked && !reduce ? 1 : 0));
+  const measured = height > 0;
   useEffect(() => {
-    if (!docked || reduce) return;
-    Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start();
-  }, [docked, reduce, rise]);
+    if (!docked || reduce || !measured) return;
+    // A frame later, once the page has taken in the panel's height, so the work of that frame doesn't eat its start
+    const frame = requestAnimationFrame(() =>
+      Animated.timing(rise, { toValue: 0, duration: motion.base, easing: Easing.bezier(0.3, 0.7, 0.3, 1), useNativeDriver: true }).start(),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [docked, reduce, rise, measured]);
 
   // It slides back down, then the page takes it away
+  const leaving = useRef(false);
   const close = () => {
     if (closing.current) clearTimeout(closing.current);
+    if (leaving.current) return;
+    leaving.current = true;
     input.current?.blur();
     if (!docked || reduce) {
       onClose();
@@ -100,6 +118,25 @@ export function Composer({
     }
     Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
   };
+  // Android's back button first only puts the keyboard down, which leaves the field focused: the panel goes with it,
+  // as it does for a tap elsewhere. With no keyboard up (a hardware one), back closes it too.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!docked || Platform.OS !== 'android') return;
+    const hide = KeyboardEvents.addListener('keyboardWillHide', () => closeRef.current());
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => {
+      hide.remove();
+      back.remove();
+    };
+  }, [docked]);
+
   // A finger dragging its top down: the panel follows it, and far or fast enough closes it
   const { drag, handlers: swipeHandlers } = useSwipeDown(close);
 
@@ -127,11 +164,12 @@ export function Composer({
       style={[
         styles.panel,
         docked && styles.docked,
-        docked && { paddingBottom: spacing.s + (keyboard ? 0 : insets.bottom) },
+        // As far from the keyboard as from the window's sides; without one, clear of the home indicator
+        docked && { paddingBottom: keyboard ? pagePadding : Math.max(pagePadding, spacing.s + insets.bottom) },
         docked && {
           transform: [
             {
-              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, height + 24] }), drag),
+              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, (height || 600) + 24] }), drag),
             },
           ],
         },
@@ -168,7 +206,7 @@ export function Composer({
             placeholder={placeholder}
             value={value}
             onChangeText={onChangeText}
-            autoFocus={docked}
+            autoFocus={docked && Platform.OS !== 'web'}
             returnKeyType="done"
             enterKeyHint={editing ? 'done' : 'enter'}
             onEnter={() => {

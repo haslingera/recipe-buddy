@@ -27,6 +27,7 @@ import {
   useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
+import { pageBarDefaults } from '@/components/navigation/headerButtons';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -144,9 +145,11 @@ export default function CookbookScreen() {
         options={{
           title,
           // Beside the title where it is in the content; in the navigation bar on a phone
-          headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
           // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact),
+          ...selectionBarOptions(selected ? selectAll : null, compact, {
+            ...pageBarDefaults,
+            headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
+          }),
         }}
       />
       <View style={styles.header}>

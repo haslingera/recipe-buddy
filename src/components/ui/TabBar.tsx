@@ -12,6 +12,7 @@ import {
   useSheetIsUp,
   useFloatingCondensed,
   useFloatingLayout,
+  useKeyboardShown,
   type BarAction,
   type FloatingActionSpec,
 } from './floating';
@@ -86,9 +87,10 @@ export function TabBar({
 }: Props) {
   // A sheet up from the bottom takes its place: it slides away as the sheet rises and back as it sinks
   const sheetUp = useSheetIsUp();
-  const visible = onPage && !sheetUp;
   const layout = useFloatingLayout();
-  const aside = useFloatingAside();
+  // The keyboard or a docked `Composer` takes its place: it goes at once, and comes back the way it does after a sheet
+  const aside = useFloatingAside() && placement === 'floating';
+  const visible = onPage && !sheetUp && !aside;
   // A toast takes the add button's row on a phone; the button slides out for it and comes back after
   const rowToast = useRowToast();
   const toasting = rowToast !== null && rowToast.kind === 'action' && (forceCompact ?? layout.compact);
@@ -106,6 +108,14 @@ export function TabBar({
 
   const folded = useToggleValue(condensed);
   const shown = useToggleValue(visible, motion.base, visible, true);
+  // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
+  // bottom without one it slides away like for a sheet. It stays mounted, so coming back is only a slide and fade, not
+  // a new bar built while the keyboard goes down
+  const keyboardUp = useKeyboardShown();
+  const instantAside = aside && keyboardUp;
+  useEffect(() => {
+    if (instantAside) shown.setValue(0);
+  }, [instantAside, shown]);
   const [labelWidths, setLabelWidths] = useState<Record<string, number>>({});
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
@@ -118,9 +128,7 @@ export function TabBar({
       setSlidAway(false);
     };
   }, [visible]);
-  const gone = !visible && slidAway;
-
-  if (placed && aside) return null;
+  const gone = instantAside || (!visible && slidAway);
 
   const tabHeight = compact ? floating.tabHeight : floating.tabHeightWide;
   const height = folded.interpolate({
@@ -272,8 +280,10 @@ export function TabBar({
     </>
   );
 
-  const scrimHeight = (compact ? floating.scrimCompact : floating.scrim) + layout.bottom;
-  const scrimCondensedHeight = (compact ? floating.scrimCompactCondensed : floating.scrimCondensed) + layout.bottom;
+  // The fade ends where the bar does: from the window's bottom edge to the bar's top, condensing with it
+  const barFrame = floating.barPadding * 2 + StyleSheet.hairlineWidth * 2 + layout.bottom;
+  const scrimHeight = tabHeight + barFrame;
+  const scrimCondensedHeight = floating.tabHeightCondensed + barFrame;
   return (
     <>
       {/* The height runs in JS and the fade natively, which one animated view can't do on iOS and Android: two nested */}

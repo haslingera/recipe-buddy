@@ -148,11 +148,6 @@ export const floating = {
   /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
   side: 12,
   bottom: 14,
-  /** The gradient behind the bar, so the page fades out before it reaches it (a phone's is taller, as its bar is). */
-  scrim: 116,
-  scrimCondensed: 92,
-  scrimCompact: 132,
-  scrimCompactCondensed: 96,
 };
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
