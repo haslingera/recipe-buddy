@@ -772,6 +772,14 @@ test('short ingredient names', async () => {
   assert.equal(shortIngredientName('parsley (finely chopped'), 'parsley');
 });
 
+test('ingredient names start a line with a capital only without an amount', async () => {
+  const { shownIngredientName } = await import('../src/lib/ingredientName.ts');
+  assert.equal(shownIngredientName('olive oil', true), 'olive oil');
+  assert.equal(shownIngredientName('flat-leaf parsley', false), 'Flat-leaf parsley');
+  assert.equal(shownIngredientName('glatte Petersilie', false), 'Glatte Petersilie');
+  assert.equal(shownIngredientName('', false), '');
+});
+
 const { convertNameUnits } = await import('../src/lib/nameUnits.ts');
 
 test('sizes in ingredient names follow the unit system', () => {
@@ -911,7 +919,32 @@ test('grocery suggestions: history first, then the dictionary', () => {
   assert.deepEqual(mi[3].match, [4, 6]);
   // Without accents, and nothing that is on the list still to buy
   assert.deepEqual(grocerySuggestions([], dictionary, 'apf', []).map((s) => s.name), ['Äpfel']);
-  assert.deepEqual(grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => s.name), ['Mince', 'Mint', 'Oat milk']);
+  // Another name for a thing suggests it under its own name, with nothing bold
+  const words = [{ name: 'Karotten', also: ['Möhren', 'Gelbe Rüben'] }, { name: 'Kartoffeln', also: ['Erdäpfel'] }, 'Rüben'];
+  assert.deepEqual(grocerySuggestions([], words, 'möhr', []).map((s) => [s.name, s.match]), [['Karotten', null]]);
+  assert.deepEqual(grocerySuggestions([], words, 'erdä', []).map((s) => s.name), ['Kartoffeln']);
+  assert.deepEqual(grocerySuggestions([], words, 'rüb', []).map((s) => s.name), ['Rüben', 'Karotten']);
+  // Nothing typed: staples after what was bought before, each once, what is on the list marked
+  assert.deepEqual(
+    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source, s.onList]),
+    [['Bananas', 'history', false], ['Milk', 'history', false], ['Bread', 'dictionary', false], ['Eggs', 'dictionary', true]],
+  );
+  // What is still to buy stays, marked as on the list
+  assert.deepEqual(
+    grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => [s.name, s.onList]),
+    [['Milk', true], ['Mince', false], ['Mint', false], ['Oat milk', false]],
+  );
+});
+
+test('the grocery dictionary has each name once', async () => {
+  const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  for (const language of ['en', 'de']) {
+    const names = groceryDictionary.map((entry) => entry[language].toLocaleLowerCase());
+    assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), [], language);
+    // Another name is never an entry of its own
+    const others = dictionaryIn(language).flatMap((word) => word.also.map((name) => name.toLocaleLowerCase()));
+    assert.deepEqual(others.filter((name) => names.includes(name)), [], language);
+  }
 });
 
 test('selecting several rows', async () => {

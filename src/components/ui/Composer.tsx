@@ -31,6 +31,8 @@ type Props = {
   submitLabel: string;
   /** Things to pick instead of typing them, above the field; none hides the row. */
   suggestions?: ChoiceOption[];
+  /** Keys of suggestions shown as chosen (green, with a check): already on the list, tapping takes them off. */
+  chosenSuggestions?: string[];
   onSuggestion?: (key: string) => void;
   /** Changing one thing instead of adding: the round button saves (a check), and a bin before the field removes it. */
   editing?: { removeLabel: string; onRemove: () => void } | null;
@@ -59,6 +61,7 @@ export function Composer({
   placeholder,
   submitLabel,
   suggestions = [],
+  chosenSuggestions,
   onSuggestion,
   editing,
   placement = 'docked',
@@ -186,18 +189,24 @@ export function Composer({
             <Button variant="text" size="small" fit label={doneLabel} onPress={close} />
           </View>
         </View>
-        {suggestions.length && !editing ? (
-          <ChoiceChips
-            options={suggestions}
-            scroll
-            keepKeyboard
-            onTouchStart={refocus}
-            onSelect={(key) => {
-              onSuggestion?.(key);
-              refocus();
-            }}
-          />
-        ) : null}
+        {editing ? null : (
+          // The row keeps its height without suggestions too, so the panel never jumps while typing
+          <View style={styles.chips}>
+            {suggestions.length ? (
+              <ChoiceChips
+                options={suggestions}
+                selectedKeys={chosenSuggestions}
+                scroll
+                keepKeyboard
+                onTouchStart={refocus}
+                onSelect={(key) => {
+                  onSuggestion?.(key);
+                  refocus();
+                }}
+              />
+            ) : null}
+          </View>
+        )}
         <View style={styles.entry}>
           {editing ? <IconButton icon={TrashIcon} tone="muted" label={editing.removeLabel} onPress={editing.onRemove} /> : null}
           <TextField
@@ -246,6 +255,8 @@ const styles = StyleSheet.create({
   // Its content stays in the page's column on a wide screen
   column: { width: '100%', maxWidth: pageWidth - 2 * pagePadding, alignSelf: 'center', gap: spacing.s },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
+  // As tall as a chip
+  chips: { minHeight: 36 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   field: { flex: 1 },
 });

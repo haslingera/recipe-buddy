@@ -22,13 +22,14 @@ import {
   useScreenVisit,
 } from '@/components/ui';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { BasketIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
+import { BasketIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
-import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
-import { groceryDictionary } from '@/lib/groceryDictionary';
+import { grocerySuggestions, newestLast, onList, type GroceryRow } from '@/lib/groceries';
+import { dictionaryIn, groceryStaples } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
+import { shownIngredientName } from '@/lib/ingredientName';
 import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
 import { labelGap, spacing } from '@/theme';
@@ -86,7 +87,7 @@ export default function GroceriesScreen() {
     node: (
       <CheckRow
         value={groceryQuantity(row, language) || undefined}
-        label={row.name}
+        label={shownIngredientName(row.name, Boolean(groceryQuantity(row, language)))}
         checked={row.ticked}
         // Ticking is what a row is for while shopping: it moves to the other section at once
         onChange={(checked) => tick(row, checked)}
@@ -105,10 +106,11 @@ export default function GroceriesScreen() {
 
   // What is typed: its name part decides the suggestions, its amount goes along with a suggestion tapped
   const typed = parseIngredientLine(text);
-  const dictionary = useMemo(() => groceryDictionary.map((entry) => entry[language]), [language]);
+  const dictionary = useMemo(() => dictionaryIn(language), [language]);
+  const staples = useMemo(() => groceryStaples.map((entry) => entry[language]), [language]);
   const suggestions = useMemo(
-    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? []),
-    [history, dictionary, text, typed.amount, typed.name, items],
+    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? [], staples),
+    [history, dictionary, staples, text, typed.amount, typed.name, items],
   );
   const close = () => {
     if (shownTyping) return;
@@ -128,6 +130,11 @@ export default function GroceriesScreen() {
   const pick = (index: string) => {
     const entry = suggestions[Number(index)];
     if (!entry) return;
+    // On the list already: tapping it again takes it off (unless an amount was typed, which adds that much)
+    if (entry.onList && typed.amount === null) {
+      remove(rows?.open.filter((row) => onList(entry.name, row.items)) ?? []);
+      return;
+    }
     add([
       {
         name: entry.name,
@@ -293,13 +300,15 @@ export default function GroceriesScreen() {
           submitLabel={editing ? t('groceries.save') : t('groceries.submit')}
           suggestions={suggestions.map((entry, index) => ({
             key: String(index),
-            label: entry.name,
-            icon: entry.source === 'history' ? ClockIcon : PlusIcon,
+            // A chip names the thing on its own, so it starts with a capital however it was typed
+            label: shownIngredientName(entry.name, false),
+            icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
             detail: entry.source === 'history' && entry.amount !== null ? groceryQuantity(entry, language) : undefined,
             match: entry.match,
             // Things added before stay suggestions until they are held, which forgets them
             onLongPress: entry.source === 'history' ? () => forget(entry.name) : undefined,
           }))}
+          chosenSuggestions={suggestions.flatMap((entry, index) => (entry.onList ? [String(index)] : []))}
           onSuggestion={pick}
           onHeight={setComposerHeight}
           editing={

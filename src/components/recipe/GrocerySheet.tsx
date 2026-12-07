@@ -5,6 +5,7 @@ import { Button, CheckRow, Divider, Sheet, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { onList, recipeGroceries } from '@/lib/groceries';
 import { groceryQuantity } from '@/lib/ingredient';
+import { shownIngredientName } from '@/lib/ingredientName';
 import { labelGap, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
@@ -59,7 +60,7 @@ export function GrocerySheet({ recipe, factor, servings, onListNow, onAdd, onClo
           <CheckRow
             key={line.key}
             value={groceryQuantity(line, language) || undefined}
-            label={line.name}
+            label={shownIngredientName(line.name, Boolean(groceryQuantity(line, language)))}
             hint={onList(line.name, onListNow) ? t('groceries.onList') : null}
             checked={ticked.has(line.key)}
             done={false}

@@ -13,7 +13,7 @@ import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
-import { shortIngredientName } from '@/lib/ingredientName';
+import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
@@ -165,7 +165,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           <CheckRow
             size="small"
             value={quantities[index].text}
-            label={names[index]}
+            label={shownIngredientName(names[index], Boolean(quantities[index].text))}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
           />

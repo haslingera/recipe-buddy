@@ -14,3 +14,14 @@ export function shortIngredientName(name: string): string {
     .trim();
   return short || name.trim();
 }
+
+/**
+ * An ingredient's name as it is shown in a list, after its amount or on its own. Names are written as they would be in a
+ * running sentence ("olive oil", "Dijon mustard", German "glatte Petersilie"), so after an amount they read on ("2 tbsp
+ * olive oil"); a name that starts the line, without an amount, starts with a capital like any line ("Salt",
+ * "Glatte Petersilie").
+ */
+export function shownIngredientName(name: string, hasQuantity: boolean): string {
+  if (hasQuantity || !name) return name;
+  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+}

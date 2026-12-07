@@ -29,6 +29,10 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
 - Keep the recipe's language. Do not translate it (only "cards" is in other languages).
 - Write everything in the normal capitalization of its language, never in capital letters only, even where the page
   prints it that way: "SPAGHETTI CARBONARA" is "Spaghetti carbonara", "APFELKUCHEN VOM BLECH" is "Apfelkuchen vom Blech".
+- Ingredient names are written as they would be inside a sentence, not as a heading, even where the page starts each
+  line with a capital: in English in lower case ("2 tbsp olive oil", "flat-leaf parsley", "salt") but for proper names
+  ("Dijon mustard", "Parmesan"); in German nouns with a capital and everything else not ("4 kleine gelbe Zwiebeln",
+  "glatte Petersilie", "Salz"). The app gives a line without an amount its capital itself.
 - "ingredients": one entry per ingredient, as one line like "2 tbsp olive oil". Two ingredients in one line become two
   entries ("salt and pepper" is "salt" and "pepper"; "2 eggs and 1 yolk" is "2 eggs" and "1 egg yolk").
 - "ingredientGroups": one entry per ingredient, in the same order: the title of the group the recipe lists it under
