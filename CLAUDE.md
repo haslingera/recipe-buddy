@@ -118,6 +118,13 @@ Polish is not a phase of its own but runs through all of them: motion, imagery a
 
 Drafts: https://claude.ai/artifact/58xDWSBuGRCD89G63bMtbk. **Direction A** is decided: round, earthy, cosy (Playfair Display for headings and Source Sans 3 for body text, which replaced the draft's Fraunces and DM Sans; terracotta, mustard and olive green on cream). Direction B is not pursued. Colors, fonts, text styles, spacing, radii and the shared `controlHeight` of inputs and buttons live in `src/theme.ts`. Icons are Solar in its linear style (round and soft) with lines 1.9 wide, copied into `src/components/ui/icons.tsx` (no icon package) and imported only from there; copy a new one from the same set and style. Their license (CC BY 4.0, 480 Design) requires the credit on the settings screen: never remove it. Don't mix in other icon sets, and don't fake a weight by adding an outline.
 
+Each color has one job, so it reads the same everywhere:
+
+- **Terracotta (`accent`) is interaction**: buttons, links, the focus ring, an icon that can be pressed. Errors and destructive actions (Delete) use it too, as they want something done. Never for a state or for information.
+- **Olive green (`green`) is selection and done**: a ticked mark (`CheckRow`), a chosen chip, the chosen radio, the toast's check.
+- **Mustard (`mustard`) is information from the app**: what it filled in or estimated (`FilledMark`, marked fields, the fill notice), and the person's star rating.
+- Everything else is the cream and beige neutrals; hover and pressed are darker beige, never a color.
+
 Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
 
 ### UI kit and catalog
