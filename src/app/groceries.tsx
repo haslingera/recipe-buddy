@@ -30,6 +30,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
 import { groceryDictionary } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
+import { shownIngredientName } from '@/lib/ingredientName';
 import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
 import { colors, labelGap, pagePadding, spacing } from '@/theme';
@@ -90,7 +91,7 @@ export default function GroceriesScreen() {
     node: (
       <CheckRow
         value={groceryQuantity(row, language) || undefined}
-        label={row.name}
+        label={shownIngredientName(row.name, Boolean(groceryQuantity(row, language)))}
         checked={row.ticked}
         // Ticking is what a row is for while shopping: it moves to the other section at once
         onChange={(checked) => tick(row, checked)}

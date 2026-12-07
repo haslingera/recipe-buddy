@@ -51,7 +51,10 @@ Answer with one JSON object and nothing else, in exactly this shape:
   - "card": the title, every tag (lower case), and every ingredient with its "id" as given: its name, its unit (only
     a unit that is given; keep "" as ""), and its group title (null as null). Keep the order.
   - "body": the description (null as null) and every step, one entry per step in the same order, nothing added or left out.
-- Keep every amount, time, temperature and number exactly as written. Write in normal casing.`;
+- Keep every amount, time, temperature and number exactly as written. Write in normal casing.
+- Ingredient names as they would be written inside a sentence, not as a heading: in English in lower case ("olive oil",
+  "flat-leaf parsley") but for proper names ("Dijon mustard"); in German nouns with a capital and everything else not
+  ("kleine gelbe Zwiebeln", "glatte Petersilie").`;
 }
 
 function trimmed(value: unknown): string | null {

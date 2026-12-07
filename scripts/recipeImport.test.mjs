@@ -772,6 +772,14 @@ test('short ingredient names', async () => {
   assert.equal(shortIngredientName('parsley (finely chopped'), 'parsley');
 });
 
+test('ingredient names start a line with a capital only without an amount', async () => {
+  const { shownIngredientName } = await import('../src/lib/ingredientName.ts');
+  assert.equal(shownIngredientName('olive oil', true), 'olive oil');
+  assert.equal(shownIngredientName('flat-leaf parsley', false), 'Flat-leaf parsley');
+  assert.equal(shownIngredientName('glatte Petersilie', false), 'Glatte Petersilie');
+  assert.equal(shownIngredientName('', false), '');
+});
+
 const { convertNameUnits } = await import('../src/lib/nameUnits.ts');
 
 test('sizes in ingredient names follow the unit system', () => {
