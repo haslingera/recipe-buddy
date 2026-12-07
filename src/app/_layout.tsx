@@ -117,7 +117,6 @@ function AppStack() {
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
       {/* Its title is the collection's name, set by the page */}
-      <Stack.Screen name="collection/[id]" options={{ title: '', headerTitle: barTitle }} />
       <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle') }} />

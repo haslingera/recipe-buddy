@@ -5,6 +5,15 @@ import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 
+/**
+ * Whether items just appear and vanish, without their room opening. With reduced motion, and on Android for now: there
+ * a new ingredient, step or field was added but never showed, so the room evidently doesn't open as it does on the web.
+ */
+function useInstant() {
+  const reduce = useReduceMotion();
+  return reduce || Platform.OS === 'android';
+}
+
 export type PresenceItem = {
   key: string;
   node: ReactNode;
@@ -51,7 +60,7 @@ type Props = {
  * as usual. Space between items belongs inside a node, so it moves along; never switch it on and off around the list.
  */
 export function Presence({ items, swap = false, arrive = false }: Props) {
-  const reduce = useReduceMotion();
+  const reduce = useInstant();
   const [initial] = useState(() => new Set(arrive ? [] : items.map((item) => item.key)));
   const [previous, setPrevious] = useState(items);
   const [leaving, setLeaving] = useState<Leaving[]>([]);
@@ -101,7 +110,7 @@ const fadeTime = motion.fast + 20;
 type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; onGone: () => void };
 
 function Item({ item, enters, leaving, onGone }: ItemProps) {
-  const reduce = useReduceMotion();
+  const reduce = useInstant();
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
