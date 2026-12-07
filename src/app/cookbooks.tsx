@@ -123,7 +123,18 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }} selection={selected ? selectAll : null}>
+    <Screen
+      floating="bar"
+      action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+      selection={selected ? selectAll : null}
+      overlay={
+        <Toast
+          visible={deleted > 0}
+          title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
+          floating="bar"
+        />
+      }
+    >
       <Stack.Screen
         options={{
           title,
@@ -190,11 +201,6 @@ export default function CookbooksScreen() {
           onClose={() => setDeleting(null)}
         />
       ) : null}
-      <Toast
-        visible={deleted > 0}
-        title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
-        floating="bar"
-      />
     </Screen>
   );
 }

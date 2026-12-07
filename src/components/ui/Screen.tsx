@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -20,9 +21,11 @@ type Props = ScrollViewProps & {
   action?: { label: string; onPress: () => void };
   /** While several rows of the page's list are selected: Select all and Cancel take the add action's place (`SelectionControls`). */
   selection?: SelectionProps | null;
+  /** What floats over the window rather than scrolling with the content, like a `Toast`, which is placed against its parent's bottom. */
+  overlay?: ReactNode;
 };
 
-export function Screen({ contentContainerStyle, titleInContent, floating: under, action, selection, children, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, floating: under, action, selection, overlay, children, ...props }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
   const layout = useFloatingLayout();
@@ -47,6 +50,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
         {collapsing.wrap(children)}
       </ScrollView>
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
+      {overlay}
     </>
   );
 }

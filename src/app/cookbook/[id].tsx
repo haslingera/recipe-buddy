@@ -137,7 +137,22 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
+    <Screen
+      floating="bar"
+      action={{ label: t('list.add'), onPress: addRecipe }}
+      selection={selected ? selectAll : null}
+      overlay={
+        <>
+          {actions.sheets}
+          <Toast
+            visible={added > 0}
+            title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
+            text={cookbook.name}
+            floating="bar"
+          />
+        </>
+      }
+    >
       <Stack.Screen
         options={{
           title,
@@ -224,13 +239,6 @@ export default function CookbookScreen() {
           onClose={() => setAdding(false)}
         />
       ) : null}
-      {actions.sheets}
-      <Toast
-        visible={added > 0}
-        title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
-        text={cookbook.name}
-        floating="bar"
-      />
       {editing ? (
         <CookbookSheet
           cookbook={cookbook}
