@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { colors, motion, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, floating as floatingSizes, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useFloatingLayout, type FloatingKind } from './floating';
@@ -71,7 +71,7 @@ export function Toast({ visible, title, text, floating }: Props) {
 
   if (!mounted) return null;
   return (
-    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room() - spacing.xl + spacing.s }]}>
+    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room() - spacing.xl + spacing.s + (floating === 'action' && layout.compact ? controlHeight + floatingSizes.gap : 0) }]}>
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"

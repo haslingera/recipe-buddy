@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
+import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import {
   BarTitleButton,
@@ -17,6 +18,7 @@ import {
   Text,
   TextField,
   TextLink,
+  Toast,
   useCollapsingTitle,
   useCompact,
   useFloatingLayout,
@@ -27,9 +29,13 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
+import { atlasScene } from '@/lib/atlas/frame';
+import { queuedLinks } from '@/lib/atlas/fixtures';
+import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
-import { colors, labelGap, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { useShownRecipes } from '@/lib/useTranslations';
+import { colors, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -37,7 +43,7 @@ export default function RecipeListScreen() {
   const compact = useCompact();
   const floating = useFloatingLayout();
   const repository = useRecipeRepository();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [stored, setStored] = useState<Recipe[] | null>(null);
   // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
   const { userId, collections, choice, choose } = useCollections();
@@ -65,13 +71,33 @@ export default function RecipeListScreen() {
   // Only while the list is open: nothing about a search is stored
   const [query, setQuery] = useState('');
   const [chosenTags, setChosenTags] = useState<string[]>([]);
-  const tags = useMemo(() => allTags(recipes ?? []), [recipes]);
+  // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
+  const translated = useShownRecipes(recipes);
+  const tags = useMemo(() => allTags(translated ?? []), [translated]);
   // A tag no recipe has any more (its last one was changed) no longer filters
   const filterTags = useMemo(() => chosenTags.filter((tag) => tags.includes(tag)), [chosenTags, tags]);
   const shown = useMemo(() => {
     const words = searchWords(query);
-    return (recipes ?? []).filter((recipe) => matchesRecipe(recipe, words, filterTags));
-  }, [recipes, query, filterTags]);
+    // A search finds a recipe in its translation and as it is written
+    return (translated ?? []).filter(
+      (recipe, index) => matchesRecipe(recipe, words, filterTags) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words, filterTags)),
+    );
+  }, [translated, recipes, query, filterTags]);
+  // Links added without a connection, read once there is one
+  // The atlas shows made-up links in each state, and the note that one was put on the list
+  const [atlasQueued] = useState(() => atlasScene('queued'));
+  const storedQueue = useQueuedLinks();
+  const queued = useMemo(() => (atlasQueued ? queuedLinks(language) : storedQueue), [atlasQueued, language, storedQueue]);
+  useLinkQueueRunner(!atlasQueued);
+  const [queuedToast, setQueuedToast] = useState(atlasQueued);
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeQueuedToast()) return;
+      setQueuedToast(true);
+      const timer = setTimeout(() => setQueuedToast(false), motion.toast);
+      return () => clearTimeout(timer);
+    }, []),
+  );
   const clearSearch = () => {
     setQuery('');
     setChosenTags([]);
@@ -145,6 +171,15 @@ export default function RecipeListScreen() {
             ) : null}
           </View>
         ) : null}
+        {queued.length ? (
+          <RowList
+            items={queued}
+            keyOf={(link) => link.id}
+            renderItem={(link) => (
+              <QueuedLinkRow link={link} onOpen={() => openQueuedLink(link)} onRemove={() => removeQueuedLink(link.id)} />
+            )}
+          />
+        ) : null}
         {recipes?.length && !shown.length ? (
           <View style={styles.noMatch} accessibilityLiveRegion="polite">
             <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
@@ -169,7 +204,7 @@ export default function RecipeListScreen() {
             )}
           />
         ) : null}
-        {recipes && !recipes.length ? (
+        {recipes && !recipes.length && !queued.length ? (
           <Card>
             <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
@@ -177,6 +212,7 @@ export default function RecipeListScreen() {
       </ScrollView>
       {/* While the list is empty, the button in the empty state takes over */}
       <FloatingAction label={t('list.add')} onPress={addRecipe} />
+      <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
       {choosing && choice ? (
         <CollectionSheet
           collections={spaces}

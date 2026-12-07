@@ -17,13 +17,14 @@ import { useAccount } from '@/lib/account';
 import { addedByName, canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { useGroceries } from '@/lib/useGroceries';
+import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeDetailScreen() {
   const compact = useCompact();
   const { id } = useLocalSearchParams<{ id: string }>();
   const repository = useRecipeRepository();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const account = useAccount();
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
   const { collections, userId } = useCollections();
@@ -56,6 +57,11 @@ export default function RecipeDetailScreen() {
     return repository.subscribe(count);
   }, [repository]);
   const photo = usePhotoUri(recipe?.imagePath ?? null);
+  // In the app's language: what is missing of it is translated the first time it is opened so
+  const { shown, state: shownState } = useShownRecipe(recipe);
+  // The atlas shows a recipe being translated, and one translated, as if it was written in the other language
+  const [atlasTranslation] = useState<'translating' | 'translated' | null>(() => (atlasScene('translating') ? 'translating' : atlasScene('translated') ? 'translated' : null));
+  const translationState = atlasTranslation ?? shownState;
 
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
@@ -147,8 +153,17 @@ export default function RecipeDetailScreen() {
         }}
       />
       <RecipeView
-        recipe={recipe}
+        recipe={shown ?? recipe}
         photo={photo}
+        translation={
+          atlasTranslation
+            ? { state: atlasTranslation, from: language === 'de' ? 'en' : 'de' }
+            : translationState !== 'own' && recipe.language
+              ? { state: translationState, from: recipe.language }
+              : null
+        }
+        // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
+        version={JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null })}
         mine={{ editable, onSave: saveMine }}
         titleAction={compact ? undefined : menu}
         tabBar

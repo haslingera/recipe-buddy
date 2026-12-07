@@ -2,13 +2,14 @@
 // into a recipe the form can open as a draft.
 import * as Crypto from 'expo-crypto';
 
-import type { Ingredient, RecipeInput, Step } from '@/types/recipe';
+import type { Ingredient, RecipeInput, RecipeTranslations, Step, StepIngredient } from '@/types/recipe';
 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
 import { mergeDuplicates } from './ingredientGroups';
 import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
+import { cardStamp } from './translation';
 import type { ImportError } from './recipeImport/page';
 
 export type LinkImportError = ImportError | 'offline';
@@ -23,13 +24,14 @@ export function withScheme(text: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
 }
 
-export async function requestImport(url: string): Promise<LinkImportResult> {
+/** Asks the server to import a link. `tags` are those of the collection, for the tags it suggests. */
+export async function requestImport(url: string, tags: string[] = []): Promise<LinkImportResult> {
   let response: Response;
   try {
     response = await fetch('/import', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url, tags }),
     });
   } catch {
     return { error: 'offline' };
@@ -51,17 +53,43 @@ export async function requestImport(url: string): Promise<LinkImportResult> {
 }
 
 /**
+ * What the import filled in that the source didn't say (the model's `filled`), so the review form can mark it and
+ * take it out again. Without these, the form shows the recipe as the source gave it.
+ */
+export type Fills = {
+  title?: string;
+  description?: string;
+  servings?: number;
+  prepTime?: number;
+  cookTime?: number;
+  /** Ingredients a step names that the list left out: where each was, and the steps that use it. */
+  added: { index: number; ingredient: Ingredient; links: { step: number; link: StepIngredient }[] }[];
+  /** Amounts a step gives that the list left out: the ingredient with it, and as the source wrote it. */
+  amounts: { filled: Ingredient; was: Ingredient }[];
+};
+
+/** How many things were filled in, as the notice counts them. */
+export function fillCount(fills: Fills): number {
+  return (['title', 'description', 'servings', 'prepTime', 'cookTime'] as const).filter((key) => fills[key] !== undefined).length + fills.added.length + fills.amounts.length;
+}
+
+/**
  * An imported recipe as the form's starting values: ingredients split into amount, unit and name, each with an id.
  * `sourceUrl` is the page it came from; a recipe read from photos has none.
  */
 export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null): RecipeInput {
+  return importedRecipe(draft, sourceUrl).recipe;
+}
+
+/** The recipe of an import, with what the model filled in, if anything. */
+export function importedRecipe(draft: ImportedDraft, sourceUrl: string | null): { recipe: RecipeInput; fills: Fills | null } {
   const read = draft.ingredients.map((line, index) => {
     const group = draft.ingredientGroups?.[index];
     return { id: Crypto.randomUUID(), ...parseIngredientLine(line), ...(group ? { group } : {}) };
   });
   // An ingredient listed twice in the same group is one line, each step keeping its part of it
   const { ingredients, steps } = mergeDuplicates(read, stepsWithIngredients(draft, read));
-  return {
+  const recipe: RecipeInput = {
     title: draft.title,
     description: draft.description,
     servings: draft.servings ?? fallbackServings,
@@ -72,10 +100,59 @@ export function recipeFromDraft(draft: ImportedDraft, sourceUrl: string | null):
     imagePath: null,
     sourceNote: sourceUrl,
     sourceUrl,
-    tags: [],
+    tags: draft.tags ?? [],
     notes: null,
     rating: null,
+    language: draft.language ?? null,
+    translations: {},
   };
+  recipe.translations = cardsOf(draft, read, recipe);
+  return { recipe, fills: fillsOf(draft, read, recipe) };
+}
+
+/** The search cards that came with the import, by the ingredients' ids. */
+function cardsOf(draft: ImportedDraft, read: Ingredient[], recipe: RecipeInput): RecipeTranslations {
+  const result: RecipeTranslations = {};
+  for (const language of ['de', 'en'] as const) {
+    const card = draft.cards?.[language];
+    if (!card || language === recipe.language) continue;
+    const ingredients: Record<string, { name: string; group?: string }> = {};
+    read.forEach((item, index) => {
+      const name = parseIngredientLine(card.ingredients[index] ?? '').name;
+      const group = card.groups[index];
+      ingredients[item.id] = { name: name || item.name, ...(group ? { group } : {}) };
+    });
+    result[language] = { card: { stamp: cardStamp(recipe), title: card.title, tags: card.tags, ingredients } };
+  }
+  return result;
+}
+
+function fillsOf(draft: ImportedDraft, read: Ingredient[], recipe: RecipeInput): Fills | null {
+  const filled = draft.filled;
+  if (!filled) return null;
+  const byId = new Map(recipe.ingredients.map((item, index) => [item.id, { item, index }]));
+  const fills: Fills = {
+    ...(filled.title && recipe.title ? { title: recipe.title } : {}),
+    ...(filled.description && recipe.description ? { description: recipe.description } : {}),
+    ...(filled.servings && draft.servings ? { servings: draft.servings } : {}),
+    ...(filled.prepTime && recipe.prepTime ? { prepTime: recipe.prepTime } : {}),
+    ...(filled.cookTime && recipe.cookTime ? { cookTime: recipe.cookTime } : {}),
+    added: (filled.ingredients ?? []).flatMap((place) => {
+      const found = read[place] && byId.get(read[place].id);
+      if (!found) return [];
+      const links = recipe.steps.flatMap((step, index) =>
+        (step.ingredients ?? []).filter((link) => link.ingredientId === found.item.id).map((link) => ({ step: index, link })),
+      );
+      return [{ index: found.index, ingredient: found.item, links }];
+    }),
+    amounts: (filled.amounts ?? []).flatMap(({ ingredient: place, was }) => {
+      const found = read[place] && byId.get(read[place].id);
+      if (!found) return [];
+      const { amountMax: _max, ...rest } = found.item;
+      return [{ filled: found.item, was: { ...rest, ...parseIngredientLine(was) } }];
+    }),
+  };
+  return fillCount(fills) ? fills : null;
 }
 
 /**
@@ -99,7 +176,8 @@ function stepsWithIngredients(draft: ImportedDraft, ingredients: Ingredient[]): 
 // The draft waits here while the app moves from the import screen to the form. Only in memory: a reload of the form
 // starts empty, which is fine because nothing was saved yet.
 // `photos` is how many photos a recipe was read from; missing for a link.
-type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null; photos?: number };
+// `fills` is what the model filled in; `queued` the offline link it came from, taken off the list once saved.
+type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null; photos?: number; fills?: Fills | null; queued?: string };
 let pending: PendingImport | null = null;
 
 export function setPendingImport(value: PendingImport) {

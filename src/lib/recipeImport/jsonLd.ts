@@ -22,7 +22,34 @@ export type ImportedDraft = {
   ingredientGroups?: (string | null)[];
   /** Where the page's cover photo is, as an absolute address */
   imageUrl: string | null;
+  /** The language the recipe is written in ("de", "en", …), as the model saw it. Only from the model. */
+  language?: string;
+  /** Tags the model suggests, lower case. Only from the model. */
+  tags?: string[];
+  /** What the model filled in that the source didn't say, so the review form can mark it and take it out. */
+  filled?: FilledIn;
+  /** The search card in the app's languages other than the recipe's own. Only from the model. */
+  cards?: Partial<Record<'de' | 'en', DraftCard>>;
 };
+
+/**
+ * What the model added to a recipe because the source didn't say it, worked out only from what the recipe does say
+ * (times from the steps, servings from the amounts, an ingredient a step names). Places count from 0.
+ */
+export type FilledIn = {
+  title?: boolean;
+  description?: boolean;
+  servings?: boolean;
+  prepTime?: boolean;
+  cookTime?: boolean;
+  /** Ingredients that weren't in the list (a step names them), as places in `ingredients`. */
+  ingredients?: number[];
+  /** Ingredients whose amount was missing and comes from a step: the place, and the line as the source wrote it. */
+  amounts?: { ingredient: number; was: string }[];
+};
+
+/** A recipe's title, tags and ingredient lines in another language, one line per ingredient of the draft. */
+export type DraftCard = { title: string; tags: string[]; ingredients: string[]; groups: (string | null)[] };
 
 const namedEntities: Record<string, string> = {
   amp: '&',

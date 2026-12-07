@@ -24,6 +24,8 @@ type Props = {
   onChange: (ingredients: Ingredient[]) => void;
   /** Enter in an empty ingredient: the ingredients are done, move on. */
   onDone?: () => void;
+  /** Ingredients the import filled in (or whose amount it did), by id: their fields get the mustard frame. */
+  marked?: ReadonlySet<string>;
   ref?: Ref<IngredientEditorHandle>;
 };
 
@@ -44,7 +46,7 @@ const emptyIngredient = (group?: string): Ingredient => ({ id: Crypto.randomUUID
  * title, with a button to add to the group and one to remove it; "Add group" starts one at the end, and so does Enter
  * in a line ending in a colon ("Für die Glasur:").
  */
-export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) {
+export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }: Props) {
   const { t, language } = useLanguage();
   const hasTouch = useHasTouch();
   // What the fields being typed in hold, by key; the others show the ingredient as it is understood
@@ -388,6 +390,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, ref }: Props) 
                       else inputs.current.delete(item.id);
                     }}
                     accessibilityLabel={t('form.ingredientLine')}
+                    marked={marked?.has(item.id)}
                     value={valueOf(item.id)}
                     onChangeText={(text) => changeText(item.id, text)}
                     placeholder={t('form.ingredientPlaceholder')}

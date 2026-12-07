@@ -3,7 +3,7 @@
 import { sessionHeaders } from './account';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import type { DishBox, PhotoImportError } from './recipeImport/photoTypes';
-import { recipeFromDraft, setPendingImport } from './linkImport';
+import { importedRecipe, setPendingImport } from './linkImport';
 import { cropCover, encodePagePhoto } from './pagePhotos';
 import { boxInPhoto, type Piece } from './photoPieces';
 
@@ -12,7 +12,7 @@ export { maxPhotos } from './recipeImport/photoTypes';
 export type PhotoImportProblem = PhotoImportError | 'offline' | 'unreadable';
 
 /** Reads the recipe on the photos (in order) and leaves it for the form as a draft. Gives back what went wrong, if anything. */
-export async function importFromPhotos(uris: string[]): Promise<PhotoImportProblem | null> {
+export async function importFromPhotos(uris: string[], tags: string[] = []): Promise<PhotoImportProblem | null> {
   // Every image sent, with the photo it comes from and its part of it (a long screenshot is sent in pieces)
   let images: { data: string; photo: number; piece: Piece }[];
   try {
@@ -28,7 +28,7 @@ export async function importFromPhotos(uris: string[]): Promise<PhotoImportProbl
     response = await fetch('/import-photos', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ photos: images.map((image) => image.data) }),
+      body: JSON.stringify({ photos: images.map((image) => image.data), tags }),
     });
   } catch {
     return 'offline';
@@ -50,7 +50,8 @@ export async function importFromPhotos(uris: string[]): Promise<PhotoImportProbl
   const image = dish ? images[dish.photo] : undefined;
   const cover =
     dish && image ? await cropCover(uris[image.photo], boxInPhoto(image.piece, { top: dish.top / 1000, left: dish.left / 1000, bottom: dish.bottom / 1000, right: dish.right / 1000 })) : null;
-  setPendingImport({ recipe: recipeFromDraft(body.draft, null), photo: cover, photos: uris.length });
+  const { recipe, fills } = importedRecipe(body.draft, null);
+  setPendingImport({ recipe, fills, photo: cover, photos: uris.length });
   return null;
 }
 

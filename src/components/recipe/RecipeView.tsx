@@ -6,7 +6,7 @@ import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -55,6 +55,16 @@ type Props = {
   tabBar?: boolean;
   /** A control right beside the title, like the recipe page's "⋯" menu. */
   titleAction?: ReactNode;
+  /**
+   * The recipe is shown in the app's language but written in another (`from`, a language code): being translated
+   * (lines stand in for its description and steps), translated, or as written for want of a connection.
+   */
+  translation?: { state: 'translating' | 'translated' | 'offline'; from: string } | null;
+  /**
+   * What decides when the ticks and servings start over: by default the recipe's contents. The recipe page passes the
+   * recipe as written, so its translation arriving clears nothing.
+   */
+  version?: string;
 };
 
 /**
@@ -62,7 +72,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -98,7 +108,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   });
   // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
   // from them (and from `updatedAt`, which a sync can change without the recipe changing)
-  const stamp = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null }) : undefined;
+  const stamp =
+    version ?? (recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null }) : undefined);
+  const translating = translation?.state === 'translating';
+  // The language's name in the app's language ("German"); one the app has no name for, by its code
+  const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
   const current = view.stamp === stamp ? view : { ticks: {}, servings: null };
   const { ticks, servings } = current;
   const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
@@ -229,7 +243,14 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           <Fragment key={index}>
             {/* Large steps have a hairline between them, the plain ones only space */}
             {cooking && index ? <Divider tight /> : null}
-            <StepRow label={t('detail.step', { number: index + 1 })} text={step.text} cooking={cooking} wide={wide} first={index === 0}>
+            <StepRow
+              label={t('detail.step', { number: index + 1 })}
+              text={step.text}
+              cooking={cooking}
+              wide={wide}
+              first={index === 0}
+              pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
+            >
               {/* While cooking, what the step uses as one quiet line: the part this step takes, scaled like the list. Ticking stays in the list above */}
               {cooking && step.ingredients?.length ? (
                 <TakeLine
@@ -303,7 +324,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         <LargeTitle title={recipe.title} trailing={titleAction} />
         {/* Right under the title: how it was liked is the first thing to know about it */}
         {mine && (recipe.rating || editable) ? <View style={styles.rating}>{rating}</View> : null}
-        {recipe.description ? <Text>{recipe.description}</Text> : null}
+        {recipe.description ? (
+          translating ? <Skeleton label={t('translation.translating', { language: fromLanguage })} /> : <Text>{recipe.description}</Text>
+        ) : null}
         {recipe.sourceNote ? (
           // A website can be opened (in a new tab on the web); any other source is just named
           sourceUrl ? (
@@ -315,6 +338,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           )
         ) : null}
         {addedBy ? <Text variant="hint">{t('detail.addedBy', { name: addedBy })}</Text> : null}
+        {translation ? (
+          // A quiet line, so it is clear where the text comes from (and why a phrase may read a little off)
+          <Text variant="hint" accessibilityLiveRegion="polite">
+            {translation.state === 'translating'
+              ? t('translation.translating', { language: fromLanguage })
+              : translation.state === 'offline'
+                ? t('translation.offline', { language: fromLanguage })
+                : t('translation.translated', { language: fromLanguage })}
+          </Text>
+        ) : null}
       </View>
       {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
       {recipe.tags.length ? (

@@ -20,6 +20,10 @@ type Props = {
   onPress?: () => void;
   /** Quieter, for something that is over. */
   dimmed?: boolean;
+  /** The description in the accent color, for a row that wants something done (a link ready to review). */
+  descriptionTone?: 'accent';
+  /** A small control at the end of the row, outside its press area, e.g. a button that removes it. */
+  trailing?: ReactNode;
 };
 
 /**
@@ -27,8 +31,8 @@ type Props = {
  * the next. Its hover fill reaches past the content's edges, so
  * the text stays on them.
  */
-export function MediaRow({ title, description, descriptionEnd, media, onPress, dimmed = false }: Props) {
-  return (
+export function MediaRow({ title, description, descriptionEnd, media, onPress, dimmed = false, descriptionTone, trailing }: Props) {
+  const row = (
     <Pressable
       {...instantPress}
       accessibilityRole={onPress ? 'link' : undefined}
@@ -44,7 +48,7 @@ export function MediaRow({ title, description, descriptionEnd, media, onPress, d
         {description || descriptionEnd ? (
           <View style={styles.meta}>
             {description ? (
-              <Text variant="hint" numberOfLines={1} style={styles.description}>
+              <Text variant="hint" numberOfLines={1} style={styles.description} color={descriptionTone === 'accent' ? colors.accent : undefined}>
                 {description}
               </Text>
             ) : null}
@@ -54,6 +58,13 @@ export function MediaRow({ title, description, descriptionEnd, media, onPress, d
       </View>
     </Pressable>
   );
+  if (!trailing) return row;
+  return (
+    <View style={styles.withTrailing}>
+      <View style={styles.flex}>{row}</View>
+      {trailing}
+    </View>
+  );
 }
 
 // The same room above, below and before the picture, and the fill's corner is the picture's plus that room, so the
@@ -62,6 +73,8 @@ const inset = spacing.s;
 
 const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
+  withTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  flex: { flex: 1, minWidth: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

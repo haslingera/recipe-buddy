@@ -9,9 +9,10 @@ import { atlasParam, setScenePath } from '@/lib/atlas/frame';
 import { ensureFixtures, importedRecipe, type AtlasData, type FixtureIds } from '@/lib/atlas/fixtures';
 import { findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
-import { setPendingImport } from '@/lib/linkImport';
+import { setPendingImport, type Fills } from '@/lib/linkImport';
 import { setPendingPhotos } from '@/lib/photoImport';
 import { samplePhoto } from '@/lib/samplePhoto';
+import type { RecipeInput } from '@/types/recipe';
 import { signsInByItself, testLoginKey, testProfile } from '@/lib/testProfile';
 
 /** The longest the frame waits for its test user to be signed in before it shows the screen anyway. */
@@ -80,8 +81,8 @@ export default function AtlasFrameScreen() {
       if (state?.draft !== undefined) {
         const recipe = importedRecipe(language);
         setPendingImport(
-          state.draft === 'link'
-            ? { recipe, photo: await samplePhoto() }
+          state.draft === 'link' || state.draft === 'filled'
+            ? { recipe, photo: await samplePhoto(), fills: state.draft === 'filled' ? sampleFills(recipe) : null }
             : { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: await samplePhoto(), photos: state.draft },
         );
       }
@@ -100,4 +101,16 @@ export default function AtlasFrameScreen() {
       <Text variant="hint">{t('atlas.preparing')}</Text>
     </Screen>
   );
+}
+
+/** What RecipeBuddy could have filled in on the made-up import: the description, the times, an ingredient and an amount. */
+function sampleFills(recipe: RecipeInput): Fills {
+  const [first, , third] = recipe.ingredients;
+  return {
+    description: recipe.description ?? undefined,
+    prepTime: recipe.prepTime ?? undefined,
+    cookTime: recipe.cookTime ?? undefined,
+    added: third ? [{ index: 2, ingredient: third, links: [] }] : [],
+    amounts: first ? [{ filled: first, was: { ...first, amount: null, amountMax: undefined } }] : [],
+  };
 }

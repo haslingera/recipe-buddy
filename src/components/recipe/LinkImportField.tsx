@@ -1,13 +1,17 @@
+import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
+import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { atlasScene } from '@/lib/atlas/frame';
 import { importPhoto } from '@/lib/importPhoto';
-import { recipeFromDraft, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
+import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
+import { queueLink, setQueuedToast } from '@/lib/linkQueue';
+import { allTags } from '@/lib/tags';
 import { spacing } from '@/theme';
 
 // Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
@@ -23,6 +27,7 @@ export function LinkImportField() {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
+  const repository = useRecipeRepository();
   // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   const [url, setUrl] = useState(() =>
     atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') ? 'https://www.example.com/recipes/lemon-pasta' : '',
@@ -58,7 +63,16 @@ export function LinkImportField() {
     setFieldProblem(null);
     setProblem(null);
 
-    const result = await requestImport(withScheme(url));
+    const address = withScheme(url);
+    const result = await requestImport(address, allTags(await repository.list()));
+    if ('error' in result && result.error === 'offline') {
+      // Without a connection the link waits on the overview, and is read once there is one
+      queueLink(address, Crypto.randomUUID());
+      setQueuedToast();
+      if (router.canGoBack()) router.dismissTo('/');
+      else router.replace('/');
+      return;
+    }
     if ('error' in result) {
       setBusy(false);
       if (fieldProblems.includes(result.error)) {
@@ -71,7 +85,8 @@ export function LinkImportField() {
     }
 
     const photo = result.draft.imageUrl ? await importPhoto(result.draft.imageUrl) : null;
-    setPendingImport({ recipe: recipeFromDraft(result.draft, result.sourceUrl), photo });
+    const { recipe, fills } = importedRecipe(result.draft, result.sourceUrl);
+    setPendingImport({ recipe, fills, photo });
     // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
     router.replace('/recipe/new?from=import');
   }

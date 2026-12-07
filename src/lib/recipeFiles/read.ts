@@ -155,6 +155,9 @@ function ownRecipe(item: JsonObject): RecipeInput {
     return [links.length ? { text: raw.text, ingredients: links } : { text: raw.text }];
   });
   return {
+    // A file from this app says its language; the first translation finds out that of the others
+    language: str(item.language),
+    translations: {},
     title: str(item.title) ?? '',
     description: str(item.description),
     servings: positive(item.servings),
