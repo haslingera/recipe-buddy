@@ -6,6 +6,7 @@ import { AddRecipesSheet } from '@/components/recipe/AddRecipesSheet';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
+import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
   Card,
   EmptyState,
@@ -15,11 +16,14 @@ import {
   PageHeader,
   RowList,
   Screen,
+  selectionBarOptions,
+  type SelectionProps,
   Text,
   TextField,
   TextLink,
   Toast,
   useCompact,
+  useRegisterBarActions,
   useScreenVisit,
 } from '@/components/ui';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -29,6 +33,8 @@ import { atlasScene } from '@/lib/atlas/frame';
 import { addedByName, addedByYou, homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
+import { allShownSelected } from '@/lib/selection';
+import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
 import { labelGap, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -66,6 +72,26 @@ export default function CookbookScreen() {
     const words = searchWords(query);
     return (recipes ?? []).filter((recipe) => matchesRecipe(recipe, words, []));
   }, [recipes, query]);
+  // Selecting several recipes: only where there is more than one to choose from
+  const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
+  // The atlas opens it with two recipes selected
+  const [atlasSelect] = useState(() => atlasScene('select'));
+  const selection = useSelection(ids, atlasSelect);
+  const selected = selection.selected;
+  const several = ids.length > 1;
+  const actions = useRecipeActions({ cookbook, onSelect: several ? selection.start : undefined });
+  const selectedRecipes = selected ? (recipes ?? []).filter((recipe) => selected.has(recipe.id)) : [];
+  // While selecting, the tab bar holds what can be done with the selected recipes
+  useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
+  const shownIds = shown.map((recipe) => recipe.id);
+  const selectAll: SelectionProps = {
+    allSelected: selected ? allShownSelected(selected, shownIds) : false,
+    onToggleAll: () => selection.toggleShown(shownIds),
+    onCancel: selection.end,
+    selectAllLabel: t('select.all'),
+    selectNoneLabel: t('select.none'),
+    cancelLabel: t('common.cancel'),
+  };
 
   if (all && !cookbook) {
     return (
@@ -86,6 +112,7 @@ export default function CookbookScreen() {
   const place = (collectionId: string | null) => collectionId ?? home?.id ?? null;
   const candidates = everyRecipe.filter((recipe) => !recipe.cookbookIds.includes(cookbook.id) && place(recipe.collectionId) === place(cookbook.collectionId));
   const addRecipe = () => (candidates.length ? setAdding(true) : newRecipe());
+  const title = selected ? t('select.count', { count: selected.size }) : cookbook.name;
   const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
   const menu = (
@@ -110,16 +137,18 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }}>
+    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
       <Stack.Screen
         options={{
-          title: cookbook.name,
+          title,
           // Beside the title where it is in the content; in the navigation bar on a phone
           headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
+          // While selecting on a phone, the bar holds Cancel and Select all around the count
+          ...selectionBarOptions(selected ? selectAll : null, compact),
         }}
       />
       <View style={styles.header}>
-        <PageHeader title={cookbook.name} trailing={menu} />
+        <PageHeader title={title} trailing={selected ? undefined : menu} />
         {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
       </View>
       {recipes.length > 5 ? (
@@ -157,8 +186,19 @@ export default function CookbookScreen() {
             <RecipeRow
               recipe={recipe}
               addedBy={addedByName(recipe, collections, userId)}
-                addedByYou={addedByYou(recipe, collections, userId)}
-              onPress={() => router.push(`/recipe/${recipe.id}`)}
+              addedByYou={addedByYou(recipe, collections, userId)}
+              onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
+              selected={selected ? selected.has(recipe.id) : undefined}
+              onLongPress={several ? () => selection.start(recipe.id) : undefined}
+              menu={
+                <Menu
+                  size="small"
+                  tone="muted"
+                  label={t('select.rowActions', { title: recipe.title })}
+                  closeLabel={t('common.close')}
+                  actions={actions.rowActions(recipe)}
+                />
+              }
             />
           )}
         />
@@ -184,6 +224,7 @@ export default function CookbookScreen() {
           onClose={() => setAdding(false)}
         />
       ) : null}
+      {actions.sheets}
       <Toast
         visible={added > 0}
         title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
@@ -199,7 +240,7 @@ export default function CookbookScreen() {
       ) : null}
       {deleting ? (
         <DeleteCookbookSheet
-          cookbook={cookbook}
+          cookbooks={[cookbook]}
           count={recipes.length}
           elsewhere={elsewhere}
           onDelete={async (withRecipes) => {

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { MediaRow, Photo, StarRating } from '@/components/ui';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -14,10 +16,16 @@ type Props = {
   /** Added by the account itself, in a collection shared with others. */
   addedByYou?: boolean;
   onPress: () => void;
+  /** Its "⋯" menu at the end of the row, shown on hover with a mouse. */
+  menu?: ReactNode;
+  /** While the list is selecting: whether it is selected (see `MediaRow selected`). */
+  selected?: boolean;
+  /** A long press on touch, to start selecting. */
+  onLongPress?: () => void;
 };
 
 /** A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo. */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress }: Props) {
+export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress }: Props) {
   const { t } = useLanguage();
   const photo = usePhotoUri(recipe.imagePath ?? null);
   const time = totalTime(recipe.prepTime, recipe.cookTime);
@@ -35,6 +43,10 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress 
       descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
       media={recipe.imagePath ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
       onPress={onPress}
+      onLongPress={onLongPress}
+      trailing={menu}
+      revealTrailing
+      selected={selected}
     />
   );
 }

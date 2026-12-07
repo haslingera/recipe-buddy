@@ -25,7 +25,10 @@ function Entrance({ replay, index, children }: { replay?: number; index: number;
   );
 }
 
-/** Rows without a frame, one below the other, with a hairline under each (the last one too, so a short list reads as one). */
+/**
+ * Rows without a frame, one below the other, with a hairline under each (the last one too, so a short list reads as one).
+ * A single row has none: there is nothing for the line to hold together.
+ */
 export function RowList<T>({ items, keyOf, renderItem, replay }: Props<T>) {
   return (
     <View>
@@ -33,7 +36,7 @@ export function RowList<T>({ items, keyOf, renderItem, replay }: Props<T>) {
         // A row and the line under it arrive as one
         <Entrance key={keyOf(item)} replay={replay} index={index}>
           <View style={styles.item}>{renderItem(item, index)}</View>
-          <Divider tight />
+          {items.length > 1 ? <Divider tight /> : null}
         </Entrance>
       ))}
     </View>

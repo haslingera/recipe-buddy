@@ -27,7 +27,8 @@ const margin = (trackHeight - thumb) / 2;
 const iconSize = 14;
 
 const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
-const onFills = { idle: colors.accent, hovered: colors.accentHover, pressed: colors.accentPressed };
+// On is a state, so green (see the color roles in CLAUDE.md)
+const onFills = { idle: colors.green, hovered: colors.greenHover, pressed: colors.greenPressed };
 
 /**
  * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
@@ -117,7 +118,7 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
                     <IconComponent size={iconSize} color={colors.muted} />
                   </Animated.View>
                   <Animated.View style={[styles.onIcon, { opacity: progress }]}>
-                    <IconComponent size={iconSize} color={colors.accent} />
+                    <IconComponent size={iconSize} color={colors.green} />
                   </Animated.View>
                 </Animated.View>
               ) : null}

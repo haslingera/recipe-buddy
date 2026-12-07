@@ -14,6 +14,8 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
+  CheckMark,
+  SelectionControls,
   AddButton,
   Appear,
   Avatar,
@@ -297,6 +299,13 @@ function Catalog() {
             renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
           />
         </Specimen>
+        <Specimen name="RowList with one row (no hairline)">
+          <RowList
+            items={[{ title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') }]}
+            keyOf={(recipe) => recipe.title}
+            renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
+          />
+        </Specimen>
         <Specimen name="MediaRow media={<Photo fill />}">
           <MediaRow
             title={t('catalog.sampleTitle')}
@@ -312,6 +321,7 @@ function Catalog() {
             renderItem={(link) => <QueuedLinkRow link={link} onOpen={noop} onRemove={noop} />}
           />
         </Specimen>
+        <SelectionPlayground />
         <Specimen name="MediaRow dimmed, no onPress">
           <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
         </Specimen>
@@ -398,7 +408,7 @@ function Catalog() {
             action={<Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} onPress={noop} />}
           />
         </Specimen>
-        <Specimen name='Notice tone="mustard" children (what RecipeBuddy filled in, with the switch to take it out)'>
+        <Specimen name='Notice children (what RecipeBuddy filled in, with the switch to take it out)'>
           <FillNoticeCatalog />
         </Specimen>
         <Specimen name="Card">
@@ -683,6 +693,21 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.menu')}>
+        <Specimen name='Menu size="small" tone="muted" (the ⋯ at the end of a list row)'>
+          <View style={styles.row}>
+            <Menu
+              size="small"
+              tone="muted"
+              label={t('select.rowActions', { title: t('catalog.sampleTitle') })}
+              closeLabel={t('common.close')}
+              actions={[
+                { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
+                { label: t('select.action'), icon: CheckCircleIcon, onPress: noop },
+                { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
+              ]}
+            />
+          </View>
+        </Specimen>
         <Specimen name="Menu">
           <Text variant="hint">{t('catalog.menuHint')}</Text>
           <View style={styles.row}>
@@ -1551,6 +1576,73 @@ function ComposerPlayground() {
   );
 }
 
+/** Rows with their ⋯ menu, and selecting several: from "Select multiple" in a row's menu, or a long press. */
+function SelectionPlayground() {
+  const { t } = useLanguage();
+  const rows = [
+    { id: 'a', title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') },
+    { id: 'b', title: t('catalog.longTitle'), prepTime: 15, cookTime: null, sourceNote: '' },
+    { id: 'c', title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: '' },
+  ];
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const toggle = (id: string) =>
+    setSelected((current) => {
+      if (!current) return current;
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  return (
+    <>
+      <Specimen name='MediaRow trailing revealTrailing onLongPress selected · RecipeRow menu (the ⋯ shows on hover or focus with a mouse, always on touch; "Select multiple" or a long press starts selecting, and the tick takes its place)'>
+        <View style={styles.row}>
+          <SelectionControls
+            placement="inline"
+            allSelected={selected?.size === rows.length}
+            onToggleAll={() => setSelected(selected?.size === rows.length ? new Set() : new Set(rows.map((row) => row.id)))}
+            onCancel={() => setSelected(null)}
+            selectAllLabel={t('select.all')}
+            selectNoneLabel={t('select.none')}
+            cancelLabel={t('common.cancel')}
+          />
+        </View>
+        <RowList
+          items={rows}
+          keyOf={(row) => row.id}
+          renderItem={(row) => (
+            <RecipeRow
+              recipe={row}
+              onPress={() => (selected ? toggle(row.id) : noop())}
+              onLongPress={() => setSelected(new Set([row.id]))}
+              selected={selected ? selected.has(row.id) : undefined}
+              menu={
+                <Menu
+                  size="small"
+                  tone="muted"
+                  label={t('select.rowActions', { title: row.title })}
+                  closeLabel={t('common.close')}
+                  actions={[
+                    { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
+                    { label: t('select.action'), icon: CheckCircleIcon, onPress: () => setSelected(new Set([row.id])) },
+                    { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
+                  ]}
+                />
+              }
+            />
+          )}
+        />
+      </Specimen>
+      <Specimen name="CheckMark (the tick of a CheckRow on its own, unticked and ticked)">
+        <View style={styles.row}>
+          <CheckMark checked={false} />
+          <CheckMark checked />
+        </View>
+      </Specimen>
+    </>
+  );
+}
+
 function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
@@ -1559,6 +1651,11 @@ function TabBarPlayground() {
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
     { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+  ];
+  const barActions = [
+    { key: 'cookbooks', label: t('select.addToCookbook'), icon: BookIcon, onPress: noop },
+    { key: 'move', label: t('select.move'), icon: MoveToFolderIcon, onPress: noop, disabled: true },
+    { key: 'delete', label: t('select.delete'), icon: TrashIcon, onPress: noop, destructive: true },
   ];
   return (
     <>
@@ -1573,6 +1670,12 @@ function TabBarPlayground() {
       </Specimen>
       <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
+        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
+      </Specimen>
+      <Specimen name='TabBar placement="inline" compact={false} actions'>
+        <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
       </Specimen>
       <Specimen name='TooltipBubble (names an icon-only control; it appears at once above it on hover or keyboard focus, never on touch)'>
         <View style={{ height: 48, justifyContent: 'flex-end', alignItems: 'center' }}>
@@ -1629,7 +1732,6 @@ function FillNoticeCatalog() {
   return (
     <Notice
       icon={StarsIcon}
-      tone="mustard"
       title={on ? t('fill.titleMany', { count: 3 }) : t('fill.offTitle')}
       text={on ? `${t('fill.partDescription')}, ${t('fill.partCook')} ${t('fill.and')} ${t('fill.partIngredientOne')}. ${t('fill.markedBelow')}` : t('fill.offText', { count: 3 })}
     >
