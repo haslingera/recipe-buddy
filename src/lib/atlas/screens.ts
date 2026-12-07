@@ -139,6 +139,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'list', label: 'groceriesList', path: '/groceries' },
           { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
+          { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
         ],
       },
     ],

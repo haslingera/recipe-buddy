@@ -1,12 +1,14 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import {
   Appear,
   Card,
   CheckRow,
   Composer,
+  Divider,
   EmptyState,
   HeaderActions,
   IconButton,
@@ -20,16 +22,17 @@ import {
   useScreenVisit,
 } from '@/components/ui';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
+import { usePageScroll } from '@/components/ui/scrollContext';
 import { BasketIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
-import { grocerySuggestions, type GroceryRow } from '@/lib/groceries';
+import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
 import { groceryDictionary } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { labelGap, spacing } from '@/theme';
+import { labelGap, pagePadding, spacing } from '@/theme';
 
 /**
  * The grocery list: what is still to buy (the last added on top), then what is ticked off. Pressing a row ticks it and
@@ -50,6 +53,10 @@ export default function GroceriesScreen() {
   const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
   const [composing, setComposing] = useState<{ editing: string | null } | null>(shownTyping ? { editing: null } : null);
   const [text, setText] = useState('');
+  // On a phone what was ticked off is folded into one line at the top until it is asked for
+  const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
+  const [composerHeight, setComposerHeight] = useState(0);
+  const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
   // Kept on while shopping: only while this page is the one in front
@@ -142,6 +149,9 @@ export default function GroceriesScreen() {
     openEditor(rows.open[0]);
   }
   const any = rows.open.length + rows.ticked.length > 0;
+  // A phone's list grows from the bottom (see below)
+  const anchored = compact;
+  const latestAdded = (items ?? []).reduce((latest, item) => (item.createdAt > latest ? item.createdAt : latest), '');
   const menu = (
     <Menu
       label={t('detail.more')}
@@ -167,7 +177,44 @@ export default function GroceriesScreen() {
 
   return (
     <>
+      {anchored ? (
+        // Stays at the top while the list scrolls under it
+        <Presence
+          items={
+            rows.ticked.length
+              ? [
+                  {
+                    key: 'ticked',
+                    node: (
+                      <View style={styles.tickedBar}>
+                        <View style={styles.tickedBarRow}>
+                          <Text variant="label">
+                            {t('groceries.tickedOff', { count: rows.ticked.length })}
+                            {' · '}
+                            <TextLink
+                              label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
+                              onPress={() => setTickedOpen((open) => !open)}
+                            />
+                          </Text>
+                          <Text variant="label">
+                            <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
+                          </Text>
+                        </View>
+                        <Divider tight />
+                      </View>
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
+      ) : null}
       <Screen
+        anchor={anchored && any ? 'end' : undefined}
+        // The page follows its end when something is added, or the panel for adding comes, goes or grows
+        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}`}
+        // While the panel for adding is up, the end of the list sits right above it
+        contentContainerStyle={anchored && composing ? { paddingBottom: composerHeight + keyboardHeight + spacing.l } : undefined}
         floating="action"
         action={!composing ? { label: t('groceries.add'), onPress: () => setComposing({ editing: null }) } : undefined}
       >
@@ -178,7 +225,27 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {any ? (
+        {any && anchored ? (
+          // On a phone the list grows from the bottom, where the thumb is: the last added at the end, right above the
+          // add button (or the panel for adding), and what was ticked off unfolds under the line at the top
+          <>
+            <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
+            <ScrollToTopWhen active={tickedOpen} />
+            <View style={styles.grow} />
+            {rows.open.length ? (
+              <View>
+                {hasTouch && editHint ? (
+                  <Text variant="hint" style={styles.editHintAbove}>
+                    {t('groceries.editHint')}
+                  </Text>
+                ) : null}
+                <Presence items={newestLast(rows.open).map(item)} />
+              </View>
+            ) : (
+              <Text variant="hint">{t('groceries.allTicked')}</Text>
+            )}
+          </>
+        ) : any ? (
           <Appear replay={visit} style={styles.sections}>
             {rows.open.length ? (
               <View>
@@ -232,6 +299,7 @@ export default function GroceriesScreen() {
             onLongPress: entry.source === 'history' ? () => forget(entry.name) : undefined,
           }))}
           onSuggestion={pick}
+          onHeight={setComposerHeight}
           editing={
             editing
               ? {
@@ -247,6 +315,15 @@ export default function GroceriesScreen() {
       ) : null}
     </>
   );
+}
+
+/** Brings the page's top into view once `active` turns on (the ticked items unfolding under the line at the top). */
+function ScrollToTopWhen({ active }: { active: boolean }) {
+  const scroll = usePageScroll();
+  useEffect(() => {
+    if (active) scroll?.scrollTo(0);
+  }, [active, scroll]);
+  return null;
 }
 
 // Kept on the device once someone has edited an item, so the hint about how goes for good
@@ -270,6 +347,10 @@ function writeFlag(key: string) {
 
 const styles = StyleSheet.create({
   editHint: { paddingTop: spacing.s },
+  editHintAbove: { paddingBottom: spacing.s },
+  grow: { flexGrow: 1 },
+  tickedBar: { paddingHorizontal: pagePadding, paddingTop: spacing.s, gap: spacing.s },
+  tickedBarRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
   sections: { gap: spacing.xl },
   ticked: { gap: spacing.xs },
   tickedHeader: {

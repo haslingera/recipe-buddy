@@ -18,13 +18,20 @@ type Props = ScrollViewProps & {
   floating?: FloatingKind;
   /** The page's add action, floating above the tab bar (`FloatingAction`). Implies `floating="action"`. */
   action?: { label: string; onPress: () => void };
+  /**
+   * `end`: the content sits at the end of the page while it is short and the page opens scrolled to its end, following
+   * what is added there (the grocery list on a phone, where the thumb is).
+   */
+  anchor?: 'end';
+  /** With `anchor="end"`: changes whenever something is added at the end (or the room under it changes), which the page then follows. */
+  endKey?: unknown;
 };
 
-export function Screen({ contentContainerStyle, titleInContent, floating: under, action, children, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, floating: under, action, anchor, endKey, children, ...props }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
   const layout = useFloatingLayout();
-  const collapsing = useCollapsingTitle();
+  const collapsing = useCollapsingTitle({ anchorEnd: anchor === 'end', endKey });
 
   return (
     <>
@@ -36,6 +43,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
           styles.content,
           { paddingTop: pageTopPadding(width, titleInContent) },
           floating && { paddingBottom: layout.room() },
+          anchor === 'end' && styles.atEnd,
           contentContainerStyle,
         ]}
         {...pageScroll}
@@ -50,5 +58,6 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
 }
 
 const styles = StyleSheet.create({
+  atEnd: { flexGrow: 1, justifyContent: 'flex-end' },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

@@ -39,6 +39,8 @@ type Props = {
    * once). inline: where it is put, for the catalog.
    */
   placement?: 'docked' | 'inline';
+  /** Its height once drawn, so a page can keep the end of its content above it. */
+  onHeight?: (height: number) => void;
 };
 
 /**
@@ -60,6 +62,7 @@ export function Composer({
   onSuggestion,
   editing,
   placement = 'docked',
+  onHeight,
 }: Props) {
   const input = useRef<TextFieldRef>(null);
   const insets = useSafeAreaInsets();
@@ -117,7 +120,10 @@ export function Composer({
 
   const panel = (
     <Animated.View
-      onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+      onLayout={(event) => {
+        setHeight(event.nativeEvent.layout.height);
+        onHeight?.(event.nativeEvent.layout.height);
+      }}
       style={[
         styles.panel,
         docked && styles.docked,

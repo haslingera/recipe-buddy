@@ -36,17 +36,30 @@ const sameAddition = 100;
  * order among themselves, so a recipe's ingredients read as in the recipe.
  */
 function newestFirst(rows: GroceryRow[]): GroceryRow[] {
+  return additions(rows).reverse().flat();
+}
+
+/**
+ * The same rows the other way round, the last added at the end, for a list that grows from the bottom of a phone's
+ * screen: the rows of one addition still keep their order among themselves.
+ */
+export function newestLast(rows: GroceryRow[]): GroceryRow[] {
+  return additions(rows).flat();
+}
+
+/** The rows by addition, the oldest first: rows added within a moment of each other are one addition, in their order. */
+function additions(rows: GroceryRow[]): GroceryRow[][] {
   const newest = (row: GroceryRow) => Math.max(...row.items.map((item) => Date.parse(item.createdAt)));
   const sorted = [...rows].sort((a, b) => newest(a) - newest(b));
-  const additions: GroceryRow[][] = [];
+  const groups: GroceryRow[][] = [];
   let last = -Infinity;
   for (const row of sorted) {
     const time = newest(row);
-    if (time - last >= sameAddition || !additions.length) additions.push([]);
-    additions[additions.length - 1].push(row);
+    if (time - last >= sameAddition || !groups.length) groups.push([]);
+    groups[groups.length - 1].push(row);
     last = time;
   }
-  return additions.reverse().flat();
+  return groups;
 }
 
 /**

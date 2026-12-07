@@ -650,7 +650,7 @@ test('choosing a tab', () => {
   assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
 });
 
-const { groceryRows, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');
+const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');
 
 const grocery = (name, amount, unit, extra = {}) => ({
   id: `${name}-${amount}-${extra.createdAt ?? ''}`,
@@ -699,6 +699,17 @@ test('grocery rows added together keep their order', () => {
     grocery('milk', null, '', { createdAt: at(60_000) }),
   ]);
   assert.deepEqual(open.map((row) => row.name), ['milk', 'sugar', 'eggs', 'butter']);
+});
+
+test('grocery rows the other way round, for a phone: the last added at the end, additions in order', () => {
+  const at = (ms) => new Date(Date.parse('2026-12-01T10:00:00.000Z') + ms).toISOString();
+  const { open } = groceryRows([
+    grocery('sugar', 100, 'g', { createdAt: at(0) }),
+    grocery('eggs', 2, '', { createdAt: at(1) }),
+    grocery('butter', 50, 'g', { createdAt: at(2) }),
+    grocery('milk', null, '', { createdAt: at(60_000) }),
+  ]);
+  assert.deepEqual(newestLast(open).map((row) => row.name), ['sugar', 'eggs', 'butter', 'milk']);
 });
 
 test('ticked rows, last ticked first', () => {
