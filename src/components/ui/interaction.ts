@@ -65,6 +65,16 @@ export function afterClick(event: unknown, cleanup: () => void) {
 
 /** Focuses a text field with the cursor after its text, `length` characters long. */
 export function focusAtEnd(input: { focus: () => void }, length: number) {
+  // On Android a field that was only just added isn't ready yet, and a focus right away is lost (no cursor, no
+  // keyboard): it waits a frame there
+  if (Platform.OS === 'android') {
+    requestAnimationFrame(() => focusNow(input, length));
+    return;
+  }
+  focusNow(input, length);
+}
+
+function focusNow(input: { focus: () => void }, length: number) {
   input.focus();
   // The web's field is a DOM element; iOS and Android have their own name for the same thing
   const field = input as { setSelectionRange?: (from: number, to: number) => void; setSelection?: (from: number, to: number) => void };

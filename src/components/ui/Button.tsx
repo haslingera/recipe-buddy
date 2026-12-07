@@ -74,7 +74,13 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       ) : IconComponent ? (
         <ConfirmIcon icon={IconComponent} size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} confirmed={Boolean(confirmed)} />
       ) : null}
-      <Text style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]} color={color}>
+      <Text
+        // A button as wide as its label keeps it on one line: Android can find the label too wide for the width it was
+        // measured at and push its last word onto a line of its own, out of sight ("Add" for "Add cookbook")
+        numberOfLines={fit ? 1 : undefined}
+        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]}
+        color={color}
+      >
         {label}
       </Text>
       {hint && variant === 'primary' ? (
