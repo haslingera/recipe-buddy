@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, useTitleRoom, type TextFieldRef, SheetPresence } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';

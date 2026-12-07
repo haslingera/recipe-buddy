@@ -3,7 +3,6 @@ import {
   Animated,
   Easing,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -12,6 +11,8 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+// Moves with the keyboard as it moves (React Native's own jumps on Android, before or after the keyboard)
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 

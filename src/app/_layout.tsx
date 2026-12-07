@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { HeaderActions, IconButton, useCompact } from '@/components/ui';
 import { AppTabBar } from '@/components/navigation/AppTabBar';
@@ -40,19 +41,23 @@ export default function RootLayout() {
   if (!inBrowser || (!fontsLoaded && !fontError)) return null;
 
   return (
-    <LanguageProvider>
-      <DatabaseProvider>
-        <SyncProvider>
-          <StatusBar style="dark" />
-          <WebStyles />
-          <View style={{ flex: 1 }}>
-            <AppStack />
-            {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
-            <AppTabBar />
-          </View>
-        </SyncProvider>
-      </DatabaseProvider>
-    </LanguageProvider>
+    // Follows the on-screen keyboard frame by frame on iOS and Android, so what sits on it moves with it (the app is
+    // edge to edge, so the bars are see-through to it)
+    <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+      <LanguageProvider>
+        <DatabaseProvider>
+          <SyncProvider>
+            <StatusBar style="dark" />
+            <WebStyles />
+            <View style={{ flex: 1 }}>
+              <AppStack />
+              {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
+              <AppTabBar />
+            </View>
+          </SyncProvider>
+        </DatabaseProvider>
+      </LanguageProvider>
+    </KeyboardProvider>
   );
 }
 

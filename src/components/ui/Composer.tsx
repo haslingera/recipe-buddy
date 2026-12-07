@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Keyboard, Platform, StyleSheet, View, type KeyboardEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
@@ -74,38 +75,6 @@ export function Composer({
     },
     [],
   );
-  // Lifted by as much as the keyboard covers of it (iOS and Android; a browser shrinks the page itself). Measured in
-  // the window, since the page under the navigation bar does not start at the window's top: React Native's
-  // KeyboardAvoidingView measures within the page, which left the field under the keyboard on Android, whose
-  // edge-to-edge window no longer shrinks for the keyboard either
-  const overlay = useRef<ComponentRef<typeof View>>(null);
-  const [lift] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!docked || Platform.OS === 'web') return;
-    const move = (to: number, duration?: number) => {
-      if (reduce || !duration) lift.setValue(to);
-      else Animated.timing(lift, { toValue: to, duration, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
-    };
-    const show = (event: KeyboardEvent) => {
-      const top = event.endCoordinates.screenY;
-      overlay.current?.measureInWindow((_x: number, y: number, _width: number, height: number) => move(Math.max(0, y + height - top), event.duration));
-    };
-    const hide = (event: KeyboardEvent) => move(0, event?.duration);
-    // iOS tells before the keyboard moves, so the panel moves with it; Android only once it has
-    const shown = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', show);
-    // A keyboard that changes its height (the suggestions bar of another language) moves it along
-    const changed = Platform.OS === 'ios' ? Keyboard.addListener('keyboardWillChangeFrame', show) : null;
-    const hidden = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', hide);
-    // Opened with the keyboard already up (from editing one thing to adding)
-    const metrics = Keyboard.metrics();
-    if (metrics) show({ endCoordinates: metrics, duration: 0 } as KeyboardEvent);
-    return () => {
-      shown.remove();
-      changed?.remove();
-      hidden.remove();
-    };
-  }, [docked, reduce, lift]);
-
   // A browser says nothing when a focused field is removed, so once it is gone the keyboard's state is looked at again
   // and the floating controls come back (`useKeyboardShown`)
   useEffect(() => () => focusedFieldRemoved(), []);
@@ -156,7 +125,7 @@ export function Composer({
         docked && {
           transform: [
             {
-              translateY: Animated.subtract(Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, height + 24] }), drag), lift),
+              translateY: Animated.add(rise.interpolate({ inputRange: [0, 1], outputRange: [0, height + 24] }), drag),
             },
           ],
         },
@@ -212,8 +181,9 @@ export function Composer({
 
   if (!docked) return panel;
   return (
-    <View ref={overlay} collapsable={false} style={styles.overlay} pointerEvents="box-none">
-      {panel}
+    <View style={styles.overlay} pointerEvents="box-none">
+      {/* Rides on the keyboard as it moves, frame by frame (a browser shrinks the page itself) */}
+      <KeyboardStickyView>{panel}</KeyboardStickyView>
     </View>
   );
 }
