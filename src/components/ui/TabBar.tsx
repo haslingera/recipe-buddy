@@ -10,6 +10,7 @@ import {
   useFloatingAside,
   useFloatingCondensed,
   useFloatingLayout,
+  type BarAction,
   type FloatingActionSpec,
 } from './floating';
 import { haptics } from './haptics';
@@ -43,6 +44,11 @@ type Props = {
   condensed?: boolean;
   /** Floating only: whether the current page has the bar. Without, the bar and its add button slide down and fade out. */
   visible?: boolean;
+  /**
+   * While several things are selected on the page: what can be done with them, in place of the tabs (and the add
+   * button steps aside). The bar stays where it is, so only what is in it changes.
+   */
+  actions?: BarAction[] | null;
 };
 
 const icon = 23;
@@ -73,6 +79,7 @@ export function TabBar({
   compact: forceCompact,
   condensed: forceCondensed,
   visible = true,
+  actions,
 }: Props) {
   const layout = useFloatingLayout();
   const aside = useFloatingAside();
@@ -82,7 +89,8 @@ export function TabBar({
   // From 900px (desktop) the bar is centered; from 640px to there it starts on the content's left edge
   const centered = useWindowDimensions().width >= 900;
   const placed = placement === 'floating';
-  const condensed = forceCondensed ?? (placed ? scrolled : false);
+  // The actions keep their labels: there is no other way to tell them apart
+  const condensed = !actions && (forceCondensed ?? (placed ? scrolled : false));
 
   const folded = useToggleValue(condensed);
   const shown = useToggleValue(visible, motion.base, visible, true);
@@ -108,7 +116,16 @@ export function TabBar({
     outputRange: [tabHeight, floating.tabHeightCondensed],
   });
 
-  const bar = (
+  const bar = actions ? (
+    <View
+      accessibilityRole="toolbar"
+      style={[styles.bar, compact ? styles.barCompact : styles.barWide, !placed && compact && styles.stretch]}
+    >
+      {actions.map((action) => (
+        <ActionItem key={action.key} action={action} compact={compact} />
+      ))}
+    </View>
+  ) : (
     <View
       accessibilityRole="tablist"
       style={[styles.bar, compact ? styles.barCompact : styles.barWide, !placed && compact && styles.stretch]}
@@ -227,7 +244,9 @@ export function TabBar({
   const content = (
     <>
       <View style={[styles.barLayer, compact && styles.barLayerCompact]}>{bar}</View>
-      {compact && add.spec ? <AddSlot spec={add.spec} present={add.present} condensed={add.condensed} instant={add.instant} /> : null}
+      {compact && add.spec ? (
+        <AddSlot spec={add.spec} present={add.present && !actions} condensed={add.condensed} instant={add.instant} />
+      ) : null}
     </>
   );
 
@@ -294,6 +313,39 @@ export function TabBar({
         )}
       </Animated.View>
     </>
+  );
+}
+
+/** One of the selection's actions, shaped like a tab: an icon over its label on a phone, beside it from 640px. */
+function ActionItem({ action, compact }: { action: BarAction; compact: boolean }) {
+  const ActionIcon = action.icon;
+  const color = action.destructive ? colors.accent : colors.text;
+  return (
+    <View style={[{ height: compact ? floating.tabHeight : floating.tabHeightWide }, compact && styles.tabBox]}>
+      <Pressable
+        {...instantPress}
+        accessibilityRole="button"
+        accessibilityLabel={action.label}
+        accessibilityState={{ disabled: Boolean(action.disabled) }}
+        disabled={action.disabled}
+        onPress={() => {
+          haptics.select();
+          action.onPress();
+        }}
+        style={(state) => [styles.tab, fillStyle(interaction(state)), action.disabled && styles.disabled]}
+      >
+        <View style={compact ? styles.tabContentCompact : [styles.tabContentWide, styles.actionWide]}>
+          <ActionIcon size={icon} color={color} />
+          <Text
+            style={[compact ? styles.labelCompact : [styles.labelWide, styles.labelStart]]}
+            color={color}
+            numberOfLines={1}
+          >
+            {action.label}
+          </Text>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -377,6 +429,8 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hidden: { display: 'none' },
   tabBox: { flex: 1 },
+  disabled: { opacity: 0.4 },
+  actionWide: { paddingHorizontal: spacing.l },
   tab: { flex: 1, justifyContent: 'center', borderRadius: radius.pill },
   tabContentCompact: { alignItems: 'center', justifyContent: 'center', gap: 1 },
   tabContentWide: {

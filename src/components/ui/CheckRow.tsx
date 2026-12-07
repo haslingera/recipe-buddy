@@ -64,40 +64,11 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
-  const reduce = useReduceMotion();
   // The mark is filled while ticked or partly ticked; the check is drawn only for ticked
-  const filled = checked || mixed;
-  const [fill] = useState(() => new Animated.Value(filled ? 1 : 0));
-  const [draw] = useState(() => new Animated.Value(checked ? 1 : 0));
-  // How much of the check is drawn. The line's dash is set from this, which an animated prop can't do on every platform
-  const [drawn, setDrawn] = useState(checked ? 1 : 0);
-  useEffect(() => {
-    const id = draw.addListener(({ value }) => setDrawn(value));
-    return () => draw.removeListener(id);
-  }, [draw]);
+  const { fill, drawn } = useCheckProgress(checked, checked || mixed);
   // The mark's room on the left, as much as above and below it, so a hover reaches equally far past the mark on every
   // side and its corners run alongside the mark's
   const room = (height - mark) / 2;
-
-  useEffect(() => {
-    if (reduce) {
-      fill.setValue(filled ? 1 : 0);
-      draw.setValue(checked ? 1 : 0);
-      return;
-    }
-    // Ticking: the fill grows and the check follows a moment later. Unticking: both leave together, quickly
-    const timing = (value: Animated.Value, on: boolean, delay: number, easing: (input: number) => number) =>
-      Animated.timing(value, {
-        toValue: on ? 1 : 0,
-        duration: on ? motion.base : motion.back,
-        delay: on ? delay : 0,
-        easing,
-        useNativeDriver: false,
-      });
-    const animation = Animated.parallel([timing(fill, filled, 0, growCurve), timing(draw, checked, drawDelay, drawCurve)]);
-    animation.start();
-    return () => animation.stop();
-  }, [checked, filled, reduce, fill, draw]);
 
   // Dark while open, muted once ticked; the line comes with it. Solid colors, so nothing is see-through
   const color = done ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
@@ -105,22 +76,7 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
 
   const content = (
     <>
-      <Animated.View
-        style={[
-          styles.mark,
-          {
-            borderColor: fill.interpolate({ inputRange: [0, 1], outputRange: [colors.borderStrong, colors.green] }),
-            // The growing fill is on top until it is full; then the mark itself is solid, with no hairline at the edge
-            backgroundColor: fill.interpolate({ inputRange: [0, 0.98, 1], outputRange: [clear, clear, colors.green] }),
-          },
-        ]}
-      >
-        <Animated.View style={[styles.fill, { transform: [{ scale: fill }] }]} />
-        {/* In a view of its own, so it is painted over the fill, which is positioned */}
-        <View style={styles.check}>
-          {mixed && !checked ? <View style={styles.dash} /> : <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />}
-        </View>
-      </Animated.View>
+      <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
       <View style={styles.content}>
         <AnimatedText style={textStyle}>
           {value ? <AnimatedText style={[styles.value, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText> : null}
@@ -172,6 +128,70 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
     >
       {content}
     </Pressable>
+  );
+}
+
+/**
+ * The mark of a `CheckRow` on its own, ticked or not, with the same fill and drawn check: for a row that is ticked by
+ * pressing it as a whole, like a recipe in the overview while several are selected. Shown only, nothing to press.
+ */
+export function CheckMark({ checked }: { checked: boolean }) {
+  const { fill, drawn } = useCheckProgress(checked, checked);
+  return <MarkBox fill={fill} drawn={drawn} dash={false} />;
+}
+
+/** How far the mark is filled (animated) and its check drawn (0 to 1), following `checked` and `filled`. */
+function useCheckProgress(checked: boolean, filled: boolean) {
+  const reduce = useReduceMotion();
+  const [fill] = useState(() => new Animated.Value(filled ? 1 : 0));
+  const [draw] = useState(() => new Animated.Value(checked ? 1 : 0));
+  // How much of the check is drawn. The line's dash is set from this, which an animated prop can't do on every platform
+  const [drawn, setDrawn] = useState(checked ? 1 : 0);
+  useEffect(() => {
+    const id = draw.addListener(({ value }) => setDrawn(value));
+    return () => draw.removeListener(id);
+  }, [draw]);
+  useEffect(() => {
+    if (reduce) {
+      fill.setValue(filled ? 1 : 0);
+      draw.setValue(checked ? 1 : 0);
+      return;
+    }
+    // Ticking: the fill grows and the check follows a moment later. Unticking: both leave together, quickly
+    const timing = (value: Animated.Value, on: boolean, delay: number, easing: (input: number) => number) =>
+      Animated.timing(value, {
+        toValue: on ? 1 : 0,
+        duration: on ? motion.base : motion.back,
+        delay: on ? delay : 0,
+        easing,
+        useNativeDriver: false,
+      });
+    const animation = Animated.parallel([timing(fill, filled, 0, growCurve), timing(draw, checked, drawDelay, drawCurve)]);
+    animation.start();
+    return () => animation.stop();
+  }, [checked, filled, reduce, fill, draw]);
+
+  return { fill, drawn };
+}
+
+function MarkBox({ fill, drawn, dash }: { fill: Animated.Value; drawn: number; dash: boolean }) {
+  return (
+    <Animated.View
+      style={[
+        styles.mark,
+        {
+          borderColor: fill.interpolate({ inputRange: [0, 1], outputRange: [colors.borderStrong, colors.green] }),
+          // The growing fill is on top until it is full; then the mark itself is solid, with no hairline at the edge
+          backgroundColor: fill.interpolate({ inputRange: [0, 0.98, 1], outputRange: [clear, clear, colors.green] }),
+        },
+      ]}
+    >
+      <Animated.View style={[styles.fill, { transform: [{ scale: fill }] }]} />
+      {/* In a view of its own, so it is painted over the fill, which is positioned */}
+      <View style={styles.check}>
+        {dash ? <View style={styles.dash} /> : <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />}
+      </View>
+    </Animated.View>
   );
 }
 

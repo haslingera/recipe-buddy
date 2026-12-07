@@ -302,3 +302,58 @@ export function useFloatingAside(): boolean {
   );
   return keyboard || isDocked;
 }
+
+/** An action of the bar while several things are selected (see `useRegisterBarActions`). */
+export type BarAction = {
+  key: string;
+  label: string;
+  icon: Icon;
+  onPress: () => void;
+  /** Nothing selected yet: shown, but it does nothing. */
+  disabled?: boolean;
+  /** Deleting: in the accent color. */
+  destructive?: boolean;
+};
+
+// While the page in front is selecting, the tab bar holds what can be done with the selection instead of its tabs
+let barActions: BarAction[] | null = null;
+const barActionListeners = new Set<() => void>();
+
+function setBarActions(next: BarAction[] | null) {
+  if (barActions === next) return;
+  barActions = next;
+  barActionListeners.forEach((listener) => listener());
+}
+
+/**
+ * While `actions` is set and the page is in front, the tab bar turns into these actions (and the add button steps
+ * aside); null, or leaving the page, brings the tabs back.
+ */
+export function useRegisterBarActions(actions: BarAction[] | null) {
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  useEffect(() => {
+    if (!focused || !actions) return;
+    setBarActions(actions);
+    return () => setBarActions(null);
+  }, [focused, actions]);
+}
+
+/** The actions the tab bar holds in place of its tabs, or null for the tabs. */
+export function useBarActions(): BarAction[] | null {
+  return useSyncExternalStore(
+    (listener) => {
+      barActionListeners.add(listener);
+      return () => {
+        barActionListeners.delete(listener);
+      };
+    },
+    () => barActions,
+    () => null,
+  );
+}

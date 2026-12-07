@@ -46,7 +46,6 @@ export default function NewRecipeScreen() {
       fillNotice={(on, onChange) => (
         <Notice
           icon={StarsIcon}
-          tone="mustard"
           title={on ? fillTitle(imported?.fills, t) : t('fill.offTitle')}
           text={on ? `${fillList(imported?.fills, t)} ${t('fill.markedBelow')}\n${source}` : `${t('fill.offText', { count: imported?.fills ? fillCount(imported.fills) : 0 })}\n${source}`}
         >

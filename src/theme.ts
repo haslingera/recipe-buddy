@@ -19,6 +19,9 @@ export const colors = {
   accent: '#B23F25',
   onAccent: '#F5EDE0',
   green: '#3E5A3B',
+  // The same green darker while hovered and pressed, for a switch that is on
+  greenHover: '#344D32',
+  greenPressed: '#2B4029',
   mustard: '#E3A93C',
   mustardHover: '#D49A2E',
   mustardPressed: '#C48B26',

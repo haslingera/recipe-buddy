@@ -6,7 +6,10 @@ import { useLanguage } from '@/i18n';
 import { labelGap, spacing } from '@/theme';
 
 type Props = {
+  /** The recipe's title, or of the first of several. */
   title: string;
+  /** Several recipes at once (selected in a list). */
+  count?: number;
   onDelete: () => Promise<void> | void;
   onClose: () => void;
 };
@@ -15,7 +18,8 @@ type Props = {
  * Asks before a recipe is deleted. A sheet of the app rather than the browser's own dialog, which iOS Safari
  * sometimes doesn't show (it counts as blocked), leaving the person with a button that does nothing.
  */
-export function DeleteRecipeSheet({ title, onDelete, onClose }: Props) {
+export function DeleteRecipeSheet({ title, count = 1, onDelete, onClose }: Props) {
+  const several = count > 1;
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
 
@@ -28,11 +32,11 @@ export function DeleteRecipeSheet({ title, onDelete, onClose }: Props) {
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
       <View style={styles.heading}>
-        <Text variant="heading">{t('detail.deleteConfirmTitle')}</Text>
-        <Text variant="hint">{t('detail.deleteConfirmMessage', { title })}</Text>
+        <Text variant="heading">{several ? t('select.deleteRecipesTitle', { count }) : t('detail.deleteConfirmTitle')}</Text>
+        <Text variant="hint">{several ? t('select.deleteRecipesText') : t('detail.deleteConfirmMessage', { title })}</Text>
       </View>
       <View style={styles.actions}>
-        <Button label={t('detail.deleteConfirmAction')} onPress={remove} busy={busy} />
+        <Button label={several ? t('select.deleteRecipesAction', { count }) : t('detail.deleteConfirmAction')} onPress={remove} busy={busy} />
         <Button variant="text" label={t('common.cancel')} onPress={onClose} />
       </View>
     </Sheet>

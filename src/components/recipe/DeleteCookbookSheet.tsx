@@ -7,8 +7,9 @@ import { labelGap, spacing } from '@/theme';
 import type { Cookbook } from '@/types/recipe';
 
 type Props = {
-  cookbook: Cookbook;
-  /** How many recipes are in it, and how many of them are in another cookbook too (those are kept either way). */
+  /** One cookbook, or several selected in the list of cookbooks. */
+  cookbooks: Cookbook[];
+  /** How many recipes are in them, and how many of those are in another cookbook too (those are kept either way). */
   count: number;
   elsewhere: number;
   onDelete: (withRecipes: boolean) => Promise<void> | void;
@@ -16,7 +17,8 @@ type Props = {
 };
 
 /** Deleting a cookbook, which asks whether its recipes go too (off at first). */
-export function DeleteCookbookSheet({ cookbook, count, elsewhere, onDelete, onClose }: Props) {
+export function DeleteCookbookSheet({ cookbooks, count, elsewhere, onDelete, onClose }: Props) {
+  const several = cookbooks.length > 1;
   const { t } = useLanguage();
   const [withRecipes, setWithRecipes] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,12 +33,22 @@ export function DeleteCookbookSheet({ cookbook, count, elsewhere, onDelete, onCl
   return (
     <Sheet onClose={onClose} closeLabel={t('common.close')}>
       <View style={styles.heading}>
-        <Text variant="heading">{t('cookbooks.deleteTitle', { name: cookbook.name })}</Text>
-        <Text variant="hint">{t('cookbooks.deleteText')}</Text>
+        <Text variant="heading">
+          {several ? t('select.deleteCookbooksTitle', { count: cookbooks.length }) : t('cookbooks.deleteTitle', { name: cookbooks[0]?.name ?? '' })}
+        </Text>
+        <Text variant="hint">{several ? t('select.deleteCookbooksText') : t('cookbooks.deleteText')}</Text>
       </View>
       {count > elsewhere ? (
         <CheckRow
-          label={count === 1 ? t('cookbooks.deleteRecipesOne') : t('cookbooks.deleteRecipesMany', { count })}
+          label={
+            several
+              ? count === 1
+                ? t('select.deleteCookbooksRecipesOne')
+                : t('select.deleteCookbooksRecipesMany', { count })
+              : count === 1
+                ? t('cookbooks.deleteRecipesOne')
+                : t('cookbooks.deleteRecipesMany', { count })
+          }
           hint={
             elsewhere === 0
               ? null
@@ -50,7 +62,11 @@ export function DeleteCookbookSheet({ cookbook, count, elsewhere, onDelete, onCl
         />
       ) : null}
       <View style={styles.actions}>
-        <Button label={t('cookbooks.deleteAction')} onPress={remove} busy={busy} />
+        <Button
+          label={several ? t('select.deleteCookbooksAction', { count: cookbooks.length }) : t('cookbooks.deleteAction')}
+          onPress={remove}
+          busy={busy}
+        />
         <Button variant="text" label={t('common.cancel')} onPress={onClose} />
       </View>
     </Sheet>

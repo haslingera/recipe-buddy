@@ -869,3 +869,17 @@ test('translation requests and answers are checked', async () => {
   ]);
   assert.deepEqual(answersFrom('not json', asked), []);
 });
+
+test('selecting several rows', async () => {
+  const { allShownSelected, toggleShown, toggleOne, stillThere } = await import('../src/lib/selection.ts');
+  const none = new Set();
+  assert.equal(allShownSelected(none, []), false);
+  assert.equal(allShownSelected(new Set(['a']), ['a']), true);
+  // Select all adds what is shown and keeps what a filter hides
+  assert.deepEqual([...toggleShown(new Set(['x']), ['a', 'b'])].sort(), ['a', 'b', 'x']);
+  // Once all of it is selected, it selects none of it, but keeps the hidden ones
+  assert.deepEqual([...toggleShown(new Set(['a', 'b', 'x']), ['a', 'b'])], ['x']);
+  assert.deepEqual([...toggleOne(new Set(['a']), 'a')], []);
+  assert.deepEqual([...toggleOne(new Set(['a']), 'b')].sort(), ['a', 'b']);
+  assert.deepEqual([...stillThere(new Set(['a', 'gone']), ['a', 'b'])], ['a']);
+});

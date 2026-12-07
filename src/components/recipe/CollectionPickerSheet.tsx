@@ -8,6 +8,8 @@ import { labelGap } from '@/theme';
 type Props = {
   mode: 'move' | 'copy';
   recipeTitle: string;
+  /** Several recipes moving at once (selected in a list). */
+  count?: number;
   /** The collection the recipe is in now, named in the move's hint. */
   from: Collection | null;
   /** Where it can go: the other collections the account may add to. */
@@ -17,7 +19,7 @@ type Props = {
 };
 
 /** Where a recipe moves to, or where a copy of it goes: one row per collection. */
-export function CollectionPickerSheet({ mode, recipeTitle, from, targets, onPick, onClose }: Props) {
+export function CollectionPickerSheet({ mode, recipeTitle, count = 1, from, targets, onPick, onClose }: Props) {
   const { t } = useLanguage();
 
   return (
@@ -26,7 +28,9 @@ export function CollectionPickerSheet({ mode, recipeTitle, from, targets, onPick
         <Text variant="heading">{mode === 'move' ? t('collections.moveTitle') : t('collections.copyTitle')}</Text>
         <Text variant="hint">
           {mode === 'move' && from
-            ? t('collections.moveHint', { title: recipeTitle, name: spaceName(from, t) })
+            ? count > 1
+              ? t('select.moveRecipesHint', { count, name: spaceName(from, t) })
+              : t('collections.moveHint', { title: recipeTitle, name: spaceName(from, t) })
             : t('collections.copyHint', { title: recipeTitle })}
         </Text>
       </View>
