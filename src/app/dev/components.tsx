@@ -258,8 +258,8 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='FloatingAction placement="inline" round (on a phone, above the tab bar: a full-size raised plus that keeps its size while the page scrolls; the label is its accessible name)'>
-          <FloatingAction placement="inline" round label={t('list.add')} onPress={noop} />
+        <Specimen name='FloatingAction placement="inline" fullSize condensed (on a phone, above the tab bar, once the page scrolls: a plus of the default size; the label is its accessible name)'>
+          <FloatingAction placement="inline" fullSize condensed label={t('list.add')} onPress={noop} />
         </Specimen>
         <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom over a band of the page, a problem with saving above it)'>
           <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />

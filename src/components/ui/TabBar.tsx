@@ -67,7 +67,7 @@ const sink = 96;
  *
  * While the page scrolls down, the bar and the add button condense (quickly, `motion.dock`): the tabs get lower, their
  * labels fold away (from 640px the selected tab keeps its own, so you still see where you are; the others show their
- * name in a tooltip on hover) and the add button becomes a round plus. Scrolling up, the top of a page or another tab
+ * name in a tooltip on hover) and the add button folds to its plus (on a phone keeping its height). Scrolling up, the top of a page or another tab
  * expands them again. A page without a bar (adding a recipe) has them slide down and fade out. A page without an add
  * button (Settings) has the button slide out of sight: into the bar from 640px, off the right edge on a phone.
  * It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
@@ -393,7 +393,7 @@ function AddSlot({
       style={[styles.addAbove, { bottom }]}
     >
       <Animated.View style={{ opacity, transform: slide }}>
-        <ActionButton round label={spec.label} onPress={spec.onPress} icon={spec.icon} />
+        <ActionButton fullSize condensed={condensed} label={spec.label} onPress={spec.onPress} icon={spec.icon} />
       </Animated.View>
     </Animated.View>
   );
