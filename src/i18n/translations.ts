@@ -598,8 +598,20 @@ const de = {
     hintNoWake: 'Größere Schrift zum Kochen',
     take: 'Nimm:',
   },
+  credits: {
+    title: 'Credits',
+    rowHint: 'Womit die App gemacht ist',
+    icons: 'Icons',
+    solar: 'Solar von 480 Design',
+    solarLicense: 'Lizenz CC BY 4.0, Linien etwas kräftiger',
+    fonts: 'Schriften',
+    playfair: 'Playfair Display von Claus Eggers Sørensen',
+    sourceSans: 'Source Sans 3 von Adobe',
+    fontLicense: 'SIL Open Font License 1.1',
+    hint: 'Tippe auf einen Eintrag, um die Lizenz zu lesen.',
+  },
   settings: {
-    iconCredit: 'Icons: Solar von 480 Design, Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0), Linien etwas kräftiger.',
+    about: 'Über die App',
     title: 'Einstellungen',
     language: 'Sprache',
     system: 'Gerätesprache',
@@ -768,7 +780,7 @@ const de = {
     screens: {
       overview: 'Übersicht', add: 'Hinzufügen', fromPhoto: 'Aus Fotos', newRecipe: 'Neues Rezept', recipe: 'Rezeptseite', editRecipe: 'Rezept bearbeiten',
       cookbooks: 'Kochbücher', cookbook: 'Kochbuch', groceries: 'Einkaufsliste', settings: 'Einstellungen', signIn: 'Anmelden', sharing: 'Teilen', importRecipes: 'Rezepte importieren',
-      sentRecipes: 'Gesendete Rezepte', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
+      sentRecipes: 'Gesendete Rezepte', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
       list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline',
@@ -1466,8 +1478,20 @@ const en: Translations = {
     hintNoWake: 'Bigger text for cooking',
     take: 'Take:',
   },
+  credits: {
+    title: 'Credits',
+    rowHint: 'What the app is made with',
+    icons: 'Icons',
+    solar: 'Solar by 480 Design',
+    solarLicense: 'Licensed CC BY 4.0, with slightly thicker lines',
+    fonts: 'Fonts',
+    playfair: 'Playfair Display by Claus Eggers Sørensen',
+    sourceSans: 'Source Sans 3 by Adobe',
+    fontLicense: 'SIL Open Font License 1.1',
+    hint: 'Tap an entry to read its license.',
+  },
   settings: {
-    iconCredit: 'Icons: Solar by 480 Design, licensed CC BY 4.0 (creativecommons.org/licenses/by/4.0), with slightly thicker lines.',
+    about: 'About',
     title: 'Settings',
     language: 'Language',
     system: 'Device language',
@@ -1636,7 +1660,7 @@ const en: Translations = {
     screens: {
       overview: 'Overview', add: 'Add', fromPhoto: 'From photos', newRecipe: 'New recipe', recipe: 'Recipe page', editRecipe: 'Edit recipe',
       cookbooks: 'Cookbooks', cookbook: 'Cookbook', groceries: 'Grocery list', settings: 'Settings', signIn: 'Sign in', sharing: 'Sharing', importRecipes: 'Import recipes',
-      sentRecipes: 'Sent recipes', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
+      sentRecipes: 'Sent recipes', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
       list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline',
