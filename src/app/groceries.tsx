@@ -164,11 +164,14 @@ export default function GroceriesScreen() {
       <View style={styles.tickedBarRow}>
         <Text variant="label">
           {t('groceries.tickedOff', { count: rows.ticked.length })}
-          {' · '}
-          <TextLink
-            label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
-            onPress={() => setTickedOpen((open) => !open)}
-          />
+          {/* Folded away only on a phone, where the list grows from the bottom */}
+          {anchored ? ' · ' : null}
+          {anchored ? (
+            <TextLink
+              label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
+              onPress={() => setTickedOpen((open) => !open)}
+            />
+          ) : null}
         </Text>
         <Text variant="label">
           <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
@@ -234,9 +237,10 @@ export default function GroceriesScreen() {
             <View style={styles.grow} />
             <View onLayout={(event) => setTickedTop(event.nativeEvent.layout.y)}>
               <Presence items={rows.ticked.length ? [{ key: 'ticked', node: tickedLine }] : []} />
+              {/* Right under its line, as on a wide screen */}
+              <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
             </View>
             <PinWhenPassed top={tickedTop} onPinned={setPinned} />
-            <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
             <ScrollToWhen active={tickedOpen} y={tickedTop} />
             {rows.open.length ? (
               <View>
@@ -266,13 +270,8 @@ export default function GroceriesScreen() {
               <Text variant="hint">{t('groceries.allTicked')}</Text>
             )}
             {rows.ticked.length ? (
-              <View style={styles.ticked}>
-                <View style={styles.tickedHeader}>
-                  <Text variant="label">{t('groceries.tickedOff', { count: rows.ticked.length })}</Text>
-                  <Text variant="label">
-                    <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
-                  </Text>
-                </View>
+              <View>
+                {tickedLine}
                 <Presence items={rows.ticked.map(item)} />
               </View>
             ) : null}
@@ -374,12 +373,4 @@ const styles = StyleSheet.create({
   pinned: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, paddingHorizontal: pagePadding, backgroundColor: colors.background },
   tickedBarRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
   sections: { gap: spacing.xl },
-  ticked: { gap: spacing.xs },
-  tickedHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: labelGap,
-    paddingBottom: spacing.xs,
-  },
 });
