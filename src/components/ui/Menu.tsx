@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { colors, radius, shadow, spacing } from '@/theme';
@@ -30,11 +30,24 @@ type Props = {
   tone?: 'default' | 'muted';
 };
 
+/**
+ * Told whether a menu inside is open, so the row it belongs to (`MediaRow`) keeps its hover while it is, and it is
+ * clear which row the menu is for.
+ */
+export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
+
 /** A "⋯" button that opens a small menu below itself. Works the same on iOS, Android and web. */
 export function Menu({ label, closeLabel, actions, size, tone }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const { width } = useWindowDimensions();
   const [position, setPosition] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const opened = useContext(MenuOpenContext);
+  const isOpen = position !== null;
+  useEffect(() => {
+    if (!opened || !isOpen) return;
+    opened(true);
+    return () => opened(false);
+  }, [opened, isOpen]);
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {

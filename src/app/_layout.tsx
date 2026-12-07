@@ -1,19 +1,19 @@
 import { useFonts } from 'expo-font';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
-import { HeaderActions, IconButton, useCompact } from '@/components/ui';
+import { useCompact } from '@/components/ui';
 import { AppTabBar } from '@/components/navigation/AppTabBar';
+import { backHeaderLeft, tabHeaderLeft } from '@/components/navigation/headerButtons';
 import { WebStyles } from '@/components/WebStyles';
-import { ArrowLeftIcon } from '@/components/ui/icons';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
-import { colors, fontFiles, fonts, pagePadding } from '@/theme';
+import { colors, fontFiles, fonts } from '@/theme';
 
 // Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
 export const unstable_settings = { anchor: 'index' };
@@ -63,13 +63,9 @@ export default function RootLayout() {
 
 const noTitle = () => null;
 
-// Nothing to go back to on the list. On the web the bar puts its title 4px after the left slot, so this slot is the
-// rest of the way to the content's edge (pagePadding), and the title lines up with the cards
-const listLeft = Platform.OS === 'web' ? () => <View style={{ width: pagePadding - 4 }} /> : () => null;
-
 // A tab's page (see src/lib/tabs.ts) isn't deeper than the one before it: no back button, no swiping back, and it
 // appears at once when its tab is chosen
-const tabPage = { headerLeft: listLeft, headerBackVisible: false, gestureEnabled: false, animation: 'none' } as const;
+const tabPage = { headerLeft: tabHeaderLeft, headerBackVisible: false, gestureEnabled: false, animation: 'none' } as const;
 
 function AppStack() {
   useTestLogin();
@@ -88,28 +84,8 @@ function AppStack() {
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         contentStyle: { backgroundColor: colors.background },
-        // On the web the library's back button is a PNG arrow labelled in English ("…, back") with its own
-        // spacing, so it is replaced by our icon button. It is always there (except on the list itself): a page
-        // opened directly has nothing to go back to, so the button leads to the list. iOS and Android keep their
-        // native back button.
-        headerLeft:
-          Platform.OS === 'web'
-            ? ({ canGoBack, label }) => (
-                <HeaderActions side="left">
-                  <IconButton
-                    icon={ArrowLeftIcon}
-                    label={
-                      canGoBack
-                        ? label
-                          ? t('common.backTo', { title: label })
-                          : t('common.back')
-                        : t('common.backTo', { title: t('list.title') })
-                    }
-                    onPress={canGoBack ? router.back : () => router.replace('/')}
-                  />
-                </HeaderActions>
-              )
-            : undefined,
+        // Our back button on the web, the native one on iOS and Android (`headerButtons.tsx`)
+        headerLeft: backHeaderLeft,
       }}
     >
       {/* These pages show their title in the bar on a phone and large in the content (PageHeader) from 640px. `title` also names the tab and "back" */}

@@ -140,8 +140,18 @@ export function shows(state: unknown): boolean {
  * button was, Select all (or none) at the right end, the count as the title (the page sets it). Without a selection,
  * or from 640px, nothing changes.
  */
-export function selectionBarOptions(selection: SelectionProps | null, compact: boolean) {
-  if (!selection || !compact) return {};
+type BarSlot = ((props: never) => ReactNode) | undefined;
+
+export function selectionBarOptions<Restore extends { headerLeft?: BarSlot; headerRight?: BarSlot; gestureEnabled: boolean }>(
+  selection: SelectionProps | null,
+  compact: boolean,
+  /**
+   * What the bar has when not selecting, to put back once the selection ends: a page's options are only ever merged,
+   * so Cancel and Select all would otherwise stay.
+   */
+  restore: Restore,
+) {
+  if (!selection || !compact) return { headerRight: undefined, ...restore };
   return {
     headerLeft: () => (
       <HeaderActions side="left">

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, photoAspectRatio, radius, spacing } from '@/theme';
@@ -7,6 +7,7 @@ import { CheckMark } from './CheckRow';
 import { haptics, withTap } from './haptics';
 import { ChefHatIcon } from './icons';
 import { hoverGroup, instantPress, interaction } from './interaction';
+import { MenuOpenContext } from './Menu';
 import { controlMetrics } from './size';
 import { fillStyle, SurfaceContext } from './surface';
 import { Text } from './Text';
@@ -64,6 +65,8 @@ export function MediaRow({
   const selecting = selected !== undefined;
   const marked = useToggleValue(selecting, motion.base);
   const grouped = Boolean(trailing) || selecting;
+  const [pressed, setPressed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const inner = (
     <>
@@ -102,8 +105,17 @@ export function MediaRow({
   }
 
   return (
-    // The row and its control are one hover, as one shape; a selected row keeps that fill
-    <View {...hoverGroup.row('pill')} style={[styles.group, selected && styles.selected, dimmed ? styles.dimmed : null]}>
+    // The row and its control are one hover, as one shape; a selected row keeps that fill, and so does a row whose menu
+    // is open, so it is clear what the menu is for. Pressing fills all of it too, wherever it was pressed.
+    <View
+      {...hoverGroup.row('pill')}
+      style={[
+        styles.group,
+        (selected || menuOpen) && styles.selected,
+        pressed && fillStyle('pressed'),
+        dimmed ? styles.dimmed : null,
+      ]}
+    >
       <Pressable
         {...instantPress}
         accessibilityRole={selecting ? 'checkbox' : onPress ? 'link' : undefined}
@@ -112,13 +124,26 @@ export function MediaRow({
         disabled={!onPress}
         onPress={onPress ? (selecting ? withSelectTick(onPress) : withTap(onPress)) : undefined}
         onLongPress={onLongPress && !selecting ? withSelectTick(onLongPress) : undefined}
-        // The hover is the group's; pressing still shows on the part pressed
-        style={(state) => [styles.row, styles.inGroup, interaction(state) === 'pressed' ? fillStyle('pressed') : null]}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        style={[styles.row, styles.inGroup]}
       >
         {inner}
       </Pressable>
-      {/* The control and the mark share one place at the end, so a row looks the same while selecting */}
-      <View style={styles.end}>
+      {/* The control and the mark share one place at the end, so a row looks the same while selecting; then the mark is
+          part of the row to press (its own press, hidden from a screen reader, for which the row is the checkbox) */}
+      <Pressable
+        {...instantPress}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden={selecting ? true : undefined}
+        tabIndex={-1}
+        disabled={!selecting || !onPress}
+        onPress={selecting && onPress ? withSelectTick(onPress) : undefined}
+        onPressIn={selecting ? () => setPressed(true) : undefined}
+        onPressOut={selecting ? () => setPressed(false) : undefined}
+        style={styles.end}
+      >
         {trailing ? (
           <Animated.View
             pointerEvents={selecting ? 'none' : 'auto'}
@@ -126,8 +151,10 @@ export function MediaRow({
             style={{ opacity: marked.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}
           >
             {/* Its own view: the crossfade's opacity is set inline and would win over the hover's */}
-            <View {...(revealTrailing && !selecting ? hoverGroup.reveal : {})}>
-              <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider>
+            <View {...(revealTrailing && !selecting && !menuOpen ? hoverGroup.reveal : {})}>
+              <SurfaceContext.Provider value="filled">
+                <MenuOpenContext.Provider value={setMenuOpen}>{trailing}</MenuOpenContext.Provider>
+              </SurfaceContext.Provider>
             </View>
           </Animated.View>
         ) : null}
@@ -144,7 +171,7 @@ export function MediaRow({
         >
           <CheckMark checked={Boolean(selected)} />
         </Animated.View>
-      </View>
+      </Pressable>
     </View>
   );
 }
