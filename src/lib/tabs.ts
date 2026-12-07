@@ -26,6 +26,7 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
   'cookbook/[id]',
   'sharing',
   'sent-recipes',
+  'grocery-suggestions',
   'dev/components',
 ]);
 

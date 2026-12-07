@@ -101,9 +101,20 @@ export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?:
   historyListeners.forEach((listener) => listener());
 }
 
-/** Forgets a suggestion from the history (holding its chip). */
+/** Forgets a suggestion from the history (holding its chip, or its row in Settings › Suggestions). */
 export function forget(name: string) {
   history = forgetBought(readHistory(), name);
+  try {
+    localStorage.setItem(historyKey, JSON.stringify(history));
+  } catch {
+    // Without storage it is forgotten until the app closes
+  }
+  historyListeners.forEach((listener) => listener());
+}
+
+/** Forgets every suggestion from the history (Settings › Suggestions). */
+export function forgetAll() {
+  history = [];
   try {
     localStorage.setItem(historyKey, JSON.stringify(history));
   } catch {

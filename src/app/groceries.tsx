@@ -62,10 +62,6 @@ export default function GroceriesScreen() {
   );
   useStayAwake(focused);
 
-  // Rows added in the last moments light up as they come (by this device or, through sync, by someone else)
-  const [openedAt] = useState(() => new Date().toISOString());
-  const isNew = (row: GroceryRow) => !row.ticked && row.items.some((item) => item.createdAt > openedAt);
-
   // On a phone there is nothing to see for editing, so a line under the list says how, until it has been done once
   const [editHint, setEditHint] = useState(() => !readFlag(editHintKey));
   const openEditor = (row: GroceryRow) => {
@@ -89,7 +85,6 @@ export default function GroceriesScreen() {
         // Ticking is what a row is for while shopping: it moves to the other section at once
         onChange={(checked) => tick(row, checked)}
         onLongPress={() => startEditing(row)}
-        flash={isNew(row)}
         // With a mouse there is no holding: a pencil shows while the row is hovered
         trailing={
           hasTouch ? undefined : (

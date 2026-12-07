@@ -996,11 +996,8 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
-      <Specimen name="CheckRow flash onLongPress (a grocery just added lights up in mustard and fades; holding it edits, a tap ticks)">
-        <View>
-          <CheckRow key={`flash-${flash}`} flash value="1 l" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} onLongPress={noop} />
-          <Button variant="secondary" size="small" fit label={t('catalog.replay')} onPress={() => setFlash(flash + 1)} />
-        </View>
+      <Specimen name="CheckRow onLongPress (a grocery: a tap ticks, holding it edits)">
+        <CheckRow value="1 l" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} onLongPress={noop} />
       </Specimen>
       <Specimen name="CheckRow size=&quot;small&quot; (36px, for a list that is read as much as it is ticked)">
         <View>

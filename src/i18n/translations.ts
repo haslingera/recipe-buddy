@@ -5,6 +5,16 @@ const de = {
     groceries: 'Einkaufsliste',
     settings: 'Einstellungen',
   },
+  grocerySuggestions: {
+    title: 'Vorschläge',
+    lead: 'Was du schon einmal auf die Einkaufsliste gesetzt hast, wird dir beim Eintippen vorgeschlagen, mit der Menge vom letzten Mal. Die Liste bleibt auf diesem Gerät.',
+    forget: '%{name} vergessen',
+    forgetAll: 'Alle vergessen',
+    forgetAllTitle: 'Alle Vorschläge vergessen?',
+    forgetAllText: 'Beim Eintippen werden dann nur noch Artikel aus dem Wörterbuch vorgeschlagen.',
+    emptyTitle: 'Noch nichts gemerkt',
+    emptyText: 'Was du auf die Einkaufsliste setzt, merkt sich die App hier und schlägt es dir beim nächsten Mal vor.',
+  },
   groceries: {
     title: 'Einkaufsliste',
     add: 'Artikel hinzufügen',
@@ -652,6 +662,11 @@ const de = {
     exportEmpty: 'Noch keine Rezepte zum Exportieren',
     exportFailed: 'Der Export hat nicht geklappt. Versuch es noch einmal.',
     recipesNote: 'Einen Export kannst du hier wieder importieren, auf jedem Gerät.',
+    grocerySection: 'Einkaufsliste',
+    grocerySuggestions: 'Vorschläge',
+    grocerySuggestionsCount: '%{count} gemerkte Artikel',
+    grocerySuggestionsOne: '1 gemerkter Artikel',
+    grocerySuggestionsNone: 'Was du hinzufügst, wird hier gemerkt',
   },
   recipeFiles: {
     title: 'Rezepte importieren',
@@ -780,7 +795,7 @@ const de = {
     screens: {
       overview: 'Übersicht', add: 'Hinzufügen', fromPhoto: 'Aus Fotos', newRecipe: 'Neues Rezept', recipe: 'Rezeptseite', editRecipe: 'Rezept bearbeiten',
       cookbooks: 'Kochbücher', cookbook: 'Kochbuch', groceries: 'Einkaufsliste', settings: 'Einstellungen', signIn: 'Anmelden', sharing: 'Teilen', importRecipes: 'Rezepte importieren',
-      sentRecipes: 'Gesendete Rezepte', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
+      sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
       list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline',
@@ -884,6 +899,16 @@ const en: Translations = {
     cookbooks: 'Cookbooks',
     groceries: 'Grocery list',
     settings: 'Settings',
+  },
+  grocerySuggestions: {
+    title: 'Suggestions',
+    lead: 'What you have put on the grocery list before is suggested as you type, with the amount from last time. The list stays on this device.',
+    forget: 'Forget %{name}',
+    forgetAll: 'Forget all',
+    forgetAllTitle: 'Forget all suggestions?',
+    forgetAllText: 'Typing will then only suggest items from the dictionary.',
+    emptyTitle: 'Nothing remembered yet',
+    emptyText: 'What you put on the grocery list is remembered here and suggested next time.',
   },
   groceries: {
     title: 'Grocery list',
@@ -1532,6 +1557,11 @@ const en: Translations = {
     exportEmpty: 'No recipes to export yet',
     exportFailed: "The export didn't work. Try again.",
     recipesNote: 'An export can be imported here again, on any device.',
+    grocerySection: 'Grocery list',
+    grocerySuggestions: 'Suggestions',
+    grocerySuggestionsCount: '%{count} remembered items',
+    grocerySuggestionsOne: '1 remembered item',
+    grocerySuggestionsNone: 'What you add is remembered here',
   },
   recipeFiles: {
     title: 'Import recipes',
@@ -1660,7 +1690,7 @@ const en: Translations = {
     screens: {
       overview: 'Overview', add: 'Add', fromPhoto: 'From photos', newRecipe: 'New recipe', recipe: 'Recipe page', editRecipe: 'Edit recipe',
       cookbooks: 'Cookbooks', cookbook: 'Cookbook', groceries: 'Grocery list', settings: 'Settings', signIn: 'Sign in', sharing: 'Sharing', importRecipes: 'Import recipes',
-      sentRecipes: 'Sent recipes', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
+      sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
       list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline',
