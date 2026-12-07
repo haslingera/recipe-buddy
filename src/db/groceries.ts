@@ -102,6 +102,22 @@ export async function tickGroceries(db: SQLiteDatabase, ids: string[], ticked: b
   });
 }
 
+/** The first item takes the change; the others of the row go (see `RecipeRepository.editGroceries`). */
+export async function editGroceries(db: SQLiteDatabase, ids: string[], change: Pick<GroceryItem, 'name' | 'amount' | 'unit'>) {
+  const [first, ...rest] = ids;
+  if (!first) return;
+  const now = new Date().toISOString();
+  await db.runAsync(
+    'UPDATE groceries SET name = ?, amount = ?, unit = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+    change.name,
+    change.amount,
+    change.unit,
+    now,
+    first,
+  );
+  if (rest.length) await removeGroceries(db, rest);
+}
+
 /** Kept as a delete mark while the account has it, like a recipe. */
 export async function removeGroceries(db: SQLiteDatabase, ids: string[]) {
   const now = new Date().toISOString();

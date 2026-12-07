@@ -364,6 +364,23 @@ const repository: RecipeRepository = {
       .modify({ tickedAt: ticked ? now : null, updatedAt: now, changed: 1 });
     notify();
   },
+  editGroceries: async (ids, change) => {
+    const groceries = getDatabase().groceries;
+    const [first, ...rest] = ids;
+    if (!first) return;
+    const now = new Date().toISOString();
+    await getDatabase().transaction('rw', groceries, async () => {
+      const item = await groceries.get(first);
+      if (item && !item.deletedAt) await groceries.put({ ...item, ...change, updatedAt: now, changed: 1 });
+      // The others of the row go, as the new amount replaces their total
+      for (const other of await groceries.bulkGet(rest)) {
+        if (!other || other.deletedAt) continue;
+        if (other.onAccount) await groceries.put({ ...other, deletedAt: now, updatedAt: now, changed: 1 });
+        else await groceries.delete(other.id);
+      }
+    });
+    notify();
+  },
   removeGroceries: async (ids) => {
     const groceries = getDatabase().groceries;
     const now = new Date().toISOString();

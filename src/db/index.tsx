@@ -23,6 +23,7 @@ import {
   listGroceries,
   markGroceryUploaded,
   removeGroceries,
+  editGroceries,
   tickGroceries,
 } from './groceries';
 import { migrateDb } from './migrations';
@@ -151,6 +152,10 @@ export function useRecipeRepository(): RecipeRepository {
       },
       removeGroceries: async (ids) => {
         await removeGroceries(db, ids);
+        notify();
+      },
+      editGroceries: async (ids, change) => {
+        await editGroceries(db, ids, change);
         notify();
       },
       savePhoto,

@@ -38,6 +38,13 @@ type Props = {
    * of the check. Ticking it then ticks all.
    */
   mixed?: boolean;
+  /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
+  onLongPress?: () => void;
+  /**
+   * Just added: the row lights up in a mustard wash that fades away (about a second), so the eye finds what came in.
+   * Only on its first showing.
+   */
+  flash?: boolean;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -60,7 +67,7 @@ const clear = 'rgba(62, 90, 59, 0)';
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
  * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
  */
-export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false }: Props) {
+export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false, onLongPress, flash = false }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
@@ -75,6 +82,16 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
     const id = draw.addListener(({ value }) => setDrawn(value));
     return () => draw.removeListener(id);
   }, [draw]);
+  // The wash of a row just added, fading out once
+  const [wash] = useState(() => new Animated.Value(flash && !reduce ? 1 : 0));
+  useEffect(() => {
+    if (!flash || reduce) return;
+    const animation = Animated.timing(wash, { toValue: 0, duration: flashTime, delay: motion.base, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+    // Only as it comes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // The mark's room on the left, as much as above and below it, so a hover reaches equally far past the mark on every
   // side and its corners run alongside the mark's
   const room = (height - mark) / 2;
@@ -105,6 +122,7 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
 
   const content = (
     <>
+      {flash ? <Animated.View pointerEvents="none" style={[styles.wash, { opacity: wash }]} /> : null}
       <Animated.View
         style={[
           styles.mark,
@@ -139,6 +157,12 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
       haptics.select();
       onChange(!checked);
     },
+    onLongPress: onLongPress
+      ? () => {
+          haptics.tap();
+          onLongPress();
+        }
+      : undefined,
     hitSlop,
   };
 
@@ -182,7 +206,12 @@ const trailingInset = spacing.xs;
 const rowHeight = controlMetrics('small').height + 2 * trailingInset;
 const rowRoom = (rowHeight - mark) / 2;
 
+// How long the wash of a row just added takes to fade
+const flashTime = 1200;
+
 const styles = StyleSheet.create({
+  // Fills the row, behind its content, with its corners
+  wash: { ...StyleSheet.absoluteFill, borderRadius: markRadius + spacing.s, backgroundColor: colors.mustardWash },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

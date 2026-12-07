@@ -996,6 +996,12 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
+      <Specimen name="CheckRow flash onLongPress (a grocery just added lights up in mustard and fades; holding it edits, a tap ticks)">
+        <View>
+          <CheckRow key={`flash-${flash}`} flash value="1 l" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} onLongPress={noop} />
+          <Button variant="secondary" size="small" fit label={t('catalog.replay')} onPress={() => setFlash(flash + 1)} />
+        </View>
+      </Specimen>
       <Specimen name="CheckRow size=&quot;small&quot; (36px, for a list that is read as much as it is ticked)">
         <View>
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
@@ -1543,28 +1549,57 @@ function ComposerPlayground() {
   const { t } = useLanguage();
   const [text, setText] = useState('');
   const [added, setAdded] = useState<string[]>([]);
-  const suggestions = [t('catalog.sampleIngredient'), t('tabs.groceries')].filter((name) => name.toLowerCase().includes(text.trim().toLowerCase()));
+  const typed = text.trim().toLowerCase();
+  const names = [t('catalog.sampleIngredient'), t('tabs.groceries')];
+  const suggestions = names
+    .filter((name) => name.toLowerCase().includes(typed))
+    .map((name, index) => {
+      const at = name.toLowerCase().indexOf(typed);
+      return {
+        key: name,
+        label: name,
+        icon: index === 0 ? ClockIcon : PlusIcon,
+        detail: index === 0 ? '500 g' : undefined,
+        match: typed ? ([at, at + typed.length] as [number, number]) : null,
+      };
+    });
+  const props = {
+    placement: 'inline' as const,
+    value: text,
+    onChangeText: setText,
+    onClose: noop,
+    doneLabel: t('groceries.done'),
+    placeholder: t('groceries.placeholder'),
+  };
   return (
-    <Specimen name='Composer placement="inline" (docked on the keyboard on a page; Return or the arrow adds and keeps it open)'>
-      <View>
-        {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
+    <>
+      <Specimen name='Composer placement="inline" (docked on the keyboard on a page: slides up, no dark layer; the round + or Return adds and keeps it open; Done or a swipe down on its top closes it; suggestions with what kind they are, the typed part bold)'>
+        <View>
+          {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
+          <Composer
+            {...props}
+            title={t('groceries.addTitle')}
+            onSubmit={() => {
+              if (text.trim()) setAdded([...added, text.trim()]);
+              setText('');
+            }}
+            submitLabel={t('groceries.submit')}
+            suggestions={suggestions}
+            onSuggestion={(name) => setAdded([...added, name])}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="Composer editing (one thing: a bin before the field, the round button saves with a check)">
         <Composer
-          placement="inline"
-          value={text}
-          onChangeText={setText}
-          onSubmit={() => {
-            if (text.trim()) setAdded([...added, text.trim()]);
-            setText('');
-          }}
-          onClose={noop}
-          placeholder={t('groceries.placeholder')}
-          submitLabel={t('groceries.submit')}
-          suggestions={suggestions.map((name) => ({ key: name, label: name }))}
-          suggestionsLabel={t('groceries.boughtBefore')}
-          onSuggestion={(name) => setAdded([...added, name])}
+          {...props}
+          value="500 g flour"
+          title={t('groceries.editTitle')}
+          onSubmit={noop}
+          submitLabel={t('groceries.save')}
+          editing={{ removeLabel: t('groceries.removeItem'), onRemove: noop }}
         />
-      </View>
-    </Specimen>
+      </Specimen>
+    </>
   );
 }
 

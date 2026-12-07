@@ -6,6 +6,7 @@ import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 import { caret } from './caret';
 import { ChoiceChips } from './ChoiceChips';
 import { Field } from './Field';
+import { FocusHalo, focusedFrame } from './FocusHalo';
 import { haptics } from './haptics';
 import { XIcon } from './icons';
 import { instantPress, interaction, keyOf, noAutofill } from './interaction';
@@ -62,8 +63,9 @@ export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor,
         onPress={() => input.current?.focus()}
         accessible={false}
         {...frameProps}
-        style={[styles.frame, focused && styles.focused]}
+        style={[styles.frame, focused && focusedFrame]}
       >
+        <FocusHalo visible={focused} />
         {tags.map((tag) => (
           <View key={tag} style={styles.tag}>
             <Text variant="label" style={styles.tagText}>
@@ -151,7 +153,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   // On the web the frame shows focus like a text field (WebStyles); on iOS and Android it turns accent
-  focused: Platform.select({ web: {}, default: { borderColor: colors.accent } }),
   tag: {
     height: chipHeight,
     flexDirection: 'row',

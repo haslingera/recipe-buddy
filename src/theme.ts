@@ -178,6 +178,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
+  /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
+  sheet: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -8 },
+    elevation: 12,
+  },
   /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
   floatingAction: {
     shadowColor: colors.text,

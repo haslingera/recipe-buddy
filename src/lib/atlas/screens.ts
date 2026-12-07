@@ -138,6 +138,7 @@ export const atlasGroups: AtlasGroup[] = [
           // With no recipes the list is empty too
           { key: 'list', label: 'groceriesList', path: '/groceries' },
           { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
+          { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
         ],
       },
     ],

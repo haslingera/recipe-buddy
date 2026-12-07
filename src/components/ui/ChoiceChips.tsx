@@ -1,13 +1,28 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { colors, pagePadding, radius, spacing } from '@/theme';
+import { colors, fonts, pagePadding, radius, spacing } from '@/theme';
 
 import { fillStyle } from './surface';
 import { haptics } from './haptics';
+import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
-export type ChoiceOption = { key: string; label: string };
+export type ChoiceOption = {
+  key: string;
+  label: string;
+  /** A small accent icon before the label, saying what kind of suggestion it is (bought before, from the dictionary). */
+  icon?: Icon;
+  /** A quieter word after the label, e.g. the amount bought last time ("1 l"). */
+  detail?: string;
+  /**
+   * The part of the label that matches what is typed, [start, end): then the label is set in the regular weight with
+   * only that part bold, as a suggestion while typing.
+   */
+  match?: [number, number] | null;
+  /** Holding the chip (touch, or a long click): e.g. forgetting a suggestion. */
+  onLongPress?: () => void;
+};
 
 type Props = {
   options: ChoiceOption[];
@@ -44,10 +59,28 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
           haptics.select();
           onSelect(option.key);
         }}
-        style={(state) => [styles.chip, isSelected ? styles.selected : fillStyle(interaction(state))]}
+        onLongPress={
+          option.onLongPress
+            ? () => {
+                haptics.tap();
+                option.onLongPress?.();
+              }
+            : undefined
+        }
+        style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? styles.selected : fillStyle(interaction(state))]}
       >
-        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={styles.label}>
-          {option.label}
+        {option.icon ? <option.icon size={16} color={colors.accent} /> : null}
+        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, option.match !== undefined && styles.regular]}>
+          {option.match
+            ? [
+                option.label.slice(0, option.match[0]),
+                <Text key="match" variant="label" style={styles.label}>
+                  {option.label.slice(option.match[0], option.match[1])}
+                </Text>,
+                option.label.slice(option.match[1]),
+              ]
+            : option.label}
+          {option.detail ? <Text variant="hint" style={styles.label}>{` · ${option.detail}`}</Text> : null}
         </Text>
       </Pressable>
     );
@@ -75,13 +108,19 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 36,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
+  withIcon: { paddingStart: 10 },
   selected: { backgroundColor: colors.green, borderColor: colors.green },
   label: { fontSize: 14 },
+  // A suggestion while typing: only the part that matches is bold
+  regular: { fontFamily: fonts.body },
 });
 
