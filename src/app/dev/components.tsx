@@ -87,7 +87,7 @@ import {
   SheetPresence,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -1587,7 +1587,7 @@ function ComposerPlayground() {
       return {
         key: name,
         label: name,
-        icon: index === 0 ? ClockIcon : PlusIcon,
+        icon: added.includes(name) ? CheckIcon : index === 0 ? ClockIcon : PlusIcon,
         detail: index === 0 ? '500 g' : undefined,
         match: typed ? ([at, at + typed.length] as [number, number]) : null,
       };
@@ -1602,7 +1602,7 @@ function ComposerPlayground() {
   };
   return (
     <>
-      <Specimen name='Composer placement="inline" (docked on the keyboard on a page: slides up, no dark layer; the round + or Return adds and keeps it open; Done or a swipe down on its top closes it; suggestions with what kind they are, the typed part bold)'>
+      <Specimen name='Composer placement="inline" (docked on the keyboard on a page: slides up, no dark layer; the round + or Return adds and keeps it open; Done or a swipe down on its top closes it; suggestions with what kind they are, the typed part bold; one already added is chosen, green with a check, and tapping it takes it off)'>
         <View>
           {added.length ? <Text variant="hint">{added.join(' · ')}</Text> : null}
           <Composer
@@ -1614,7 +1614,8 @@ function ComposerPlayground() {
             }}
             submitLabel={t('groceries.submit')}
             suggestions={suggestions}
-            onSuggestion={(name) => setAdded([...added, name])}
+            chosenSuggestions={added}
+            onSuggestion={(name) => setAdded(added.includes(name) ? added.filter((other) => other !== name) : [...added, name])}
           />
         </View>
       </Specimen>

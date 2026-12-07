@@ -69,7 +69,7 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
         }
         style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? styles.selected : fillStyle(interaction(state))]}
       >
-        {option.icon ? <option.icon size={16} color={colors.accent} /> : null}
+        {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.accent} /> : null}
         <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, option.match !== undefined && styles.regular]}>
           {option.match
             ? [
@@ -80,7 +80,7 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
                 option.label.slice(option.match[1]),
               ]
             : option.label}
-          {option.detail ? <Text variant="hint" style={styles.label}>{` · ${option.detail}`}</Text> : null}
+          {option.detail ? <Text variant="hint" color={isSelected ? colors.onAccent : undefined} style={styles.label}>{` · ${option.detail}`}</Text> : null}
         </Text>
       </Pressable>
     );

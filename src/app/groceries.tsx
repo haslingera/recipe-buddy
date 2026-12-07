@@ -23,11 +23,11 @@ import {
 } from '@/components/ui';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
-import { BasketIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
+import { BasketIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
-import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
+import { grocerySuggestions, newestLast, onList, type GroceryRow } from '@/lib/groceries';
 import { dictionaryIn, groceryStaples } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
@@ -134,6 +134,11 @@ export default function GroceriesScreen() {
   const pick = (index: string) => {
     const entry = suggestions[Number(index)];
     if (!entry) return;
+    // On the list already: tapping it again takes it off (unless an amount was typed, which adds that much)
+    if (entry.onList && typed.amount === null) {
+      remove(rows?.open.filter((row) => onList(entry.name, row.items)) ?? []);
+      return;
+    }
     add([
       {
         name: entry.name,
@@ -301,12 +306,13 @@ export default function GroceriesScreen() {
             key: String(index),
             // A chip names the thing on its own, so it starts with a capital however it was typed
             label: shownIngredientName(entry.name, false),
-            icon: entry.source === 'history' ? ClockIcon : PlusIcon,
+            icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
             detail: entry.source === 'history' && entry.amount !== null ? groceryQuantity(entry, language) : undefined,
             match: entry.match,
             // Things added before stay suggestions until they are held, which forgets them
             onLongPress: entry.source === 'history' ? () => forget(entry.name) : undefined,
           }))}
+          chosenSuggestions={suggestions.flatMap((entry, index) => (entry.onList ? [String(index)] : []))}
           onSuggestion={pick}
           onHeight={setComposerHeight}
           editing={

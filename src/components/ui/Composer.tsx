@@ -31,6 +31,8 @@ type Props = {
   submitLabel: string;
   /** Things to pick instead of typing them, above the field; none hides the row. */
   suggestions?: ChoiceOption[];
+  /** Keys of suggestions shown as chosen (green, with a check): already on the list, tapping takes them off. */
+  chosenSuggestions?: string[];
   onSuggestion?: (key: string) => void;
   /** Changing one thing instead of adding: the round button saves (a check), and a bin before the field removes it. */
   editing?: { removeLabel: string; onRemove: () => void } | null;
@@ -59,6 +61,7 @@ export function Composer({
   placeholder,
   submitLabel,
   suggestions = [],
+  chosenSuggestions,
   onSuggestion,
   editing,
   placement = 'docked',
@@ -192,6 +195,7 @@ export function Composer({
             {suggestions.length ? (
               <ChoiceChips
                 options={suggestions}
+                selectedKeys={chosenSuggestions}
                 scroll
                 keepKeyboard
                 onTouchStart={refocus}

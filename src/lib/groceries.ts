@@ -185,6 +185,8 @@ export type GrocerySuggestion = {
   source: 'history' | 'dictionary';
   /** Where the typed text is in the name, to show it in bold; null while nothing is typed. */
   match: [start: number, end: number] | null;
+  /** Still to buy on the list: shown as chosen, and tapping it takes it off again. */
+  onList: boolean;
 };
 
 // Without case or accents, so "apfel" finds "Äpfel"
@@ -195,7 +197,7 @@ const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g
  * row is never empty before typing). Typing: things bought
  * before, then the dictionary's (`groceryDictionary`, in the app's language), each kind with the names that start with
  * it first and then those with a word that does. A name is suggested once, and what is on the list still to buy is
- * left out.
+ * marked (`onList`).
  */
 export function grocerySuggestions(
   history: BoughtBefore,
@@ -210,18 +212,19 @@ export function grocerySuggestions(
   const seen = new Set<string>();
   const fresh = (name: string) => {
     const key = loose(name);
-    if (seen.has(key) || onList(name, items)) return false;
+    if (seen.has(key)) return false;
     seen.add(key);
     return true;
   };
+  const marked = (entry: Omit<GrocerySuggestion, 'onList'>): GrocerySuggestion => ({ ...entry, onList: onList(entry.name, items) });
   if (!text) {
-    const bought: GrocerySuggestion[] = history
+    const bought: Omit<GrocerySuggestion, 'onList'>[] = history
       .filter((entry) => fresh(entry.name))
       .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: null }));
-    const common: GrocerySuggestion[] = staples
+    const common: Omit<GrocerySuggestion, 'onList'>[] = staples
       .filter((name) => fresh(name))
       .map((name) => ({ name, unit: '', amount: null, source: 'dictionary', match: null }));
-    return [...bought, ...common].slice(0, limit);
+    return [...bought, ...common].slice(0, limit).map(marked);
   }
   const rank = (name: string) => {
     const key = loose(name);
@@ -239,12 +242,12 @@ export function grocerySuggestions(
     const at = name.toLocaleLowerCase().indexOf(typed.trim().toLocaleLowerCase());
     return at >= 0 ? [at, at + typed.trim().length] : null;
   };
-  const fromHistory: GrocerySuggestion[] = ranked(history)
+  const fromHistory: Omit<GrocerySuggestion, 'onList'>[] = ranked(history)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: matchIn(entry.name) }));
   // An entry ranks by the best of its names; it is suggested under its own
   const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] } : word));
-  const fromDictionary: GrocerySuggestion[] = words
+  const fromDictionary: Omit<GrocerySuggestion, 'onList'>[] = words
     .map((entry, index) => {
       const fits = [entry.name, ...entry.also].map(rank).filter((value) => value >= 0);
       return { entry, index, rank: fits.length ? Math.min(...fits) : -1 };
@@ -254,5 +257,5 @@ export function grocerySuggestions(
     .map((candidate) => candidate.entry)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
-  return [...fromHistory, ...fromDictionary].slice(0, limit);
+  return [...fromHistory, ...fromDictionary].slice(0, limit).map(marked);
 }

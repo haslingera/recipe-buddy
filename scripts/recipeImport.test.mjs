@@ -924,12 +924,27 @@ test('grocery suggestions: history first, then the dictionary', () => {
   assert.deepEqual(grocerySuggestions([], words, 'möhr', []).map((s) => [s.name, s.match]), [['Karotten', null]]);
   assert.deepEqual(grocerySuggestions([], words, 'erdä', []).map((s) => s.name), ['Kartoffeln']);
   assert.deepEqual(grocerySuggestions([], words, 'rüb', []).map((s) => s.name), ['Rüben', 'Karotten']);
-  // Nothing typed: staples after what was bought before, without what is on the list or already suggested
+  // Nothing typed: staples after what was bought before, each once, what is on the list marked
   assert.deepEqual(
-    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source]),
-    [['Bananas', 'history'], ['Milk', 'history'], ['Bread', 'dictionary']],
+    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source, s.onList]),
+    [['Bananas', 'history', false], ['Milk', 'history', false], ['Bread', 'dictionary', false], ['Eggs', 'dictionary', true]],
   );
-  assert.deepEqual(grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => s.name), ['Mince', 'Mint', 'Oat milk']);
+  // What is still to buy stays, marked as on the list
+  assert.deepEqual(
+    grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => [s.name, s.onList]),
+    [['Milk', true], ['Mince', false], ['Mint', false], ['Oat milk', false]],
+  );
+});
+
+test('the grocery dictionary has each name once', async () => {
+  const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  for (const language of ['en', 'de']) {
+    const names = groceryDictionary.map((entry) => entry[language].toLocaleLowerCase());
+    assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), [], language);
+    // Another name is never an entry of its own
+    const others = dictionaryIn(language).flatMap((word) => word.also.map((name) => name.toLocaleLowerCase()));
+    assert.deepEqual(others.filter((name) => names.includes(name)), [], language);
+  }
 });
 
 test('selecting several rows', async () => {
