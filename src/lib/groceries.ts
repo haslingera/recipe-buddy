@@ -3,6 +3,7 @@
 import type { GroceryInput, GroceryItem, Ingredient } from '@/types/recipe';
 
 import { combined } from './combinedIngredients';
+import { shortIngredientName } from './ingredientName';
 import { roundAmount } from './unitConversion';
 
 /** One row of the list: every item of the same name and unit, all ticked or none. */
@@ -104,7 +105,9 @@ export function recipeGroceries(
   recipe: { id: string; title: string; ingredients: Pick<Ingredient, 'amount' | 'unit' | 'name'>[] },
   factor = 1,
 ): RecipeGrocery[] {
-  return combined(recipe.ingredients)
+  // Only what to buy: "flat-leaf parsley, finely chopped (for garnish)" goes on the list as "flat-leaf parsley", and
+  // the same thing prepared two ways is one line
+  return combined(recipe.ingredients.map((ingredient) => ({ ...ingredient, name: shortIngredientName(ingredient.name) })))
     .filter((line) => line.name.trim())
     .map((line, index) => ({
       key: `${index}|${nameKey(line.name)}`,

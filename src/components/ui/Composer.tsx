@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { Animated, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
@@ -91,8 +91,11 @@ export function Composer({
   }, [docked, reduce, rise]);
 
   // It slides back down, then the page takes it away
+  const leaving = useRef(false);
   const close = () => {
     if (closing.current) clearTimeout(closing.current);
+    if (leaving.current) return;
+    leaving.current = true;
     input.current?.blur();
     if (!docked || reduce) {
       onClose();
@@ -100,6 +103,25 @@ export function Composer({
     }
     Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
   };
+  // Android's back button first only puts the keyboard down, which leaves the field focused: the panel goes with it,
+  // as it does for a tap elsewhere. With no keyboard up (a hardware one), back closes it too.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (!docked || Platform.OS !== 'android') return;
+    const hide = KeyboardEvents.addListener('keyboardWillHide', () => closeRef.current());
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeRef.current();
+      return true;
+    });
+    return () => {
+      hide.remove();
+      back.remove();
+    };
+  }, [docked]);
+
   // A finger dragging its top down: the panel follows it, and far or fast enough closes it
   const { drag, handlers: swipeHandlers } = useSwipeDown(close);
 
@@ -127,7 +149,8 @@ export function Composer({
       style={[
         styles.panel,
         docked && styles.docked,
-        docked && { paddingBottom: spacing.s + (keyboard ? 0 : insets.bottom) },
+        // As far from the keyboard as from the window's sides; without one, clear of the home indicator
+        docked && { paddingBottom: keyboard ? pagePadding : Math.max(pagePadding, spacing.s + insets.bottom) },
         docked && {
           transform: [
             {

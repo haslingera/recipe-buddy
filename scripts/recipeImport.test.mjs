@@ -730,6 +730,8 @@ test('a recipe as groceries', () => {
         { amount: 2, unit: '', name: 'Eggs' },
         { amount: 50, unit: 'g', name: 'sugar' },
         { amount: null, unit: '', name: ' ' },
+        { amount: null, unit: '', name: 'Flat-leaf parsley, finely chopped, for garnish' },
+        { amount: null, unit: '', name: 'flat-leaf parsley (to serve)' },
       ],
     },
     2,
@@ -737,6 +739,7 @@ test('a recipe as groceries', () => {
   assert.deepEqual(lines.map((line) => [line.name, line.amount, line.unit, line.recipeTitle]), [
     ['Sugar', 300, 'g', 'Cake'],
     ['Eggs', 4, '', 'Cake'],
+    ['Flat-leaf parsley', null, '', 'Cake'],
   ]);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg')]), true);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
@@ -765,6 +768,8 @@ test('short ingredient names', async () => {
   assert.equal(shortIngredientName('large head cauliflower (about 1¼ pounds), broken into florets'), 'large head cauliflower');
   assert.equal(shortIngredientName('garlic cloves'), 'garlic cloves');
   assert.equal(shortIngredientName('(optional)'), '(optional)');
+  assert.equal(shortIngredientName('glatte Petersilie, (fein geschnitten, zum Garnieren)'), 'glatte Petersilie');
+  assert.equal(shortIngredientName('parsley (finely chopped'), 'parsley');
 });
 
 const { convertNameUnits } = await import('../src/lib/nameUnits.ts');
