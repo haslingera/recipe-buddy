@@ -149,6 +149,7 @@ export const atlasGroups: AtlasGroup[] = [
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
+      { key: 'credits', route: 'credits', states: [{ key: 'list', label: 'list', path: '/credits' }] },
       { key: 'components', route: 'dev/components', states: [{ key: 'all', label: 'all', path: '/dev/components' }] },
     ],
   },
