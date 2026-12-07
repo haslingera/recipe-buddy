@@ -127,7 +127,9 @@ export function MediaRow({
         aria-checked={selecting ? selected : undefined}
         disabled={!onPress}
         onPress={onPress ? (selecting ? withSelectTick(onPress) : withTap(onPress)) : undefined}
-        onLongPress={onLongPress && !selecting ? withSelectTick(onLongPress) : undefined}
+        // Kept while selecting (then a long press ticks like a tap): the finger that started selecting is still down,
+        // and once a row has no long press any more, its release counts as a tap, which would untick it at once
+        onLongPress={onLongPress ? withSelectTick(selecting && onPress ? onPress : onLongPress) : undefined}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={[styles.row, styles.inGroup]}

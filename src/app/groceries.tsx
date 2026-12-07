@@ -1,7 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import {
   Appear,
@@ -57,7 +56,6 @@ export default function GroceriesScreen() {
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
   const [composerHeight, setComposerHeight] = useState(0);
   const floatingLayout = useFloatingLayout();
-  const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
   // Kept on while shopping: only while this page is the one in front
@@ -219,12 +217,15 @@ export default function GroceriesScreen() {
         anchor={anchored && any ? 'end' : undefined}
         // The page follows its end when something is added, or the panel for adding comes, goes or grows
         // (and when what was ticked off unfolds there)
-        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}|${tickedOpen}`}
-        // The end of the list sits right above the panel, or where it was if that is higher already (no keyboard), so it
-        // only moves when it has to; and only once the panel's height is known, so it doesn't drop first and rise after
+        endKey={`${latestAdded}|${composing ? composerHeight : 0}|${tickedOpen}`}
+        // On iOS and Android the end of the list rides up with the keyboard to sit right above the panel on it
+        liftWithKeyboard={anchored}
+        docked={composing ? composerHeight : 0}
+        // In a browser (which shrinks the page for a keyboard) the end of the list sits right above the panel, or where
+        // it was if that is higher already, so it only moves when it has to; and only once the panel's height is known
         contentContainerStyle={
-          anchored && composing && composerHeight
-            ? { paddingBottom: Math.max(floatingLayout.room('action'), composerHeight + keyboardHeight + spacing.l) }
+          anchored && composing && composerHeight && Platform.OS === 'web'
+            ? { paddingBottom: Math.max(floatingLayout.room('action'), composerHeight + spacing.l) }
             : undefined
         }
         floating="action"
