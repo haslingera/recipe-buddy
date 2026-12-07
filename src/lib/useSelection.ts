@@ -39,17 +39,16 @@ export function useSelection(existing: readonly string[], preview = false) {
     selected,
     /** Starts selecting with this row ticked (a long press, or "Select multiple" in its menu). */
     start: useCallback((id: string) => setRaw(new Set([id])), []),
-    // Unticking the last one ends it, as there is nothing left to act on ("Select none" keeps it, beside "Select all")
-    toggle: useCallback(
-      (id: string) =>
-        setRaw((current) => {
-          if (!current) return current;
-          const next = toggleOne(current, id);
-          return next.size ? next : null;
-        }),
+    // Once nothing is ticked any more (the last one unticked, or "Select none") selecting ends: nothing is left to act on
+    toggle: useCallback((id: string) => setRaw((current) => (current ? orEnd(toggleOne(current, id)) : current)), []),
+    toggleShown: useCallback(
+      (shown: readonly string[]) => setRaw((current) => (current ? orEnd(toggleShown(current, shown)) : current)),
       [],
     ),
-    toggleShown: useCallback((shown: readonly string[]) => setRaw((current) => (current ? toggleShown(current, shown) : current)), []),
     end,
   };
+}
+
+function orEnd(next: Set<string>): Set<string> | null {
+  return next.size ? next : null;
 }
