@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 
@@ -23,7 +23,6 @@ import {
   useScreenVisit,
 } from '@/components/ui';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { usePageScroll } from '@/components/ui/scrollContext';
 import { BasketIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -33,11 +32,11 @@ import { groceryDictionary } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { colors, labelGap, pagePadding, spacing } from '@/theme';
+import { labelGap, spacing } from '@/theme';
 
 /**
- * The grocery list: what is still to buy (the last added on top), then what is ticked off. Pressing a row ticks it and
- * it moves down at once; "Remove" takes the ticked ones off for good. The floating + opens a panel on the keyboard that
+ * The grocery list: what is still to buy, then what is ticked off, folded into one line after a hairline until it is
+ * asked for. Pressing a row ticks it and it moves there at once; "Remove" (once unfolded) takes the ticked ones off for good. The floating + opens a panel on the keyboard that
  * takes one line after another ("500 g flour"), with suggestions to tap: things bought before and a dictionary of
  * groceries. Holding a row (or, with a mouse, its pencil) edits it in the same panel. The screen stays on while it is open.
  */
@@ -54,13 +53,10 @@ export default function GroceriesScreen() {
   const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
   const [composing, setComposing] = useState<{ editing: string | null } | null>(shownTyping ? { editing: null } : null);
   const [text, setText] = useState('');
-  // On a phone what was ticked off is folded into one line at the top until it is asked for
+  // What was ticked off is folded into one line after the list until it is asked for, every time the page opens
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
   const [composerHeight, setComposerHeight] = useState(0);
   const floatingLayout = useFloatingLayout();
-  // Where the line of what was ticked off starts in the page, and whether it has scrolled past it (a phone)
-  const [tickedTop, setTickedTop] = useState(0);
-  const [pinned, setPinned] = useState(false);
   const keyboardHeight = useKeyboardState((state) => (state.isVisible ? state.height : 0));
   const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
@@ -154,30 +150,44 @@ export default function GroceriesScreen() {
     openEditor(rows.open[0]);
   }
   const any = rows.open.length + rows.ticked.length > 0;
+  // Once nothing is ticked off any more, the next ticked item starts folded again
+  if (tickedOpen && !rows.ticked.length) setTickedOpen(false);
   // A phone's list grows from the bottom (see below)
   const anchored = compact;
   const latestAdded = (items ?? []).reduce((latest, item) => (item.createdAt > latest ? item.createdAt : latest), '');
-  // What was ticked off, folded into one line: right before the list while it is short, pinned at the top once it has
-  // scrolled out of view (a phone)
-  const tickedLine = (
-    <View style={styles.tickedBar}>
-      <View style={styles.tickedBarRow}>
-        <Text variant="label">
-          {t('groceries.tickedOff', { count: rows.ticked.length })}
-          {/* Folded away only on a phone, where the list grows from the bottom */}
-          {anchored ? ' · ' : null}
-          {anchored ? (
-            <TextLink
-              label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
-              onPress={() => setTickedOpen((open) => !open)}
-            />
-          ) : null}
-        </Text>
-        <Text variant="label">
-          <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
-        </Text>
-      </View>
-      <Divider tight />
+  // What was ticked off, after a hairline under what is still to buy: one line, with its rows under it once unfolded.
+  // "Remove" only shows unfolded, so it never sits right above the add button
+  const tickedSection = rows.ticked.length
+    ? [
+        {
+          key: 'ticked',
+          node: (
+            <View style={styles.ticked}>
+              <Divider tight />
+              <View style={styles.tickedLine}>
+                <Text variant="label">
+                  {t('groceries.tickedOff', { count: rows.ticked.length })}
+                  {' · '}
+                  <TextLink
+                    label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
+                    onPress={() => setTickedOpen((open) => !open)}
+                  />
+                </Text>
+                {tickedOpen ? (
+                  <Text variant="label">
+                    <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ),
+        },
+      ]
+    : [];
+  const ticked = (
+    <View>
+      <Presence items={tickedSection} />
+      <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
     </View>
   );
   const menu = (
@@ -205,14 +215,11 @@ export default function GroceriesScreen() {
 
   return (
     <>
-      {anchored && pinned && rows.ticked.length ? (
-        // Once the line has scrolled out of view at the top, a copy of it stays there while the list scrolls under it
-        <View style={styles.pinned}>{tickedLine}</View>
-      ) : null}
       <Screen
         anchor={anchored && any ? 'end' : undefined}
         // The page follows its end when something is added, or the panel for adding comes, goes or grows
-        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}`}
+        // (and when what was ticked off unfolds there)
+        endKey={`${latestAdded}|${composing ? composerHeight + keyboardHeight : 0}|${tickedOpen}`}
         // The end of the list sits right above the panel, or where it was if that is higher already (no keyboard), so it
         // only moves when it has to; and only once the panel's height is known, so it doesn't drop first and rise after
         contentContainerStyle={
@@ -232,16 +239,9 @@ export default function GroceriesScreen() {
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
         {any && anchored ? (
           // On a phone the list grows from the bottom, where the thumb is: the last added at the end, right above the
-          // add button (or the panel for adding), and what was ticked off unfolds under the line at the top
+          // add button (or the panel for adding), and what was ticked off after it
           <>
             <View style={styles.grow} />
-            <View onLayout={(event) => setTickedTop(event.nativeEvent.layout.y)}>
-              <Presence items={rows.ticked.length ? [{ key: 'ticked', node: tickedLine }] : []} />
-              {/* Right under its line, as on a wide screen */}
-              <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
-            </View>
-            <PinWhenPassed top={tickedTop} onPinned={setPinned} />
-            <ScrollToWhen active={tickedOpen} y={tickedTop} />
             {rows.open.length ? (
               <View>
                 {hasTouch && editHint ? (
@@ -254,9 +254,10 @@ export default function GroceriesScreen() {
             ) : (
               <Text variant="hint">{t('groceries.allTicked')}</Text>
             )}
+            {ticked}
           </>
         ) : any ? (
-          <Appear replay={visit} style={styles.sections}>
+          <Appear replay={visit}>
             {rows.open.length ? (
               <View>
                 <Presence items={rows.open.map(item)} />
@@ -269,12 +270,7 @@ export default function GroceriesScreen() {
             ) : (
               <Text variant="hint">{t('groceries.allTicked')}</Text>
             )}
-            {rows.ticked.length ? (
-              <View>
-                {tickedLine}
-                <Presence items={rows.ticked.map(item)} />
-              </View>
-            ) : null}
+            {ticked}
           </Appear>
         ) : (
           <Card>
@@ -322,30 +318,6 @@ export default function GroceriesScreen() {
   );
 }
 
-/** Brings the page's top into view once `active` turns on (the ticked items unfolding under the line at the top). */
-// Unfolding what was ticked off scrolls up to its line, so the rows under it are in view
-function ScrollToWhen({ active, y }: { active: boolean; y: number }) {
-  const scroll = usePageScroll();
-  useEffect(() => {
-    if (active && scroll && scroll.offset() > y) scroll.scrollTo(y);
-    // Only when it unfolds, not when the line moves
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, scroll]);
-  return null;
-}
-
-// Whether the page has scrolled past `top`, so the line that was there pins itself to the top of the page
-function PinWhenPassed({ top, onPinned }: { top: number; onPinned: (pinned: boolean) => void }) {
-  const scroll = usePageScroll();
-  useEffect(() => {
-    if (!scroll) return;
-    const check = () => onPinned(scroll.offset() > top + 1);
-    check();
-    return scroll.subscribe(check);
-  }, [scroll, top, onPinned]);
-  return null;
-}
-
 // Kept on the device once someone has edited an item, so the hint about how goes for good
 const editHintKey = 'groceries.editHintSeen';
 
@@ -369,8 +341,7 @@ const styles = StyleSheet.create({
   editHint: { paddingTop: spacing.s },
   editHintAbove: { paddingBottom: spacing.s },
   grow: { flexGrow: 1 },
-  tickedBar: { paddingTop: spacing.s, gap: spacing.s },
-  pinned: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, paddingHorizontal: pagePadding, backgroundColor: colors.background },
-  tickedBarRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
-  sections: { gap: spacing.xl },
+  // The space above the hairline is inside the item, so it opens and closes with it
+  ticked: { paddingTop: spacing.m, gap: spacing.m, paddingBottom: spacing.s },
+  tickedLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
 });
