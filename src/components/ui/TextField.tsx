@@ -9,6 +9,7 @@ import { Divider } from './Divider';
 import type { Icon } from './icons';
 
 import { keyOf, noAutofill } from './interaction';
+import { caret } from './caret';
 import { Field } from './Field';
 import { Presence, roomCurve, roomTime } from './Presence';
 import { controlMetrics } from './size';
@@ -224,6 +225,7 @@ export function TextField({ label, hint, error, note, leading, icon: IconCompone
             ref={setRefs as never}
             accessibilityLabel={label}
             placeholderTextColor={colors.muted}
+            {...caret}
             multiline={multiline}
             // A web textarea is two rows tall by default; this makes it start at minLines and grow from there
             numberOfLines={multiline ? minLines : undefined}

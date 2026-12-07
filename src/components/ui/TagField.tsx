@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
+import { caret } from './caret';
 import { ChoiceChips } from './ChoiceChips';
 import { Field } from './Field';
 import { haptics } from './haptics';
@@ -89,6 +90,7 @@ export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor,
           value={text}
           placeholder={tags.length ? undefined : placeholder}
           placeholderTextColor={colors.muted}
+          {...caret}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
@@ -167,6 +169,10 @@ const styles = StyleSheet.create({
     minWidth: 96,
     height: chipHeight,
     paddingHorizontal: spacing.xs,
+    // Android adds its own padding above and below, which cuts the text off in a field this low
+    paddingVertical: 0,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     fontFamily: fonts.body,
     fontSize: 16,
     color: colors.text,

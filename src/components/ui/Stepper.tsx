@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { colors, disabledOpacity, fonts, radius } from '@/theme';
 
+import { caret } from './caret';
 import { insetFocusRing } from './focusRing';
 import { type Icon, MinusIcon, PlusIcon } from './icons';
 import { fillStyle, useFills } from './surface';
@@ -68,6 +69,7 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
       ) : (
         <TextInput
           {...noAutofill}
+          {...caret}
           ref={ref}
           accessibilityLabel={label}
           value={typed ?? (value === null ? '' : String(value))}
