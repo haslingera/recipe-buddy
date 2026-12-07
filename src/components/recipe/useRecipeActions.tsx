@@ -26,6 +26,8 @@ type Options = {
   onCopied?: (copyId: string) => void;
   /** "Select multiple" in a row's menu starts selecting with that recipe; without it the menu doesn't offer it. */
   onSelect?: (id: string) => void;
+  /** The page is a list with an add button: on a phone the toast takes that button's row (`Toast floating="action"`). */
+  list?: boolean;
 };
 
 type Open =
@@ -40,7 +42,7 @@ type Open =
  * in a list (the tab bar's actions while selecting): the menu actions, and the sheets and the toast they open. The
  * page puts `sheets` in its view.
  */
-export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect }: Options = {}) {
+export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list }: Options = {}) {
   const repository = useRecipeRepository();
   const { t } = useLanguage();
   const account = useAccount();
@@ -289,7 +291,7 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect }: Op
           <SendRecipeSheet userId={account.userId} recipe={open.recipe} onClose={() => setOpen(null)} />
         ) : null}
       </SheetPresence>
-      <Toast visible={toast !== null} title={toast?.title ?? ''} text={toast?.text} floating="bar" />
+      <Toast visible={toast !== null} title={toast?.title ?? ''} text={toast?.text} floating={list ? 'action' : 'bar'} />
     </>
   );
 

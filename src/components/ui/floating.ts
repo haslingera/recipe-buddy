@@ -304,6 +304,46 @@ export function useFloatingAside(): boolean {
   return keyboard || isDocked;
 }
 
+// A toast over the floating controls (`Toast floating`). The tab bar draws it, above the fade behind the bar that covers
+// the page: centered above the bar, or on a phone with an add button (`action`) in the button's row, which steps aside
+export type RowToast = { title: string; text?: string; kind: FloatingKind };
+let rowToast: RowToast | null = null;
+const rowToastListeners = new Set<() => void>();
+
+function setRowToast(next: RowToast | null) {
+  rowToast = next;
+  rowToastListeners.forEach((listener) => listener());
+}
+
+/** While `toast` is set (and the calling component mounted), the tab bar shows it (see `RowToast`). */
+export function useShowRowToast(toast: RowToast | null) {
+  const title = toast?.title;
+  const text = toast?.text;
+  const kind = toast?.kind;
+  useEffect(() => {
+    if (title === undefined || kind === undefined) return;
+    const mine = { title, text, kind };
+    setRowToast(mine);
+    return () => {
+      if (rowToast === mine) setRowToast(null);
+    };
+  }, [title, text, kind]);
+}
+
+/** The toast for the tab bar to show in the add button's row, or null (see `useShowRowToast`). */
+export function useRowToast(): RowToast | null {
+  return useSyncExternalStore(
+    (listener) => {
+      rowToastListeners.add(listener);
+      return () => {
+        rowToastListeners.delete(listener);
+      };
+    },
+    () => rowToast,
+    () => null,
+  );
+}
+
 // A sheet up from the bottom (on a phone): the tab bar and the add button slide away as it rises and come back as it
 // sinks, as if the two changed places
 

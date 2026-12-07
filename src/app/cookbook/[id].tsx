@@ -56,7 +56,8 @@ export default function CookbookScreen() {
   const everyRecipe = useMemo(() => translated ?? [], [translated]);
   const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
   const [adding, setAdding] = useState(() => atlasScene('addRecipes'));
-  const [added, setAdded] = useState(0);
+  // The atlas shows the toast after adding, and keeps it there
+  const [added, setAdded] = useState(() => (atlasScene('added') ? 1 : 0));
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -80,7 +81,7 @@ export default function CookbookScreen() {
   const selection = useSelection(ids, atlasSelect);
   const selected = selection.selected;
   const several = ids.length > 1;
-  const actions = useRecipeActions({ cookbook, onSelect: several ? selection.start : undefined });
+  const actions = useRecipeActions({ list: true, cookbook, onSelect: several ? selection.start : undefined });
   const selectedRecipes = selected ? (recipes ?? []).filter((recipe) => selected.has(recipe.id)) : [];
   // While selecting, the tab bar holds what can be done with the selected recipes
   useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
@@ -232,7 +233,7 @@ export default function CookbookScreen() {
         visible={added > 0}
         title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
         text={cookbook.name}
-        floating="bar"
+        floating="action"
       />
       <SheetPresence>
         {editing ? (

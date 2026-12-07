@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 
-import { colors, controlHeight, floating as floatingSizes, motion, radius, shadow, spacing } from '@/theme';
+import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
-import { useFloatingLayout, type FloatingKind } from './floating';
+import { useShowRowToast, type FloatingKind } from './floating';
 import { CheckDrawing } from './icons';
 import { Text } from './Text';
 
@@ -13,8 +13,17 @@ type Props = {
   title: string;
   /** A quieter line under the title, e.g. what to do next. */
   text?: string;
-  /** The page has the floating tab bar (`bar`) or the bar and an add button (`action`): the toast rises above them. */
+  /**
+   * The page has the floating tab bar (`bar`): the toast rises above it. With the bar and an add button (`action`), on
+   * a phone the toast takes the button's row, as wide as the bar and as round, and the button slides out while it is
+   * there; from 640px, where the button is at the top of the page, it is like `bar`.
+   */
   floating?: FloatingKind;
+  /**
+   * The tab bar's own copy of a floating toast, which it draws above the fade behind it: in the add button's row and as
+   * wide as the bar (`row`), or centered above the bar (`above`).
+   */
+  inBar?: 'row' | 'above';
 };
 
 const native = Platform.OS !== 'web';
@@ -25,6 +34,8 @@ const rise = 24;
 const disc = 36;
 // The check is drawn a moment after the toast has come up
 const drawDelay = 180;
+// In the add button's row, the toast comes up once the button has started to slide away
+const replaceDelay = 90;
 
 /**
  * A short message that rises from the bottom of the window, stays a while and sinks away: a dark pill with a green disc
@@ -32,9 +43,17 @@ const drawDelay = 180;
  * and what to do next; it is not for errors and has nothing to press. The screen decides how long it is `visible`
  * (`motion.toast`). Place it in the screen's own view, after its content: it floats over everything at the bottom.
  */
-export function Toast({ visible, title, text, floating }: Props) {
+export function Toast(props: Props) {
+  // Over the floating controls the tab bar draws it, above the fade behind the bar that covers the page
+  const handedOver = Boolean(props.floating) && !props.inBar;
+  useShowRowToast(handedOver && props.visible && props.floating ? { title: props.title, text: props.text, kind: props.floating } : null);
+  if (handedOver) return null;
+  return <ToastView {...props} />;
+}
+
+function ToastView({ visible, title, text, inBar }: Props) {
   const reduce = useReduceMotion();
-  const layout = useFloatingLayout();
+  const inActionRow = inBar === 'row';
   const [shown] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [drawn, setDrawn] = useState(visible ? 1 : 0);
@@ -60,22 +79,29 @@ export function Toast({ visible, title, text, floating }: Props) {
     }
     const arrive = visible;
     const animation = Animated.parallel([
-      Animated.timing(shown, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, easing: curve, useNativeDriver: native }),
-      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay : 0, easing: drawCurve, useNativeDriver: false }),
+      Animated.timing(shown, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive && inActionRow ? replaceDelay : 0, easing: curve, useNativeDriver: native }),
+      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay + (inActionRow ? replaceDelay : 0) : 0, easing: drawCurve, useNativeDriver: false }),
     ]);
     animation.start(({ finished }) => {
       if (finished && !arrive) setMounted(false);
     });
     return () => animation.stop();
-  }, [visible, reduce, shown, line]);
+  }, [visible, reduce, shown, line, inActionRow]);
 
   if (!mounted) return null;
   return (
-    <View pointerEvents="none" style={[styles.place, floating && { bottom: layout.room() - spacing.xl + spacing.s + (floating === 'action' && layout.compact ? controlHeight + floatingSizes.gap : 0) }]}>
+    <View
+      pointerEvents="none"
+      style={[styles.place, inBar && styles.inBar, inActionRow && styles.inRow]}
+    >
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        style={[styles.toast, { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}
+        style={[
+          styles.toast,
+          inActionRow && styles.toastInRow,
+          { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] },
+        ]}
       >
         <View style={styles.disc}>
           <CheckDrawing size={20} color={colors.onAccent} progress={drawn} />
@@ -109,6 +135,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.text,
     ...shadow.raised,
   },
+  // As wide as the bar and as round
+  inBar: { position: 'relative', bottom: 0 },
+  inRow: { alignItems: 'stretch', paddingHorizontal: 0 },
+  toastInRow: { borderRadius: radius.pill, paddingStart: spacing.s + spacing.xs },
   disc: { width: disc, height: disc, borderRadius: disc / 2, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   texts: { flexShrink: 1 },
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Sheet, Text, TextField } from '@/components/ui';
@@ -19,17 +19,18 @@ export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
   const [name, setName] = useState(cookbook?.name ?? '');
   const [description, setDescription] = useState(cookbook?.description ?? '');
   const [missing, setMissing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // Saved on the device, which takes no noticeable time and syncs later, so the sheet shows no wait; this only
+  // keeps a second press from doing it twice
+  const pressed = useRef(false);
 
   async function save() {
-    if (busy) return;
+    if (pressed.current) return;
     if (!name.trim()) {
       setMissing(true);
       return;
     }
-    setBusy(true);
+    pressed.current = true;
     await onSave({ name: name.trim(), description: description.trim() || null });
-    setBusy(false);
     onClose();
   }
 
@@ -59,7 +60,7 @@ export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
           onEnter={save}
         />
       </View>
-      <Button label={cookbook ? t('cookbooks.save') : t('cookbooks.create')} onPress={save} busy={busy} />
+      <Button label={cookbook ? t('cookbooks.save') : t('cookbooks.create')} onPress={save} />
     </Sheet>
   );
 }
