@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
+import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
   BarTitleButton,
   Card,
@@ -12,9 +13,13 @@ import {
   EmptyState,
   FloatingAction,
   IconButton,
+  Menu,
   PageHeader,
   pageScroll,
   RowList,
+  SelectionControls,
+  selectionBarOptions,
+  type SelectionProps,
   Text,
   TextField,
   TextLink,
@@ -22,6 +27,7 @@ import {
   useCollapsingTitle,
   useCompact,
   useFloatingLayout,
+  useRegisterBarActions,
   useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
@@ -35,6 +41,8 @@ import { queuedLinks } from '@/lib/atlas/fixtures';
 import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
+import { allShownSelected } from '@/lib/selection';
+import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
 import { colors, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -67,8 +75,20 @@ export default function RecipeListScreen() {
   // Only someone with two sets of recipes sees them: then the title names the one shown and switches
   const spaces = visibleCollections(collections, counts, choice?.collection.id ?? null);
   const switching = !!choice && spaces.length > 1;
-  const title = switching ? spaceName(choice.collection, t) : t('list.title');
-  const titleMenu = switching ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
+  // Selecting several recipes: only where there is more than one to choose from
+  const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
+  // The atlas opens the list with two recipes selected
+  const [atlasSelect] = useState(() => atlasScene('select'));
+  const selection = useSelection(ids, atlasSelect);
+  const selected = selection.selected;
+  const several = ids.length > 1;
+  const actions = useRecipeActions({ onSelect: several ? selection.start : undefined });
+  const title = selected
+    ? t('select.count', { count: selected.size })
+    : switching
+      ? spaceName(choice.collection, t)
+      : t('list.title');
+  const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
   const [query, setQuery] = useState('');
   const [chosenTags, setChosenTags] = useState<string[]>([]);
@@ -99,6 +119,19 @@ export default function RecipeListScreen() {
       return () => clearTimeout(timer);
     }, []),
   );
+  // While selecting, the tab bar holds what can be done with the selected recipes
+  const shownIds = shown.map((recipe) => recipe.id);
+  const selectedRecipes = selected ? (translated ?? []).filter((recipe) => selected.has(recipe.id)) : [];
+  useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
+  const selectAll: SelectionProps = {
+    allSelected: selected ? allShownSelected(selected, shownIds) : false,
+    onToggleAll: () => selection.toggleShown(shownIds),
+    onCancel: selection.end,
+    selectAllLabel: t('select.all'),
+    selectNoneLabel: t('select.none'),
+    cancelLabel: t('common.cancel'),
+  };
+
   const clearSearch = () => {
     setQuery('');
     setChosenTags([]);
@@ -130,6 +163,8 @@ export default function RecipeListScreen() {
                 headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} />,
               }
             : null),
+          // While selecting on a phone, the bar holds Cancel and Select all around the count
+          ...selectionBarOptions(selected ? selectAll : null, compact),
         }}
       />
       {collapsing.bar}
@@ -200,7 +235,18 @@ export default function RecipeListScreen() {
                 recipe={recipe}
                 addedBy={addedByName(recipe, collections, userId)}
                 addedByYou={addedByYou(recipe, collections, userId)}
-                onPress={() => router.push(`/recipe/${recipe.id}`)}
+                onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
+                selected={selected ? selected.has(recipe.id) : undefined}
+                onLongPress={several ? () => selection.start(recipe.id) : undefined}
+                menu={
+                  <Menu
+                    size="small"
+                    tone="muted"
+                    label={t('select.rowActions', { title: recipe.title })}
+                    closeLabel={t('common.close')}
+                    actions={actions.rowActions(recipe)}
+                  />
+                }
               />
             )}
           />
@@ -212,7 +258,8 @@ export default function RecipeListScreen() {
         ) : null}
       </ScrollView>
       {/* While the list is empty, the button in the empty state takes over */}
-      <FloatingAction label={t('list.add')} onPress={addRecipe} />
+      {selected ? <SelectionControls {...selectAll} /> : <FloatingAction label={t('list.add')} onPress={addRecipe} />}
+      {actions.sheets}
       <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
       <SheetPresence>
         {choosing && choice ? (

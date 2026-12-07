@@ -6,7 +6,7 @@ export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
-export { CheckRow } from './CheckRow';
+export { CheckMark, CheckRow } from './CheckRow';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
@@ -18,8 +18,16 @@ export { FeatureBand } from './FeatureBand';
 export { Field } from './Field';
 export { FileDrop } from './FileDrop';
 export { FlowChart, type FlowBand, type FlowEdge, type FlowNode } from './FlowChart';
-export { FloatingAction } from './FloatingAction';
-export { useDockedAtBottom, useFloatingAside, useFloatingLayout, useKeyboardShown, type FloatingKind } from './floating';
+export { FloatingAction, SelectionControls, selectionBarOptions, type SelectionProps } from './FloatingAction';
+export {
+  useDockedAtBottom,
+  useFloatingAside,
+  useFloatingLayout,
+  useKeyboardShown,
+  useRegisterBarActions,
+  type BarAction,
+  type FloatingKind,
+} from './floating';
 export { FormSection } from './FormSection';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';

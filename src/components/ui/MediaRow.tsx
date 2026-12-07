@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, photoAspectRatio, radius, spacing } from '@/theme';
+import { colors, motion, photoAspectRatio, radius, spacing } from '@/theme';
 
-import { withTap } from './haptics';
+import { CheckMark } from './CheckRow';
+import { haptics, withTap } from './haptics';
 import { ChefHatIcon } from './icons';
-import { instantPress, interaction } from './interaction';
-import { fillStyle } from './surface';
+import { hoverGroup, instantPress, interaction } from './interaction';
+import { controlMetrics } from './size';
+import { fillStyle, SurfaceContext } from './surface';
 import { Text } from './Text';
+import { useToggleValue } from './useToggleValue';
 
 type Props = {
   title: string;
@@ -18,28 +21,52 @@ type Props = {
   media?: ReactNode;
   /** Without it the row is only shown (a stopped link in the list of sent recipes). */
   onPress?: () => void;
+  /** A long press on touch, e.g. to start selecting several rows. */
+  onLongPress?: () => void;
   /** Quieter, for something that is over. */
   dimmed?: boolean;
   /** The description in the accent color, for a row that wants something done (a link ready to review). */
   descriptionTone?: 'accent';
-  /** A small control at the end of the row, outside its press area, e.g. a button that removes it. */
+  /**
+   * A small control at the end of the row, outside its press area, e.g. its "⋯" menu or a button that removes it. The
+   * row and the control are one hover, and the control takes the darker fill on top of it.
+   */
   trailing?: ReactNode;
+  /** With a mouse, the trailing control only shows while the row is hovered or a button in it has keyboard focus. */
+  revealTrailing?: boolean;
+  /**
+   * While several rows are being selected: whether this one is. A tick mark takes the trailing control's place at the
+   * end of the row (so nothing moves), and pressing the row ticks it. Leave it out when the list isn't selecting.
+   */
+  selected?: boolean;
 };
+
+const endWidth = controlMetrics('small').height;
 
 /**
  * A row of a list without a frame: a small picture, then a title and a note, each on one line. Every row is as tall as
  * the next. Its hover fill reaches past the content's edges, so
  * the text stays on them.
  */
-export function MediaRow({ title, description, descriptionEnd, media, onPress, dimmed = false, descriptionTone, trailing }: Props) {
-  const row = (
-    <Pressable
-      {...instantPress}
-      accessibilityRole={onPress ? 'link' : undefined}
-      disabled={!onPress}
-      onPress={onPress ? withTap(onPress) : undefined}
-      style={(state) => [styles.row, onPress ? fillStyle(interaction(state)) : null, dimmed ? styles.dimmed : null]}
-    >
+export function MediaRow({
+  title,
+  description,
+  descriptionEnd,
+  media,
+  onPress,
+  onLongPress,
+  dimmed = false,
+  descriptionTone,
+  trailing,
+  revealTrailing = false,
+  selected,
+}: Props) {
+  const selecting = selected !== undefined;
+  const marked = useToggleValue(selecting, motion.base);
+  const grouped = Boolean(trailing) || selecting;
+
+  const inner = (
+    <>
       <View style={styles.media}>{media ?? <ChefHatIcon size={22} color={colors.muted} />}</View>
       <View style={styles.text}>
         <Text variant="cardTitle" numberOfLines={1}>
@@ -56,33 +83,111 @@ export function MediaRow({ title, description, descriptionEnd, media, onPress, d
           </View>
         ) : null}
       </View>
-    </Pressable>
+    </>
   );
-  if (!trailing) return row;
+
+  if (!grouped) {
+    return (
+      <Pressable
+        {...instantPress}
+        accessibilityRole={onPress ? 'link' : undefined}
+        disabled={!onPress}
+        onPress={onPress ? withTap(onPress) : undefined}
+        onLongPress={onLongPress ? withSelectTick(onLongPress) : undefined}
+        style={(state) => [styles.row, styles.alone, onPress ? fillStyle(interaction(state)) : null, dimmed ? styles.dimmed : null]}
+      >
+        {inner}
+      </Pressable>
+    );
+  }
+
   return (
-    <View style={styles.withTrailing}>
-      <View style={styles.flex}>{row}</View>
-      {trailing}
+    // The row and its control are one hover, as one shape; a selected row keeps that fill
+    <View {...hoverGroup.row('pill')} style={[styles.group, selected && styles.selected, dimmed ? styles.dimmed : null]}>
+      <Pressable
+        {...instantPress}
+        accessibilityRole={selecting ? 'checkbox' : onPress ? 'link' : undefined}
+        accessibilityState={selecting ? { checked: selected } : undefined}
+        aria-checked={selecting ? selected : undefined}
+        disabled={!onPress}
+        onPress={onPress ? (selecting ? withSelectTick(onPress) : withTap(onPress)) : undefined}
+        onLongPress={onLongPress && !selecting ? withSelectTick(onLongPress) : undefined}
+        // The hover is the group's; pressing still shows on the part pressed
+        style={(state) => [styles.row, styles.inGroup, interaction(state) === 'pressed' ? fillStyle('pressed') : null]}
+      >
+        {inner}
+      </Pressable>
+      {/* The control and the mark share one place at the end, so a row looks the same while selecting */}
+      <View style={styles.end}>
+        {trailing ? (
+          <Animated.View
+            pointerEvents={selecting ? 'none' : 'auto'}
+            aria-hidden={selecting}
+            style={{ opacity: marked.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}
+          >
+            {/* Its own view: the crossfade's opacity is set inline and would win over the hover's */}
+            <View {...(revealTrailing && !selecting ? hoverGroup.reveal : {})}>
+              <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider>
+            </View>
+          </Animated.View>
+        ) : null}
+        <Animated.View
+          pointerEvents="none"
+          aria-hidden
+          style={[
+            styles.mark,
+            {
+              opacity: marked,
+              transform: [{ scale: marked.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            },
+          ]}
+        >
+          <CheckMark checked={Boolean(selected)} />
+        </Animated.View>
+      </View>
     </View>
   );
+}
+
+/** With the light tick of a selection, not the tap of a button. */
+function withSelectTick(action: () => void) {
+  return () => {
+    haptics.select();
+    action();
+  };
 }
 
 // The same room above, below and before the picture, and the fill's corner is the picture's plus that room, so the
 // two curves run side by side
 const inset = spacing.s;
+// The room between the control at the end and the row's edge, as in a `CheckRow` with a control
+const endInset = spacing.xs;
 
 const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
-  withTrailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  flex: { flex: 1, minWidth: 0 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.m,
-    marginHorizontal: -inset,
     padding: inset,
     borderRadius: radius.small + inset,
   },
+  alone: { marginHorizontal: -inset },
+  inGroup: { flex: 1, minWidth: 0 },
+  // Its corners at the start follow the picture, those at the end the control, each with the room around it
+  group: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: -inset,
+    paddingEnd: endInset,
+    borderTopLeftRadius: radius.small + inset,
+    borderBottomLeftRadius: radius.small + inset,
+    borderTopRightRadius: radius.small + endInset,
+    borderBottomRightRadius: radius.small + endInset,
+  },
+  selected: { backgroundColor: colors.hoverFill },
+  end: { width: endWidth, height: endWidth, alignItems: 'center', justifyContent: 'center' },
+  mark: { position: 'absolute' },
   text: { flex: 1, minWidth: 0 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   description: { flexShrink: 1 },

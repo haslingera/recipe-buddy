@@ -157,10 +157,12 @@ export default function SettingsScreen() {
         </>
       )}
 
-      {/* The icons' license (CC BY 4.0) asks for this credit */}
-      <Text variant="hint" style={styles.section}>
-        {t('settings.iconCredit')}
+      <Text variant="eyebrow" style={styles.section}>
+        {t('settings.about')}
       </Text>
+      <ListGroup>
+        <ListRow title={t('credits.title')} description={t('credits.rowHint')} accessory="chevron" onPress={() => router.push('/credits')} />
+      </ListGroup>
     </Screen>
   );
 }

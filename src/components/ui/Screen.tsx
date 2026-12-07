@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } fro
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { useCollapsingTitle } from './CollapsingTitle';
-import { FloatingAction } from './FloatingAction';
+import { FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 
@@ -25,9 +25,11 @@ type Props = ScrollViewProps & {
   anchor?: 'end';
   /** With `anchor="end"`: changes whenever something is added at the end (or the room under it changes), which the page then follows. */
   endKey?: unknown;
+  /** While several rows of the page's list are selected: Select all and Cancel take the add action's place (`SelectionControls`). */
+  selection?: SelectionProps | null;
 };
 
-export function Screen({ contentContainerStyle, titleInContent, floating: under, action, anchor, endKey, children, ...props }: Props) {
+export function Screen({ contentContainerStyle, titleInContent, floating: under, action, anchor, endKey, selection, children, ...props }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
   const layout = useFloatingLayout();
@@ -52,7 +54,7 @@ export function Screen({ contentContainerStyle, titleInContent, floating: under,
       >
         {collapsing.wrap(children)}
       </ScrollView>
-      {action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
+      {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
 }

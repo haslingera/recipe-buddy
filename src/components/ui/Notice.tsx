@@ -17,23 +17,22 @@ type Props = {
   action?: ReactNode;
   /** Under the text, e.g. a switch that changes what the note is about. */
   children?: ReactNode;
-  /** A mustard circle behind the icon, for a note about something done for the person (filled in). */
-  tone?: 'mustard';
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * A short note at the top of a page about the page as a whole, like where an imported recipe came from.
+ * A short note at the top of a page about the page as a whole, like where an imported recipe came from. Information
+ * from the app, so its icon sits on a mustard circle.
  * Not something to tap and not an error: errors sit at their input (TextField error).
  */
-export function Notice({ icon: IconComponent, title, text, avatar, action, children, tone, style }: Props) {
+export function Notice({ icon: IconComponent, title, text, avatar, action, children, style }: Props) {
   return (
     <View style={[styles.notice, action ? styles.withAction : null, style]} accessibilityRole="summary">
       {avatar !== undefined ? (
         <Avatar name={avatar} />
       ) : IconComponent ? (
-        <View style={[styles.circle, tone === 'mustard' ? styles.mustard : null]}>
-          <IconComponent size={20} color={colors.accent} />
+        <View style={styles.circle}>
+          <IconComponent size={20} color={colors.text} />
         </View>
       ) : null}
       <View style={styles.texts}>
@@ -64,11 +63,10 @@ const styles = StyleSheet.create({
     width: circleSize,
     height: circleSize,
     borderRadius: circleSize / 2,
-    backgroundColor: colors.accentWash,
+    backgroundColor: colors.mustardWash,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mustard: { backgroundColor: colors.mustardWash },
   below: { paddingTop: spacing.s },
   // The control sits level with the middle of the note
   withAction: { alignItems: 'center' },

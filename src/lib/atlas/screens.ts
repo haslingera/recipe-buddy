@@ -41,6 +41,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'list', label: 'list', path: '/' },
           { key: 'queued', label: 'queuedLinks', path: '/', scene: 'queued' },
+          { key: 'selecting', label: 'selecting', path: '/', scene: 'select', needsRecipes: true },
         ],
       },
     ],
@@ -115,7 +116,15 @@ export const atlasGroups: AtlasGroup[] = [
   {
     key: 'cookbooks',
     screens: [
-      { key: 'cookbooks', route: 'cookbooks', states: [{ key: 'list', label: 'list', path: '/cookbooks' }] },
+      {
+        key: 'cookbooks',
+        route: 'cookbooks',
+        states: [
+          { key: 'list', label: 'list', path: '/cookbooks' },
+          { key: 'selecting', label: 'selecting', path: '/cookbooks', scene: 'select' },
+          { key: 'deleteSeveral', label: 'deleteCookbooks', path: '/cookbooks', scene: 'deleteSeveral' },
+        ],
+      },
       {
         key: 'cookbook',
         route: 'cookbook/[id]',
@@ -123,6 +132,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
           { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
           { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', scene: 'addRecipes', needsRecipes: true },
+          { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', scene: 'select', needsRecipes: true },
           { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
         ],
       },
@@ -153,6 +163,7 @@ export const atlasGroups: AtlasGroup[] = [
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
       { key: 'grocerySuggestions', route: 'grocery-suggestions', states: [{ key: 'list', label: 'list', path: '/grocery-suggestions' }] },
+      { key: 'credits', route: 'credits', states: [{ key: 'list', label: 'list', path: '/credits' }] },
       { key: 'components', route: 'dev/components', states: [{ key: 'all', label: 'all', path: '/dev/components' }] },
     ],
   },

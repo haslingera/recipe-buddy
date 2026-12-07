@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
 
 import { TabBar, type Tab } from '@/components/ui';
-import { resetFloatingScroll, setFloatingPage } from '@/components/ui/floating';
+import { resetFloatingScroll, setFloatingPage, useBarActions } from '@/components/ui/floating';
 import { BasketIcon, BookIcon, ForkKnifeIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { pagesWithAddButton, pagesWithTabBar, stackForTab, tabOf, type TabKey } from '@/lib/tabs';
@@ -28,6 +28,8 @@ export function AppTabBar() {
   const navigation = useNavigationContainerRef();
   // What is still to buy, on the grocery list's icon
   const groceries = useGroceryCount();
+  // While a page is selecting, the bar holds what can be done with the selection
+  const actions = useBarActions();
   const stack = pageStack(useRootNavigationState());
   const top = stack?.routes[stack.index];
   const visible = Boolean(stack && top && pagesWithTabBar.has(top.name));
@@ -67,5 +69,5 @@ export function AppTabBar() {
     });
   };
 
-  return <TabBar tabs={items} selected={tabOf(stack.routes.slice(0, stack.index + 1))} onSelect={choose} visible={visible} />;
+  return <TabBar tabs={items} selected={tabOf(stack.routes.slice(0, stack.index + 1))} onSelect={choose} visible={visible} actions={visible ? actions : null} />;
 }

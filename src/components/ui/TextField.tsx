@@ -244,8 +244,9 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
             placeholderTextColor={colors.muted}
             {...caret}
             multiline={multiline}
-            // A web textarea is two rows tall by default; this makes it start at minLines and grow from there
-            numberOfLines={multiline ? minLines : undefined}
+            // A web textarea is two rows tall by default; this makes it start at minLines and grow from there. Only on
+            // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
+            numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
             onLayout={(event) => {
               setWidth(event.nativeEvent.layout.width);
               onLayout?.(event);

@@ -124,6 +124,7 @@ function AppStack() {
       {/* Its title is the collection's name, set by the page */}
       <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />
+      <Stack.Screen name="credits" options={{ title: t('credits.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle') }} />
       <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="dev/screens" options={{ title: t('atlas.title') }} />

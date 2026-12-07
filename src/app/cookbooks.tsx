@@ -1,12 +1,34 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, Stack } from 'expo-router';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
-import { Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit, SheetPresence } from '@/components/ui';
-import { BookIcon } from '@/components/ui/icons';
+import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
+import {
+  Card,
+  EmptyState,
+  haptics,
+  MediaRow,
+  Menu,
+  PageHeader,
+  PhotoCollage,
+  RowList,
+  Screen,
+  selectionBarOptions,
+  type SelectionProps,
+  Toast,
+  useCompact,
+  useRegisterBarActions,
+  useScreenVisit,
+  SheetPresence,
+} from '@/components/ui';
+import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
+import { atlasScene } from '@/lib/atlas/frame';
 import { useCookbooks } from '@/lib/cookbooks';
+import { allShownSelected } from '@/lib/selection';
+import { useSelection } from '@/lib/useSelection';
+import { motion } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -17,6 +39,18 @@ export default function CookbooksScreen() {
   const { cookbooks, collectionId } = useCookbooks();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [creating, setCreating] = useState(false);
+  const compact = useCompact();
+  const [editing, setEditing] = useState<Cookbook | null>(null);
+  // The cookbooks a delete is asked for: one from its row's menu, or the selected ones
+  const [deleting, setDeleting] = useState<Cookbook[] | null>(null);
+  const [deleted, setDeleted] = useState(0);
+  // Selecting several cookbooks: only where there is more than one
+  const ids = useMemo(() => (cookbooks ?? []).map((cookbook) => cookbook.id), [cookbooks]);
+  // The atlas opens the list with two cookbooks selected, or with the question about deleting them
+  const [atlas] = useState(() => (atlasScene('select') ? 'select' : atlasScene('deleteSeveral') ? 'delete' : null));
+  const selection = useSelection(ids, atlas !== null);
+  const selected = selection.selected;
+  const several = ids.length > 1;
 
   useEffect(() => {
     const load = () => {
@@ -34,6 +68,55 @@ export default function CookbooksScreen() {
     return result;
   }, [recipes]);
 
+  const selectedCookbooks = selected ? (cookbooks ?? []).filter((cookbook) => selected.has(cookbook.id)) : [];
+  // While selecting, the tab bar holds what can be done with them: only deleting, as editing is one at a time
+  useRegisterBarActions(
+    selected
+      ? [
+          {
+            key: 'delete',
+            label: t('select.delete'),
+            icon: TrashIcon,
+            destructive: true,
+            disabled: !selected.size,
+            onPress: () => {
+              haptics.warning();
+              setDeleting(selectedCookbooks);
+            },
+          },
+        ]
+      : null,
+  );
+  const selectAll: SelectionProps = {
+    allSelected: selected ? allShownSelected(selected, ids) : false,
+    onToggleAll: () => selection.toggleShown(ids),
+    onCancel: selection.end,
+    selectAllLabel: t('select.all'),
+    selectNoneLabel: t('select.none'),
+    cancelLabel: t('common.cancel'),
+  };
+  const atlasDelete = atlas === 'delete' && selected?.size === 2;
+  const [atlasAsked, setAtlasAsked] = useState(false);
+  if (atlasDelete && !atlasAsked) {
+    setAtlasAsked(true);
+    setDeleting(selectedCookbooks);
+  }
+  const title = selected ? t('select.count', { count: selected.size }) : t('cookbooks.title');
+
+  // The recipes in the cookbooks being deleted, and how many of them are in another cookbook too (those stay)
+  const deletingIds = new Set((deleting ?? []).map((cookbook) => cookbook.id));
+  const deletingRecipes = recipes.filter((recipe) => recipe.cookbookIds.some((id) => deletingIds.has(id)));
+  const elsewhere = deletingRecipes.filter((recipe) => recipe.cookbookIds.some((id) => !deletingIds.has(id))).length;
+  const remove = async (withRecipes: boolean) => {
+    if (!deleting) return;
+    // One after the other: a recipe in two of them goes with the last
+    for (const cookbook of deleting) await repository.removeCookbook(cookbook.id, withRecipes);
+    setDeleted(deleting.length);
+    setTimeout(() => setDeleted(0), motion.toast);
+    setDeleting(null);
+    selection.end();
+  };
+
   const create = async (input: Parameters<typeof repository.createCookbook>[0]) => {
     const id = await repository.createCookbook(input, collectionId);
     router.push(`/cookbook/${id}`);
@@ -41,14 +124,50 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}>
-      <PageHeader title={t('cookbooks.title')} />
+    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }} selection={selected ? selectAll : null}>
+      <Stack.Screen
+        options={{
+          title,
+          // While selecting on a phone, the bar holds Cancel and Select all around the count
+          ...selectionBarOptions(selected ? selectAll : null, compact),
+        }}
+      />
+      <PageHeader title={title} />
       {cookbooks?.length ? (
         <RowList
           items={cookbooks}
           keyOf={(cookbook) => cookbook.id}
           replay={visit}
-          renderItem={(cookbook) => <CookbookRow cookbook={cookbook} recipes={inside.get(cookbook.id) ?? []} />}
+          renderItem={(cookbook) => (
+            <CookbookRow
+              cookbook={cookbook}
+              recipes={inside.get(cookbook.id) ?? []}
+              selected={selected ? selected.has(cookbook.id) : undefined}
+              onPress={() => (selected ? selection.toggle(cookbook.id) : router.push(`/cookbook/${cookbook.id}`))}
+              onLongPress={several ? () => selection.start(cookbook.id) : undefined}
+              menu={
+                <Menu
+                  size="small"
+                  tone="muted"
+                  label={t('select.rowActions', { title: cookbook.name })}
+                  closeLabel={t('common.close')}
+                  actions={[
+                    { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(cookbook) },
+                    ...(several ? [{ label: t('select.action'), icon: CheckCircleIcon, onPress: () => selection.start(cookbook.id) }] : []),
+                    {
+                      label: t('cookbooks.delete'),
+                      icon: TrashIcon,
+                      destructive: true,
+                      onPress: () => {
+                        haptics.warning();
+                        setDeleting([cookbook]);
+                      },
+                    },
+                  ]}
+                />
+              }
+            />
+          )}
         />
       ) : cookbooks ? (
         <Card>
@@ -58,11 +177,46 @@ export default function CookbooksScreen() {
       <SheetPresence>
         {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
       </SheetPresence>
+      <SheetPresence>
+        {editing ? (
+          <CookbookSheet
+            cookbook={editing}
+            onSave={(input) => repository.updateCookbook(editing.id, input)}
+            onClose={() => setEditing(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {deleting?.length ? (
+          <DeleteCookbookSheet
+            cookbooks={deleting}
+            count={deletingRecipes.length}
+            elsewhere={elsewhere}
+            onDelete={remove}
+            onClose={() => setDeleting(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <Toast
+        visible={deleted > 0}
+        title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
+        floating="bar"
+      />
     </Screen>
   );
 }
 
-function CookbookRow({ cookbook, recipes }: { cookbook: Cookbook; recipes: Recipe[] }) {
+type RowProps = {
+  cookbook: Cookbook;
+  recipes: Recipe[];
+  onPress: () => void;
+  onLongPress?: () => void;
+  /** While selecting: whether this one is ticked. */
+  selected?: boolean;
+  menu: ReactNode;
+};
+
+function CookbookRow({ cookbook, recipes, onPress, onLongPress, selected, menu }: RowProps) {
   const { t } = useLanguage();
   const count = recipes.length === 1 ? t('cookbooks.countOne') : t('cookbooks.countMany', { count: recipes.length });
   return (
@@ -70,7 +224,11 @@ function CookbookRow({ cookbook, recipes }: { cookbook: Cookbook; recipes: Recip
       title={cookbook.name}
       description={cookbook.description ? `${count} · ${cookbook.description}` : count}
       media={<Cover cookbook={cookbook} recipes={recipes} />}
-      onPress={() => router.push(`/cookbook/${cookbook.id}`)}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      selected={selected}
+      trailing={menu}
+      revealTrailing
     />
   );
 }

@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { pagePadding, pageTopPadding, pageWidth } from '@/theme';
+import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { Button } from './Button';
+import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
 import { IconButton } from './IconButton';
 import { PlusIcon, type Icon } from './icons';
@@ -56,15 +58,54 @@ function Handover({ label, onPress, icon }: { label: string; onPress: () => void
 const titleAlign = 0;
 
 function TopAction({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
-  const { width } = useWindowDimensions();
   const condensed = useFloatingCondensed();
+  return (
+    <TopPlace>
+      <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+    </TopPlace>
+  );
+}
+
+/** On the title's line at the content's right edge, where the add button sits from 640px. */
+function TopPlace({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
   // The content is a centered column on a wide window: the button ends on its right edge
   const right = Math.max(0, (width - pageWidth) / 2) + pagePadding;
   return (
     <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right }]}>
-      <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+      {children}
     </View>
   );
+}
+
+export type SelectionProps = {
+  /** Everything the list shows is selected: the first button then selects none. */
+  allSelected: boolean;
+  onToggleAll: () => void;
+  onCancel: () => void;
+  selectAllLabel: string;
+  selectNoneLabel: string;
+  cancelLabel: string;
+  /** Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in place. */
+  placement?: 'floating' | 'inline';
+};
+
+/**
+ * While several rows of a list are selected, from 640px: "Select all" (or none) and Cancel where the page's add button
+ * was, on the title's line, so nothing on the page moves. On a phone the navigation bar holds the two instead (the
+ * page puts them there), and this shows nothing.
+ */
+export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAllLabel, selectNoneLabel, cancelLabel, placement = 'floating' }: SelectionProps) {
+  const compact = useCompact();
+  const controls = (
+    <View style={styles.selection}>
+      <Button fit variant="text" label={allSelected ? selectNoneLabel : selectAllLabel} onPress={onToggleAll} />
+      <Button fit variant="secondary" label={cancelLabel} onPress={onCancel} />
+    </View>
+  );
+  if (placement === 'inline') return controls;
+  if (compact) return null;
+  return <TopPlace>{controls}</TopPlace>;
 }
 
 /**
@@ -95,6 +136,36 @@ export function shows(state: unknown): boolean {
   return Boolean(hovered || focused);
 }
 
+/**
+ * The navigation bar's buttons while selecting on a phone, for a page's `Stack.Screen` options: Cancel where the back
+ * button was, Select all (or none) at the right end, the count as the title (the page sets it). Without a selection,
+ * or from 640px, nothing changes.
+ */
+export function selectionBarOptions(selection: SelectionProps | null, compact: boolean) {
+  if (!selection || !compact) return {};
+  return {
+    headerLeft: () => (
+      <HeaderActions side="left">
+        <Button variant="text" size="small" fit label={selection.cancelLabel} onPress={selection.onCancel} />
+      </HeaderActions>
+    ),
+    headerRight: () => (
+      <HeaderActions>
+        <Button
+          variant="text"
+          size="small"
+          fit
+          label={selection.allSelected ? selection.selectNoneLabel : selection.selectAllLabel}
+          onPress={selection.onToggleAll}
+        />
+      </HeaderActions>
+    ),
+    // Swiping back would leave the page instead of ending the selection
+    gestureEnabled: false,
+  };
+}
+
 const styles = StyleSheet.create({
   top: { position: 'absolute' },
+  selection: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
 });
