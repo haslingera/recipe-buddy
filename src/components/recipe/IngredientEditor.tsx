@@ -148,7 +148,9 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
 
   // Ingredients
 
-  function changeText(id: string, text: string) {
+  function changeText(id: string, typed: string) {
+    // An ingredient is one line that wraps in its field; a line break (Shift+Enter, a paste) becomes a space
+    const text = typed.replace(/\s*\n\s*/g, ' ');
     setDrafts((current) => ({ ...current, [id]: text }));
     const list = latest.current;
     const parts = parseIngredientLine(text, ownUnitsOf(list.filter((item) => item.id !== id)));
@@ -394,6 +396,8 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
                     value={valueOf(item.id)}
                     onChangeText={(text) => changeText(item.id, text)}
                     placeholder={t('form.ingredientPlaceholder')}
+                    // Multiline so a long line wraps instead of scrolling sideways; Enter still adds the next one
+                    multiline
                     returnKeyType="next"
                     onEnter={() => enter(item.id)}
                     onFocus={() => {
