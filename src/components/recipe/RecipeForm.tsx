@@ -4,7 +4,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, useTitleRoom, type TextFieldRef } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, useTitleRoom, type TextFieldRef, SheetPresence } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -691,29 +691,31 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           </Text>
         ) : null}
       </View>
-      {linkingIndex >= 0 ? (
-        <StepIngredientsSheet
-          stepIndex={linkingIndex}
-          text={steps[linkingIndex].text}
-          ingredients={ingredients.filter((item) => item.name.trim())}
-          allLinks={steps.map((step) => step.ingredients)}
-          onChange={(links) =>
-            setSteps((list) =>
-              list.map((item, index) => {
-                if (index !== linkingIndex) return item;
-                // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
-                const before = item.ingredients ?? [];
-                const next = links.map((link) => {
-                  const old = before.find((other) => other.ingredientId === link.ingredientId);
-                  return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
-                });
-                return { ...item, ingredients: next };
-              }),
-            )
-          }
-          onClose={() => setLinkingStep(null)}
-        />
-      ) : null}
+      <SheetPresence>
+        {linkingIndex >= 0 ? (
+          <StepIngredientsSheet
+            stepIndex={linkingIndex}
+            text={steps[linkingIndex].text}
+            ingredients={ingredients.filter((item) => item.name.trim())}
+            allLinks={steps.map((step) => step.ingredients)}
+            onChange={(links) =>
+              setSteps((list) =>
+                list.map((item, index) => {
+                  if (index !== linkingIndex) return item;
+                  // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
+                  const before = item.ingredients ?? [];
+                  const next = links.map((link) => {
+                    const old = before.find((other) => other.ingredientId === link.ingredientId);
+                    return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
+                  });
+                  return { ...item, ingredients: next };
+                }),
+              )
+            }
+            onClose={() => setLinkingStep(null)}
+          />
+        ) : null}
+      </SheetPresence>
     </FormSection>
   );
 
@@ -808,20 +810,22 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
         error={compact ? error : null}
         onLayout={titleRoom.measure}
       />
-      {leaving ? (
-        <UnsavedChangesSheet
-          isNew={!initial || draft}
-          onSave={() => {
-            setLeaving(null);
-            submit();
-          }}
-          onDiscard={() => {
-            setLeaving(null);
-            leaving();
-          }}
-          onClose={() => setLeaving(null)}
-        />
-      ) : null}
+      <SheetPresence>
+        {leaving ? (
+          <UnsavedChangesSheet
+            isNew={!initial || draft}
+            onSave={() => {
+              setLeaving(null);
+              submit();
+            }}
+            onDiscard={() => {
+              setLeaving(null);
+              leaving();
+            }}
+            onClose={() => setLeaving(null)}
+          />
+        ) : null}
+      </SheetPresence>
     </KeyboardAvoidingView>
   );
 }

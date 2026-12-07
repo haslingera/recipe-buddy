@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
-import { Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit } from '@/components/ui';
+import { Card, EmptyState, MediaRow, PageHeader, PhotoCollage, RowList, Screen, useScreenVisit, SheetPresence } from '@/components/ui';
 import { BookIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -55,7 +55,9 @@ export default function CookbooksScreen() {
           <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
         </Card>
       ) : null}
-      {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
+      <SheetPresence>
+        {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
+      </SheetPresence>
     </Screen>
   );
 }

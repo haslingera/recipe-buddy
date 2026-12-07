@@ -227,6 +227,8 @@ export const motion = {
   fast: 150,
   /** Things appearing: content, sheets, images. */
   base: 250,
+  /** A sheet or a card over the page coming in (going out takes `back`). */
+  sheet: 320,
   slow: 400,
   /** How long a toast stays: long enough to read a title and a line under it without hurrying. */
   toast: 4000,

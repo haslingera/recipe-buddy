@@ -6,7 +6,7 @@ import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { CookbooksPickerSheet } from '@/components/recipe/CookbooksPickerSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { SendRecipeSheet } from '@/components/recipe/SendRecipeSheet';
-import { EmptyState, haptics, HeaderActions, Menu, useCompact } from '@/components/ui';
+import { EmptyState, haptics, HeaderActions, Menu, useCompact, SheetPresence } from '@/components/ui';
 import { BookIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
@@ -175,38 +175,48 @@ export default function RecipeDetailScreen() {
           onPress: () => router.push(`/cookbook/${cookbook.id}`),
         }))}
       />
-      {filing === 'pick' ? (
-        <CookbooksPickerSheet
-          cookbooks={cookbooks}
-          selected={inCookbooks.map((cookbook) => cookbook.id)}
-          onChange={(ids) => repository.setCookbooks(recipe.id, ids)}
-          onNew={() => setFiling('new')}
-          onClose={() => setFiling((open) => (open === 'pick' ? null : open))}
-        />
-      ) : null}
-      {filing === 'new' ? (
-        <CookbookSheet
-          onSave={async (input) => {
-            const id = await repository.createCookbook(input, place(recipe.collectionId));
-            await repository.setCookbooks(recipe.id, [...inCookbooks.map((cookbook) => cookbook.id), id]);
-          }}
-          onClose={() => setFiling('pick')}
-        />
-      ) : null}
-      {picking ? (
-        <CollectionPickerSheet
-          mode={picking}
-          recipeTitle={recipe.title}
-          from={inside}
-          targets={targets}
-          onPick={picking === 'move' ? moveTo : copyTo}
-          onClose={() => setPicking(null)}
-        />
-      ) : null}
-      {deleting ? <DeleteRecipeSheet title={recipe.title} onDelete={remove} onClose={() => setDeleting(false)} /> : null}
-      {sending && account.status === 'signedIn' ? (
-        <SendRecipeSheet userId={account.userId} recipe={recipe} onClose={() => setSending(false)} />
-      ) : null}
+      <SheetPresence>
+        {filing === 'pick' ? (
+          <CookbooksPickerSheet
+            cookbooks={cookbooks}
+            selected={inCookbooks.map((cookbook) => cookbook.id)}
+            onChange={(ids) => repository.setCookbooks(recipe.id, ids)}
+            onNew={() => setFiling('new')}
+            onClose={() => setFiling((open) => (open === 'pick' ? null : open))}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {filing === 'new' ? (
+          <CookbookSheet
+            onSave={async (input) => {
+              const id = await repository.createCookbook(input, place(recipe.collectionId));
+              await repository.setCookbooks(recipe.id, [...inCookbooks.map((cookbook) => cookbook.id), id]);
+            }}
+            onClose={() => setFiling('pick')}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {picking ? (
+          <CollectionPickerSheet
+            mode={picking}
+            recipeTitle={recipe.title}
+            from={inside}
+            targets={targets}
+            onPick={picking === 'move' ? moveTo : copyTo}
+            onClose={() => setPicking(null)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {deleting ? <DeleteRecipeSheet title={recipe.title} onDelete={remove} onClose={() => setDeleting(false)} /> : null}
+      </SheetPresence>
+      <SheetPresence>
+        {sending && account.status === 'signedIn' ? (
+          <SendRecipeSheet userId={account.userId} recipe={recipe} onClose={() => setSending(false)} />
+        ) : null}
+      </SheetPresence>
     </>
   );
 }

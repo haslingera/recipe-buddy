@@ -46,7 +46,7 @@ export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
 export { Screen } from './Screen';
-export { Sheet } from './Sheet';
+export { Sheet, SheetPresence } from './Sheet';
 export { SideNavLayout, sideNavFrom } from './SideNavLayout';
 export { Splitter } from './Splitter';
 export { SideNav, filterGroup, matchesQuery, type SideNavGroup, type SideNavItem } from './SideNav';

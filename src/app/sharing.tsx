@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { InviteSheet } from '@/components/recipe/InviteSheet';
 import { StopSharingSheet } from '@/components/recipe/StopSharingSheet';
-import { Button, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { Button, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { CopyIcon, LinkIcon, LogoutIcon, ShareIcon, UserPlusIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -213,34 +213,38 @@ export default function SharingScreen() {
           )}
         </View>
       )}
-      {inviting ? (
-        <InviteSheet
-          openLink={invite}
-          userId={userId}
-          collectionId={collection.id}
-          myName={myName ?? null}
-          onInvited={load}
-          onClose={() => setInviting(false)}
-        />
-      ) : null}
-      {stopping === 'me' ? (
-        <StopSharingSheet
-          title={t('spaces.stopTitle', { names: namesLine(others, t) })}
-          text={t('spaces.stopText', { recipes: recipeCount, cookbooks: cookbookCount })}
-          actionLabel={t('spaces.stop')}
-          onConfirm={leave}
-          onClose={() => setStopping(null)}
-        />
-      ) : stopping ? (
-        <StopSharingSheet
-          title={t('spaces.removeTitle', { name: stopping.name ?? t('sharing.noName') })}
-          text={t('spaces.removeText', { name: stopping.name ?? t('sharing.noName') })}
-          option={invite ? t('spaces.removeCancelLink') : undefined}
-          actionLabel={t('spaces.removeAction', { name: stopping.name ?? t('sharing.noName') })}
-          onConfirm={(cancelLink) => remove(stopping, cancelLink)}
-          onClose={() => setStopping(null)}
-        />
-      ) : null}
+      <SheetPresence>
+        {inviting ? (
+          <InviteSheet
+            openLink={invite}
+            userId={userId}
+            collectionId={collection.id}
+            myName={myName ?? null}
+            onInvited={load}
+            onClose={() => setInviting(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {stopping === 'me' ? (
+          <StopSharingSheet
+            title={t('spaces.stopTitle', { names: namesLine(others, t) })}
+            text={t('spaces.stopText', { recipes: recipeCount, cookbooks: cookbookCount })}
+            actionLabel={t('spaces.stop')}
+            onConfirm={leave}
+            onClose={() => setStopping(null)}
+          />
+        ) : stopping ? (
+          <StopSharingSheet
+            title={t('spaces.removeTitle', { name: stopping.name ?? t('sharing.noName') })}
+            text={t('spaces.removeText', { name: stopping.name ?? t('sharing.noName') })}
+            option={invite ? t('spaces.removeCancelLink') : undefined}
+            actionLabel={t('spaces.removeAction', { name: stopping.name ?? t('sharing.noName') })}
+            onConfirm={(cancelLink) => remove(stopping, cancelLink)}
+            onClose={() => setStopping(null)}
+          />
+        ) : null}
+      </SheetPresence>
     </Screen>
   );
 }

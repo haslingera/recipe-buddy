@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
-import { Divider, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
@@ -47,18 +47,20 @@ export default function AddRecipeScreen() {
         <Divider label={t('add.or')} />
         <LinkImportField />
       </View>
-      {choosing ? (
-        <PagePhotoSheet
-          limit={maxPhotos}
-          onClose={() => setChoosing(false)}
-          onError={setPhotoError}
-          onPicked={(photos) => {
-            setPendingPhotos(photos);
-            // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
-            router.replace('/from-photo');
-          }}
-        />
-      ) : null}
+      <SheetPresence>
+        {choosing ? (
+          <PagePhotoSheet
+            limit={maxPhotos}
+            onClose={() => setChoosing(false)}
+            onError={setPhotoError}
+            onPicked={(photos) => {
+              setPendingPhotos(photos);
+              // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
+              router.replace('/from-photo');
+            }}
+          />
+        ) : null}
+      </SheetPresence>
     </Screen>
   );
 }

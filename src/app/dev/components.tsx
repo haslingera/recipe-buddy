@@ -82,6 +82,7 @@ import {
   Toast,
   Skeleton,
   Toggle,
+  SheetPresence,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -1090,16 +1091,18 @@ function CookingCatalog() {
       </Specimen>
       <Specimen name="StepIngredientsSheet (what a step uses; the oil is shared with another step)">
         <Button variant="secondary" label={t('form.stepIngredientsChange')} onPress={() => setSheet(true)} />
-        {sheet ? (
-          <StepIngredientsSheet
-            stepIndex={1}
-            text={t('catalog.sampleStep')}
-            ingredients={catalogIngredients}
-            allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
-            onChange={setLinks}
-            onClose={() => setSheet(false)}
-          />
-        ) : null}
+        <SheetPresence>
+          {sheet ? (
+            <StepIngredientsSheet
+              stepIndex={1}
+              text={t('catalog.sampleStep')}
+              ingredients={catalogIngredients}
+              allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
+              onChange={setLinks}
+              onClose={() => setSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="Notes (plain text under a heading, with the small secondary button below it: Edit, or Add a note with a plus while there are none) · NotesSheet">
         <View style={{ gap: spacing.s }}>
@@ -1116,16 +1119,18 @@ function CookingCatalog() {
             />
           </View>
         </View>
-        {notesSheet ? (
-          <NotesSheet
-            initial={notes}
-            onSave={(next) => {
-              setNotes(next);
-              setNotesSheet(false);
-            }}
-            onClose={() => setNotesSheet(false)}
-          />
-        ) : null}
+        <SheetPresence>
+          {notesSheet ? (
+            <NotesSheet
+              initial={notes}
+              onSave={(next) => {
+                setNotes(next);
+                setNotesSheet(false);
+              }}
+              onClose={() => setNotesSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="StarRating (five stars; the current star again clears it) · without onChange: shown only, small, as in the overview's rows">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.s }}>
@@ -1301,13 +1306,15 @@ function FormCatalog() {
       </Specimen>
       <Specimen name="Sheet">
         <Button variant="secondary" label={t('catalog.openSheet')} onPress={() => setSheet(true)} />
-        {sheet ? (
-          <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
-            <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
-            <Text>{t('catalog.sampleStep')}</Text>
-            <Button label={t('form.done')} onPress={() => setSheet(false)} />
-          </Sheet>
-        ) : null}
+        <SheetPresence>
+          {sheet ? (
+            <Sheet onClose={() => setSheet(false)} closeLabel={t('common.close')}>
+              <Text variant="cardTitle">{t('catalog.sampleTitle')}</Text>
+              <Text>{t('catalog.sampleStep')}</Text>
+              <Button label={t('form.done')} onPress={() => setSheet(false)} />
+            </Sheet>
+          ) : null}
+        </SheetPresence>
       </Specimen>
       <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />

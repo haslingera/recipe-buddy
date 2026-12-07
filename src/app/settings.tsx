@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
-import { haptics, ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { haptics, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
 import { CheckCircleIcon, ClockIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
@@ -369,7 +369,9 @@ function AccountSection() {
       ) : problem ? (
         <Text variant="hint">{t(`account.${problem}`)}</Text>
       ) : null}
-      {naming ? <NameSheet userId={userId} initial={myName ?? null} onClose={() => setNaming(false)} /> : null}
+      <SheetPresence>
+        {naming ? <NameSheet userId={userId} initial={myName ?? null} onClose={() => setNaming(false)} /> : null}
+      </SheetPresence>
     </>
   );
 }

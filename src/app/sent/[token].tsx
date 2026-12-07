@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { RecipeView } from '@/components/recipe/RecipeView';
-import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink } from '@/components/ui';
+import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -182,21 +182,23 @@ export default function SentRecipeScreen() {
           ) : undefined
         }
       />
-      {signingIn && account.status !== 'signedIn' ? (
-        <Sheet onClose={() => setSigningIn(false)} closeLabel={t('common.close')}>
-          <View style={styles.heading}>
-            <Text variant="heading">{t('tryIt.signInTitle', { title })}</Text>
-            <Text variant="hint">{t('tryIt.signInText')}</Text>
-          </View>
-          <SignInSteps
-            validate={() => {
-              saveAfterSignIn.current = true;
-              return true;
-            }}
-            footer={<TextLink label={t('tryIt.browserOnly')} onPress={save} />}
-          />
-        </Sheet>
-      ) : null}
+      <SheetPresence>
+        {signingIn && account.status !== 'signedIn' ? (
+          <Sheet onClose={() => setSigningIn(false)} closeLabel={t('common.close')}>
+            <View style={styles.heading}>
+              <Text variant="heading">{t('tryIt.signInTitle', { title })}</Text>
+              <Text variant="hint">{t('tryIt.signInText')}</Text>
+            </View>
+            <SignInSteps
+              validate={() => {
+                saveAfterSignIn.current = true;
+                return true;
+              }}
+              footer={<TextLink label={t('tryIt.browserOnly')} onPress={save} />}
+            />
+          </Sheet>
+        ) : null}
+      </SheetPresence>
     </>
   );
 }

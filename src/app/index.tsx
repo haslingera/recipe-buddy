@@ -23,6 +23,7 @@ import {
   useCompact,
   useFloatingLayout,
   useScreenVisit,
+  SheetPresence,
 } from '@/components/ui';
 import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -213,15 +214,17 @@ export default function RecipeListScreen() {
       {/* While the list is empty, the button in the empty state takes over */}
       <FloatingAction label={t('list.add')} onPress={addRecipe} />
       <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
-      {choosing && choice ? (
-        <CollectionSheet
-          collections={spaces}
-          shownId={choice.collection.id}
-          counts={counts}
-          onChoose={choose}
-          onClose={() => setChoosing(false)}
-        />
-      ) : null}
+      <SheetPresence>
+        {choosing && choice ? (
+          <CollectionSheet
+            collections={spaces}
+            shownId={choice.collection.id}
+            counts={counts}
+            onChoose={choose}
+            onClose={() => setChoosing(false)}
+          />
+        ) : null}
+      </SheetPresence>
     </View>
   );
 }
