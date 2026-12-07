@@ -5,6 +5,7 @@ import { useRecipeRepository, type SyncRecipe, type SyncStore } from '@/db';
 import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
+import { blobBytes } from './blobBytes';
 import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds, shownCollection } from './collections';
 import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
@@ -274,7 +275,7 @@ async function download(store: SyncStore, userId: string) {
       if (row.image_path && !row.deleted_at && !(await store.hasPhoto(row.image_path))) {
         const photo = await supabase().storage.from(bucket).download(row.image_path);
         // A photo that can't be loaded leaves the recipe without one here; the recipe itself still comes
-        if (photo.data) await store.storePhoto(row.image_path, new Uint8Array(await photo.data.arrayBuffer()));
+        if (photo.data) await store.storePhoto(row.image_path, await blobBytes(photo.data));
         else console.warn('A synced photo could not be loaded', photo.error?.message);
       }
       await store.applyRemote({
