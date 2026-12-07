@@ -879,6 +879,64 @@ test('a recipe shown in another language', async () => {
   assert.deepEqual(applyAnswer(unknown, 'de', { id: 'r', language: 'de' }), { language: 'de', translations: {} });
 });
 
+test('editing a recipe in its translation keeps the words of what was left as it was', async () => {
+  const { shownIn, missing, applyAnswer, translationRequest, editedInTranslation } = await import('../src/lib/translation.ts');
+  const base = {
+    id: 'r', title: 'Käsespätzle', description: 'Weich und würzig.', servings: 4, prepTime: null, cookTime: null,
+    ingredients: [
+      { id: 'a', amount: 400, unit: 'g', name: 'Mehl', group: 'Teig' },
+      { id: 'b', amount: 1, unit: 'Messerspitze', name: 'Muskat' },
+    ],
+    steps: [{ text: 'Mehl und Eier verrühren.' }, { text: 'Durch die Presse drücken.' }],
+    imagePath: null, sourceNote: null, sourceUrl: null, tags: ['käse'], notes: null, rating: null,
+    collectionId: null, addedBy: null, cookbookIds: [], language: 'de', translations: {},
+    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+  const recipe = {
+    ...base,
+    ...applyAnswer(base, 'en', {
+      id: 'r', language: 'de',
+      card: { title: 'Cheese spaetzle', tags: ['cheese'], ingredients: { a: { name: 'flour', group: 'Dough' }, b: { name: 'nutmeg', unit: 'knife tip' } } },
+      body: { description: 'Soft and savory.', steps: ['Mix flour and eggs.', 'Press through the press.'] },
+    }),
+  };
+  const shown = shownIn(recipe, 'en');
+  const input = ({ id, collectionId, addedBy, cookbookIds, createdAt, updatedAt, ...rest }) => rest;
+
+  // Only an amount changed: the recipe stays German, word for word, and nothing is left to translate
+  const amounts = editedInTranslation(recipe, 'en', input({ ...shown, ingredients: [{ ...shown.ingredients[0], amount: 500 }, shown.ingredients[1]] }));
+  assert.equal(amounts.language, 'de');
+  assert.equal(amounts.title, 'Käsespätzle');
+  assert.deepEqual(amounts.steps.map((step) => step.text), base.steps.map((step) => step.text));
+  assert.deepEqual(amounts.ingredients.map((item) => [item.amount, item.name, item.unit, item.group]), [[500, 'Mehl', 'g', 'Teig'], [1, 'Muskat', 'Messerspitze', undefined]]);
+  const keptGerman = { ...recipe, ...amounts };
+  assert.deepEqual(missing(keptGerman, 'en'), { card: false, body: false });
+  assert.equal(shownIn(keptGerman, 'en').steps[1].text, 'Press through the press.');
+
+  // One sentence changed: the English version is the recipe now, the German keeps every other word
+  const steps = [shown.steps[0], { text: 'Press through a spaetzle press.' }, { text: 'Serve hot.' }];
+  const changed = editedInTranslation(recipe, 'en', input({ ...shown, steps }));
+  assert.equal(changed.language, 'en');
+  const english = { ...recipe, ...changed };
+  // The card had no change, so German has it at once; the steps only need the two new sentences
+  assert.deepEqual(missing(english, 'de'), { card: false, body: true });
+  assert.equal(shownIn(english, 'de').title, 'Käsespätzle');
+  assert.equal(shownIn(english, 'de').ingredients[1].unit, 'Messerspitze');
+  const request = translationRequest(english, { card: false, body: true }, 'de');
+  assert.deepEqual(request.known, { 'Soft and savory.': 'Weich und würzig.', 'Mix flour and eggs.': 'Mehl und Eier verrühren.' });
+  // Whatever the model makes of the known sentences, they stay as they were
+  const answered = { ...english, ...applyAnswer(english, 'de', { id: 'r', language: 'en', body: { description: 'Zart und herzhaft.', steps: ['Mehl mit Eiern mischen.', 'Durch eine Spätzlepresse drücken.', 'Heiß servieren.'] } }) };
+  assert.deepEqual(missing(answered, 'de'), { card: false, body: false });
+  assert.equal(answered.translations.de.known, undefined);
+  const german = shownIn(answered, 'de');
+  assert.equal(german.description, 'Weich und würzig.');
+  assert.deepEqual(german.steps.map((step) => step.text), ['Mehl und Eier verrühren.', 'Durch eine Spätzlepresse drücken.', 'Heiß servieren.']);
+
+  // A recipe written in a language the app doesn't have becomes the version edited, as before
+  const italian = { ...recipe, language: 'it' };
+  assert.deepEqual(editedInTranslation(italian, 'en', input(shown)).translations, {});
+});
+
 test('translation requests and answers are checked', async () => {
   const { translationBody, answersFrom } = await import('../src/lib/recipeImport/translate.ts');
   const card = { title: 'Käsespätzle', tags: ['käse'], ingredients: [{ id: 'a', name: 'Mehl', unit: '', group: null }] };
@@ -886,6 +944,9 @@ test('translation requests and answers are checked', async () => {
   assert.equal(translationBody({ target: 'en', recipes: [] }), null);
   assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r' }] }), null);
   assert.ok(translationBody({ target: 'en', recipes: [{ id: 'r', card }] }));
+  assert.ok(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: { Mehl: 'flour' } }] }));
+  assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: ['flour'] }] }), null);
+  assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: { Mehl: 3 } }] }), null);
 
   const asked = [{ id: 'r', card, body: { description: null, steps: ['Rühren.', 'Kochen.'] } }, { id: 's', card }];
   const answers = answersFrom(

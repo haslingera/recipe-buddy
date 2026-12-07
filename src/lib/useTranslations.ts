@@ -85,7 +85,7 @@ async function translate(repository: RecipeRepository, language: AppLanguage, re
   changed();
   const outcome = await requestTranslations(
     language,
-    recipes.map((recipe) => translationRequest(recipe, parts(recipe))),
+    recipes.map((recipe) => translationRequest(recipe, parts(recipe), language)),
   );
   recipes.forEach((recipe) => {
     busy.delete(recipe.id);
