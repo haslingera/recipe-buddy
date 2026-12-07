@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Sheet, Text, TextField } from '@/components/ui';
@@ -27,15 +27,17 @@ export function AddRecipesSheet({ recipes, onAdd, onNew, onClose }: Props) {
   const { t } = useLanguage();
   const [ticked, setTicked] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Saved on the device, which takes no noticeable time and syncs later, so the sheet shows no wait; this only
+  // keeps a second press from doing it twice
+  const pressed = useRef(false);
   const shown = useMemo(() => {
     const words = searchWords(query);
     return recipes.filter((recipe) => matchesRecipe(recipe, words, []));
   }, [recipes, query]);
 
   async function add() {
-    if (busy || !ticked.length) return;
-    setBusy(true);
+    if (pressed.current || !ticked.length) return;
+    pressed.current = true;
     await onAdd(ticked);
   }
 
@@ -77,7 +79,6 @@ export function AddRecipesSheet({ recipes, onAdd, onNew, onClose }: Props) {
       <Button
         label={ticked.length === 1 ? t('cookbooks.addOne') : ticked.length ? t('cookbooks.addCount', { count: ticked.length }) : t('cookbooks.addNone')}
         onPress={add}
-        busy={busy}
         disabled={!ticked.length}
       />
     </Sheet>

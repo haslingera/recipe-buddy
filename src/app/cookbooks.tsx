@@ -200,7 +200,7 @@ export default function CookbooksScreen() {
       <Toast
         visible={deleted > 0}
         title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
-        floating="bar"
+        floating="action"
       />
     </Screen>
   );

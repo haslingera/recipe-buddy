@@ -7,6 +7,7 @@ import { colors, floating, fonts, motion, pagePadding, pageWidth, radius, shadow
 import { ActionButton, shows } from './FloatingAction';
 import {
   useFloatingAddState,
+  useRowToast,
   useFloatingAside,
   useSheetIsUp,
   useFloatingCondensed,
@@ -20,6 +21,7 @@ import { instantPress, interaction } from './interaction';
 import { MeasureText } from './MeasureText';
 import { fillStyle } from './surface';
 import { Text } from './Text';
+import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { useToggleValue } from './useToggleValue';
 
@@ -87,6 +89,12 @@ export function TabBar({
   const visible = onPage && !sheetUp;
   const layout = useFloatingLayout();
   const aside = useFloatingAside();
+  // A toast takes the add button's row on a phone; the button slides out for it and comes back after
+  const rowToast = useRowToast();
+  const toasting = rowToast !== null && rowToast.kind === 'action' && (forceCompact ?? layout.compact);
+  // What the toast last said, kept while it sinks away
+  const [keptToast, setKeptToast] = useState(rowToast);
+  if (rowToast && rowToast !== keptToast) setKeptToast(rowToast);
   const add = useFloatingAddState();
   const scrolled = useFloatingCondensed();
   const compact = forceCompact ?? layout.compact;
@@ -249,7 +257,17 @@ export function TabBar({
     <>
       <View style={[styles.barLayer, compact && styles.barLayerCompact]}>{bar}</View>
       {compact && add.spec ? (
-        <AddSlot spec={add.spec} present={add.present && !actions} condensed={add.condensed} instant={add.instant} />
+        <AddSlot spec={add.spec} present={add.present && !actions && !toasting} condensed={add.condensed} instant={add.instant} />
+      ) : null}
+      {keptToast ? (
+        <Animated.View pointerEvents="none" style={[styles.toastRow, { bottom: addRowBottom(folded) }]}>
+          <Toast
+            visible={rowToast !== null}
+            title={keptToast.title}
+            text={keptToast.text}
+            inBar={keptToast.kind === 'action' && compact ? 'row' : 'above'}
+          />
+        </Animated.View>
       ) : null}
     </>
   );
@@ -357,6 +375,16 @@ function ActionItem({ action, compact }: { action: BarAction; compact: boolean }
  * The page's add button above the bar on a phone, right-aligned, and its way in and out: it comes in from the right edge
  * and leaves that way (a page without one, Settings), so it never passes behind the bar. Sliding out also fades it.
  */
+/** Where the add button's row starts above the bar's bottom edge: as high as the bar is tall, which it is less while condensed. */
+function addRowBottom(folded: Animated.Value) {
+  return folded.interpolate({
+    inputRange: [0, 1],
+    outputRange: [floating.tabHeight, floating.tabHeightCondensed].map(
+      (height) => height + floating.barPadding * 2 + StyleSheet.hairlineWidth * 2 + floating.gap,
+    ),
+  });
+}
+
 function AddSlot({
   spec,
   present,
@@ -377,13 +405,7 @@ function AddSlot({
   const [width, setWidth] = useState(140);
   const slide = [{ translateX: here.interpolate({ inputRange: [0, 1], outputRange: [width + 24, 0] }) }];
   const opacity = here.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] });
-  // Above the bar by as much as it is tall, as the button was before it left
-  const bottom = folded.interpolate({
-    inputRange: [0, 1],
-    outputRange: [floating.tabHeight, floating.tabHeightCondensed].map(
-      (height) => height + floating.barPadding * 2 + StyleSheet.hairlineWidth * 2 + floating.gap,
-    ),
-  });
+  const bottom = addRowBottom(folded);
   // `bottom` runs in JS and the slide and fade natively: one animated view can't have both, so the slide is nested
   return (
     <Animated.View
@@ -430,6 +452,8 @@ const styles = StyleSheet.create({
   rowCentered: { justifyContent: 'center' },
   rowCompact: { flexDirection: 'row', alignItems: 'center' },
   addAbove: { position: 'absolute', right: 0, zIndex: 1 },
+  // A toast in the add button's row, as wide as the bar
+  toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hidden: { display: 'none' },
   tabBox: { flex: 1 },

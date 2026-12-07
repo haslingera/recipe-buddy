@@ -233,6 +233,8 @@ export const motion = {
   /** A sheet or a card over the page coming in (going out takes `back`). */
   sheet: 320,
   slow: 400,
+  /** How long a button waits before showing its spinner: a quick save closes before then instead of flashing one. */
+  busyDelay: 300,
   /** How long a toast stays: long enough to read a title and a line under it without hurrying. */
   toast: 4000,
 };
