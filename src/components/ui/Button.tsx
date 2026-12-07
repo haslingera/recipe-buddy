@@ -1,7 +1,7 @@
-import type { ComponentRef, Ref } from 'react';
+import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, motion, radius, spacing } from '@/theme';
 
 import { ConfirmIcon } from './ConfirmIcon';
 import { withTap } from './haptics';
@@ -42,6 +42,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
   const metrics = controlMetrics(size);
   const fills = useFills();
   const small = size === 'small';
+  const spinner = useShownAfter(Boolean(busy), motion.busyDelay);
 
   return (
     <Pressable
@@ -69,15 +70,16 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
         ];
       }}
     >
-      {busy ? (
+      {spinner ? (
         <ActivityIndicator size="small" color={color} />
       ) : IconComponent ? (
         <ConfirmIcon icon={IconComponent} size={variant === 'primary' ? (small ? 18 : 20) : metrics.inlineIcon} color={color} confirmed={Boolean(confirmed)} />
       ) : null}
       <Text
-        // A button as wide as its label keeps it on one line: Android can find the label too wide for the width it was
-        // measured at and push its last word onto a line of its own, out of sight ("Add" for "Add cookbook")
-        numberOfLines={fit ? 1 : undefined}
+        // A label stays on one line: Android can find it too wide for the width it was measured at and push its last
+        // word onto a line of its own, out of sight ("Add" for "Add cookbook"; on a full-width button "Add 1" for
+        // "Add 1 recipe", which then also sat off center)
+        numberOfLines={1}
         style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]}
         color={color}
       >
@@ -90,6 +92,23 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       ) : null}
     </Pressable>
   );
+}
+
+/**
+ * True once `on` has lasted `delay` ms, false again as soon as it ends. A busy button takes no presses at once but shows
+ * its spinner only for a wait that is long enough to notice, so a quick save doesn't flash one before its sheet closes.
+ */
+function useShownAfter(on: boolean, delay: number) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setShown(true), delay);
+    return () => {
+      clearTimeout(timer);
+      setShown(false);
+    };
+  }, [on, delay]);
+  return on && shown;
 }
 
 const outlineWidth = 1.5;

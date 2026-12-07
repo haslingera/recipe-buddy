@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Sheet, Text } from '@/components/ui';
@@ -21,13 +21,14 @@ export function DeleteCookbookSheet({ cookbooks, count, elsewhere, onDelete, onC
   const several = cookbooks.length > 1;
   const { t } = useLanguage();
   const [withRecipes, setWithRecipes] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // Saved on the device, which takes no noticeable time and syncs later, so the sheet shows no wait; this only
+  // keeps a second press from doing it twice
+  const pressed = useRef(false);
 
   async function remove() {
-    if (busy) return;
-    setBusy(true);
+    if (pressed.current) return;
+    pressed.current = true;
     await onDelete(withRecipes && count > elsewhere);
-    setBusy(false);
   }
 
   return (
@@ -65,7 +66,6 @@ export function DeleteCookbookSheet({ cookbooks, count, elsewhere, onDelete, onC
         <Button
           label={several ? t('select.deleteCookbooksAction', { count: cookbooks.length }) : t('cookbooks.deleteAction')}
           onPress={remove}
-          busy={busy}
         />
         <Button variant="text" label={t('common.cancel')} onPress={onClose} />
       </View>

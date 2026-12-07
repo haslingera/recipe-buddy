@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Sheet, Text } from '@/components/ui';
@@ -21,11 +21,13 @@ type Props = {
 export function DeleteRecipeSheet({ title, count = 1, onDelete, onClose }: Props) {
   const several = count > 1;
   const { t } = useLanguage();
-  const [busy, setBusy] = useState(false);
+  // Saved on the device, which takes no noticeable time and syncs later, so the sheet shows no wait; this only
+  // keeps a second press from doing it twice
+  const pressed = useRef(false);
 
   async function remove() {
-    if (busy) return;
-    setBusy(true);
+    if (pressed.current) return;
+    pressed.current = true;
     await onDelete();
   }
 
@@ -36,7 +38,7 @@ export function DeleteRecipeSheet({ title, count = 1, onDelete, onClose }: Props
         <Text variant="hint">{several ? t('select.deleteRecipesText') : t('detail.deleteConfirmMessage', { title })}</Text>
       </View>
       <View style={styles.actions}>
-        <Button label={several ? t('select.deleteRecipesAction', { count }) : t('detail.deleteConfirmAction')} onPress={remove} busy={busy} />
+        <Button label={several ? t('select.deleteRecipesAction', { count }) : t('detail.deleteConfirmAction')} onPress={remove} />
         <Button variant="text" label={t('common.cancel')} onPress={onClose} />
       </View>
     </Sheet>
