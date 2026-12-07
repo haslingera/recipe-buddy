@@ -109,13 +109,17 @@ export function MediaRow({
     // is open, so it is clear what the menu is for. Pressing fills all of it too, wherever it was pressed.
     <View
       {...hoverGroup.row('pill')}
-      style={[
-        styles.group,
-        (selected || menuOpen) && styles.selected,
-        pressed && fillStyle('pressed'),
-        dimmed ? styles.dimmed : null,
-      ]}
+      style={[styles.group, dimmed ? styles.dimmed : null]}
     >
+      {/* The fill is a layer of its own, made with its color: Android loses a view's rounded corners when its background
+          color is changed afterwards, and then fills a plain rectangle */}
+      {pressed || selected || menuOpen ? (
+        <View
+          key={pressed ? 'pressed' : 'held'}
+          pointerEvents="none"
+          style={[styles.fill, pressed ? fillStyle('pressed') : styles.selected]}
+        />
+      ) : null}
       <Pressable
         {...instantPress}
         accessibilityRole={selecting ? 'checkbox' : onPress ? 'link' : undefined}
@@ -213,6 +217,13 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.small + endInset,
   },
   selected: { backgroundColor: colors.hoverFill },
+  fill: {
+    ...StyleSheet.absoluteFill,
+    borderTopLeftRadius: radius.small + inset,
+    borderBottomLeftRadius: radius.small + inset,
+    borderTopRightRadius: radius.small + endInset,
+    borderBottomRightRadius: radius.small + endInset,
+  },
   end: { width: endWidth, height: endWidth, alignItems: 'center', justifyContent: 'center' },
   mark: { position: 'absolute' },
   text: { flex: 1, minWidth: 0 },
