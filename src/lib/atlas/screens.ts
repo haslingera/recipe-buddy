@@ -129,6 +129,7 @@ export const atlasGroups: AtlasGroup[] = [
         route: 'cookbook/[id]',
         states: [
           { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
+          { key: 'added', label: 'cookbookAdded', path: '/cookbook/{cookbook:weeknight}', scene: 'added', needsRecipes: true },
           { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
           { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', scene: 'addRecipes', needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', scene: 'select', needsRecipes: true },

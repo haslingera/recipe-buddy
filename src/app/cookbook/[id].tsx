@@ -55,7 +55,8 @@ export default function CookbookScreen() {
   const everyRecipe = useMemo(() => translated ?? [], [translated]);
   const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
   const [adding, setAdding] = useState(() => atlasScene('addRecipes'));
-  const [added, setAdded] = useState(0);
+  // The atlas shows the toast after adding, and keeps it there
+  const [added, setAdded] = useState(() => (atlasScene('added') ? 1 : 0));
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
