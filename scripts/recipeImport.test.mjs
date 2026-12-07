@@ -919,6 +919,11 @@ test('grocery suggestions: history first, then the dictionary', () => {
   assert.deepEqual(mi[3].match, [4, 6]);
   // Without accents, and nothing that is on the list still to buy
   assert.deepEqual(grocerySuggestions([], dictionary, 'apf', []).map((s) => s.name), ['Äpfel']);
+  // Nothing typed: staples after what was bought before, without what is on the list or already suggested
+  assert.deepEqual(
+    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source]),
+    [['Bananas', 'history'], ['Milk', 'history'], ['Bread', 'dictionary']],
+  );
   assert.deepEqual(grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => s.name), ['Mince', 'Mint', 'Oat milk']);
 });
 

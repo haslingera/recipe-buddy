@@ -35,7 +35,7 @@ export function useGroceries() {
     async (inputs: GroceryInput[]) => {
       if (!inputs.length) return;
       await repository.addGroceries(inputs, collectionId);
-      // Typed in: offered again next time. A recipe's ingredients are remembered once they are bought
+      // Typed in or picked: offered again next time. A recipe's ingredients never are ("small carrots" isn't what one adds)
       remember(inputs.filter((input) => !input.recipeId));
     },
     [repository, collectionId],
@@ -46,7 +46,7 @@ export function useGroceries() {
         row.items.map((item) => item.id),
         ticked,
       );
-      if (ticked) remember([row]);
+      if (ticked && row.items.every((item) => !item.recipeId)) remember([row]);
     },
     [repository],
   );

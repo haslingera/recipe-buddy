@@ -72,3 +72,9 @@ const entries: [en: string, de: string][] = [
 ];
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));
+
+/** What is bought most often, offered while nothing is typed and there are few things bought before. */
+export const groceryStaples: DictionaryEntry[] = [
+  ['Milk', 'Milch'], ['Bread', 'Brot'], ['Eggs', 'Eier'], ['Butter', 'Butter'], ['Bananas', 'Bananen'],
+  ['Tomatoes', 'Tomaten'], ['Onions', 'Zwiebeln'], ['Apples', 'Äpfel'],
+].map(([en, de]) => ({ en, de }));

@@ -191,7 +191,8 @@ export type GrocerySuggestion = {
 const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
 
 /**
- * Suggestions for what is being typed. Nothing typed: what was bought before, the last first. Typing: things bought
+ * Suggestions for what is being typed. Nothing typed: what was bought before, the last first, then staples (so the
+ * row is never empty before typing). Typing: things bought
  * before, then the dictionary's (`groceryDictionary`, in the app's language), each kind with the names that start with
  * it first and then those with a word that does. A name is suggested once, and what is on the list still to buy is
  * left out.
@@ -201,6 +202,7 @@ export function grocerySuggestions(
   dictionary: string[],
   typed: string,
   items: GroceryItem[],
+  staples: string[] = [],
   limit = 8,
 ): GrocerySuggestion[] {
   const text = loose(typed);
@@ -212,10 +214,13 @@ export function grocerySuggestions(
     return true;
   };
   if (!text) {
-    return history
+    const bought: GrocerySuggestion[] = history
       .filter((entry) => fresh(entry.name))
-      .slice(0, limit)
       .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: null }));
+    const common: GrocerySuggestion[] = staples
+      .filter((name) => fresh(name))
+      .map((name) => ({ name, unit: '', amount: null, source: 'dictionary', match: null }));
+    return [...bought, ...common].slice(0, limit);
   }
   const rank = (name: string) => {
     const key = loose(name);

@@ -21,7 +21,7 @@ type Props = {
   /** small: for a list that is read as much as it is ticked. As tall as a small button, with the same room around the mark on the left, above and below. */
   size?: ControlSize;
   /**
-   * false: ticking means "chosen", not "done", so the text stays as it is (no line, no muted color), e.g. when picking
+   * false: ticking means "chosen", not "done", so the text stays as it is (no line), e.g. when picking
    * what a step uses. The mark still fills and draws its check.
    */
   done?: boolean;
@@ -60,7 +60,7 @@ const clear = 'rgba(62, 90, 59, 0)';
 /**
  * A row to tick off: a rounded square mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
- * same in reverse, a little quicker. The text is crossed out and steps back to the muted color.
+ * same in reverse, a little quicker. The text is crossed out and keeps its color.
  */
 export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false, onLongPress }: Props) {
   const { height, hitSlop } = controlMetrics(size);
@@ -72,8 +72,8 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
   // side and its corners run alongside the mark's
   const room = (height - mark) / 2;
 
-  // Dark while open, muted once ticked; the line comes with it. Solid colors, so nothing is see-through
-  const color = done ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
+  // The text keeps its color once ticked; only the line through it says so
+  const color = colors.text;
   const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, done && checked && styles.crossed];
 
   const content = (

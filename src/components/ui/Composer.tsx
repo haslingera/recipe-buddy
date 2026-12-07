@@ -186,18 +186,23 @@ export function Composer({
             <Button variant="text" size="small" fit label={doneLabel} onPress={close} />
           </View>
         </View>
-        {suggestions.length && !editing ? (
-          <ChoiceChips
-            options={suggestions}
-            scroll
-            keepKeyboard
-            onTouchStart={refocus}
-            onSelect={(key) => {
-              onSuggestion?.(key);
-              refocus();
-            }}
-          />
-        ) : null}
+        {editing ? null : (
+          // The row keeps its height without suggestions too, so the panel never jumps while typing
+          <View style={styles.chips}>
+            {suggestions.length ? (
+              <ChoiceChips
+                options={suggestions}
+                scroll
+                keepKeyboard
+                onTouchStart={refocus}
+                onSelect={(key) => {
+                  onSuggestion?.(key);
+                  refocus();
+                }}
+              />
+            ) : null}
+          </View>
+        )}
         <View style={styles.entry}>
           {editing ? <IconButton icon={TrashIcon} tone="muted" label={editing.removeLabel} onPress={editing.onRemove} /> : null}
           <TextField
@@ -246,6 +251,8 @@ const styles = StyleSheet.create({
   // Its content stays in the page's column on a wide screen
   column: { width: '100%', maxWidth: pageWidth - 2 * pagePadding, alignSelf: 'center', gap: spacing.s },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
+  // As tall as a chip
+  chips: { minHeight: 36 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   field: { flex: 1 },
 });

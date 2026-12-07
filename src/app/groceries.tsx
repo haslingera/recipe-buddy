@@ -28,7 +28,7 @@ import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
 import { grocerySuggestions, newestLast, type GroceryRow } from '@/lib/groceries';
-import { groceryDictionary } from '@/lib/groceryDictionary';
+import { groceryDictionary, groceryStaples } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
 import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
@@ -111,9 +111,10 @@ export default function GroceriesScreen() {
   // What is typed: its name part decides the suggestions, its amount goes along with a suggestion tapped
   const typed = parseIngredientLine(text);
   const dictionary = useMemo(() => groceryDictionary.map((entry) => entry[language]), [language]);
+  const staples = useMemo(() => groceryStaples.map((entry) => entry[language]), [language]);
   const suggestions = useMemo(
-    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? []),
-    [history, dictionary, text, typed.amount, typed.name, items],
+    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? [], staples),
+    [history, dictionary, staples, text, typed.amount, typed.name, items],
   );
   const close = () => {
     if (shownTyping) return;
