@@ -81,7 +81,7 @@ export default function RecipeListScreen() {
   const selection = useSelection(ids, atlasSelect);
   const selected = selection.selected;
   const several = ids.length > 1;
-  const actions = useRecipeActions({ onSelect: several ? selection.start : undefined });
+  const actions = useRecipeActions({ list: true, onSelect: several ? selection.start : undefined });
   const title = selected
     ? t('select.count', { count: selected.size })
     : switching

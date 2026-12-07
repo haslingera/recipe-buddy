@@ -79,7 +79,7 @@ export default function CookbookScreen() {
   const selection = useSelection(ids, atlasSelect);
   const selected = selection.selected;
   const several = ids.length > 1;
-  const actions = useRecipeActions({ cookbook, onSelect: several ? selection.start : undefined });
+  const actions = useRecipeActions({ list: true, cookbook, onSelect: several ? selection.start : undefined });
   const selectedRecipes = selected ? (recipes ?? []).filter((recipe) => selected.has(recipe.id)) : [];
   // While selecting, the tab bar holds what can be done with the selected recipes
   useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
@@ -148,7 +148,7 @@ export default function CookbookScreen() {
             visible={added > 0}
             title={added === 1 ? t('cookbooks.recipeAdded') : t('cookbooks.recipesAdded', { count: added })}
             text={cookbook.name}
-            floating="bar"
+            floating="action"
           />
         </>
       }
