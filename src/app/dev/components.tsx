@@ -297,6 +297,13 @@ function Catalog() {
             renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
           />
         </Specimen>
+        <Specimen name="RowList with one row (no hairline)">
+          <RowList
+            items={[{ title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') }]}
+            keyOf={(recipe) => recipe.title}
+            renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
+          />
+        </Specimen>
         <Specimen name="MediaRow media={<Photo fill />}">
           <MediaRow
             title={t('catalog.sampleTitle')}
