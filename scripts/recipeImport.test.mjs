@@ -919,6 +919,11 @@ test('grocery suggestions: history first, then the dictionary', () => {
   assert.deepEqual(mi[3].match, [4, 6]);
   // Without accents, and nothing that is on the list still to buy
   assert.deepEqual(grocerySuggestions([], dictionary, 'apf', []).map((s) => s.name), ['Äpfel']);
+  // Another name for a thing suggests it under its own name, with nothing bold
+  const words = [{ name: 'Karotten', also: ['Möhren', 'Gelbe Rüben'] }, { name: 'Kartoffeln', also: ['Erdäpfel'] }, 'Rüben'];
+  assert.deepEqual(grocerySuggestions([], words, 'möhr', []).map((s) => [s.name, s.match]), [['Karotten', null]]);
+  assert.deepEqual(grocerySuggestions([], words, 'erdä', []).map((s) => s.name), ['Kartoffeln']);
+  assert.deepEqual(grocerySuggestions([], words, 'rüb', []).map((s) => s.name), ['Rüben', 'Karotten']);
   // Nothing typed: staples after what was bought before, without what is on the list or already suggested
   assert.deepEqual(
     grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source]),

@@ -199,7 +199,8 @@ const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g
  */
 export function grocerySuggestions(
   history: BoughtBefore,
-  dictionary: string[],
+  /** The dictionary's names, each with its other names (`dictionaryIn`): typing one suggests the name. */
+  dictionary: (string | { name: string; also: string[] })[],
   typed: string,
   items: GroceryItem[],
   staples: string[] = [],
@@ -241,7 +242,16 @@ export function grocerySuggestions(
   const fromHistory: GrocerySuggestion[] = ranked(history)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: matchIn(entry.name) }));
-  const fromDictionary: GrocerySuggestion[] = ranked(dictionary.map((name) => ({ name })))
+  // An entry ranks by the best of its names; it is suggested under its own
+  const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] } : word));
+  const fromDictionary: GrocerySuggestion[] = words
+    .map((entry, index) => {
+      const fits = [entry.name, ...entry.also].map(rank).filter((value) => value >= 0);
+      return { entry, index, rank: fits.length ? Math.min(...fits) : -1 };
+    })
+    .filter((candidate) => candidate.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((candidate) => candidate.entry)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
   return [...fromHistory, ...fromDictionary].slice(0, limit);

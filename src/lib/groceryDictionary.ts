@@ -73,6 +73,40 @@ const entries: [en: string, de: string][] = [
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));
 
+// Other names for the same thing (regional or British and American), by the entry's name in that language: typing any
+// of them suggests the entry under its own name
+const otherNames: Record<'en' | 'de', Record<string, string[]>> = {
+  en: {
+    Courgettes: ['zucchini'], Aubergine: ['eggplant'], Coriander: ['cilantro'], Rocket: ['arugula'], Peppers: ['bell peppers'],
+    'Spring onions': ['scallions', 'green onions'], Chillies: ['chili peppers', 'chiles'], Beetroot: ['beets'], Sweetcorn: ['corn'],
+    'Beef mince': ['ground beef'], Mince: ['ground meat'], Prawns: ['shrimp'], Cornflour: ['cornstarch'], 'Icing sugar': ['powdered sugar'],
+    Crisps: ['chips'], Biscuits: ['cookies'], 'Tinned tomatoes': ['canned tomatoes'], Cream: ['heavy cream', 'double cream'],
+    'Pitta bread': ['pita'], 'Chicken stock': ['chicken broth'], 'Vegetable stock': ['vegetable broth'], 'Rapeseed oil': ['canola oil'],
+    Yoghurt: ['yogurt'], 'Greek yoghurt': ['Greek yogurt'], 'Baking paper': ['parchment paper'], 'Aluminium foil': ['tin foil', 'aluminum foil'],
+    'Cling film': ['plastic wrap'], 'Kitchen roll': ['paper towels'], 'Bin bags': ['trash bags'], 'Washing-up liquid': ['dish soap'],
+  },
+  de: {
+    Karotten: ['Möhren', 'Mohrrüben', 'Gelbe Rüben'], Kartoffeln: ['Erdäpfel'], Tomaten: ['Paradeiser'], Blumenkohl: ['Karfiol'],
+    Quark: ['Topfen'], Sahne: ['Schlagobers', 'Obers', 'Schlagsahne', 'Rahm'], 'Saure Sahne': ['Sauerrahm'], Aprikosen: ['Marillen'],
+    Pflaumen: ['Zwetschgen', 'Zwetschken'], Brötchen: ['Semmeln', 'Schrippen', 'Wecken'], Hackfleisch: ['Faschiertes', 'Gehacktes'],
+    Rinderhack: ['Rinderfaschiertes'], Semmelbrösel: ['Brösel', 'Paniermehl'], Puderzucker: ['Staubzucker'], 'Grüne Bohnen': ['Fisolen'],
+    'Rote Bete': ['Rote Rüben'], Aubergine: ['Melanzani'], Heidelbeeren: ['Blaubeeren'], Kirschtomaten: ['Cherrytomaten'],
+    Frühlingszwiebeln: ['Lauchzwiebeln'], Pute: ['Truthahn'], Hähnchenbrust: ['Hühnerbrust'], Hähnchenschenkel: ['Hühnerkeulen'],
+    Rosenkohl: ['Kohlsprossen'], Weißkohl: ['Weißkraut', 'Kraut'], Rotkohl: ['Rotkraut', 'Blaukraut'], Würstchen: ['Würstel'],
+    Feldsalat: ['Vogerlsalat', 'Rapunzel'], Kopfsalat: ['Häuptelsalat'], Staudensellerie: ['Stangensellerie'], Hefe: ['Germ'],
+    Trockenhefe: ['Trockengerm'], Champignons: ['Pilze'], Garnelen: ['Shrimps', 'Crevetten'], Marmelade: ['Konfitüre'],
+    Speisestärke: ['Maisstärke'], Sprudelwasser: ['Mineralwasser'], Toilettenpapier: ['Klopapier'], Küchenrolle: ['Küchenpapier'],
+  },
+};
+
+/** A thing in the dictionary with its other names, for the suggestions. */
+export type DictionaryWord = { name: string; also: string[] };
+
+/** The dictionary in one language, each name with its other names. */
+export function dictionaryIn(language: 'en' | 'de'): DictionaryWord[] {
+  return groceryDictionary.map((entry) => ({ name: entry[language], also: otherNames[language][entry[language]] ?? [] }));
+}
+
 /** What is bought most often, offered while nothing is typed and there are few things bought before. */
 export const groceryStaples: DictionaryEntry[] = [
   ['Milk', 'Milch'], ['Bread', 'Brot'], ['Eggs', 'Eier'], ['Butter', 'Butter'], ['Bananas', 'Bananen'],
