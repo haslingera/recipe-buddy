@@ -46,29 +46,32 @@ export type TimeLinkState = 'idle' | 'running' | 'done';
 /**
  * A time in a step's text that starts a timer ("8–10 minutes"), written into the text: a stopwatch and the time in the
  * accent, underlined. While its timer runs it takes the text color (nothing more to press), and once it is up the
- * accent again without the line. Put it inside a `Text`, whose size it takes.
+ * accent again without the line. Put it inside a `Text`, whose size it takes. The stopwatch is a view of its own beside
+ * the time, directly in that `Text`: Android does not take a view inside a text that is itself inside a text.
  */
 export function TimeLink({ label, state, onPress, accessibilityLabel }: { label: string; state: TimeLinkState; onPress: () => void; accessibilityLabel: string }) {
   const color = state === 'running' ? colors.text : colors.accent;
   return (
-    <NativeText
-      accessibilityRole={state === 'idle' ? 'button' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      onPress={
-        state === 'idle'
-          ? () => {
-              haptics.tap();
-              onPress();
-            }
-          : undefined
-      }
-      style={[styles.link, { color }, state === 'idle' && styles.underline]}
-    >
-      <View style={styles.linkIcon}>
+    <>
+      <View style={styles.linkIcon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <StopwatchIcon size={18} color={color} />
       </View>
-      {label}
-    </NativeText>
+      <NativeText
+        accessibilityRole={state === 'idle' ? 'button' : undefined}
+        accessibilityLabel={accessibilityLabel}
+        onPress={
+          state === 'idle'
+            ? () => {
+                haptics.tap();
+                onPress();
+              }
+            : undefined
+        }
+        style={[styles.link, { color }, state === 'idle' && styles.underline]}
+      >
+        {label}
+      </NativeText>
+    </>
   );
 }
 

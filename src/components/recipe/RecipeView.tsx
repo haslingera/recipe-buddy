@@ -5,7 +5,7 @@ import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
-import { StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
+import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
 import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
@@ -266,7 +266,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                   content={
                     // While cooking, the times in it start a timer
                     cooking && progressKey && !translating ? (
-                      <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipe.title} step={index} timer={timer} />
+                      <CookingGuard fallback={step.text}>
+                        <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipe.title} step={index} timer={timer} />
+                      </CookingGuard>
                     ) : undefined
                   }
                   cooking={cooking}
@@ -276,23 +278,29 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                 >
                   {/* While cooking, what the step uses, one per line: the part this step takes, scaled like the list. Ticking stays in the list above */}
                   {cooking && step.ingredients?.length ? (
-                    <TakeList
-                      label={t('cook.take')}
-                      wide={wide}
-                      items={step.ingredients.flatMap((link) => {
-                        const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
-                        if (!ingredient) return [];
-                        const amount =
-                          link.amount != null && ingredient.amount !== null
-                            ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
-                            : formatShownQuantity(ingredient, language, factor, unitSystem).text;
-                        const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
-                        return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
-                      })}
-                    />
+                    <CookingGuard fallback={null}>
+                      <TakeList
+                        label={t('cook.take')}
+                        wide={wide}
+                        items={step.ingredients.flatMap((link) => {
+                          const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
+                          if (!ingredient) return [];
+                          const amount =
+                            link.amount != null && ingredient.amount !== null
+                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                              : formatShownQuantity(ingredient, language, factor, unitSystem).text;
+                          const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
+                          return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
+                        })}
+                      />
+                    </CookingGuard>
                   ) : null}
                   {/* The timer started from a time in this step */}
-                  {cooking && timer ? <StepTimerRow timer={timer} /> : null}
+                  {cooking && timer ? (
+                    <CookingGuard fallback={null}>
+                      <StepTimerRow timer={timer} />
+                    </CookingGuard>
+                  ) : null}
                 </StepRow>
               </StepAnchor>
             </Fragment>
