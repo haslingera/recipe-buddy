@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+
+import { collectErrors, curry, writeRecipe } from './helpers';
+
+test('write a recipe by hand, find it in the overview, still there after a reload', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  for (const line of ['olive oil', 'onion, sliced', 'coconut milk']) await expect(page.getByText(line, { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(curry.steps[0])).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByText(curry.title)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(curry.title)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('servings scale the amounts; ticks, servings and rating survive a reload', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByRole('textbox', { name: 'Servings' })).toHaveValue('4');
+  await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: '800 ml coconut milk' })).toBeVisible();
+
+  await page.getByRole('checkbox', { name: '4 tbsp olive oil' }).click();
+  await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
+  await page.getByRole('radio', { name: '4 of 5 stars' }).click();
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '2 onion, sliced' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('cooking mode shows what each step uses and starts a timer from a time in the step', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  const cooking = page.getByRole('switch', { name: 'Cooking mode' });
+  await cooking.click();
+  await expect(cooking).toBeChecked();
+  await expect(page.getByText(/Bigger text/)).toBeVisible();
+
+  await page.getByText('5 minutes', { exact: true }).click();
+  await expect(page.getByText(/of 5 minutes/)).toBeVisible();
+  await expect(page.getByText(/^4:5\d$/).first()).toBeVisible();
+
+  await cooking.click();
+  await expect(cooking).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('notes are written in their sheet and shown on the page', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  await page.getByRole('button', { name: 'Add a note' }).click();
+  await page.getByRole('textbox').last().fill('Half the oil next time.');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByText('Half the oil next time.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('editing asks before throwing changes away, and saves the new title', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  const title = page.getByRole('textbox', { name: 'Title' });
+  await expect(title).toHaveValue(curry.title);
+  await title.fill('Quick bean curry');
+
+  await page.goBack();
+  await expect(page.getByText('Save your changes?')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(page.getByText('Save your changes?')).toHaveCount(0);
+  await expect(title).toHaveValue('Quick bean curry');
+
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('heading', { name: 'Quick bean curry', level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('deleting a recipe asks first and takes it out of the overview', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: /Delete/ }).click();
+  await expect(page.getByText('Delete recipe?')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(curry.title)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

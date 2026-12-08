@@ -1,0 +1,68 @@
+import { expect, test } from '@playwright/test';
+
+import { collectErrors, curry, writeRecipe } from './helpers';
+
+test('search finds recipes by title and ingredient, and says when nothing matches', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await writeRecipe(page, { title: 'Lemon pasta', ingredients: ['200 g spaghetti', '1 lemon'], steps: ['Cook the pasta.'] });
+  await page.goto('/');
+
+  const search = page.getByRole('searchbox', { name: 'Search recipes' });
+  await search.fill('coconut');
+  await expect(page.getByText(curry.title)).toBeVisible();
+  await expect(page.getByText('Lemon pasta')).toHaveCount(0);
+
+  await search.fill('lemn');
+  await expect(page.getByText('No recipes match “lemn”')).toBeVisible();
+  await expect(page.getByText(curry.title)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Clear search' }).first().click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByText(curry.title)).toBeVisible();
+  await expect(page.getByText('Lemon pasta')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the tabs lead to their pages and back always leads home', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  for (const [tab, path, heading] of [
+    ['Cookbooks', /\/cookbooks$/, 'Cookbooks'],
+    ['Grocery list', /\/groceries$/, 'Grocery list'],
+    ['Settings', /\/settings$/, 'Settings'],
+  ] as const) {
+    await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole('tab', { name: new RegExp(`^${tab}`) })).toHaveAttribute('aria-selected', 'true');
+    if (page.viewportSize()!.width >= 640) await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+  }
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(errors).toEqual([]);
+});
+
+test('a cookbook gathers recipes picked from its sheet', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await writeRecipe(page, { title: 'Lemon pasta', ingredients: ['200 g spaghetti'], steps: ['Cook the pasta.'] });
+  await page.goto('/cookbooks');
+  await expect(page.getByText('No cookbooks yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Weeknight dinners');
+  await page.getByRole('button', { name: 'Create' }).click();
+
+  // Creating it opens it
+  await expect(page).toHaveURL(/\/cookbook\//);
+  await expect(page.getByText('Nothing in it yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  await page.getByRole('checkbox', { name: curry.title }).click();
+  await page.getByRole('button', { name: 'Add 1 recipe' }).click();
+  await expect(page.getByRole('button', { name: 'Add 1 recipe' })).toHaveCount(0);
+
+  await expect(page.getByRole('link', { name: curry.title })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Lemon pasta' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Cookbooks' }).click();
+  await expect(page.getByText('1 recipe').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

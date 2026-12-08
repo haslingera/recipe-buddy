@@ -1,0 +1,58 @@
+name: Checks
+
+# Every pull request and every push to main: the typecheck, lint and unit tests that CLAUDE.md asks for before each
+# commit, and the flow tests (e2e/*.spec.ts) that click through the main things a person does in a real browser, at
+# phone and computer width. A red check here means the change is not done. Runs on GitHub's runners (no Expo minutes)
+# and needs no secrets: the app runs signed out, so nothing reaches the server.
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+
+  flows:
+    name: Flow tests (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Flow tests
+        run: npm run e2e
+        env:
+          E2E_RESULTS: ${{ runner.temp }}/e2e-results
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flow-test-report
+          path: ${{ runner.temp }}/e2e-results
+          retention-days: 14

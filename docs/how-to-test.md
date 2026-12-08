@@ -11,6 +11,38 @@ npm test
 `npm test` runs the pure logic (`scripts/recipeImport.test.mjs`: importers, grocery rows, tabs and more). It also fails
 when a route in `src/app` is missing from the screen atlas.
 
+## Before a pull request is done
+
+```bash
+npm run e2e
+```
+
+The flow tests (`e2e/*.spec.ts`, Playwright) click through what a person does in a real browser, at phone (390px, touch)
+and computer (1280px) width: writing a recipe, servings and ticks that survive a reload, cooking mode and a timer, notes,
+editing with the unsaved-changes question, deleting, the grocery list, search, the tabs and cookbooks. Each test starts
+on an empty device, signed out, and fails on any error the page logs. They start their own web app on port 8090 (no
+file watching), and results go to the system's temp folder. A new or changed flow gets its test in the same pull
+request. GitHub runs them with the typecheck, lint and unit tests on every pull request (`.github/workflows/checks.yml`);
+a failed run keeps the report as an artifact.
+
+Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
+
+## Looking at the UI
+
+Three tools let Claude (or you) see the web app instead of guessing; see `.claude/skills/verify-ui/SKILL.md`:
+
+- `npm run ui:shoot -- --states recipe.full,groceries --out <folder>`: any state of the screen atlas at 390, 768 and
+  1280px, with a sheet per state and a report of console errors and anything sticking out of the window.
+- `npm run ui:compare -- --mock docs/mocks/<feature>.html --select '#list-390' --state groceries.list --out <folder>`:
+  the approved mock and the app side by side, with their difference.
+- `npm run ui:motion -- --state recipe.full --do 'click=role=switch[name="Cooking mode"]' --out <folder>`: an
+  interaction recorded frame by frame (a filmstrip with times, a video) and every layout shift the browser saw.
+- `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
+  built from the app's real components (`docs/mocks/README.md`).
+
+The web app these tools start gets an 8 GB heap: Metro's server rendering grows with every page and otherwise runs out
+of memory after a few dozen. When it stops answering anyway, the tools start it again.
+
 ## Run the app
 
 ```bash
@@ -38,6 +70,8 @@ Every pull request gets a preview link as a comment.
 
 `?testProfile=lena` makes a browser tab a device of its own: its own recipes, settings and session. Use one tab per
 person, for example `/?testProfile=lena` and `/?testProfile=max`.
+
+Details, resets and the test login key: `docs/test-accounts.md`.
 
 Where test login is on (previews and the `dev` alias, never production), the tab signs itself in as
 `<name>@recipe-buddy.test` with no code. Lena shares her recipes with Max, and Max also keeps his own apart, so he has

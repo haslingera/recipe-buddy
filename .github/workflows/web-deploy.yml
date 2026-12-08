@@ -72,7 +72,7 @@ jobs:
         # The same `main` once more, with Settings › Development and the component catalog, at
         # https://recipe-buddy--dev.expo.app (an EAS Hosting alias). The same Supabase project as production, but its own
         # EAS environment, "development": there ENABLE_TEST_LOGIN=1 and TEST_LOGIN_KEY are set, so the screen atlas can
-        # sign in as test users for whoever knows the key (see CLAUDE.md), and the variables the import and its limit
+        # sign in as test users for whoever knows the key (see docs/test-accounts.md), and the variables the import and its limit
         # need (GEMINI_API_KEY, GEMINI_MODEL, SUPABASE_SECRET_KEY) must be set there too.
         if: github.event_name == 'push'
         run: |
@@ -102,7 +102,7 @@ jobs:
             const sha = context.payload.pull_request.head.sha.slice(0, 7);
             const url = process.env.URL.replace(/\/$/, '');
             // The same deployment twice: as it is, and as signed-in test users (the preview environment has
-            // ENABLE_TEST_LOGIN; each ?testProfile tab is a device of its own, see CLAUDE.md)
+            // ENABLE_TEST_LOGIN; each ?testProfile tab is a device of its own, see docs/test-accounts.md)
             const body = [
               marker,
               `**Web preview:** ${url}`,

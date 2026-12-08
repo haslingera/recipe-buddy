@@ -176,6 +176,8 @@ export function TabBar({
               accessibilityRole="tab"
               accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge}` : tab.label}
               accessibilityState={{ selected: on }}
+              // React Native Web ignores accessibilityState, so the web says which tab is shown through aria-selected
+              aria-selected={on}
               onPress={() => {
                 haptics.select();
                 onSelect(tab.key);

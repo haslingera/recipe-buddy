@@ -1,0 +1,5 @@
+# Search and tags
+
+<!-- Moved verbatim out of CLAUDE.md, which points here. Keep it up to date in the same pull request as a change to this part of the app. -->
+
+Search and tags: the overview has a search field (`TextField icon`, a cross to clear it) and under it every tag in use as filter chips (`ChoiceChips selectedKeys`, one row scrolling sideways on a phone with `scroll`, wrapping from 640px); both only once there are recipes. `matchesRecipe` in `src/lib/search.ts` (tested) wants every word of the search somewhere in the title, ingredient names, tags or description (anywhere in a word, without case or accents) and every chosen tag. Nothing about a search is stored; nothing found shows one line and a link to clear it. Tags are lower case, single spaces and each once (`cleanTag` / `addTags` in `src/lib/tags.ts`). The form has them after the source as a `TagField` (kit: chips with a cross, Enter or a comma adds, Backspace in the empty field takes the last back into the text; tags used on other recipes are offered under it), and the recipe page shows them as quiet chips (`Chip tone="quiet"`) under the times.
