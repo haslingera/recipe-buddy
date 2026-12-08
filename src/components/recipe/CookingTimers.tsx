@@ -4,7 +4,7 @@ import * as Crypto from 'expo-crypto';
 import { Component, Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { StepTimer, TimeLink } from '@/components/ui';
+import { StepTimer, TimeLink, useReduceMotion } from '@/components/ui';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -151,6 +151,7 @@ export function StepAnchor({ recipeId, step, children }: { recipeId: string; ste
   const ref = useRef<ComponentRef<typeof View>>(null);
   const page = usePageScroll();
   const target = useStepTarget(recipeId);
+  const reduce = useReduceMotion();
   const wanted = target?.step === step ? target.at : null;
   useEffect(() => {
     if (wanted === null || !page) return;
@@ -161,13 +162,14 @@ export function StepAnchor({ recipeId, step, children }: { recipeId: string; ste
       page.frame().then((frame) => {
         if (!frame) return;
         node.measureInWindow((_x, top) => {
-          page.scrollTo(Math.max(0, page.offset() + top - frame.top - 24));
+          // Glides there, so it is clear where the step is on the page
+          page.scrollTo(Math.max(0, page.offset() + top - frame.top - 24), !reduce);
           clearStepTarget();
         });
       });
     }, 120);
     return () => clearTimeout(go);
-  }, [wanted, page]);
+  }, [wanted, page, reduce]);
   return (
     <View ref={ref} collapsable={false}>
       {children}

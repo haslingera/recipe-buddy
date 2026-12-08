@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, floating, fonts, radius, spacing } from '@/theme';
+import { colors, floating, fonts, motion, radius, shadow, spacing } from '@/theme';
+
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
 import { haptics } from './haptics';
 import { IconButton } from './IconButton';
 import { PauseIcon, PlayIcon, StopwatchIcon, XIcon } from './icons';
+import { roomCurve } from './Presence';
 import { insetFocusRing } from './focusRing';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
@@ -172,15 +174,135 @@ export type TimerChip = {
 
 /**
  * Timers out of view, as small dark chips in one row at the bottom of the window (above the tab bar): each a ring and
- * "Step 1 · 7:42", the one that rings next first. Never stacked: when they don't fit the row scrolls sideways; while
- * they do they are centered. Pressing one brings its step into view.
+ * "Step 1 · 7:42", in the order of the steps. Never stacked: when they don't fit the row scrolls sideways; while they
+ * do they are centered. A chip rises into place as its timer leaves view and sinks away as it comes back (its room
+ * closing, so the others close up), and one that is up pulses like its row. Pressing one brings its step into view.
  */
 export function TimerChips({ chips }: { chips: TimerChip[] }) {
+  // The row's own width: the chips are centered within it while they fit, and scroll once they don't. Centering with
+  // flexGrow and justifyContent instead keeps the row from scrolling on Android, which centers what overflows too
+  const [width, setWidth] = useState(0);
+  const [previous, setPrevious] = useState(chips);
+  const [leaving, setLeaving] = useState<{ chip: TimerChip; after: string | null }[]>([]);
+  const [initial] = useState(() => new Set(chips.map((chip) => chip.key)));
+
+  // As in `Presence`: compared while rendering, so a chip that goes never drops out for a frame
+  if (previous !== chips) {
+    const present = new Set(chips.map((chip) => chip.key));
+    const gone = previous
+      .map((chip, index) => ({ chip, after: index > 0 ? previous[index - 1].key : null }))
+      .filter((item) => !present.has(item.chip.key) && !leaving.some((other) => other.chip.key === item.chip.key));
+    setPrevious(chips);
+    if (gone.length) setLeaving([...leaving.filter((item) => !present.has(item.chip.key)), ...gone]);
+  }
+
+  const all: { chip: TimerChip; leaving: boolean }[] = chips.map((chip) => ({ chip, leaving: false }));
+  for (const item of leaving) {
+    if (all.some((other) => other.chip.key === item.chip.key)) continue;
+    const at = item.after === null ? 0 : all.findIndex((other) => other.chip.key === item.after) + 1;
+    all.splice(at, 0, { chip: item.chip, leaving: true });
+  }
+
+  if (!all.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
-      {chips.map((chip) => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={styles.chipRow}
+      contentContainerStyle={[styles.chips, width ? { minWidth: width } : null]}
+    >
+      {all.map((item) => (
+        <ChipItem
+          key={item.chip.key}
+          chip={item.chip}
+          enters={!initial.has(item.chip.key)}
+          leaving={item.leaving}
+          onGone={() => setLeaving((list) => list.filter((other) => other.chip.key !== item.chip.key))}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+// How far a chip rises as it comes, and sinks as it goes
+const chipRise = 16;
+
+function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: boolean; leaving: boolean; onGone: () => void }) {
+  const reduce = useReduceMotion();
+  // Solid and in place (1) or below and clear (0); the room it takes in the row follows separately, as it can't run natively
+  const [shown] = useState(() => new Animated.Value(enters && !reduce ? 0 : 1));
+  const [room] = useState(() => new Animated.Value(enters && !reduce ? 0 : 1));
+  const [chipWidth, setChipWidth] = useState(0);
+  const [pulse] = useState(() => new Animated.Value(0));
+  const measured = chipWidth > 0;
+  const [settled, setSettled] = useState(!enters || reduce);
+
+  useEffect(() => {
+    if (leaving || settled || !measured) return;
+    const arrive = Animated.parallel([
+      Animated.timing(room, { toValue: 1, duration: motion.base, easing: roomCurve, useNativeDriver: false }),
+      Animated.timing(shown, { toValue: 1, duration: motion.base, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+    ]);
+    arrive.start(({ finished }) => finished && setSettled(true));
+    return () => arrive.stop();
+  }, [leaving, settled, measured, room, shown]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    if (reduce) {
+      onGone();
+      return;
+    }
+    const go = Animated.parallel([
+      Animated.timing(shown, { toValue: 0, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(room, { toValue: 0, duration: motion.base, delay: 60, easing: roomCurve, useNativeDriver: false }),
+    ]);
+    go.start(({ finished }) => finished && onGone());
+    return () => go.stop();
+    // onGone is new on every render; the chip goes once
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving, reduce, room, shown]);
+
+  useEffect(() => {
+    if (!chip.done || reduce || leaving) {
+      pulse.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [chip.done, reduce, leaving, pulse]);
+
+  const moving = !settled || leaving;
+  return (
+    <Animated.View
+      pointerEvents={leaving ? 'none' : 'box-none'}
+      aria-hidden={leaving || undefined}
+      // The room in the row opens and closes, so the other chips glide aside instead of jumping
+      style={[
+        styles.chipSlot,
+        moving && measured
+          ? { width: room.interpolate({ inputRange: [0, 1], outputRange: [0, chipWidth] }), overflow: 'visible' }
+          : null,
+      ]}
+    >
+      <Animated.View
+        onLayout={leaving ? undefined : (event) => setChipWidth(event.nativeEvent.layout.width)}
+        style={[
+          styles.chipBox,
+          moving
+            ? { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [chipRise, 0] }) }] }
+            : null,
+        ]}
+      >
+        {chip.done ? <Animated.View pointerEvents="none" style={[styles.chipHalo, { opacity: pulse }]} /> : null}
         <Pressable
-          key={chip.key}
           {...instantPress}
           {...insetFocusRing}
           accessibilityRole="button"
@@ -200,10 +322,13 @@ export function TimerChips({ chips }: { chips: TimerChip[] }) {
             {chip.label}
           </Text>
         </Pressable>
-      ))}
-    </ScrollView>
+      </Animated.View>
+    </Animated.View>
   );
 }
+
+// Above and below the chips, for their shadow
+const chipRoom = 14;
 
 const styles = StyleSheet.create({
   link: { fontFamily: fonts.bodySemiBold },
@@ -235,8 +360,21 @@ const styles = StyleSheet.create({
   timerText: { flex: 1, minWidth: 0 },
   left: { fontFamily: fonts.bodySemiBold, fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] },
   timerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  chipRow: { flexGrow: 0 },
-  chips: { flexGrow: 1, justifyContent: 'center', gap: spacing.s, paddingHorizontal: spacing.xs },
+  // Room above and below for the shadow and the halo, which the row would cut off otherwise; taken back outside
+  chipRow: { flexGrow: 0, marginVertical: -chipRoom },
+  chips: { justifyContent: 'center', paddingVertical: chipRoom, paddingStart: spacing.xs, paddingEnd: spacing.xs + spacing.s },
+  // The gap between chips is part of each, so it opens and closes with its room
+  chipSlot: { flexDirection: 'row' },
+  chipBox: { position: 'relative', paddingStart: spacing.s },
+  chipHalo: {
+    position: 'absolute',
+    top: -5,
+    bottom: -5,
+    left: spacing.s - 5,
+    right: -5,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentWash,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -246,6 +384,7 @@ const styles = StyleSheet.create({
     paddingEnd: spacing.m,
     borderRadius: radius.pill,
     backgroundColor: colors.text,
+    ...shadow.chip,
   },
   chipDoneActive: { backgroundColor: colors.accentHover },
   chipPressed: { transform: [{ scale: 0.96 }] },
