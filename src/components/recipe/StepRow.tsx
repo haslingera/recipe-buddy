@@ -7,6 +7,8 @@ import { colors, spacing } from '@/theme';
 type Props = {
   label: string;
   text: string;
+  /** The text with something written into it (the times that start a timer while cooking); `text` is then unused. */
+  content?: ReactNode;
   /** Large type, for cooking: a step is read from a distance. */
   cooking?: boolean;
   /** With cooking: the larger of the two sizes, for a wide window. */
@@ -20,13 +22,13 @@ type Props = {
 };
 
 /** One step of the preparation: "Step 1" above its text. */
-export function StepRow({ label, text, cooking = false, wide = false, first = false, pending, children }: Props) {
+export function StepRow({ label, text, content, cooking = false, wide = false, first = false, pending, children }: Props) {
   return (
     <View style={[cooking ? styles.cooking : styles.row, first && styles.first]}>
       <Text variant={cooking ? (wide ? 'cookLabelLarge' : 'cookLabel') : 'label'} color={colors.muted}>
         {label}
       </Text>
-      {pending ? <Skeleton label={pending} /> : <Text variant={cooking ? (wide ? 'cookStepLarge' : 'cookStep') : 'body'}>{text}</Text>}
+      {pending ? <Skeleton label={pending} /> : <Text variant={cooking ? (wide ? 'cookStepLarge' : 'cookStep') : 'body'}>{content ?? text}</Text>}
       {children ? <View style={styles.below}>{children}</View> : null}
     </View>
   );

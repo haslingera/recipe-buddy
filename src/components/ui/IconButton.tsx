@@ -22,6 +22,8 @@ type Props = {
   floating?: boolean;
   /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
   filled?: boolean;
+  /** On the accent (a timer that is up): a light wash with a light icon. */
+  inverse?: boolean;
   /** A filled one with no margins around it, to put it where it is wanted (the page's add button when it is condensed). */
   flush?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
@@ -37,6 +39,7 @@ export function IconButton({
   floating = false,
   filled = false,
   flush = false,
+  inverse = false,
   ref,
 }: Props) {
   const metrics = controlMetrics(size);
@@ -57,10 +60,14 @@ export function IconButton({
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
         filled && !flush && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
-        filled ? [styles.filled, filledState(interaction(state))] : fillStyle(interaction(state), fills),
+        filled
+          ? [styles.filled, filledState(interaction(state))]
+          : inverse
+            ? [styles.inverse, inverseState(interaction(state))]
+            : fillStyle(interaction(state), fills),
       ]}
     >
-      <IconComponent size={metrics.icon} color={filled ? colors.onAccent : tone === 'muted' ? colors.muted : colors.text} />
+      <IconComponent size={metrics.icon} color={filled || inverse ? colors.onAccent : tone === 'muted' ? colors.muted : colors.text} />
     </Pressable>
   );
 }
@@ -70,7 +77,14 @@ function filledState(current: ReturnType<typeof interaction>) {
   return current === 'pressed' ? styles.filledPressed : current === 'hovered' ? styles.filledHovered : null;
 }
 
+function inverseState(current: ReturnType<typeof interaction>) {
+  return current === 'pressed' ? styles.inversePressed : current === 'hovered' ? styles.inverseHovered : null;
+}
+
 const styles = StyleSheet.create({
+  inverse: { backgroundColor: colors.onAccentWash },
+  inverseHovered: { backgroundColor: colors.onAccentWashHover },
+  inversePressed: { backgroundColor: colors.onAccentWashPressed },
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   floating: { backgroundColor: colors.surface, ...shadow.raised },

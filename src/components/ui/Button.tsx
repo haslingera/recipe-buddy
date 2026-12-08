@@ -28,6 +28,8 @@ type Props = {
   hint?: string;
   /** A primary button on a dark green band: mustard with dark text, as the band's icons are. */
   onDark?: boolean;
+  /** A secondary button on the accent (a timer that is up): a light wash with light text, no frame. */
+  inverse?: boolean;
   /** small: for dense lists. See controlMetrics. */
   size?: ControlSize;
   /** A primary button only as wide as its content, at the start of its line, instead of the full width. */
@@ -39,8 +41,8 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, size = 'default', fit, wide, style, ref }: Props) {
-  const color = variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, style, ref }: Props) {
+  const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
   const small = size === 'small';
@@ -62,8 +64,9 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           styles[variant],
           onDark && variant === 'primary' && styles.onDark,
           current && variant === 'primary' && (onDark ? styles[`onDark${current === 'pressed' ? 'Pressed' : 'Hovered'}`] : styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`]),
-          current && variant !== 'primary' && fillStyle(current, fills),
-          current && variant === 'secondary' && styles.secondaryActive,
+          current && variant !== 'primary' && !inverse && fillStyle(current, fills),
+          current && variant === 'secondary' && !inverse && styles.secondaryActive,
+          inverse && [styles.inverse, current && styles[current === 'pressed' ? 'inversePressed' : 'inverseHovered']],
           small && smallPadding(variant, metrics),
           hint && variant === 'primary' && styles.withHint,
           fit && styles.fit,
@@ -168,4 +171,7 @@ const styles = StyleSheet.create({
   // The fill comes from the surface (see fillStyle); the frame of a secondary button darkens too
   secondaryActive: { borderColor: colors.muted },
   disabled: { opacity: disabledOpacity },
+  inverse: { backgroundColor: colors.onAccentWash, borderColor: 'transparent' },
+  inverseHovered: { backgroundColor: colors.onAccentWashHover },
+  inversePressed: { backgroundColor: colors.onAccentWashPressed },
 });

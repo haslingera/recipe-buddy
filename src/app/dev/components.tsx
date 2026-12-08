@@ -46,7 +46,11 @@ import {
   IconButton,
   Highlight,
   IconFacts,
-  TakeLine,
+  TakeList,
+  StepTimer,
+  TimeLink,
+  TimerChips,
+  TimerRing,
   ListGroup,
   ListRow,
   MediaRow,
@@ -401,8 +405,8 @@ function Catalog() {
             ]}
           />
         </Specimen>
-        <Specimen name="TakeLine">
-          <TakeLine
+        <Specimen name="TakeList">
+          <TakeList
             label={t('cook.take')}
             items={[
               { amount: '1', name: 'piece ginger' },
@@ -411,6 +415,58 @@ function Catalog() {
               { amount: '', name: 'salt' },
             ]}
           />
+        </Specimen>
+        <Specimen name="TimeLink (idle, running, up)">
+          <Text variant="cookStep">
+            {t('catalog.timeLinkSample')} <TimeLink label="8–10 minutes" state="idle" accessibilityLabel={t('cook.timeLink', { time: '8–10 minutes' })} onPress={noop} />,{' '}
+            <TimeLink label="25 minutes" state="running" accessibilityLabel={t('cook.timeLink', { time: '25 minutes' })} onPress={noop} />,{' '}
+            <TimeLink label="1 hour" state="done" accessibilityLabel={t('cook.timeLink', { time: '1 hour' })} onPress={noop} />
+          </Text>
+        </Specimen>
+        <Specimen name="TimerRing">
+          <View style={styles.row}>
+            <TimerRing progress={0} />
+            <TimerRing progress={0.35} />
+            <TimerRing progress={0.8} />
+            <TimerRing progress={1} />
+          </View>
+        </Specimen>
+        <Specimen name="StepTimer (running)">
+          <StepTimer title="7:42" caption={t('cook.of', { time: '8–10 minutes' })} progress={0.23} done={false} paused={false} labels={{ pause: t('cook.pause'), resume: t('cook.resume'), stop: t('cook.stop'), addMinute: t('cook.addMinute'), done: t('cook.done') }} onPause={noop} onResume={noop} onAddMinute={noop} onStop={noop} />
+        </Specimen>
+        <Specimen name="StepTimer paused">
+          <StepTimer title="7:42" caption={t('cook.paused', { time: '8–10 minutes' })} progress={0.23} done={false} paused labels={{ pause: t('cook.pause'), resume: t('cook.resume'), stop: t('cook.stop'), addMinute: t('cook.addMinute'), done: t('cook.done') }} onPause={noop} onResume={noop} onAddMinute={noop} onStop={noop} />
+        </Specimen>
+        <Specimen name="StepTimer done (pulses), with the rest of a range">
+          <StepTimer
+            title={t('cook.checkNow')}
+            caption={t('cook.upToMore', { minutes: 2 })}
+            progress={1}
+            done
+            paused={false}
+            labels={{ ...{ pause: t('cook.pause'), resume: t('cook.resume'), stop: t('cook.stop'), addMinute: t('cook.addMinute'), done: t('cook.done') }, rest: t('cook.addRest', { minutes: 2 }) }}
+            onPause={noop}
+            onResume={noop}
+            onAddMinute={noop}
+            onRest={noop}
+            onStop={noop}
+          />
+        </Specimen>
+        <Specimen name="TimerChips (one row, scrolls sideways)">
+          <TimerChips
+            chips={[
+              { key: 'a', label: t('cook.chip', { number: 2, left: t('cook.checkNow') }), accessibilityLabel: 'a', progress: 1, done: true, onPress: noop },
+              { key: 'b', label: t('cook.chip', { number: 4, left: '7:42' }), accessibilityLabel: 'b', progress: 0.3, done: false, onPress: noop },
+              { key: 'c', label: t('cook.chip', { number: 7, left: '24:10' }), accessibilityLabel: 'c', progress: 0.05, done: false, onPress: noop },
+            ]}
+          />
+        </Specimen>
+        <Specimen name="Button inverse, IconButton inverse (on the accent)">
+          <View style={[styles.row, styles.onAccent]}>
+            <Button variant="secondary" size="small" inverse label={t('cook.addMinute')} onPress={noop} />
+            <Button variant="secondary" size="small" inverse label={t('cook.done')} onPress={noop} />
+            <IconButton size="small" inverse icon={XIcon} label={t('cook.stop')} onPress={noop} />
+          </View>
         </Specimen>
       </Section>
 
@@ -1520,6 +1576,8 @@ const styles = StyleSheet.create({
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
+  // What the inverse buttons sit on: a timer that is up
+  onAccent: { backgroundColor: colors.accent, padding: spacing.m, borderRadius: radius.medium },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.m },
   // A box of a fixed size, to show a field that fills its container (the form's wide layout)
   fillFrame: { width: 280, height: 184 },

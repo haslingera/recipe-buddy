@@ -1,0 +1,81 @@
+// Where someone is with a recipe while cooking it: the ticked ingredients, the servings shown and cooking mode. Kept
+// on this device (`localStorage`, never synced), so going to the grocery list and back, or the app closing, loses
+// nothing. It goes by itself 3 hours after the last change unless a timer of the recipe is still there, when the
+// recipe is edited (it was made for what it was), and with "Start over" in the recipe's menu.
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+
+import { empty, keepFor, liveProgress, type Progress, type ProgressView } from './cookingProgressRules';
+import { stopRecipeTimers, useTimers } from './timers';
+
+export * from './cookingProgressRules';
+
+// The store
+
+const storageKey = 'cooking.progress';
+const listeners = new Set<() => void>();
+let cache: Record<string, Progress> | null = null;
+
+function read(): Record<string, Progress> {
+  if (cache) return cache;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) ?? '{}') as unknown;
+    cache = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, Progress>) : {};
+  } catch {
+    cache = {};
+  }
+  return cache;
+}
+
+function write(all: Record<string, Progress>) {
+  // What has run out is dropped on the way, so the store never grows
+  const now = Date.now();
+  cache = Object.fromEntries(Object.entries(all).filter(([, progress]) => now - progress.touchedAt <= keepFor * 8));
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(cache));
+  } catch {
+    // Storage unavailable: it still holds until the app restarts
+  }
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Forgets a recipe's progress and stops its timers. */
+export function startOver(recipeId: string) {
+  const { [recipeId]: _gone, ...rest } = read();
+  write(rest);
+  stopRecipeTimers(recipeId);
+}
+
+/**
+ * The progress of a recipe and a way to change it. With a `recipeId` it is kept (the recipe page); without one it
+ * lasts only while the page is open (a recipe someone sent). `stamp` is the recipe as it is now; `initial` is how a
+ * fresh one starts (the screen atlas opens it cooking).
+ */
+export function useCookingProgress(recipeId: string | null, stamp: string, initial: Pick<Partial<ProgressView>, 'cooking'> = {}): [ProgressView, (update: Partial<ProgressView>) => void] {
+  const all = useSyncExternalStore(subscribe, read, () => ({}) as Record<string, Progress>);
+  const timers = useTimers();
+  const [local, setLocal] = useState<{ stamp: string; view: ProgressView } | null>(null);
+  // Whether it ran out is decided when the page opens: it doesn't vanish under someone looking at it
+  const [openedAt] = useState(() => Date.now());
+  const hasTimer = recipeId ? timers.some((timer) => timer.recipeId === recipeId) : false;
+  const saved = recipeId ? liveProgress(all[recipeId], stamp, openedAt, hasTimer) : null;
+  const initialCooking = initial.cooking ?? false;
+  const view: ProgressView = useMemo(() => {
+    const fresh = { ...empty, cooking: initialCooking };
+    if (recipeId) return saved ? { ticks: saved.ticks, servings: saved.servings, cooking: saved.cooking } : fresh;
+    return local?.stamp === stamp ? local.view : fresh;
+  }, [recipeId, saved, local, stamp, initialCooking]);
+  const change = useCallback(
+    (update: Partial<ProgressView>) => {
+      const next = { ...view, ...update };
+      if (recipeId) write({ ...read(), [recipeId]: { ...next, stamp, touchedAt: Date.now() } });
+      else setLocal({ stamp, view: next });
+    },
+    [recipeId, stamp, view],
+  );
+  return [view, change];
+}
