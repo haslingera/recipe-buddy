@@ -186,7 +186,17 @@ export function useAtlasTimer(shown: { id: string; title: string; steps: { text:
   const { t } = useLanguage();
   // The recipe as the page opened, so a translation arriving doesn't start the timer again
   const [recipe] = useState(shown);
-  const scene = !enabled ? null : atlasScene('timer') ? 'timer' : atlasScene('timerUp') ? 'timerUp' : atlasScene('timerChip') ? 'timerChip' : null;
+  const scene = !enabled
+    ? null
+    : atlasScene('timer')
+      ? 'timer'
+      : atlasScene('timerUp')
+        ? 'timerUp'
+        : atlasScene('timerChip')
+          ? 'timerChip'
+          : atlasScene('timerChips')
+            ? 'timerChips'
+            : null;
   useEffect(() => {
     if (!scene) return;
     const step = recipe.steps.findIndex((each) => stepTimes(each.text).length);
@@ -194,22 +204,28 @@ export function useAtlasTimer(shown: { id: string; title: string; steps: { text:
     const time = stepTimes(recipe.steps[step].text)[0];
     const label = recipe.steps[step].text.slice(time.start, time.end);
     const now = Date.now();
-    const timer = newTimer(
-      {
-        id: Crypto.randomUUID(),
-        recipeId: recipe.id,
-        recipeTitle: recipe.title,
-        step,
-        label,
-        seconds: time.seconds,
-        maxSeconds: time.maxSeconds,
-        alert: { title: recipe.title, body: t('cook.alertBody', { number: step + 1, time: label }), channel: t('cook.alertChannel') },
-      },
-      // Up for three minutes, so it doesn't ring; running, a little way in
-      scene === 'timerUp' ? now - time.seconds * 1000 - 180_000 : now - Math.min(time.seconds * 300, 400_000),
-    );
+    const make = (at: number, startedAt: number) =>
+      newTimer(
+        {
+          id: Crypto.randomUUID(),
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          step: at,
+          label,
+          seconds: time.seconds,
+          maxSeconds: time.maxSeconds,
+          alert: { title: recipe.title, body: t('cook.alertBody', { number: at + 1, time: label }), channel: t('cook.alertChannel') },
+        },
+        startedAt,
+      );
     stopRecipeTimers(recipe.id);
-    startTimer(timer);
+    // Up for three minutes, so it doesn't ring; running, a little way in
+    startTimer(make(step, scene === 'timerUp' ? now - time.seconds * 1000 - 180_000 : now - Math.min(time.seconds * 300, 400_000)));
+    // More than fit in one row, one of them up: the row scrolls sideways, in the order of the steps
+    if (scene === 'timerChips') {
+      const others = recipe.steps.map((_, index) => index).filter((index) => index !== step).slice(0, 4);
+      others.forEach((at, index) => startTimer(make(at, index === 0 ? now - time.seconds * 1000 - 180_000 : now - (index + 1) * 90_000)));
+    }
     if (scene !== 'timerChip') setStepTarget(recipe.id, step);
     return () => stopRecipeTimers(recipe.id);
   }, [scene, recipe, t]);

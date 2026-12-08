@@ -95,6 +95,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'timer', label: 'timer', path: '/recipe/{recipe:long}', scene: 'timer', needsRecipes: true },
           { key: 'timerUp', label: 'timerUp', path: '/recipe/{recipe:long}', scene: 'timerUp', needsRecipes: true },
           { key: 'timerChip', label: 'timerChip', path: '/recipe/{recipe:long}', scene: 'timerChip', needsRecipes: true },
+          { key: 'timerChips', label: 'timerChips', path: '/recipe/{recipe:long}', scene: 'timerChips', needsRecipes: true },
           { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', scene: 'translating', needsRecipes: true },
           { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', scene: 'translated', needsRecipes: true },
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
