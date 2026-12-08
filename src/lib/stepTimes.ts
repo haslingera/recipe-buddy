@@ -29,10 +29,18 @@ const number = String.raw`\d+(?:[.,]\d+)?\s?[½¼¾]?|[½¼¾]`;
 const word = String.raw`a|an|one|two|three|four|five|ten|ein|eine|einer|einen|zwei|drei|vier|fünf|zehn`;
 const half = String.raw`half\s+an?|(?:eine|einer)\s+halben?`;
 const unit = String.raw`sekunden?|sek\.?|seconds?|secs?|sec\.?|minuten?|minutes?|mins?|min\.?|stunden?|std\.?|hours?|hrs?|h|s`;
-const pattern = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:(?<half>${half})|(?<from>${number}|${word})(?:\s*(?:–|-|—|to|bis|or|oder)\s*(?<to>${number}))?)[\s-]*(?<unit>${unit})(?![\p{L}])`,
-  'giu',
-);
+// Only plain features (no lookbehind, no named groups), which every JavaScript engine the app runs on has: whether a time
+// starts a word is checked by hand. Groups: 1 half, 2 from, 3 to, 4 unit
+const source = String.raw`(?:(${half})|(${number}|${word})(?:\s*(?:–|-|—|to|bis|or|oder)\s*(${number}))?)[\s-]*(${unit})(?![\p{L}])`;
+const pattern = (() => {
+  try {
+    return new RegExp(source, 'giu');
+  } catch {
+    // An engine without these escapes finds no times; cooking mode works the same without the links
+    return null;
+  }
+})();
+const wordChar = /[\p{L}\d]/u;
 
 function amount(value: string): number | null {
   const text = value.trim().toLowerCase();
@@ -55,8 +63,15 @@ const longest = 24 * 3600;
 /** Every time the text gives, in order. Times that follow each other ("1 hour 30 minutes") are one. */
 export function stepTimes(text: string): StepTime[] {
   const found: (StepTime & { unit: number })[] = [];
-  for (const match of text.matchAll(pattern)) {
-    const groups = match.groups ?? {};
+  if (!pattern) return [];
+  pattern.lastIndex = 0;
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
+    // Only where a word starts: "a10 minutes" is no time, but a later part of it may be
+    if (match.index > 0 && wordChar.test(text[match.index - 1])) {
+      pattern.lastIndex = match.index + 1;
+      continue;
+    }
+    const groups = { half: match[1], from: match[2], to: match[3], unit: match[4] };
     const per = secondsOf(groups.unit);
     if (!per) continue;
     let low: number | null;

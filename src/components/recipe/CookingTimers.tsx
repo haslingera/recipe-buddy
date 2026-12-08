@@ -1,7 +1,7 @@
 // The timers of cooking mode on the recipe page: the times in a step's text that start one, the timer under its step,
 // and bringing a step into view when its chip or notification is tapped. The timers themselves are src/lib/timers.ts.
 import * as Crypto from 'expo-crypto';
-import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Component, Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { StepTimer, TimeLink } from '@/components/ui';
@@ -212,4 +212,24 @@ export function useAtlasTimer(shown: { id: string; title: string; steps: { text:
     return () => stopRecipeTimers(recipe.id);
   }, [scene, recipe, t]);
   return scene !== null;
+}
+
+/**
+ * What cooking mode adds to a step (the time links, what it takes, its timer), kept from taking the page down: if it
+ * fails to show, the step shows without it (`fallback`, e.g. its plain text) rather than the app closing.
+ */
+export class CookingGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('Cooking mode could not show part of a step', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
