@@ -122,6 +122,40 @@ export const ClockIcon = icon(
   </>,
 );
 
+// Solar "Stopwatch": a time in a step that starts a timer
+export const StopwatchIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M21 13C21 17.9706 16.9706 22 12 22C7.02944 22 3 17.9706 3 13C3 8.02944 7.02944 4 12 4C16.9706 4 21 8.02944 21 13Z" />
+      <Path strokeLinejoin="round" d="M12 13V9" />
+      <Path d="M10 2H14" />
+    </G>
+  </>,
+);
+
+// Solar "Pause": pausing a timer
+export const PauseIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M6 22C4.11438 22 3.17157 22 2.58579 21.4142C2 20.8284 2 19.8856 2 18V6C2 4.11438 2 3.17157 2.58579 2.58579C3.17157 2 4.11438 2 6 2C7.88562 2 8.82843 2 9.41421 2.58579C10 3.17157 10 4.11438 10 6V18C10 19.8856 10 20.8284 9.41421 21.4142C8.82843 22 7.88562 22 6 22Z" />
+      <Path d="M18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V6C14 4.11438 14 3.17157 14.5858 2.58579C15.1716 2 16.1144 2 18 2C19.8856 2 20.8284 2 21.4142 2.58579C22 3.17157 22 4.11438 22 6V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22Z" />
+    </G>
+  </>,
+);
+
+// Solar "Play": a paused timer goes on
+export const PlayIcon = icon(
+  <>
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeWidth={line}
+      d="M3 5.0329L3 18.9671C3 21.2763 5.53435 22.736 7.59662 21.6145L20.4086 14.6474C22.5305 13.4935 22.5305 10.5065 20.4086 9.35258L7.59661 2.38548C5.53435 1.26402 3 2.72368 3 5.0329Z"
+    />
+  </>,
+);
+
 // Solar "Stars Minimalistic": something done for the person (an import's filled-in parts)
 export const StarsIcon = icon(
   <>
@@ -386,5 +420,18 @@ export const DragHandleIcon = icon(
       <Circle cx="9" cy="18" r="1.7" />
       <Circle cx="15" cy="18" r="1.7" />
     </G>
+  </>,
+);
+
+export const RestartIcon = icon(
+  <>
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={line}
+      d="M18.364 8.05026L17.6569 7.34315C14.5327 4.21896 9.46734 4.21896 6.34315 7.34315C3.21895 10.4673 3.21895 15.5327 6.34315 18.6569C9.46734 21.7811 14.5327 21.7811 17.6569 18.6569C19.4737 16.84 20.234 14.3668 19.9377 12.0005M18.364 3.80762V8.05026H14.1213"
+    />
   </>,
 );

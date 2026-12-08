@@ -48,7 +48,14 @@ export type TranslatedBody = {
   steps: string[];
 };
 
-export type RecipeTranslation = { card?: TranslatedCard; body?: TranslatedBody };
+/**
+ * Texts whose translation is already settled, kept after the recipe was edited in another language: the text as
+ * written → its translation (for the unchanged parts, the words the recipe had before). Only what the edit changed is
+ * then translated, and the rest keeps its wording. `stamp` is of the recipe it was made for (`knownStamp`).
+ */
+export type KnownTexts = { stamp: string; texts: Record<string, string> };
+
+export type RecipeTranslation = { card?: TranslatedCard; body?: TranslatedBody; known?: KnownTexts };
 
 /** By app language ("de", "en"). Only ever written through the repository's `setTranslations`. */
 export type RecipeTranslations = { de?: RecipeTranslation; en?: RecipeTranslation };

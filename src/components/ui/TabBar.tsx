@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
 import { ActionButton, shows } from './FloatingAction';
 import {
@@ -53,6 +53,11 @@ type Props = {
    * button steps aside). The bar stays where it is, so only what is in it changes.
    */
   actions?: BarAction[] | null;
+  /**
+   * Floating only: a row above the bar, and on a phone above the page's add button too, that moves with the bar (the
+   * timers' chips). Pages leave room for it at their end (`setFloatingChips`).
+   */
+  above?: ReactNode;
 };
 
 const icon = 23;
@@ -84,6 +89,7 @@ export function TabBar({
   condensed: forceCondensed,
   visible: onPage = true,
   actions,
+  above,
 }: Props) {
   // A sheet up from the bottom takes its place: it slides away as the sheet rises and back as it sinks
   const sheetUp = useSheetIsUp();
@@ -266,6 +272,22 @@ export function TabBar({
       <View style={[styles.barLayer, compact && styles.barLayerCompact]}>{bar}</View>
       {compact && add.spec ? (
         <AddSlot spec={add.spec} present={add.present && !actions && !toasting} condensed={add.condensed} instant={add.instant} />
+      ) : null}
+      {above ? (
+        <Animated.View
+          pointerEvents="box-none"
+          style={[
+            styles.aboveRow,
+            {
+              bottom:
+                compact && add.spec && add.present
+                  ? Animated.add(addRowBottom(folded), controlHeight + floating.gap)
+                  : addRowBottom(folded),
+            },
+          ]}
+        >
+          {above}
+        </Animated.View>
       ) : null}
       {keptToast ? (
         <Animated.View pointerEvents="none" style={[styles.toastRow, { bottom: addRowBottom(folded) }]}>
@@ -462,6 +484,8 @@ const styles = StyleSheet.create({
   rowCentered: { justifyContent: 'center' },
   rowCompact: { flexDirection: 'row', alignItems: 'center' },
   addAbove: { position: 'absolute', right: 0, zIndex: 1 },
+  // The row above the bar, as wide as it on a phone and as the page's content from 640px
+  aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as the bar
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },

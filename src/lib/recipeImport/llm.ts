@@ -69,8 +69,9 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
   gives. Leave a field null or empty rather than guess beyond these rules. Everything else in "filled" is false or [].
 - "cards": the title, the tags and every ingredient line (in the same order, one per entry of "ingredients"), with the
   group titles ("groups", one per ingredient, null where "ingredientGroups" is null), translated into German ("de")
-  and English ("en"), leaving out the one that is the recipe's own language. Translate naturally, as a cookbook in
-  that language would write it, and keep the amounts and units as they are. Leave out "cards" if "found" is false.`;
+  and English ("en"), leaving out the one that is the recipe's own language. Write them as a cookbook in that language
+  would, never word for word: the names shops there use for each ingredient, a dish known under its own name keeping
+  it ("Spätzle", "Shakshuka"), one with a usual name there getting that. Keep the amounts and units as they are. Leave out "cards" if "found" is false.`;
 
 /** The rules with the collection's tags put in, for the model to prefer. */
 export function rulesWith(knownTags: string[]): string {

@@ -37,6 +37,10 @@ export const colors = {
   // Hover is a darker beige, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#F1E8D6',
   pressedFill: '#EADFCB',
+  // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
+  onAccentWash: 'rgba(245, 237, 224, 0.16)',
+  onAccentWashHover: 'rgba(245, 237, 224, 0.24)',
+  onAccentWashPressed: 'rgba(245, 237, 224, 0.32)',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(178, 63, 37, 0.16)',
   // Dims the page behind a sheet
@@ -84,6 +88,9 @@ export const textStyles = {
   cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 39, color: colors.text },
   cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 22, color: colors.muted },
   cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 24, color: colors.muted },
+  // What a step uses, listed under it while cooking: smaller than the step, so the step stays the main thing
+  cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
+  cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.text },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
 } satisfies Record<string, TextStyle>;
 
@@ -145,6 +152,8 @@ export const floating = {
   actionHeight: 40,
   /** Room between the bar and the page's add button (above it on a phone, beside it from 640px). */
   gap: 10,
+  /** Height of the row of timer chips above the bar. */
+  chipHeight: 38,
   /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
   side: 12,
   bottom: 14,

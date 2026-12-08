@@ -17,6 +17,7 @@ import { useCompact } from './useCompact';
  */
 export function useFloatingLayout() {
   const compact = useCompact();
+  const chips = useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + insets.bottom;
   const barHeight = compact ? floating.barHeight : floating.barHeightWide;
@@ -33,8 +34,27 @@ export function useFloatingLayout() {
      * the add button above it (`action`), whose row is the bar's width.
      */
     room: (kind: FloatingKind = 'bar') =>
-      bottom + barHeight + spacing.xl + (compact && kind === 'action' ? controlHeight + floating.gap : 0),
+      bottom +
+      barHeight +
+      spacing.xl +
+      (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
+      (chips ? floating.chipHeight + floating.gap : 0),
   };
+}
+
+// Whether timer chips sit above the bar (`TabBar above`), which pages leave room for at their end too
+let chipsShown = false;
+const chipListeners = new Set<() => void>();
+
+function subscribeChips(listener: () => void) {
+  chipListeners.add(listener);
+  return () => chipListeners.delete(listener);
+}
+
+export function setFloatingChips(shown: boolean) {
+  if (chipsShown === shown) return;
+  chipsShown = shown;
+  chipListeners.forEach((listener) => listener());
 }
 
 // Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)

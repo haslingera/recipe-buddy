@@ -1,7 +1,8 @@
 /**
  * The places the floating tab bar leads to, each the name of its page in the root stack. There is one stack, not one
- * per tab: choosing a tab resets it to the overview with that tab's page on top (just the overview for Recipes), so
- * a link like /recipe/123 opens the same way from anywhere and back always leads home.
+ * per tab: choosing a tab resets it to the overview with that tab's pages on top (just the overview for Recipes), so
+ * a link like /recipe/123 opens the same way from anywhere and back always leads home. Like the tab bars of iOS, a tab
+ * opens where it was left (the recipe being cooked), and choosing the tab already shown goes back to its start.
  */
 export const tabs = [
   { key: 'recipes', route: 'index' },
@@ -48,17 +49,37 @@ export function tabOf(routes: readonly StackRoute[]): TabKey {
   return 'recipes';
 }
 
+/** The pages above the overview a tab was left on, to open it there again. */
+export type TabPlaces<Route extends StackRoute> = Partial<Record<TabKey, Route[]>>;
+
+/** What to keep of a page to open it again: its name and what it shows, not the screen it was. */
+export function placeOf<Route extends StackRoute & { params?: object }>(route: Route): { name: string; params?: object } {
+  return route.params ? { name: route.name, params: route.params } : { name: route.name };
+}
+
 /**
- * The stack after choosing a tab: the overview (the same one, if it is there, so it keeps its place) and the tab's page
- * on top, the one already open if there is one. Returns null when that tab's page is already on top.
+ * The stack after choosing a tab: the overview (the same one, if it is there, so it keeps its place) and the tab's
+ * pages on top. Another tab opens where it was left (`places`), or on its own page; the tab already shown goes back to
+ * its own page. Returns null when that is already on top.
  */
 export function stackForTab<Route extends StackRoute>(
   routes: readonly Route[],
   key: TabKey,
+  places: TabPlaces<Route | { name: string }> = {},
 ): (Route | { name: string })[] | null {
   const route = tabs.find((tab) => tab.key === key)!.route;
-  if (routes[routes.length - 1]?.name === route) return null;
   const home = routes[0]?.name === 'index' ? routes[0] : { name: 'index' };
-  if (route === 'index') return [home];
-  return [home, routes.find((other) => other.name === route) ?? { name: route }];
+  const own = route === 'index' ? [home] : [home, routes.find((other) => other.name === route) ?? { name: route }];
+  const left = key === tabOf(routes) ? null : places[key];
+  if (left?.length && left[0].name === 'index') return [home, ...left.slice(1)];
+  if (routes[routes.length - 1]?.name === route) return null;
+  return own;
+}
+
+/** What to remember of the tab being left: the pages above its own, or nothing when it is on its own page. */
+export function leftPlace<Route extends StackRoute & { params?: object }>(routes: readonly Route[]): { tab: TabKey; routes: { name: string; params?: object }[] | null } {
+  const tab = tabOf(routes);
+  const route = tabs.find((each) => each.key === tab)!.route;
+  const top = routes[routes.length - 1];
+  return { tab, routes: !top || top.name === route ? null : routes.map(placeOf) };
 }

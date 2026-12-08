@@ -4,12 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
+import { RestartIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
+import { hasProgress, startOver, useCookingProgress } from '@/lib/cookingProgress';
+import { useTimers } from '@/lib/timers';
 import { useGroceries } from '@/lib/useGroceries';
 import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
@@ -56,6 +59,12 @@ export default function RecipeDetailScreen() {
     await repository.update(recipe.id, { ...input, ...mine });
   }
 
+  // The ticks, servings and cooking mode as this device keeps them for the recipe as written, and its timers, so its
+  // menu can offer to start over
+  const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null }) : '';
+  const [progress] = useCookingProgress(recipe?.id ?? null, version);
+  const timers = useTimers();
+
   if (recipe === undefined) return null;
   if (recipe === null) return <EmptyState title={t('detail.missing')} />;
 
@@ -68,7 +77,12 @@ export default function RecipeDetailScreen() {
   const cookbooks = (allCookbooks ?? []).filter((cookbook) => place(cookbook.collectionId) === place(recipe.collectionId));
   const inCookbooks = cookbooksOf(recipe, cookbooks);
 
-  const menuActions = actions.rowActions(recipe);
+  const started = hasProgress(progress) || timers.some((timer) => timer.recipeId === recipe.id);
+  const menuActions = [
+    // First while it means something: someone mid-recipe wants it at hand
+    ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, onPress: () => startOver(recipe.id) }] : []),
+    ...actions.rowActions(recipe),
+  ];
   const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
 
   return (
@@ -90,7 +104,8 @@ export default function RecipeDetailScreen() {
               : null
         }
         // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
-        version={JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null })}
+        version={version}
+        progressKey={recipe.id}
         mine={{ editable, onSave: saveMine }}
         titleAction={compact ? undefined : menu}
         tabBar

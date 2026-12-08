@@ -5,12 +5,14 @@ import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
+import { StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeLine, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
+import { useCookingProgress } from '@/lib/cookingProgress';
 import { formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
@@ -19,6 +21,8 @@ import { ingredientListText } from '@/lib/ingredientList';
 import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { shortSource, sourceLink } from '@/lib/source';
+import { useStepTarget } from '@/lib/stepTarget';
+import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
@@ -65,6 +69,12 @@ type Props = {
    * recipe as written, so its translation arriving clears nothing.
    */
   version?: string;
+  /**
+   * The recipe's id where it is kept (the recipe page): then the ticks, servings and cooking mode stay on this device
+   * for a while (src/lib/cookingProgress.ts), and its times start timers. Without one (a recipe someone sent) they
+   * last only while the page is open, and there are no timers.
+   */
+  progressKey?: string;
 };
 
 /**
@@ -72,16 +82,12 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey }: Props) {
   const { width } = useWindowDimensions();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
   const editable = mine?.editable ?? false;
   const visit = useScreenVisit();
-  // Cooking mode, the ticked ingredients and the servings are only kept while this page is open, and the ticks and
-  // servings start over once the recipe has been edited (they were made for what it was)
-  // The screen atlas can open it cooking or writing a note (see src/lib/atlas/frame.web.ts)
-  const [cooking, setCooking] = useState(() => atlasScene('cooking'));
   const unitSystem = useUnitSystem();
   // A computer copies the list (as does a browser with no share sheet). The button's icon answers with a check for a
   // moment, and a toast says what was copied for a little longer
@@ -102,20 +108,28 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       clearTimeout(message);
     };
   }, [copies]);
-  const [view, setView] = useState<{ stamp?: string; ticks: Record<number, boolean>; servings: number | null }>({
-    ticks: {},
-    servings: null,
-  });
   // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
   // from them (and from `updatedAt`, which a sync can change without the recipe changing)
   const stamp =
-    version ?? (recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null }) : undefined);
+    version ?? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null });
+  // Cooking mode, the ticked ingredients and the servings: kept for a while on the recipe page, and started over once
+  // the recipe has been edited (they were made for what it was)
+  // The screen atlas can open it cooking, or with a timer
+  const atlasTimer = useAtlasTimer(recipe, Boolean(progressKey));
+  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: atlasScene('cooking') || atlasTimer });
+  const { ticks, servings, cooking } = progress;
+  const setCooking = (value: boolean) => change({ cooking: value });
+  // This recipe's timers, one per step at most
+  const allTimers = useTimers();
+  const timers = progressKey ? allTimers.filter((timer) => timer.recipeId === progressKey) : [];
+  // A timer's chip or notification opens its step, which only shows the timer while cooking
+  const target = useStepTarget(recipe.id);
+  useEffect(() => {
+    if (target && progressKey && !cooking) change({ cooking: true });
+  }, [target, progressKey, cooking, change]);
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
-  const current = view.stamp === stamp ? view : { ticks: {}, servings: null };
-  const { ticks, servings } = current;
-  const change = (update: Partial<typeof view>) => setView({ ...current, ...update, stamp });
   const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
@@ -239,36 +253,51 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </View>
       ) : null}
       {recipe.steps.length ? (
-        recipe.steps.map((step, index) => (
-          <Fragment key={index}>
-            {/* Large steps have a hairline between them, the plain ones only space */}
-            {cooking && index ? <Divider tight /> : null}
-            <StepRow
-              label={t('detail.step', { number: index + 1 })}
-              text={step.text}
-              cooking={cooking}
-              wide={wide}
-              first={index === 0}
-              pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
-            >
-              {/* While cooking, what the step uses as one quiet line: the part this step takes, scaled like the list. Ticking stays in the list above */}
-              {cooking && step.ingredients?.length ? (
-                <TakeLine
-                  label={t('cook.take')}
-                  items={step.ingredients.flatMap((link) => {
-                    const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
-                    if (!ingredient) return [];
-                    const amount =
-                      link.amount != null && ingredient.amount !== null
-                        ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
-                        : formatShownQuantity(ingredient, language, factor, unitSystem).text;
-                    return [{ amount, name: formatShownName(shortIngredientName(ingredient.name), language, unitSystem) }];
-                  })}
-                />
-              ) : null}
-            </StepRow>
-          </Fragment>
-        ))
+        recipe.steps.map((step, index) => {
+          const timer = timers.find((each) => each.step === index);
+          return (
+            <Fragment key={index}>
+              {/* Large steps have a hairline between them, the plain ones only space */}
+              {cooking && index ? <Divider tight /> : null}
+              <StepAnchor recipeId={recipe.id} step={index}>
+                <StepRow
+                  label={t('detail.step', { number: index + 1 })}
+                  text={step.text}
+                  content={
+                    // While cooking, the times in it start a timer
+                    cooking && progressKey && !translating ? (
+                      <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipe.title} step={index} timer={timer} />
+                    ) : undefined
+                  }
+                  cooking={cooking}
+                  wide={wide}
+                  first={index === 0}
+                  pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
+                >
+                  {/* While cooking, what the step uses, one per line: the part this step takes, scaled like the list. Ticking stays in the list above */}
+                  {cooking && step.ingredients?.length ? (
+                    <TakeList
+                      label={t('cook.take')}
+                      wide={wide}
+                      items={step.ingredients.flatMap((link) => {
+                        const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
+                        if (!ingredient) return [];
+                        const amount =
+                          link.amount != null && ingredient.amount !== null
+                            ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                            : formatShownQuantity(ingredient, language, factor, unitSystem).text;
+                        const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
+                        return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
+                      })}
+                    />
+                  ) : null}
+                  {/* The timer started from a time in this step */}
+                  {cooking && timer ? <StepTimerRow timer={timer} /> : null}
+                </StepRow>
+              </StepAnchor>
+            </Fragment>
+          );
+        })
       ) : (
         <Text variant="hint">{t('detail.noSteps')}</Text>
       )}

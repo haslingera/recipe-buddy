@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { translatedState, shownIn } from '@/lib/translation';
+import { editedInTranslation, translatedState, shownIn } from '@/lib/translation';
 import type { Recipe } from '@/types/recipe';
 
 export default function EditRecipeScreen() {
@@ -19,9 +19,9 @@ export default function EditRecipeScreen() {
 
   if (!recipe) return null;
 
-  // A recipe read in its translation is edited in it too, and the version edited becomes the recipe as written: the
-  // language it was written in before gets its translation anew when it is needed. Until all of it is translated, the
-  // recipe is edited as written
+  // A recipe read in its translation is edited in it too. What the edit left as it was keeps its words in the language
+  // the recipe was written in, so only what changed is translated again (`editedInTranslation`). Until all of it is
+  // translated, the recipe is edited as written
   const translated = translatedState(recipe, language) === 'full';
   const initial = translated ? { ...shownIn(recipe, language), language, translations: {} } : recipe;
 
@@ -31,7 +31,7 @@ export default function EditRecipeScreen() {
       initial={initial}
       submitLabel={t('form.saveChanges')}
       onSubmit={async (input) => {
-        await repository.update(id, input);
+        await repository.update(id, translated ? editedInTranslation(recipe, language, input) : input);
         router.back();
       }}
     />

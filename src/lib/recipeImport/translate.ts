@@ -22,8 +22,12 @@ export function translationBody(body: unknown): { target: Target; recipes: Trans
   if (!Array.isArray(recipes) || recipes.length === 0 || recipes.length > maxRecipes) return null;
   if (JSON.stringify(recipes).length > maxChars) return null;
   const valid = recipes.every((item) => {
-    const { id, card, body: rest } = (item ?? {}) as Partial<TranslationRequest>;
+    const { id, card, body: rest, known } = (item ?? {}) as Partial<TranslationRequest>;
     if (!isText(id, 80) || (!card && !rest)) return false;
+    if (known !== undefined) {
+      if (!known || typeof known !== 'object' || Array.isArray(known)) return false;
+      if (!Object.entries(known).every(([text, translated]) => isText(text) && isText(translated))) return false;
+    }
     if (card) {
       if (!isText(card.title, 300) || !Array.isArray(card.tags) || !card.tags.every((tag) => isText(tag, 60))) return false;
       if (!Array.isArray(card.ingredients) || card.ingredients.length > 120) return false;
@@ -41,16 +45,34 @@ export function translationBody(body: unknown): { target: Target; recipes: Trans
 function prompt(target: Target): string {
   const language = languageNames[target];
   return `You translate recipes into ${language} for a cooking app. For each recipe below, say which language it is
-written in, and translate the parts given into ${language}, naturally, as a ${language} cookbook would write them.
+written in, and write the parts given in ${language} the way a good ${language} cookbook author would have written
+them in the first place: idiomatic recipe language, never a word-for-word translation.
 Answer with one JSON object and nothing else, in exactly this shape:
 {"recipes": [{"id": string, "language": string, "card"?: {"title": string, "tags": string[], "ingredients": [{"id": string, "name": string, "unit": string, "group": string | null}]}, "body"?: {"description": string | null, "steps": string[]}}]}
+How it should read:
+- Use the phrasing, verbs and terms cooks in ${language} actually use, not the source's sentence structure. Rebuild a
+  sentence freely (split, join, reorder its parts) as long as its meaning, every amount, time, temperature, sign of
+  doneness and the order of the steps stay. Steps stay short, direct instructions.
+${target === 'de' ? `- German recipe style: instructions in the infinitive, as German cookbooks write them ("Die Zwiebeln schälen und fein
+  würfeln.", "Im vorgeheizten Ofen bei 180 °C 25 Minuten backen."), the usual kitchen words ("anbraten", "andünsten",
+  "unterheben", "abschmecken", "glatt rühren", "zugedeckt", "Ober-/Unterhitze", "Umluft") and German names for
+  ingredients as German shops sell them ("Schlagsahne", "Speisestärke", "Frühlingszwiebeln", "Schmand").` : `- English recipe style: short imperatives as English cookbooks write them ("Finely chop the onions.", "Bake in the
+  preheated oven at 180°C for 25 minutes until golden."), the usual kitchen words ("sauté", "fold in", "season to
+  taste", "until smooth", "covered") and the names shops use for ingredients ("heavy cream", "cornstarch",
+  "all-purpose flour", "scallions").`}
+- A dish known under its own name keeps it ("Spätzle", "Kaiserschmarrn", "Shakshuka", "Pad Thai"); one with a usual
+  name in ${language} gets that; otherwise give the dish a title as a ${language} cookbook would name it, not a literal
+  rendering of every word.
 - One entry per recipe, with its "id" as given.
 - "language" is the language the recipe is written in, as a two-letter code ("de", "en", "it", …).
 - If a recipe is already written in ${language}, give only "id" and "language".
-- Otherwise give "card" if the recipe has one, and "body" if it has one, translated:
+- Otherwise give "card" if the recipe has one, and "body" if it has one, in ${language}:
   - "card": the title, every tag (lower case), and every ingredient with its "id" as given: its name, its unit (only
     a unit that is given; keep "" as ""), and its group title (null as null). Keep the order.
   - "body": the description (null as null) and every step, one entry per step in the same order, nothing added or left out.
+- "known", where given, holds texts of the recipe whose translation is settled already (text as written → its
+  translation): use exactly that translation for each of them, and translate the other texts so they fit it in
+  wording and terms. These are what the person wrote before; never improve them.
 - Keep every amount, time, temperature and number exactly as written. Write in normal casing.
 - Ingredient names as they would be written inside a sentence, not as a heading: in English in lower case ("olive oil",
   "flat-leaf parsley") but for proper names ("Dijon mustard"); in German nouns with a capital and everything else not

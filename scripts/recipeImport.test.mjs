@@ -622,7 +622,7 @@ test('the test login key', async () => {
   assert.equal(keyAccepted('correct-horse-and-more', env), false);
 });
 
-const { tabOf, stackForTab } = await import('../src/lib/tabs.ts');
+const { tabOf, stackForTab, leftPlace } = await import('../src/lib/tabs.ts');
 
 test('the tab a stack of pages belongs to', () => {
   const names = (...list) => list.map((name) => ({ name }));
@@ -648,6 +648,16 @@ test('choosing a tab', () => {
   assert.equal(stackForTab([home, cookbooks], 'cookbooks'), null);
   // Opened by link, with no overview under it yet
   assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
+
+  // A tab opens where it was left, and choosing it again goes to its start
+  const left = leftPlace([home, { name: 'recipe/[id]', key: 'r1', params: { id: '7' } }]);
+  assert.deepEqual(left, { tab: 'recipes', routes: [{ name: 'index' }, { name: 'recipe/[id]', params: { id: '7' } }] });
+  const places = { recipes: left.routes };
+  const groceries = { name: 'groceries', key: 'g' };
+  assert.deepEqual(stackForTab([home, groceries], 'recipes', places), [home, { name: 'recipe/[id]', params: { id: '7' } }]);
+  assert.deepEqual(stackForTab([home, recipe], 'recipes', places), [home]);
+  // On its own page there is nothing to remember
+  assert.deepEqual(leftPlace([home, groceries]), { tab: 'groceries', routes: null });
 });
 
 const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');
@@ -879,6 +889,64 @@ test('a recipe shown in another language', async () => {
   assert.deepEqual(applyAnswer(unknown, 'de', { id: 'r', language: 'de' }), { language: 'de', translations: {} });
 });
 
+test('editing a recipe in its translation keeps the words of what was left as it was', async () => {
+  const { shownIn, missing, applyAnswer, translationRequest, editedInTranslation } = await import('../src/lib/translation.ts');
+  const base = {
+    id: 'r', title: 'Käsespätzle', description: 'Weich und würzig.', servings: 4, prepTime: null, cookTime: null,
+    ingredients: [
+      { id: 'a', amount: 400, unit: 'g', name: 'Mehl', group: 'Teig' },
+      { id: 'b', amount: 1, unit: 'Messerspitze', name: 'Muskat' },
+    ],
+    steps: [{ text: 'Mehl und Eier verrühren.' }, { text: 'Durch die Presse drücken.' }],
+    imagePath: null, sourceNote: null, sourceUrl: null, tags: ['käse'], notes: null, rating: null,
+    collectionId: null, addedBy: null, cookbookIds: [], language: 'de', translations: {},
+    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+  const recipe = {
+    ...base,
+    ...applyAnswer(base, 'en', {
+      id: 'r', language: 'de',
+      card: { title: 'Cheese spaetzle', tags: ['cheese'], ingredients: { a: { name: 'flour', group: 'Dough' }, b: { name: 'nutmeg', unit: 'knife tip' } } },
+      body: { description: 'Soft and savory.', steps: ['Mix flour and eggs.', 'Press through the press.'] },
+    }),
+  };
+  const shown = shownIn(recipe, 'en');
+  const input = ({ id, collectionId, addedBy, cookbookIds, createdAt, updatedAt, ...rest }) => rest;
+
+  // Only an amount changed: the recipe stays German, word for word, and nothing is left to translate
+  const amounts = editedInTranslation(recipe, 'en', input({ ...shown, ingredients: [{ ...shown.ingredients[0], amount: 500 }, shown.ingredients[1]] }));
+  assert.equal(amounts.language, 'de');
+  assert.equal(amounts.title, 'Käsespätzle');
+  assert.deepEqual(amounts.steps.map((step) => step.text), base.steps.map((step) => step.text));
+  assert.deepEqual(amounts.ingredients.map((item) => [item.amount, item.name, item.unit, item.group]), [[500, 'Mehl', 'g', 'Teig'], [1, 'Muskat', 'Messerspitze', undefined]]);
+  const keptGerman = { ...recipe, ...amounts };
+  assert.deepEqual(missing(keptGerman, 'en'), { card: false, body: false });
+  assert.equal(shownIn(keptGerman, 'en').steps[1].text, 'Press through the press.');
+
+  // One sentence changed: the English version is the recipe now, the German keeps every other word
+  const steps = [shown.steps[0], { text: 'Press through a spaetzle press.' }, { text: 'Serve hot.' }];
+  const changed = editedInTranslation(recipe, 'en', input({ ...shown, steps }));
+  assert.equal(changed.language, 'en');
+  const english = { ...recipe, ...changed };
+  // The card had no change, so German has it at once; the steps only need the two new sentences
+  assert.deepEqual(missing(english, 'de'), { card: false, body: true });
+  assert.equal(shownIn(english, 'de').title, 'Käsespätzle');
+  assert.equal(shownIn(english, 'de').ingredients[1].unit, 'Messerspitze');
+  const request = translationRequest(english, { card: false, body: true }, 'de');
+  assert.deepEqual(request.known, { 'Soft and savory.': 'Weich und würzig.', 'Mix flour and eggs.': 'Mehl und Eier verrühren.' });
+  // Whatever the model makes of the known sentences, they stay as they were
+  const answered = { ...english, ...applyAnswer(english, 'de', { id: 'r', language: 'en', body: { description: 'Zart und herzhaft.', steps: ['Mehl mit Eiern mischen.', 'Durch eine Spätzlepresse drücken.', 'Heiß servieren.'] } }) };
+  assert.deepEqual(missing(answered, 'de'), { card: false, body: false });
+  assert.equal(answered.translations.de.known, undefined);
+  const german = shownIn(answered, 'de');
+  assert.equal(german.description, 'Weich und würzig.');
+  assert.deepEqual(german.steps.map((step) => step.text), ['Mehl und Eier verrühren.', 'Durch eine Spätzlepresse drücken.', 'Heiß servieren.']);
+
+  // A recipe written in a language the app doesn't have becomes the version edited, as before
+  const italian = { ...recipe, language: 'it' };
+  assert.deepEqual(editedInTranslation(italian, 'en', input(shown)).translations, {});
+});
+
 test('translation requests and answers are checked', async () => {
   const { translationBody, answersFrom } = await import('../src/lib/recipeImport/translate.ts');
   const card = { title: 'Käsespätzle', tags: ['käse'], ingredients: [{ id: 'a', name: 'Mehl', unit: '', group: null }] };
@@ -886,6 +954,9 @@ test('translation requests and answers are checked', async () => {
   assert.equal(translationBody({ target: 'en', recipes: [] }), null);
   assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r' }] }), null);
   assert.ok(translationBody({ target: 'en', recipes: [{ id: 'r', card }] }));
+  assert.ok(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: { Mehl: 'flour' } }] }));
+  assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: ['flour'] }] }), null);
+  assert.equal(translationBody({ target: 'en', recipes: [{ id: 'r', card, known: { Mehl: 3 } }] }), null);
 
   const asked = [{ id: 'r', card, body: { description: null, steps: ['Rühren.', 'Kochen.'] } }, { id: 's', card }];
   const answers = answersFrom(
@@ -959,4 +1030,78 @@ test('selecting several rows', async () => {
   assert.deepEqual([...toggleOne(new Set(['a']), 'a')], []);
   assert.deepEqual([...toggleOne(new Set(['a']), 'b')].sort(), ['a', 'b']);
   assert.deepEqual([...stillThere(new Set(['a', 'gone']), ['a', 'b'])], ['a']);
+});
+
+const { stepTimes, withTimes } = await import('../src/lib/stepTimes.ts');
+
+test('times in a step', () => {
+  const one = (text) => stepTimes(text).map(({ seconds, maxSeconds }) => [seconds, maxSeconds]);
+  assert.deepEqual(one('Bake for 25 minutes, until golden.'), [[1500, 1500]]);
+  assert.deepEqual(one('Simmer 8–10 minutes.'), [[480, 600]]);
+  assert.deepEqual(one('Simmer 8-10 min.'), [[480, 600]]);
+  assert.deepEqual(one('Rest for 5 to 10 minutes'), [[300, 600]]);
+  assert.deepEqual(one('1 Std. ruhen lassen'), [[3600, 3600]]);
+  assert.deepEqual(one('10 bis 12 Minuten backen'), [[600, 720]]);
+  assert.deepEqual(one('Cook for 1 hour 30 minutes.'), [[5400, 5400]]);
+  assert.deepEqual(one('1 Stunde und 30 Minuten garen'), [[5400, 5400]]);
+  assert.deepEqual(one('leave for at least an hour'), [[3600, 3600]]);
+  assert.deepEqual(one('eine halbe Stunde quellen lassen'), [[1800, 1800]]);
+  assert.deepEqual(one('half an hour'), [[1800, 1800]]);
+  assert.deepEqual(one('1½ Stunden schmoren'), [[5400, 5400]]);
+  assert.deepEqual(one('30 s pürieren, dann 2 Minuten ruhen lassen'), [[30, 30], [120, 120]]);
+  // No time: a temperature, a size, a word that only starts like a unit, a lone letter, more than a day
+  assert.deepEqual(one('Heat the oven to 175 °C, a 20 cm tin.'), []);
+  assert.deepEqual(one('Add 2 eggs and 3 mint leaves.'), []);
+  assert.deepEqual(one('Take a s and an h.'), []);
+  assert.deepEqual(one('Marinate for 48 hours.'), []);
+  assert.deepEqual(one('Reduce for 2 minutes.'), [[120, 120]]);
+  assert.deepEqual(
+    withTimes('Bake 25 minutes, then rest.').map((part) => part.text),
+    ['Bake ', '25 minutes', ', then rest.'],
+  );
+});
+
+const { addMinute, addRest, bySoonest, formatLeft, isDone, newTimer, pause, progress, remaining, resume } = await import('../src/lib/cookingTimer.ts');
+
+test('a cooking timer', () => {
+  const alert = { title: 'Shakshuka', body: 'Step 2', channel: 'Timers' };
+  const start = 1_000_000;
+  const timer = newTimer({ id: 'a', recipeId: 'r', recipeTitle: 'Shakshuka', step: 1, label: '8–10 minutes', seconds: 480, maxSeconds: 600, alert }, start);
+  assert.equal(remaining(timer, start + 60_000), 420_000);
+  assert.equal(formatLeft(remaining(timer, start + 60_000)), '7:00');
+  assert.equal(formatLeft(1), '0:01');
+  assert.equal(formatLeft(3_725_000), '1:02:05');
+  assert.equal(progress(timer, start + 240_000), 0.5);
+  // Paused, it keeps what is left; resumed, it ends that much later
+  const paused = pause(timer, start + 60_000);
+  assert.equal(paused.endsAt, null);
+  assert.equal(remaining(paused, start + 600_000), 420_000);
+  assert.equal(resume(paused, start + 600_000).endsAt, start + 600_000 + 420_000);
+  // One more minute while running, and once up a new minute from now
+  assert.equal(addMinute(timer, start).endsAt, start + 540_000);
+  const up = start + 500_000;
+  assert.ok(isDone(timer, up));
+  assert.deepEqual([addMinute(timer, up).endsAt, addMinute(timer, up).total], [up + 60_000, 60_000]);
+  // The rest of the range, once
+  const rest = addRest(timer, up);
+  assert.deepEqual([rest.endsAt, rest.rest], [up + 120_000, 0]);
+  assert.equal(addRest(rest, up), rest);
+  // The one that rings next first, those that are up before them
+  const later = newTimer({ id: 'b', recipeId: 'r', recipeTitle: 'Shakshuka', step: 3, label: '1 hour', seconds: 3600, maxSeconds: 3600, alert }, start - 10_000);
+  const soon = newTimer({ id: 'c', recipeId: 'r', recipeTitle: 'Shakshuka', step: 4, label: '1 minute', seconds: 60, maxSeconds: 60, alert }, start);
+  assert.deepEqual(bySoonest([later, timer, soon], start + 120_000).map((each) => each.id), ['c', 'a', 'b']);
+});
+
+const { hasProgress, keepFor, liveProgress } = await import('../src/lib/cookingProgressRules.ts');
+
+test('cooking progress', () => {
+  const saved = { stamp: 'v1', ticks: { 0: true }, servings: 4, cooking: true, touchedAt: 0 };
+  assert.equal(liveProgress(saved, 'v1', keepFor - 1, false), saved);
+  // Gone after three hours, unless a timer of the recipe is still there; gone once the recipe was edited
+  assert.equal(liveProgress(saved, 'v1', keepFor + 1, false), null);
+  assert.equal(liveProgress(saved, 'v1', keepFor + 1, true), saved);
+  assert.equal(liveProgress(saved, 'v2', 1, true), null);
+  assert.equal(liveProgress(undefined, 'v1', 1, false), null);
+  assert.ok(hasProgress({ ticks: {}, servings: null, cooking: true }));
+  assert.ok(!hasProgress({ ticks: { 2: false }, servings: null, cooking: false }));
 });

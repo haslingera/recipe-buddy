@@ -44,6 +44,9 @@
             "DEFAULT"
           ]
         }
+      ],
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
       ]
     },
     "web": {
@@ -73,6 +76,25 @@
             "de",
             "en"
           ]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#B23F25",
+          "sounds": [
+            "./assets/sounds/chime.wav"
+          ],
+          "enableRemoteNotifications": false
         }
       ]
     ],
