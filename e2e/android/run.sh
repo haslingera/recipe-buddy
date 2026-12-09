@@ -8,6 +8,16 @@ results=$(mkdir -p "$2" && cd "$2" && pwd)
 flows=$(cd "$(dirname "$0")" && pwd)
 
 adb install -r "$apk" || exit 1
+# The emulator's own apps can hang right after it starts from its snapshot ("Pixel Launcher isn't responding"), and the
+# dialog covers the app: wait until it has started, hide such dialogs and close any that is already up
+adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+adb shell settings put global hide_error_dialogs 1 || true
+settle() {
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_HOME || true
+}
+sleep 10
+settle
 failed=()
 for flow in "$flows"/[!_]*.yaml; do
   name=$(basename "$flow" .yaml)
@@ -17,6 +27,7 @@ for flow in "$flows"/[!_]*.yaml; do
     mkdir -p "$out"
     echo "::group::$name (attempt $attempt)"
     # Screenshots and recordings are written to the working folder
+    settle
     adb logcat -c || true
     if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
     # What the app logged (warnings and errors from JavaScript, crashes)
