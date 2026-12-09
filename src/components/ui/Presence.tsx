@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, motion, radius, spacing } from '@/theme';
@@ -8,6 +8,23 @@ import { useReduceMotion } from './Appear';
 /** Whether items just appear and vanish, without their room opening: with reduced motion. */
 function useInstant() {
   return useReduceMotion();
+}
+
+/** What a `Presence` item tells what is inside it: when its room is open. */
+type Arrival = {
+  /** Runs `run` once the item's room is open: at once if it is, else as soon as it has opened. Returns a cancel. */
+  whenOpen: (run: () => void) => () => void;
+};
+
+const ArrivalContext = createContext<Arrival | null>(null);
+
+/**
+ * The `Presence` item around a component, if any. A text field uses it to take the focus only once its room is open:
+ * on iOS and Android the page scrolls a focused field above the keyboard once, as it takes the focus, which it can't
+ * do while the room that will hold the field is still closed (the page isn't long enough yet).
+ */
+export function useArrival() {
+  return useContext(ArrivalContext);
 }
 
 export type PresenceItem = {
@@ -120,6 +137,28 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
   // Fixed when it arrives
   const [openFrom] = useState(() => item.openFrom ?? 0);
 
+  // What waits for the room to be open (a field to focus), run once it is
+  const open = entered || reduce;
+  const isOpen = useRef(open);
+  const waiting = useRef(new Set<() => void>());
+  useEffect(() => {
+    isOpen.current = open;
+    if (!open) return;
+    const runs = [...waiting.current];
+    waiting.current.clear();
+    for (const run of runs) run();
+  }, [open]);
+  const [arrival] = useState<Arrival>(() => ({
+    whenOpen: (run) => {
+      if (isOpen.current) {
+        run();
+        return () => {};
+      }
+      waiting.current.add(run);
+      return () => waiting.current.delete(run);
+    },
+  }));
+
   useEffect(() => {
     if (leaving || reduce) return;
     if (entered) {
@@ -186,7 +225,7 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
         {/* The height is what it was when it started to go: following changes on the way out would make it jerk */}
         <View onLayout={leaving ? undefined : (event) => setHeight(event.nativeEvent.layout.height)}>
           {leaving && item.leavingBox ? <View style={[styles.box, item.leavingBox]} /> : null}
-          {item.node}
+          <ArrivalContext.Provider value={arrival}>{item.node}</ArrivalContext.Provider>
         </View>
       </Animated.View>
     </Animated.View>
