@@ -2,11 +2,16 @@
 
 There are two kinds of mock, and only one of them is a spec.
 
-## Sketch: deciding what to build
+## Sketch: trying things out
 
-A quick HTML page to try an idea or compare two or three directions. It may be rough, and it may skip states. It is
-**never built from**: its top says "Sketch, not a spec" in a band, and it stays in the session's scratch folder (and
-as an artifact for the owner to look at). Once a direction is chosen, the next step is a spec mock, not code.
+This is where most of the iterating happens, because here it is cheap. Two or three different directions side by side,
+quick and rough, each with the apps it follows. Where the idea is an interaction (a gesture, a sheet, how a list
+reacts), make it clickable so the owner can try it on the phone instead of imagining it. Go round as often as it
+takes; a question settled here is an afternoon of rework saved later.
+
+A sketch may skip states and needn't use the real components. It is **never built from**: its top says "Sketch, not a
+spec" in a band, and it stays in the session's scratch folder (and as an artifact for the owner). Once a direction is
+chosen, the next step is a spec mock, not code.
 
 ## Spec mock: what gets built
 
@@ -37,7 +42,12 @@ It looks like the app because it is made of the app:
    which curve, what happens with reduced motion; where it helps, played in the mock with the same values. "Smooth" is
    not a spec.
 7. **What it follows**: the apps whose solution it follows (CLAUDE.md: Things 3, Linear, Apple's apps …), in one line.
+8. **A build map**, at the end of the mock: a table with one row per piece of the screen (`Piece | Kit component and
+   props | New? | Atlas state | Android notes`). New pieces say what they need (a new prop, or a new component that
+   goes into the kit and catalog first). Android notes name what the web can't show and check the design against the
+   pitfalls in `docs/android.md` (no view inside text, labels that must fit, a centered row that must still scroll).
+   The owner approves the map with the mock; the build follows it piece by piece, so nothing is decided twice.
 
-Before it is shown for approval, the builder checks it against this list. When the app has to differ from the approved
-mock (something the mock couldn't know about a platform), the pull request says so and the mock is updated, so it
-stays the truth.
+Before it is shown for approval, the builder checks it against this list. Once approved, the mock is the truth: a
+change of mind goes into the mock first, then into the code. When the app has to differ from it (something the mock
+couldn't know about a platform), the pull request says so and the mock is updated.

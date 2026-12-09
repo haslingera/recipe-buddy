@@ -93,19 +93,28 @@ Mocks look right because they are seen while they are made. The app has to be se
 | --- | --- |
 | Text, docs, a small bug fix that changes no layout or motion | The checks in CI (1 and 2 below) |
 | A visible change to an existing screen or component | CI, the changed states shot and looked at (`ui:shoot`), its Maestro flow if it touches Android behaviour, the docs of that part |
-| A new screen, a new interaction or animation, anything with data or sync | All of it: plan, spec mock, compare, motion, the `ui-reviewer` agent, Android |
+| A new screen, a new interaction or animation, anything with data or sync | All of it: sketches, spec mock with its build map, plan, compare, motion, the `ui-reviewer` agent, Android |
 
 When in doubt, take the larger kind. A small fix that turns out to move something becomes the middle kind.
 
-### 1. Before code: the spec
+### 1. Before code: try it out, then mock it (where the time goes)
 
-- **Anything with new state or data** (storage, sync, a new screen, more than one screen): plan first (plan mode) and agree on the data flow and the list of states before writing code.
-- **Anything visual:** a spec mock (an HTML artifact, see Design) that the owner approved. A sketch, which only tries an idea, is never built from; it says so on top, and the chosen direction becomes a spec mock first. A spec mock is made of the app: the real components copied out of the catalog (`npm run ui:mock-kit`) and, for a changed screen, the app's own screenshots as its base (`docs/mocks/README.md`). Once approved it is saved as `docs/mocks/<feature>.html` in the pull request. It shows every state that changes the layout (empty, long text, error, busy, keyboard up, both languages if lengths differ), uses only the theme's values for anything new, and writes down its motion as numbers: what moves, from where, how long, which curve, what happens with reduced motion. "Smooth" is not a spec; "rows open their room in 250ms, in-out, the check is drawn 80ms later" is.
-- **One feature per pull request**, a few hundred lines. A request that holds several features becomes several pull requests, one after the other, each finished (checked, verified, reviewed) before the next starts.
+Changing a mock takes minutes; changing built code takes hours and leaves a mess to clean up. So the time goes in before any code: try things out until the idea is right, settle every detail in a mock, and only then build, as a faithful copy. Questions answered in the mock never come back as rework.
+
+1. **Try things out (sketches).** For anything new, start with two or three different directions side by side, fast and rough, each saying "Sketch, not a spec" on top. Show the references they follow (Mobbin; Things 3, Linear, Apple's apps …). Make them clickable where the idea is an interaction, so the owner can try it on the phone, not just look at it. Iterate here as often as needed: this is the cheap place. Nothing is built from a sketch.
+2. **The spec mock.** The chosen direction becomes one mock that settles everything the build would otherwise have to guess (`docs/mocks/README.md`):
+   - made of the app: the real components copied out of the catalog (`npm run ui:mock-kit`), the theme's values for anything new, and for a changed screen the app's own screenshots as its base;
+   - every state that changes the layout (empty, long text, error, busy, keyboard up, German), one frame each, at real widths;
+   - the motion played in the mock with the real durations and curves, and written down as numbers beside it: what moves, from where, how long, which curve, what happens with reduced motion. "Smooth" is not a spec;
+   - **a build map**: for every piece, which kit component and prop it is, which pieces are new (and go into the kit and catalog first), which atlas states it needs, and what can't be shown on the web (Android). Deciding this now is what makes the build a copy instead of a reinterpretation;
+   - the Android pitfalls checked against the design (`docs/android.md`): a design that needs a view inside text, or a label that won't fit, is changed in the mock, not discovered later.
+   The owner approves it, it is saved as `docs/mocks/<feature>.html` in the pull request, and from then on it is the truth: a change of mind goes into the mock first, then into the code.
+3. **Plan the data**, for anything with new state or data (storage, sync, a new screen, more than one screen): plan mode, and agree on the data flow and the list of states before writing code.
+4. **One feature per pull request**, a few hundred lines. A request that holds several features becomes several pull requests, one after the other, each finished (checked, verified, reviewed) before the next starts.
 
 ### 2. While building: look at it
 
-Claude can see the web app here (Playwright and Chromium are installed). Use the `verify-ui` skill (`.claude/skills/verify-ui/SKILL.md`):
+The build copies the mock; it doesn't redesign it. Follow the build map, piece by piece, and compare as you go, not at the end: a difference found after one component costs a minute, after the whole screen an afternoon. "Close enough" isn't: every remaining difference is either fixed or listed for the owner with its reason (usually a platform limit), and the mock is updated where the app has to differ. Claude can see the web app here (Playwright and Chromium are installed). Use the `verify-ui` skill (`.claude/skills/verify-ui/SKILL.md`):
 
 - `npm run ui:shoot -- --states <screen.state,…>` after each screen or component: every changed state at 390, 768 and 1280px; add `--lang de` when text changed. Look at every sheet and fix what is off before moving on.
 - `npm run ui:compare -- --mock docs/mocks/<feature>.html --state <screen.state>`: the mock and the app side by side. List every difference (spacing, type, color, radius, alignment, missing pieces) and fix it or say why it differs.
