@@ -43,6 +43,13 @@ for flow in "$flows"/[!_]*.yaml; do
       adb exec-out screencap -p | base64 -w0 || true
       echo
       echo "--- $name: end of screenshot"
+      # And the flow's own screenshots, to see where it went wrong
+      for shot in $(find "$out" -name '*.png' | sort); do
+        echo "--- $name: screenshot $(basename "$shot") (base64 PNG)"
+        base64 -w0 "$shot"
+        echo
+        echo "--- $name: end of screenshot"
+      done
       echo "--- $name: the app's process"
       adb shell pidof com.ahaslinger.recipebuddy || echo "not running"
     fi

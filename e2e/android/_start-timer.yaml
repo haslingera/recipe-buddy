@@ -2,6 +2,6 @@
 appId: com.ahaslinger.recipebuddy
 ---
 - scrollUntilVisible:
-    element: ".*Bake ${MINUTES} minutes.*"
-- tapOn: ".*Bake ${MINUTES} minutes.*"
+    element: ".*Bake.*${MINUTES} minutes.*"
+- tapOn: ".*Bake.*${MINUTES} minutes.*"
 - assertVisible: "of ${MINUTES} minutes"
