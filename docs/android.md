@@ -2,13 +2,17 @@
 
 The owner uses the Android app every day. The web build is what Claude sees most easily, but a web check alone is
 never enough: anything that touches the keyboard, gestures, scrolling, text layout, Reanimated, notifications or a
-native library is tried on Android before the change is handed over.
+native library is tried on Android before the change is handed over. The split: the emulator in CI catches crashes
+(below), the owner tries how it looks and feels on the phone.
 
 ## Checking a branch on Android: Maestro
 
 Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
-(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows don't run on every push, as
-emulator time costs the account's Actions minutes (the free plan's 2,000 a month ran out in a day when they did). On a
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). Their one job is to catch
+crashes: the app is in daily use, and a crash is what the owner can't afford and can't easily trace. Everything else
+(keyboard, scrolling, motion, how it looks) the owner tries on the phone. The flows don't run on every push, as a run
+takes a while (and cost the account's Actions minutes while the repository was private: the free plan's 2,000 a month
+ran out in a day). On a
 pull request that changes the app's code or its flows (not one that only changes `docs/` or Markdown) they run:
 
 - once it is **ready**: opened ready for review, or a draft marked ready for review;
@@ -33,14 +37,18 @@ A run reuses what didn't change, so a typical one takes about 10 minutes instead
 
 The flows:
 
-- **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
-  (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
-  `run.sh` installs the APK and runs every other flow once. A flow that fails fails the job, with no second attempt (it
-  would double the minutes of every failure): look at why, and if it was the emulator, add the label again. A flow
-  that fails now and then is made steadier, never just skipped.
-- **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
-  follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
-  (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
+- **The crash tour:** `e2e/android/crash-tour.yaml`, from a fresh install (`clearState`), signed out. It opens every
+  screen once and does its main action once: the grocery list (add, tick), cookbooks (make one, open it), settings (the
+  language both ways, suggestions, import, sharing, sign-in, credits), a recipe written by hand through the form
+  (`_write-recipe.yaml`, a shared step run with `runFlow`), its menu, editing it, and cooking mode with a timer whose
+  chip leads back to its step. It checks only that each screen comes up. Not in it: what needs an account, a camera or
+  a file (sync, sharing for real, photo and file import). **A new screen, or a new main action on one, gets its stop in
+  the tour** in the same pull request.
+- **A crash fails it even when the screen looked fine:** `run.sh` installs the APK, runs every flow not starting with
+  `_` once, and then reads the app's log: a native crash (`FATAL EXCEPTION`) or a JavaScript error nothing caught
+  (`JavascriptException`, which ends a release app) fails the run, with the log printed. There is no second attempt (it
+  would double the time of every failure): look at why, and if it was the emulator, add the label again. A stop that
+  fails now and then is made steadier, never just skipped.
 - **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
   screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
   output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
@@ -57,8 +65,7 @@ The flows:
   grocery panel where a real keyboard's Return keeps it open: tap the round + instead. Swipe a sideways row with
   `start`/`end` percentages. Maestro grants every permission when it launches the app; to see the app ask, launch with
   `permissions: { notifications: unset }`.
-- A change that touches Android behaviour adds or changes its flow in the same pull request, with a `takeScreenshot`
-  at each point worth looking at. A red Android job means not done, like any other check.
+- A red Android job means not done, like any other check.
 
 It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
 
@@ -75,7 +82,7 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
   (which looked as if "Add ingredient" did nothing). So a `TextField` inside an arriving row waits for its room
   (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
   above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
-  ref or `autoFocus`, never around the kit. `e2e/android/form-rows.yaml` covers it.
+  ref or `autoFocus`, never around the kit.
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.

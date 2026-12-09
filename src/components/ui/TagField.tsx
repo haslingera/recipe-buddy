@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, controlHeight, fonts, radius, spacing } from '@/theme';
 
@@ -9,7 +9,7 @@ import { Field } from './Field';
 import { FocusHalo, focusedFrame } from './FocusHalo';
 import { haptics } from './haptics';
 import { XIcon } from './icons';
-import { instantPress, interaction, keyOf, noAutofill } from './interaction';
+import { instantPress, interaction, keyOf, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 
@@ -36,6 +36,7 @@ const frameProps = Platform.OS === 'web' ? ({ dataSet: { tagField: 'true' } } as
 const chipHeight = 32;
 // The tags sit as far from the frame as from each other, and a row of them is as tall as a text field
 const inset = (controlHeight - 3 - chipHeight) / 2;
+const webLineHeight = 22;
 
 /**
  * Tags in a text field: each one a chip with a cross, the cursor after them. Enter or a comma turns what is typed into a
@@ -54,6 +55,21 @@ export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor,
       onChange(next);
     }
     setText('');
+  }
+
+  const changeText = (value: string) => (value.includes(',') ? commit(value) : setText(value));
+  function keyPress(event: Parameters<NonNullable<TextInputProps['onKeyPress']>>[0]) {
+    const { key, mod } = keyOf(event);
+    if (Platform.OS === 'web' && key === 'Enter' && !mod) {
+      // Enter adds the tag instead of submitting anything around it
+      event.preventDefault();
+      commit();
+    } else if (key === 'Backspace' && text === '' && tags.length) {
+      // The last tag goes back into the text, to change it
+      event.preventDefault?.();
+      setText(tags[tags.length - 1]);
+      onChange(tags.slice(0, -1));
+    }
   }
 
   return (
@@ -104,22 +120,11 @@ export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor,
             // What is typed and then left counts as a tag too
             if (text.trim()) commit();
           }}
-          onChangeText={(value) => (value.includes(',') ? commit(value) : setText(value))}
+          onChangeText={changeText}
           onSubmitEditing={() => commit()}
-          onKeyPress={(event) => {
-            const { key, mod } = keyOf(event);
-            if (Platform.OS === 'web' && key === 'Enter' && !mod) {
-              // Enter adds the tag instead of submitting anything around it
-              event.preventDefault();
-              commit();
-            } else if (key === 'Backspace' && text === '' && tags.length) {
-              // The last tag goes back into the text, to change it
-              event.preventDefault?.();
-              setText(tags[tags.length - 1]);
-              onChange(tags.slice(0, -1));
-            }
-          }}
-          style={styles.input}
+          onKeyPress={keyPress}
+          {...oneLine({ onChangeText: changeText, onKeyPress: keyPress, onSubmitEditing: () => commit(), returnKeyType: 'done' })}
+          style={[styles.input, oneLineStyle, Platform.OS === 'web' && styles.inputWeb]}
         />
       </Pressable>
       {suggestions.length ? (
@@ -178,4 +183,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
+  // A web textarea (`oneLine`) starts its text at the top: one line of this height, centered by the padding. And it
+  // clips its text at its border, so the room beside the text is outside it
+  inputWeb: { lineHeight: webLineHeight, paddingVertical: (chipHeight - webLineHeight) / 2, paddingHorizontal: 0, marginHorizontal: spacing.xs },
 });
