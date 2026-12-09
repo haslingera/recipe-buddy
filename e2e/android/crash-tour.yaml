@@ -1,7 +1,8 @@
 # A tour through the whole app, to catch crashes: every screen opened once and its main action done once, from a fresh
 # install, signed out. It checks only that each screen comes up; how things look and feel is tried on the phone.
 # run.sh also fails the run when the app's log shows a crash, even if the screen looked fine.
-# A new screen, or a new main action on one, gets its stop here.
+# A new screen, or a new main action on one, gets its stop here. Each page is waited for, by a text only it shows, before
+# going back: a back pressed while a page is still opening leaves the page under it instead.
 appId: com.ahaslinger.recipebuddy
 name: Crash tour
 ---
@@ -46,6 +47,9 @@ name: Crash tour
     timeout: 5000
 # And from the list
 - tapOn: "Christmas"
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 10000
 - back
 
 # Settings: the language both ways, and every page it leads to
@@ -65,31 +69,47 @@ name: Crash tour
 - scrollUntilVisible:
     element: "Suggestions"
 - tapOn: "Suggestions"
+- extendedWaitUntil:
+    visible: "What you have put on the grocery list before.*"
+    timeout: 10000
 - back
 - scrollUntilVisible:
     element: "Import recipes"
 - tapOn: "Import recipes"
+- extendedWaitUntil:
+    visible: "Choose file"
+    timeout: 10000
 - back
 - scrollUntilVisible:
     element: "Share your recipes"
 - tapOn: "Share your recipes"
+# Signed out, it leads to signing in
+- extendedWaitUntil:
+    visible: "Send code"
+    timeout: 10000
 - back
 - scrollUntilVisible:
     element: "Sync your recipes"
 - tapOn: "Sync your recipes"
 - extendedWaitUntil:
-    visible: "Sign in"
+    visible: "Send code"
     timeout: 10000
 - back
 - scrollUntilVisible:
     element: "Credits"
 - tapOn: "Credits"
+- extendedWaitUntil:
+    visible: "Solar by 480 Design"
+    timeout: 10000
 - back
 
 # Recipes: the add page, a recipe written by hand (lands on its page), its menu, editing it, cooking mode with a timer
 - tapOn: "Recipes"
 - runFlow: _write-recipe.yaml
 - tapOn: "More actions"
+- extendedWaitUntil:
+    visible: "Close"
+    timeout: 5000
 - back
 - tapOn: "Cooking mode"
 - assertVisible: "Bigger text, display stays on"
