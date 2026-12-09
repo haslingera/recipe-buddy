@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
@@ -14,6 +15,7 @@ import { keyOf, noAutofill } from './interaction';
 import { caret } from './caret';
 import { Field } from './Field';
 import { Presence, roomCurve, roomTime, useArrival } from './Presence';
+import { usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
 import { Text } from './Text';
 
@@ -219,6 +221,38 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     // Only as it arrives, like autoFocus
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A focused field is kept above the keyboard on iOS and Android: once its room is open (it may just have arrived)
+  // and again once the keyboard is up, the page glides it into view if the keyboard covers it. The system's own scroll
+  // to a focused field happens only once, as it takes the focus, which is too early for a field that is arriving
+  const page = usePageScroll();
+  useEffect(() => {
+    if (Platform.OS === 'web' || !focused || !page) return;
+    let gone = false;
+    const reveal = () => {
+      const node = input.current;
+      if (gone || !node?.isFocused()) return;
+      page.frame().then((frame) => {
+        if (gone || !frame) return;
+        node.measureInWindow((_x, top, _width, height) => {
+          const below = top + height + spacing.m - (frame.top + frame.height);
+          if (below > 0) page.scrollTo(page.offset() + below, !reduce);
+        });
+      });
+    };
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const soon = () => {
+      timers.push(setTimeout(reveal, 60));
+    };
+    const stopWaiting = arrivalRef.current ? arrivalRef.current.whenOpen(soon) : (soon(), undefined);
+    const shown = KeyboardEvents.addListener('keyboardDidShow', soon);
+    return () => {
+      gone = true;
+      timers.forEach(clearTimeout);
+      stopWaiting?.();
+      shown.remove();
+    };
+  }, [focused, page, reduce]);
 
   const setRefs = useCallback(
     (node: Input | null) => {

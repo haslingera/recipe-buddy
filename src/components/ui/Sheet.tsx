@@ -18,6 +18,7 @@ import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useSheetUp } from './floating';
+import { PageScrollContext } from './scrollContext';
 
 type Props = {
   children: ReactNode;
@@ -120,39 +121,42 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
   const rise = sheet ? sheetRise : cardRise;
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior="padding"
-        pointerEvents={leaving ? 'none' : 'auto'}
-        style={[styles.container, sheet ? styles.bottom : styles.center]}
-      >
-        <Animated.View style={[styles.backdrop, { opacity: shown }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-        <Animated.View
-          style={[
-            sheet ? styles.sheetWrap : styles.cardWrap,
-            {
-              // Visible over the first part of the way, so it is there while it still moves
-              opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-              transform: [
-                { translateY: Animated.add(shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }), sheet ? swipe.drag : 0) },
-                ...(sheet ? [] : [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }]),
-              ],
-            },
-          ]}
+      {/* Above the page, not in it: what is in the sheet doesn't scroll the page behind it */}
+      <PageScrollContext.Provider value={null}>
+        <KeyboardAvoidingView
+          behavior="padding"
+          pointerEvents={leaving ? 'none' : 'auto'}
+          style={[styles.container, sheet ? styles.bottom : styles.center]}
         >
-          {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
-          <View style={[styles.panel, sheet ? styles.sheet : styles.card, { maxHeight: height * 0.85 }]}>
-            {children}
-            {sheet ? (
-              // Over the top of the sheet, so the handle takes no room from what is in it
-              <View style={styles.swipeZone} {...swipe.handlers}>
-                <SheetHandle />
-              </View>
-            ) : null}
-          </View>
-        </Animated.View>
-      </KeyboardAvoidingView>
+          <Animated.View style={[styles.backdrop, { opacity: shown }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          <Animated.View
+            style={[
+              sheet ? styles.sheetWrap : styles.cardWrap,
+              {
+                // Visible over the first part of the way, so it is there while it still moves
+                opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+                transform: [
+                  { translateY: Animated.add(shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }), sheet ? swipe.drag : 0) },
+                  ...(sheet ? [] : [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }]),
+                ],
+              },
+            ]}
+          >
+            {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
+            <View style={[styles.panel, sheet ? styles.sheet : styles.card, { maxHeight: height * 0.85 }]}>
+              {children}
+              {sheet ? (
+                // Over the top of the sheet, so the handle takes no room from what is in it
+                <View style={styles.swipeZone} {...swipe.handlers}>
+                  <SheetHandle />
+                </View>
+              ) : null}
+            </View>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </PageScrollContext.Provider>
     </Modal>
   );
 }
