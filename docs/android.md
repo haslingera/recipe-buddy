@@ -7,10 +7,17 @@ native library is tried on Android before the change is handed over.
 ## Checking a branch on Android: Maestro
 
 Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
-(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows run on
-pull requests that change the app's code or its flows (not those that only change `docs/` or Markdown) and when started
-by hand (Actions › Android checks › Run workflow). There is no nightly run, to save the account's Actions minutes: every
-app change reaches `main` through a pull request that ran it.
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows don't run on every push, as
+emulator time costs the account's Actions minutes (the free plan's 2,000 a month ran out in a day when they did). On a
+pull request that changes the app's code or its flows (not one that only changes `docs/` or Markdown) they run:
+
+- once it is **ready**: opened ready for review, or a draft marked ready for review;
+- each time the label **`android`** is added to it. Further pushes don't start them, so after pushing fixes, remove the
+  label and add it again (or start them by hand) for another run;
+- when started by hand (Actions › Android checks › Run workflow, on the branch).
+
+So keep a pull request a draft while still pushing to it, and ask for a run with the label when it is worth one. There
+is no nightly run either.
 
 A run reuses what didn't change, so a typical one takes about 10 minutes instead of 30:
 
@@ -28,12 +35,13 @@ The flows:
 
 - **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
   (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
-  `run.sh` installs the APK and runs every other flow, each once more if it fails, as emulators on CI fail now and
-  then for reasons of their own. A flow that fails twice fails the job: make it steadier, never just skip it.
+  `run.sh` installs the APK and runs every other flow once. A flow that fails fails the job, with no second attempt (it
+  would double the minutes of every failure): look at why, and if it was the emulator, add the label again. A flow
+  that fails now and then is made steadier, never just skipped.
 - **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
   follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
   (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
-- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow and attempt with a
+- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
   screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
   output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
   `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.

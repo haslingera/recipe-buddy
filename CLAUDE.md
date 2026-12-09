@@ -133,7 +133,7 @@ A change of the largest kind is done when all of this holds (the smaller kinds: 
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check); the Maestro job for Android runs on pull requests that change app code (not only docs), and when asked (no nightly run); a red check means not done.
+GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check); the Maestro job for Android runs on pull requests that change app code (not only docs) once they are ready for review and each time the label `android` is added, not on every push, and when started by hand (no nightly run; it costs Actions minutes, see `docs/android.md`); a red check means not done.
 
 ## Workflow
 
