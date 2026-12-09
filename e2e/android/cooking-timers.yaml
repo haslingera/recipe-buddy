@@ -13,9 +13,10 @@ name: Cooking with timers
 - tapOn: "Cooking mode"
 - assertVisible: "Bigger text, display stays on"
 # A time link ends its step, so a tap on the step's text lands on it
+# Down until step 3 shows, so step 1 is clear of the tab bar floating over the page's bottom edge
 - scrollUntilVisible:
-    element: ".*Bake 11 minutes.*"
-- tapOn: ".*Bake 11 minutes.*"
+    element: "Step 3"
+- tapOn: ".*Bake.*11 minutes.*"
 # Android 13 and later ask for notifications the first time a timer starts
 - takeScreenshot: notification-prompt
 - tapOn:
@@ -25,19 +26,19 @@ name: Cooking with timers
 - takeScreenshot: first-timer
 - runFlow:
     file: _start-timer.yaml
-    env: { MINUTES: "12" }
+    env: { MINUTES: "12", AFTER: "Step 4" }
 - runFlow:
     file: _start-timer.yaml
-    env: { MINUTES: "13" }
+    env: { MINUTES: "13", AFTER: "Step 5" }
 - runFlow:
     file: _start-timer.yaml
-    env: { MINUTES: "14" }
+    env: { MINUTES: "14", AFTER: "Step 6" }
 - runFlow:
     file: _start-timer.yaml
-    env: { MINUTES: "15" }
+    env: { MINUTES: "15", AFTER: "Notes" }
 - runFlow:
     file: _start-timer.yaml
-    env: { MINUTES: "16" }
+    env: { MINUTES: "16", AFTER: "Add a note" }
 - takeScreenshot: six-timers
 # On another tab every timer is a chip, in the order of the steps
 - tapOn: "Grocery list"
@@ -47,12 +48,16 @@ name: Cooking with timers
 - assertVisible: ".*step 2, .*"
 - takeScreenshot: chips
 # The row is wider than the window and scrolls sideways
-- swipe:
-    from: ".*step 2, .*"
-    direction: LEFT
-- extendedWaitUntil:
-    visible: ".*step 6, .*"
-    timeout: 5000
+# Across the whole row (the chips sit at about 80% of the height on the emulator's Pixel 6), three times: more than
+# enough to reach its end, and a swipe past the end does nothing
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: "90%, 80%"
+          end: "10%, 80%"
+          duration: 300
+- assertVisible: ".*step 6, .*"
 - takeScreenshot: chips-scrolled
 - tapOn: ".*step 6, .*"
 - extendedWaitUntil:

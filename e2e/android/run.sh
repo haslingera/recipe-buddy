@@ -43,6 +43,14 @@ for flow in "$flows"/[!_]*.yaml; do
       adb exec-out screencap -p | base64 -w0 || true
       echo
       echo "--- $name: end of screenshot"
+      # And the flow's own screenshots, to see where it went wrong
+      # (Maestro names its folders after the flow, spaces and all)
+      while IFS= read -r shot; do
+        echo "--- $name: screenshot $(basename "$shot" | tr ' ' '_') (base64 PNG)"
+        base64 -w0 "$shot"
+        echo
+        echo "--- $name: end of screenshot"
+      done < <(find "$out" -name '*.png' | sort)
       echo "--- $name: the app's process"
       adb shell pidof com.ahaslinger.recipebuddy || echo "not running"
     fi

@@ -14,14 +14,16 @@ name: Grocery list
 - extendedWaitUntil:
     visible: "Item, e.g. 500 g flour"
     timeout: 5000
+# The round + adds and keeps the panel open (a key event from adb isn't the keyboard's Return, which Android handles
+# on its own way)
 - inputText: "500 g flour"
-- pressKey: Enter
+- tapOn: "Add"
 - inputText: "200 g flour"
-- pressKey: Enter
+- tapOn: "Add"
 - inputText: "Milk"
-- pressKey: Enter
+- tapOn: "Add"
 - takeScreenshot: composer-open
-- pressKey: Enter
+- tapOn: "Done"
 - assertVisible: ".*700 g flour.*"
 - assertVisible: "Milk"
 - takeScreenshot: list
