@@ -1,0 +1,115 @@
+# A tour through the whole app, to catch crashes: every screen opened once and its main action done once, from a fresh
+# install, signed out. It checks only that each screen comes up; how things look and feel is tried on the phone.
+# run.sh also fails the run when the app's log shows a crash, even if the screen looked fine.
+# A new screen, or a new main action on one, gets its stop here.
+appId: com.ahaslinger.recipebuddy
+name: Crash tour
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 30000
+
+# Grocery list: add an item, tick it
+- tapOn: "Grocery list"
+- extendedWaitUntil:
+    visible: "Nothing on the list"
+    timeout: 10000
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Item, e.g. 500 g flour"
+    timeout: 5000
+- inputText: "Milk"
+- tapOn: "Add"
+- tapOn: "Done"
+- tapOn: "Milk"
+- assertVisible: "Ticked off · 1.*"
+
+# Cookbooks: make one and open it
+- tapOn: "Cookbooks"
+- extendedWaitUntil:
+    visible: "No cookbooks yet"
+    timeout: 10000
+- tapOn: "Add cookbook"
+- tapOn: "e.g. Christmas"
+- inputText: "Christmas"
+# Creating it opens it
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "Christmas"
+    timeout: 10000
+- back
+# And from the list
+- tapOn: "Christmas"
+- back
+
+# Settings: the language both ways, and every page it leads to
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Deutsch"
+- tapOn: "Deutsch"
+- extendedWaitUntil:
+    visible: "Einstellungen"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "English"
+- tapOn: "English"
+- extendedWaitUntil:
+    visible: "Settings"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Suggestions"
+- tapOn: "Suggestions"
+- back
+- scrollUntilVisible:
+    element: "Import recipes"
+- tapOn: "Import recipes"
+- back
+- scrollUntilVisible:
+    element: "Share your recipes"
+- tapOn: "Share your recipes"
+- back
+- scrollUntilVisible:
+    element: "Sync your recipes"
+- tapOn: "Sync your recipes"
+- extendedWaitUntil:
+    visible: "Sign in"
+    timeout: 10000
+- back
+- scrollUntilVisible:
+    element: "Credits"
+- tapOn: "Credits"
+- back
+
+# Recipes: the add page, a recipe written by hand (lands on its page), its menu, editing it, cooking mode with a timer
+- tapOn: "Recipes"
+- runFlow: _write-recipe.yaml
+- tapOn: "More actions"
+- back
+- tapOn: "Cooking mode"
+- assertVisible: "Bigger text, display stays on"
+# Down until step 3 shows, so step 1 is clear of the tab bar floating over the page's bottom edge
+- scrollUntilVisible:
+    element: "Step 3"
+- tapOn: ".*Bake.*11 minutes.*"
+# Android 13 and later ask for notifications the first time a timer starts
+- tapOn:
+    text: "Allow"
+    optional: true
+- assertVisible: "of 11 minutes"
+- takeScreenshot: look-cooking
+# The timer's chip on another tab leads back to its step
+- tapOn: "Grocery list"
+- tapOn: ".*step 1, .*"
+- assertVisible: "of 11 minutes"
+- tapOn: "Recipes"
+- tapOn: "Shakshuka"
+- scrollUntilVisible:
+    element: "Edit"
+    direction: UP
+- tapOn: "Edit"
+- extendedWaitUntil:
+    visible: "Save recipe"
+    timeout: 10000
+- back

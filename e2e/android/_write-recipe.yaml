@@ -1,5 +1,5 @@
-# Writes a recipe by hand through the form, the way a person types it on a phone, and saves it. Used by the other
-# flows; starts on the overview. Enter on an empty ingredient moves on to the first step.
+# Writes a recipe by hand through the form, the way a person types it on a phone, and saves it. Used by the crash
+# tour; starts on the overview. Enter on an empty ingredient moves on to the first step.
 appId: com.ahaslinger.recipebuddy
 ---
 - tapOn: "Add recipe"
