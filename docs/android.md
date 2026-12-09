@@ -7,12 +7,24 @@ native library is tried on Android before the change is handed over.
 ## Checking a branch on Android: Maestro
 
 Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
-(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). It builds the
-branch's release APK on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no EAS build)
-and runs the flows on pull requests that change the app's code or its flows (not those that only change `docs/` or
-Markdown), and when started by hand (Actions › Android checks › Run workflow). There is no nightly run, to save the
-account's Actions minutes: every app change reaches `main` through a pull request that ran it. The build takes
-about 15 to 25 minutes, the flows a few more.
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows run on
+pull requests that change the app's code or its flows (not those that only change `docs/` or Markdown) and when started
+by hand (Actions › Android checks › Run workflow). There is no nightly run, to save the account's Actions minutes: every
+app change reaches `main` through a pull request that ran it.
+
+A run reuses what didn't change, so a typical one takes about 10 minutes instead of 30:
+
+- **The app** is built in full on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no
+  EAS build, about 20 minutes) only when its native fingerprint or its bundled images and fonts changed. That APK is
+  kept in the Actions cache. Otherwise the branch's JavaScript is bundled as Hermes bytecode (`expo export:embed`,
+  about a minute), put into the kept APK and signed again, which is what a phone gets from an over-the-air update.
+  Starting the run by hand with "full build" ticked always builds in full.
+- **The emulator** (API 34, Pixel 6) is kept as a booted snapshot in the cache and starts in seconds.
+- Caches made on `main` are what pull requests find, so each push to `main` that changes the app runs the workflow
+  without the flows: it builds the APK when the fingerprint or the assets changed (else it only bundles, a few
+  minutes) and makes the emulator snapshot when there is none.
+
+The flows:
 
 - **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
   (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
