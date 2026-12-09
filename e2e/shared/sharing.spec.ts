@@ -33,14 +33,14 @@ test('two people share their recipes and grocery list, and see each other’s ch
     // A invites B with the link (copied, as on a computer) and B joins
     await a.page.goto('/sharing');
     await a.page.getByRole('button', { name: 'Copy invite link' }).click();
-    // The first invite asks for a name if test login hasn't set it yet
-    const saveName = a.page.getByRole('button', { name: 'Save name' });
-    if (await saveName.isVisible({ timeout: 2_000 }).catch(() => false)) {
-      await a.page.getByRole('textbox', { name: 'Your name' }).fill('Ann');
-      await saveName.click();
+    // Without a name yet (test login sets it a moment after signing in) the invite sheet asks for one first
+    const nameField = a.page.getByRole('textbox', { name: 'Your name' });
+    await expect(a.page.getByText('Link copied').first().or(nameField)).toBeVisible();
+    if (await nameField.isVisible()) {
+      await nameField.fill('Ann');
       await a.page.getByRole('button', { name: 'Copy invite link' }).last().click();
+      await expect(a.page.getByText('Link copied').first()).toBeVisible();
     }
-    await expect(a.page.getByText('Link copied')).toBeVisible();
     const link = await a.page.evaluate(() => navigator.clipboard.readText());
     expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]+$/);
     await b.page.goto(new URL(link).pathname);
@@ -76,6 +76,12 @@ test('two people share their recipes and grocery list, and see each other’s ch
 
     expect(a.errors).toEqual([]);
     expect(b.errors).toEqual([]);
+  } catch (error) {
+    // What each person's page showed, in the job's log (its artifacts may not be at hand)
+    for (const [who, { page }] of Object.entries({ a, b })) {
+      console.log(`--- ${who} at ${page.url()}:\n${(await page.locator('body').innerText().catch(() => '')).slice(0, 3000)}`);
+    }
+    throw error;
   } finally {
     await remove(a.page, people.a);
     await remove(b.page, people.b);
