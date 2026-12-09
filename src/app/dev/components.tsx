@@ -265,7 +265,7 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" fullSize condensed (on a phone, above the tab bar, once the page scrolls: a plus of the default size; the label is its accessible name)'>
           <FloatingAction placement="inline" fullSize condensed label={t('list.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom over a band of the page, a problem with saving above it)'>
+        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom, floating over the page with the tab bar&apos;s fade behind it, a problem with saving above it)'>
           <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />
           <PageSubmit placement="inline" compact label={t('form.save')} error={t('form.saveFailed')} onPress={noop} />
         </Specimen>

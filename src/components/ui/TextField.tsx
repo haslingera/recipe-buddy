@@ -15,7 +15,7 @@ import { keyOf, noAutofill } from './interaction';
 import { caret } from './caret';
 import { Field } from './Field';
 import { Presence, roomCurve, roomTime, useArrival } from './Presence';
-import { usePageScroll } from './scrollContext';
+import { pageCoveredBottom, usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
 import { Text } from './Text';
 
@@ -223,7 +223,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   }, []);
 
   // A focused field is kept above the keyboard on iOS and Android: once its room is open (it may just have arrived)
-  // and again once the keyboard is up, the page glides it into view if the keyboard covers it. The system's own scroll
+  // and again once the keyboard is up, the page glides it into view if the keyboard (or a docked Save button over the
+  // page's end) covers it. The system's own scroll
   // to a focused field happens only once, as it takes the focus, which is too early for a field that is arriving
   const page = usePageScroll();
   useEffect(() => {
@@ -235,7 +236,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
       page.frame().then((frame) => {
         if (gone || !frame) return;
         node.measureInWindow((_x, top, _width, height) => {
-          const below = top + height + spacing.m - (frame.top + frame.height);
+          const below = top + height + spacing.m - (frame.top + frame.height - pageCoveredBottom());
           if (below > 0) page.scrollTo(page.offset() + below, !reduce);
         });
       });

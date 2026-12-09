@@ -1,11 +1,12 @@
-import { useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, controlHeight, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { controlHeight, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
 import { Button } from './Button';
+import { Scrim } from './Scrim';
+import { setPageCoveredBottom } from './scrollContext';
 import { Text } from './Text';
 import { useCompact } from './useCompact';
 
@@ -29,10 +30,12 @@ type Props = {
 
 /**
  * The one Save button of a form page, always in reach, like a page's add button: on a phone docked at the bottom of the
- * window, full width, over a band of the page's color (a soft fade above it), and above the keyboard while it is up;
+ * window, full width, floating over the page like the tab bar, with the same translucent fade behind it (`Scrim`, from
+ * the window's bottom edge to the button's top) so the page scrolls on behind it, and above the keyboard while it is up;
  * from 640px at the top of the page, on the title's line at the content's right edge, staying there while the page
- * scrolls. On iOS and Android it takes its own place below the page's scroll view, so a field being typed in is scrolled
- * above it, not under it. The page leaves room for it with `usePageSubmitRoom` (its end on a phone, the title's line from 640px).
+ * scrolls. The page leaves room for it with `usePageSubmitRoom` (its end on a phone, the title's line from 640px). On
+ * iOS and Android a focused field is kept above it (`setPageCoveredBottom`), as the system only keeps one clear of the
+ * keyboard.
  */
 export function PageSubmit({ label, onPress, busy, hint, error, placement = 'page', compact: forceCompact, onLayout, ref }: Props) {
   const layoutCompact = useCompact();
@@ -43,22 +46,19 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
 
   if (compact) {
     return (
-      <View pointerEvents="box-none" style={[inline ? styles.dockInline : inFlow ? styles.dockInFlow : styles.dock]}>
-        <View pointerEvents="none" style={[styles.fade, inFlow && styles.fadeAbove]}>
-          <Svg width="100%" height="100%" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="pageSubmitFade" x1="0" y1="1" x2="0" y2="0">
-                <Stop offset="0" stopColor={colors.background} stopOpacity={1} />
-                <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" fill="url(#pageSubmitFade)" />
-          </Svg>
+      <View pointerEvents="box-none" style={inline ? styles.dockInline : styles.dock}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Scrim id="pageSubmitScrim" />
         </View>
-        <View style={[styles.band, { paddingBottom: spacing.m + (inline ? 0 : insets.bottom) }]}>
+        <View
+          pointerEvents="box-none"
+          onLayout={inline ? undefined : (event) => coverPage(event.nativeEvent.layout.height)}
+          style={[styles.band, { paddingBottom: spacing.m + (inline ? 0 : insets.bottom) }]}
+        >
           {error ? <Text variant="error">{error}</Text> : null}
           <Button ref={ref} label={label} onPress={onPress} busy={busy} disabled={busy} />
         </View>
+        <Uncover />
       </View>
     );
   }
@@ -76,11 +76,9 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
   );
 }
 
-/** How much room a page leaves for its `PageSubmit`: at the end of its content on a phone. */
+/** How much room a page leaves for its `PageSubmit`: at the end of its content on a phone, so its end scrolls above it. */
 export function usePageSubmitRoom(): number {
   const insets = useSafeAreaInsets();
-  // On iOS and Android the button has its own place below the page: only its fade lies over the page's end
-  if (inFlow) return fadeHeight + spacing.xl;
   return controlHeight + spacing.m * 2 + insets.bottom + spacing.xl;
 }
 
@@ -93,21 +91,21 @@ export function useTitleRoom() {
   };
 }
 
-const fadeHeight = 24;
-// On iOS and Android the docked button has its own place below the page's scroll view (the page puts it after it in a
-// column), with its fade over the page's end. Over the page, it would hide the field being typed in: the system scrolls a
-// focused field just into the scroll view's frame, which then reaches under the button. The browser keeps the button
-// over the page, which shrinks for its own keyboard
-const inFlow = Platform.OS !== 'web';
+// The browser keeps a focused field in view by itself, above its keyboard and clear of what floats over the page
+function coverPage(height: number) {
+  if (Platform.OS !== 'web') setPageCoveredBottom(height);
+}
+
+/** Once the button is gone, nothing covers the page any more. */
+function Uncover() {
+  useEffect(() => () => coverPage(0), []);
+  return null;
+}
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  dockInFlow: { alignSelf: 'stretch' },
   dockInline: { alignSelf: 'stretch' },
-  fade: { height: fadeHeight },
-  fadeAbove: { position: 'absolute', left: 0, right: 0, bottom: '100%' },
   band: {
-    backgroundColor: colors.background,
     paddingHorizontal: pagePadding,
     gap: spacing.s,
   },

@@ -15,3 +15,15 @@ export const PageScrollContext = createContext<PageScroll | null>(null);
 export function usePageScroll() {
   return useContext(PageScrollContext);
 }
+
+// How far up from the bottom of the page's scroll view something floating over it covers the page, on iOS and Android
+// (the docked Save button of a form, `PageSubmit`): a focused field is kept above it as well as above the keyboard
+let coveredBottom = 0;
+
+export function setPageCoveredBottom(height: number) {
+  coveredBottom = height;
+}
+
+export function pageCoveredBottom() {
+  return coveredBottom;
+}
