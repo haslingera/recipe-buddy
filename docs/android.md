@@ -83,6 +83,12 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
   (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
   above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
   ref or `autoFocus`, never around the kit.
+- **A drag that starts on a text field.** React Native's field asks the page not to take a touch as soon as a finger
+  lands on it and lets go only if it can't scroll at all, so a field whose text was a little wider than itself kept the
+  drag and the page didn't scroll. `TextField` wraps its input in `FieldTouch` (`modules/field-touch`, a local native
+  module, Android only), which hands a mostly vertical drag to the page unless the field still has text to scroll that
+  way. The wrapper measures and lays out nothing itself: as a `LinearLayout` (`ExpoView`) it squeezed the field to the
+  width of its text.
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.

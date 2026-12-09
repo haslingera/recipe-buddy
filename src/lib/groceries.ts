@@ -224,7 +224,11 @@ export function grocerySuggestions(
     const common: Omit<GrocerySuggestion, 'onList'>[] = staples
       .filter((name) => fresh(name))
       .map((name) => ({ name, unit: '', amount: null, source: 'dictionary', match: null }));
-    return [...bought, ...common].slice(0, limit).map(marked);
+    // What is on the list already is in view above: with nothing typed only what isn't (like Bring!'s recently used)
+    return [...bought, ...common]
+      .filter((entry) => !onList(entry.name, items))
+      .slice(0, limit)
+      .map(marked);
   }
   const rank = (name: string) => {
     const key = loose(name);
@@ -257,5 +261,9 @@ export function grocerySuggestions(
     .map((candidate) => candidate.entry)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
-  return [...fromHistory, ...fromDictionary].slice(0, limit).map(marked);
+  // Exactly what was typed comes first (green when it is on the list already), so it shows before Return whether it is
+  const all = [...fromHistory, ...fromDictionary];
+  const exact = all.findIndex((entry) => loose(entry.name) === text);
+  if (exact > 0) all.unshift(...all.splice(exact, 1));
+  return all.slice(0, limit).map(marked);
 }

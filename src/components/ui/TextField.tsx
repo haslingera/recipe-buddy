@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
+import { FieldTouch } from '../../../modules/field-touch/src';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
@@ -397,7 +398,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               {field}
             </Pressable>
           ) : (
-            field
+            // On Android a drag that starts on the field scrolls the page (the field alone keeps it, see FieldTouchView.kt)
+            <FieldTouch>{field}</FieldTouch>
           )}
           {leading ? (
             // Taps go through to the field
