@@ -130,9 +130,8 @@ name: Crash tour
 - assertVisible: "of 11 minutes"
 - tapOn: "Recipes"
 - tapOn: "Shakshuka"
-- scrollUntilVisible:
-    element: "Edit"
-    direction: UP
+# Editing is in the page's menu
+- tapOn: "More actions"
 - tapOn: "Edit"
 - extendedWaitUntil:
     visible: "Save recipe"
