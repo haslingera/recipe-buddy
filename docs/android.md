@@ -53,8 +53,12 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
   Hermes. Use plain groups and check the text before or after by hand.
 - **Centering a horizontal `ScrollView`.** Content with `flexGrow: 1` and `justifyContent: 'center'` doesn't scroll on
   Android. Center it with a `minWidth` of the measured row instead.
-- **`Presence` is instant on Android** (its `useInstant`), so rooms don't open there yet: what glides on the web jumps on
-  Android. Check how a change looks there before relying on it.
+- **A field that arrives takes the focus once its room is open.** Android scrolls a focused field above the keyboard
+  only once, as it takes the focus; a field in a `Presence` row that is still opening was focused behind the keyboard
+  (which looked as if "Add ingredient" did nothing). So a `TextField` inside an arriving row waits for its room
+  (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
+  above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
+  ref or `autoFocus`, never around the kit. `e2e/android/form-rows.yaml` covers it.
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
