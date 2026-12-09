@@ -52,8 +52,24 @@ name: Crash tour
     timeout: 10000
 - back
 
-# Settings: the language both ways, and every page it leads to
+# Settings, in the order of the page (the tour only scrolls down): signing in, sharing, the language both ways, and
+# every page it leads to
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Sync your recipes"
+- tapOn: "Sync your recipes"
+- extendedWaitUntil:
+    visible: "Send code"
+    timeout: 10000
+- back
+- scrollUntilVisible:
+    element: "Share your recipes"
+- tapOn: "Share your recipes"
+# Signed out, it leads to signing in
+- extendedWaitUntil:
+    visible: "Send code"
+    timeout: 10000
+- back
 - scrollUntilVisible:
     element: "Deutsch"
 - tapOn: "Deutsch"
@@ -78,21 +94,6 @@ name: Crash tour
 - tapOn: "Import recipes"
 - extendedWaitUntil:
     visible: "Choose file"
-    timeout: 10000
-- back
-- scrollUntilVisible:
-    element: "Share your recipes"
-- tapOn: "Share your recipes"
-# Signed out, it leads to signing in
-- extendedWaitUntil:
-    visible: "Send code"
-    timeout: 10000
-- back
-- scrollUntilVisible:
-    element: "Sync your recipes"
-- tapOn: "Sync your recipes"
-- extendedWaitUntil:
-    visible: "Send code"
     timeout: 10000
 - back
 - scrollUntilVisible:
