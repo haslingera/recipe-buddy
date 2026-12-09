@@ -48,14 +48,15 @@ name: Cooking with timers
 - assertVisible: ".*step 2, .*"
 - takeScreenshot: chips
 # The row is wider than the window and scrolls sideways
+# Across the whole row (the chips sit at about 80% of the height on the emulator's Pixel 6), three times: more than
+# enough to reach its end, and a swipe past the end does nothing
 - repeat:
-    while:
-      notVisible: ".*step 6, .*"
-    times: 6
+    times: 3
     commands:
       - swipe:
-          from: ".*step [2-5], .*"
-          direction: LEFT
+          start: "90%, 80%"
+          end: "10%, 80%"
+          duration: 300
 - assertVisible: ".*step 6, .*"
 - takeScreenshot: chips-scrolled
 - tapOn: ".*step 6, .*"
