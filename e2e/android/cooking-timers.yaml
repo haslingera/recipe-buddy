@@ -17,6 +17,7 @@ name: Cooking with timers
     element: ".*Bake 11 minutes.*"
 - tapOn: ".*Bake 11 minutes.*"
 # Android 13 and later ask for notifications the first time a timer starts
+- takeScreenshot: notification-prompt
 - tapOn:
     text: "Allow"
     optional: true

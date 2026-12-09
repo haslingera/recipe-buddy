@@ -49,6 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
+      - name: Make room
+        # A full build, the emulator's system image and its snapshot don't fit on the runner's disk next to the tools
+        # it comes with; these are never used here
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules/@aws-cdk /usr/share/swift
+          df -h / | tail -1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -116,6 +122,9 @@ jobs:
           mkdir -p "$APK_DIR"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK_DIR/app.apk"
           cp "$APK_DIR/app.apk" "$RUNNER_TEMP/app.apk"
+          # The build's intermediate files take gigabytes the emulator needs
+          rm -rf android
+          df -h / | tail -1
         env:
           NODE_ENV: production
       - name: Keep the APK

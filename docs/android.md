@@ -35,7 +35,7 @@ The flows:
   (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
 - **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow and attempt with a
   screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
-  output (the screen at the failing step). Look at them as you would at `ui:shoot` sheets; download them with
+  output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
   `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
 - **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
   matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped

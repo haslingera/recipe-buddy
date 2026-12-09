@@ -17,7 +17,10 @@ for flow in "$flows"/[!_]*.yaml; do
     mkdir -p "$out"
     echo "::group::$name (attempt $attempt)"
     # Screenshots and recordings are written to the working folder
+    adb logcat -c || true
     if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
+    # What the app logged (warnings and errors from JavaScript, crashes)
+    adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1 || true
     echo "::endgroup::"
     $passed && break
   done
