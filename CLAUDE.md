@@ -55,7 +55,7 @@ This file holds the rules. How each part of the app works, down to the component
 | How the kit's building blocks behave; catalog and screen atlas | `docs/design/kit-catalog-atlas.md` |
 | Page layout: widths, titles, tab bar, add button, overview | `docs/design/layout.md` |
 | The recipe form | `docs/design/recipe-form.md` |
-| Android: Maestro flows, pitfalls, known bugs | `docs/android.md` |
+| Android: the crash tour (Maestro), pitfalls, known bugs | `docs/android.md` |
 | Testing with several accounts | `docs/test-accounts.md` |
 | How to test, the UI tools and flow tests | `docs/how-to-test.md` |
 | Approved mocks | `docs/mocks/` |
@@ -92,7 +92,7 @@ Mocks look right because they are seen while they are made. The app has to be se
 | Change | What it needs |
 | --- | --- |
 | Text, docs, a small bug fix that changes no layout or motion | The checks in CI (1 and 2 below) |
-| A visible change to an existing screen or component | CI, the changed states shot and looked at (`ui:shoot`), its Maestro flow if it touches Android behaviour, the docs of that part |
+| A visible change to an existing screen or component | CI, the changed states shot and looked at (`ui:shoot`), the docs of that part, a "check on Android" list if it touches Android behaviour |
 | A new screen, a new interaction or animation, anything with data or sync | All of it: sketches, spec mock with its build map, plan, compare, motion, the `ui-reviewer` agent, Android |
 
 When in doubt, take the larger kind. A small fix that turns out to move something becomes the middle kind.
@@ -129,11 +129,11 @@ A change of the largest kind is done when all of this holds (the smaller kinds: 
 3. The screens were shot and looked at, compared with the mock, and the motion was recorded where something moves. The differences that remain are listed with why.
 4. The screen atlas (`src/lib/atlas/screens.ts`) has every new state, and the docs of the part that changed are up to date.
 5. A second look: run the `ui-reviewer` agent (`.claude/agents/ui-reviewer.md`) with the mock, the screenshots and the diff, and `/code-review` for the code. Fix what they find or say why not.
-6. **Android was tried.** The owner uses the Android app daily, and the web is not the phone. Anything touching the keyboard, gestures, scrolling, text layout, Reanimated, notifications, haptics or a native library gets a "check on Android" list in the pull request description (what to do, what should happen), and the Maestro flows (run on an Android emulator in GitHub Actions, never an Expo sandbox or an EAS build, `docs/android.md`) cover it: a change that touches Android behaviour adds or changes its flow, with screenshots, in the same pull request. Where that wasn't possible, say so plainly; never imply it was checked. Know the pitfalls the web hides (no `View` inside `Text`, no lookbehind or named groups in regular expressions on Hermes, a new field focused before its room is open, button labels cut short): `docs/android.md`.
+6. **Android was tried.** The owner uses the Android app daily, and the web is not the phone. Anything touching the keyboard, gestures, scrolling, text layout, Reanimated, notifications, haptics or a native library gets a "check on Android" list in the pull request description (what to do, what should happen), which the owner tries on the phone. The emulator in CI is there to catch crashes: the crash tour (Maestro on an Android emulator in GitHub Actions, never an Expo sandbox or an EAS build, `docs/android.md`) opens every screen and does its main action, and a new screen or main action gets its stop in the tour in the same pull request. Never imply something was tried on Android when it wasn't. Know the pitfalls the web hides (no `View` inside `Text`, no lookbehind or named groups in regular expressions on Hermes, a new field focused before its room is open, button labels cut short): `docs/android.md`.
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check); the Maestro job for Android runs on pull requests that change app code (not only docs) once they are ready for review and each time the label `android` is added, not on every push, and when started by hand (no nightly run; it costs Actions minutes, see `docs/android.md`); a red check means not done.
+GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check); the Android crash tour runs on pull requests that change app code (not only docs) once they are ready for review and each time the label `android` is added, not on every push, and when started by hand (no nightly run; it costs Actions minutes, see `docs/android.md`); a red check means not done.
 
 ## Workflow
 

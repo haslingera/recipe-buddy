@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { Keyboard, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -253,9 +253,18 @@ export function useKeyboardShown(): boolean {
       // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
       const show = KeyboardEvents.addListener('keyboardWillShow', () => setShown(true));
       const hide = KeyboardEvents.addListener('keyboardWillHide', () => setShown(false));
+      // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
+      // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
+      let recheck: ReturnType<typeof setTimeout> | undefined;
+      const unsubscribe = subscribeSheets(() => {
+        clearTimeout(recheck);
+        if (sheets === 0) recheck = setTimeout(() => setShown(Keyboard.isVisible()), sheetGoneSettle);
+      });
       return () => {
         show.remove();
         hide.remove();
+        unsubscribe();
+        clearTimeout(recheck);
       };
     }
     const onFocusIn = (event: FocusEvent) => setShown(typing(event.target));
@@ -275,6 +284,9 @@ export function useKeyboardShown(): boolean {
   // A browser with a mouse and a real keyboard has nothing to cover
   return Platform.OS === 'web' ? touch && shown : shown;
 }
+
+// How long after the last sheet went the keyboard is asked about again: its way down is over by then
+const sheetGoneSettle = 400;
 
 // A browser says nothing when the focused field is removed from the page, so whatever removes one says so here
 const rechecks = new Set<() => void>();
