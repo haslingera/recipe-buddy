@@ -4,17 +4,16 @@ name: Android checks
 # app with the keyboard, scrolling and gestures the web can't show. Builds the branch's release APK here on the runner
 # (no EAS build, no Expo minutes) and keeps screenshots and videos of every flow as an artifact. See docs/android.md.
 #
-# Emulators on GitHub's runners are slow, so this runs only where it matters: pull requests that change the app or its
-# flows (not those that only change docs), when started by hand, and every night on main. A flow that fails is tried
-# once more before the job fails.
+# Emulators on GitHub's runners are slow and a run takes about half an hour of the account's Actions minutes, so this
+# runs only where it matters: pull requests that change the app or its flows (not those that only change docs), and
+# when started by hand. No nightly run: every change to the app reaches main through a pull request that ran it. A flow
+# that fails is tried once more before the job fails.
 on:
   pull_request:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch: {}
-  schedule:
-    - cron: '17 2 * * *'
 
 permissions:
   contents: read

@@ -10,7 +10,8 @@ Android is checked with [Maestro](https://maestro.dev) flows run on an Android e
 (`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). It builds the
 branch's release APK on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no EAS build)
 and runs the flows on pull requests that change the app's code or its flows (not those that only change `docs/` or
-Markdown), when started by hand (Actions › Android checks › Run workflow), and every night on `main`. The build takes
+Markdown), and when started by hand (Actions › Android checks › Run workflow). There is no nightly run, to save the
+account's Actions minutes: every app change reaches `main` through a pull request that ran it. The build takes
 about 15 to 25 minutes, the flows a few more.
 
 - **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
