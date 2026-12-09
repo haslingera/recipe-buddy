@@ -41,9 +41,11 @@ test('two people share their recipes and grocery list, and see each other’s ch
       await a.page.getByRole('button', { name: 'Copy invite link' }).last().click();
       await expect(a.page.getByText('Link copied').first()).toBeVisible();
     }
-    const link = await a.page.evaluate(() => navigator.clipboard.readText());
-    expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]+$/);
-    await b.page.goto(new URL(link).pathname);
+    // The copied text is the invitation with the link at its end
+    const copied = await a.page.evaluate(() => navigator.clipboard.readText());
+    const link = copied.match(/https?:\/\/\S+\/invite\/[A-Za-z0-9_-]+/)?.[0];
+    expect(link, copied).toBeTruthy();
+    await b.page.goto(new URL(link!).pathname);
     await b.page.getByRole('button', { name: 'Join' }).click();
     await expect(b.page.getByRole('button', { name: 'Join' })).toHaveCount(0, synced);
 
