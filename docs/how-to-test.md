@@ -21,7 +21,9 @@ The flow tests (`e2e/*.spec.ts`, Playwright) click through what a person does in
 and computer (1280px) width: writing a recipe, servings and ticks that survive a reload, cooking mode and a timer, notes,
 editing with the unsaved-changes question, deleting, the grocery list, search, the tabs and cookbooks. Each test starts
 on an empty device, signed out, and fails on any error the page logs. They start their own web app on port 8090 (no
-file watching), and results go to the system's temp folder. A new or changed flow gets its test in the same pull
+file watching), and results go to the system's temp folder. In CI they run against the built web app instead
+(`E2E_BUILD=1`: `expo export`, then `expo serve`), because a dev server compiling each page on its first visit is too
+slow on GitHub's runners and made tests time out; set `E2E_BUILD=1` locally to test the built app the same way. A new or changed flow gets its test in the same pull
 request. GitHub runs them with the typecheck, lint and unit tests on every pull request (`.github/workflows/checks.yml`);
 a failed run keeps the report as an artifact.
 
