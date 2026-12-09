@@ -134,6 +134,6 @@ name: Crash tour
 - tapOn: "More actions"
 - tapOn: "Edit"
 - extendedWaitUntil:
-    visible: "Save recipe"
+    visible: "Save changes"
     timeout: 10000
 - back
