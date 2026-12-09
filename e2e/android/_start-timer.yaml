@@ -1,9 +1,9 @@
-# Starts the timer of the step "Bake ${MINUTES} minutes" in cooking mode.
+# Starts the timer of the step "Bake ${MINUTES} minutes" in cooking mode; AFTER is a text further down the page.
 appId: com.ahaslinger.recipebuddy
 ---
-# Centered, as a step at the bottom edge can be under the tab bar
+# Down until what comes after the step (${AFTER}) shows, so the step is clear of the tab bar floating over the page's
+# bottom edge: a tap there would land on the bar
 - scrollUntilVisible:
-    element: ".*Bake.*${MINUTES} minutes.*"
-    centerElement: true
+    element: "${AFTER}"
 - tapOn: ".*Bake.*${MINUTES} minutes.*"
 - assertVisible: "of ${MINUTES} minutes"
