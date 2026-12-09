@@ -94,11 +94,17 @@ export function Composer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // On Android it doesn't ride on the keyboard frame by frame, which made every frame of its coming and going heavy: it
+  // slides on its own, as in a browser, to where the keyboard will end. Its surface reaches down behind the keyboard,
+  // so nothing of the page shows between them while the two move
+  const ownSlide = docked && Platform.OS === 'android';
+  const keyboardEnd = useKeyboardEnd(ownSlide);
+
   // It rises from below the window as it comes. Its height is only known once drawn, so it starts well out of sight
   // (so it only starts rising once its height is known: a change of height midway would make it jump)
   const [height, setHeight] = useState(0);
   const [rise] = useState(() => new Animated.Value(docked && !reduce ? 1 : 0));
-  const measured = height > 0;
+  const measured = height > 0 && (!ownSlide || keyboardEnd !== null);
   useEffect(() => {
     if (!docked || reduce || !measured) return;
     // A frame later, once the page has taken in the panel's height, so the work of that frame doesn't eat its start
@@ -119,9 +125,9 @@ export function Composer({
       onClose();
       return;
     }
-    // In a browser the page's room for it closes as it slides down, not after (on iOS and Android the page follows the
-    // keyboard, which goes down with it)
-    if (Platform.OS === 'web') onHeight?.(0);
+    // In a browser and on Android the page's room for it closes as it slides down, not after (on iOS the page follows
+    // the keyboard, which goes down with it)
+    if (Platform.OS === 'web' || ownSlide) onHeight?.(0);
     Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
   };
   // Android's back button first only puts the keyboard down, which leaves the field focused: the panel goes with it,
@@ -171,7 +177,13 @@ export function Composer({
         styles.panel,
         docked && styles.docked,
         // As far from the keyboard as from the window's sides; without one, clear of the home indicator
-        docked && { paddingBottom: keyboard ? pagePadding : Math.max(pagePadding, spacing.s + insets.bottom) },
+        docked && {
+          paddingBottom: ownSlide && keyboardEnd
+            ? keyboardEnd + pagePadding
+            : keyboard && !ownSlide
+              ? pagePadding
+              : Math.max(pagePadding, spacing.s + insets.bottom),
+        },
         docked && {
           transform: [
             {
@@ -236,12 +248,50 @@ export function Composer({
   );
 
   if (!docked) return panel;
+  if (ownSlide) {
+    return (
+      <View style={styles.overlay} pointerEvents="box-none">
+        {panel}
+      </View>
+    );
+  }
   return (
     <View style={styles.overlay} pointerEvents="box-none">
       {/* Rides on the keyboard as it moves, frame by frame (a browser shrinks the page itself) */}
       <KeyboardStickyView>{panel}</KeyboardStickyView>
     </View>
   );
+}
+
+// The keyboard's height, kept from one time to the next: it is the same each time, and known before it moves
+let lastKeyboardHeight: number | null = null;
+
+/**
+ * Where the keyboard will end, once, as it starts to move (null until known; 0 without an on-screen keyboard). Not
+ * frame by frame: what sits on it moves on its own.
+ */
+function useKeyboardEnd(active: boolean): number | null {
+  const [end, setEnd] = useState<number | null>(() => (active ? lastKeyboardHeight : null));
+  useEffect(() => {
+    if (!active) return;
+    const show = KeyboardEvents.addListener('keyboardWillShow', (event) => {
+      lastKeyboardHeight = event.height;
+      setEnd(event.height);
+    });
+    // Its height can change while it is up (another keyboard, its row of words)
+    const shown = KeyboardEvents.addListener('keyboardDidShow', (event) => {
+      lastKeyboardHeight = event.height;
+      setEnd(event.height);
+    });
+    // A hardware keyboard: nothing comes, so it slides up to the window's bottom
+    const none = setTimeout(() => setEnd((current) => current ?? 0), 400);
+    return () => {
+      show.remove();
+      shown.remove();
+      clearTimeout(none);
+    };
+  }, [active]);
+  return end;
 }
 
 const styles = StyleSheet.create({

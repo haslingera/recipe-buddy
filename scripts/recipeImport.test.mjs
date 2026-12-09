@@ -995,10 +995,15 @@ test('grocery suggestions: history first, then the dictionary', () => {
   assert.deepEqual(grocerySuggestions([], words, 'möhr', []).map((s) => [s.name, s.match]), [['Karotten', null]]);
   assert.deepEqual(grocerySuggestions([], words, 'erdä', []).map((s) => s.name), ['Kartoffeln']);
   assert.deepEqual(grocerySuggestions([], words, 'rüb', []).map((s) => s.name), ['Rüben', 'Karotten']);
-  // Nothing typed: staples after what was bought before, each once, what is on the list marked
+  // Nothing typed: staples after what was bought before, each once, and only what isn't on the list already
   assert.deepEqual(
-    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source, s.onList]),
-    [['Bananas', 'history', false], ['Milk', 'history', false], ['Bread', 'dictionary', false], ['Eggs', 'dictionary', true]],
+    grocerySuggestions(history, dictionary, '', [grocery('eggs', null, ''), grocery('bananas', null, '')], ['Milk', 'Bread', 'Eggs']).map((s) => [s.name, s.source, s.onList]),
+    [['Milk', 'history', false], ['Bread', 'dictionary', false]],
+  );
+  // Ticked off counts as not on the list: it is offered again
+  assert.deepEqual(
+    grocerySuggestions(history, dictionary, '', [grocery('bananas', null, '', { tickedAt: '2026-01-01' })]).map((s) => s.name),
+    ['Bananas', 'Milk'],
   );
   // What is still to buy stays, marked as on the list
   assert.deepEqual(

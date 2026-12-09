@@ -67,7 +67,9 @@ export function Screen({
   useEffect(() => {
     lift.value = docked ? docked + spacing.l - room : -100000;
   }, [docked, room, lift]);
-  const lifting = liftWithKeyboard && Platform.OS !== 'web';
+  // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
+  // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)
+  const lifting = liftWithKeyboard && Platform.OS === 'ios';
   // Lifting moves the scroll position along with the keyboard on the UI thread, so nothing is laid out again per frame
   const Scroller = lifting ? KeyboardChatScrollView : ScrollView;
   const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'always' as const } : {};
@@ -91,7 +93,7 @@ export function Screen({
         {...props}
       >
         {collapsing.wrap(children)}
-        {liftWithKeyboard && Platform.OS === 'web' ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
+        {liftWithKeyboard && !lifting ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
       </Scroller>
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>

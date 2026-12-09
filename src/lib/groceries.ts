@@ -224,7 +224,11 @@ export function grocerySuggestions(
     const common: Omit<GrocerySuggestion, 'onList'>[] = staples
       .filter((name) => fresh(name))
       .map((name) => ({ name, unit: '', amount: null, source: 'dictionary', match: null }));
-    return [...bought, ...common].slice(0, limit).map(marked);
+    // What is on the list already is in view above: with nothing typed only what isn't (like Bring!'s recently used)
+    return [...bought, ...common]
+      .filter((entry) => !onList(entry.name, items))
+      .slice(0, limit)
+      .map(marked);
   }
   const rank = (name: string) => {
     const key = loose(name);

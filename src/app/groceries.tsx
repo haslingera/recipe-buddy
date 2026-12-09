@@ -26,6 +26,7 @@ import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
 import { grocerySuggestions, newestLast, onList, type GroceryRow } from '@/lib/groceries';
+import type { GroceryItem } from '@/types/recipe';
 import { dictionaryIn, groceryStaples } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
@@ -106,14 +107,21 @@ export default function GroceriesScreen() {
   const typed = parseIngredientLine(text);
   const dictionary = useMemo(() => dictionaryIn(language), [language]);
   const staples = useMemo(() => groceryStaples.map((entry) => entry[language]), [language]);
+  // What was just added counts as on the list at once: the field empties right away while the list only has it a moment
+  // later, and in between it would show as a chip to add and then go (a flicker)
+  const [justAdded, setJustAdded] = useState<string[]>([]);
+  // Once the list has it, it speaks for itself
+  if (items && justAdded.some((name) => onList(name, items))) setJustAdded(justAdded.filter((name) => !onList(name, items)));
+  const listed = useMemo(() => [...(items ?? []), ...justAdded.map(pendingItem)], [items, justAdded]);
   const suggestions = useMemo(
-    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, items ?? [], staples),
-    [history, dictionary, staples, text, typed.amount, typed.name, items],
+    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, listed, staples),
+    [history, dictionary, staples, text, typed.amount, typed.name, listed],
   );
   const close = () => {
     if (shownTyping) return;
     setComposing(null);
     setText('');
+    setJustAdded([]);
   };
   const submit = () => {
     if (editing) {
@@ -122,6 +130,7 @@ export default function GroceriesScreen() {
       return;
     }
     if (!typed.name) return;
+    setJustAdded((names) => [...names, typed.name]);
     add([{ name: typed.name, amount: typed.amount, unit: typed.unit, recipeId: null, recipeTitle: null }]);
     setText('');
   };
@@ -133,6 +142,7 @@ export default function GroceriesScreen() {
       remove(rows?.open.filter((row) => onList(entry.name, row.items)) ?? []);
       return;
     }
+    setJustAdded((names) => [...names, entry.name]);
     add([
       {
         name: entry.name,
@@ -318,6 +328,23 @@ export default function GroceriesScreen() {
       ) : null}
     </>
   );
+}
+
+// Something just added, as the suggestions see it until the list has it
+function pendingItem(name: string): GroceryItem {
+  return {
+    id: `pending-${name}`,
+    name,
+    amount: null,
+    unit: '',
+    recipeId: null,
+    recipeTitle: null,
+    addedBy: null,
+    tickedAt: null,
+    collectionId: null,
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
 // Kept on the device once someone has edited an item, so the hint about how goes for good
