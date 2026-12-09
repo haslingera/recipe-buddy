@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
@@ -20,6 +19,7 @@ import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { MeasureText } from './MeasureText';
+import { Scrim } from './Scrim';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
@@ -325,17 +325,7 @@ export function TabBar({
         ]}
       >
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]}>
-          <Svg width="100%" height="100%" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="floatingScrim" x1="0" y1="1" x2="0" y2="0">
-                <Stop offset="0" stopColor={colors.background} stopOpacity={0.6} />
-                <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.6} />
-                <Stop offset="0.62" stopColor={colors.background} stopOpacity={0.4} />
-                <Stop offset="1" stopColor={colors.background} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="100%" height="100%" fill="url(#floatingScrim)" />
-          </Svg>
+          <Scrim id="floatingScrim" />
         </Animated.View>
       </Animated.View>
       <Animated.View
