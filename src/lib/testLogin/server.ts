@@ -24,6 +24,7 @@ export function keyAccepted(provided: string | null, env: Env): boolean {
 
 export type TestLoginResult =
   | { status: 'ok'; email: string; tokenHash: string }
+  | { status: 'removed' }
   | { status: 'off' }
   | { status: 'key_needed' }
   | { status: 'invalid' }
@@ -32,15 +33,27 @@ export type TestLoginResult =
 /**
  * A one-time token the app turns into a session for the test user `name`, who is created the first time. For Lena
  * and Max the starting world (src/lib/testLogin/seed.ts) is made first, so sync finds it. With `reset` the user is
- * deleted first and made new (Lena and Max only together, as their world is shared).
+ * deleted first and made new (Lena and Max only together, as their world is shared). With `remove` the user is only
+ * deleted, with everything of theirs (the flow tests' throwaway users when they are done; never Lena or Max).
  */
-export async function testLoginToken(name: unknown, env: Env, reset = false, providedKey: string | null = null): Promise<TestLoginResult> {
+export async function testLoginToken(
+  name: unknown,
+  env: Env,
+  reset = false,
+  providedKey: string | null = null,
+  remove = false,
+): Promise<TestLoginResult> {
   const secret = env.SUPABASE_SECRET_KEY;
   if (env.ENABLE_TEST_LOGIN !== '1' || !secret) return { status: 'off' };
   if (!keyAccepted(providedKey, env)) return { status: 'key_needed' };
   if (typeof name !== 'string' || !namePattern.test(name)) return { status: 'invalid' };
   try {
     const inWorld = name === 'lena' || name === 'max';
+    if (remove) {
+      if (inWorld) return { status: 'invalid' };
+      await deleteTestUser(name, secret);
+      return { status: 'removed' };
+    }
     if (reset) {
       for (const user of inWorld ? ['lena', 'max'] : [name]) await deleteTestUser(user, secret);
     }
