@@ -2,13 +2,13 @@ import * as Crypto from 'expo-crypto';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AddButton, ChoiceChips, DragHandle, IconButton, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
+import { AddButton, DragHandle, IconButton, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
 import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
-import { formatIngredientLine, parseIngredientLine, unitBeingTyped } from '@/lib/ingredient';
+import { formatIngredientLine, parseIngredientLine } from '@/lib/ingredient';
 import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
-import { findUnitKey, suggestUnits, unitLabel } from '@/lib/units';
+import { findUnitKey } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
 
@@ -105,7 +105,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
     latest.current = ingredients;
   });
   const inputs = useRef(new Map<string, TextFieldRef>());
-  const chipTouched = useRef(false);
   // A field to put the cursor in once it is there, at the end of its text
   const [focusRequest, setFocusRequest] = useState<{ key: string; at: number; serial: number } | null>(null);
   const serial = useRef(0);
@@ -215,11 +214,6 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
   }
 
   function leave(id: string, event: unknown) {
-    // Touching a unit chip blurs the field on the web; the chip puts the cursor back
-    if (chipTouched.current) {
-      chipTouched.current = false;
-      return;
-    }
     const finish = () => {
       setFocused((current) => (current === id ? null : current));
       const text = draftsRef.current[id];
@@ -317,33 +311,15 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
     startAdding,
   }));
 
-  function pickUnit(id: string, key: string) {
-    const typing = unitBeingTyped(draftsRef.current[id] ?? '');
-    if (!typing) return;
-    changeText(id, `${typing.amountText} ${unitLabel(key, language)} `);
-    focusSoon(id);
-  }
-
-  /** What shows under the field with the cursor: what Enter does (with a keyboard), or the units to pick (on touch). */
+  /** What shows under the field with the cursor: what Enter does, with a keyboard. */
   function underField(key: string) {
     if (focused !== key) return [];
     const text = drafts[key] ?? '';
     if (key.startsWith(groupPrefix)) {
       return [{ key: 'hint', node: <View style={styles.hint}><Text variant="hint">{t('form.groupTitleHint')}</Text></View> }];
     }
-    if (hasTouch) {
-      const typing = unitBeingTyped(text);
-      const suggestions = typing && !findUnitKey(typing.prefix) ? suggestUnits(language, typing.prefix) : [];
-      return suggestions.length
-        ? [{ key: 'units', node: <View style={styles.units}><ChoiceChips
-                  options={suggestions}
-                  onSelect={(unit) => pickUnit(key, unit)}
-                  onTouchStart={() => {
-                    chipTouched.current = true;
-                  }}
-                /></View> }]
-        : [];
-    }
+    // About a keyboard, so nothing on touch
+    if (hasTouch) return [];
     const hintKey = !text.trim() ? 'form.ingredientsEnterDone' : groupTitleOf(text) ? 'form.groupEnterStarts' : 'form.ingredientEnterAdds';
     return [{ key: `hint-${hintKey}`, node: <View style={styles.hint}><Text variant="hint">{t(hintKey, { key: t('form.keyEnter') })}</Text></View> }];
   }
@@ -474,7 +450,6 @@ const styles = StyleSheet.create({
   // A group's title stands apart from the ingredients before it
   groupApart: { paddingTop: spacing.m },
   hint: { paddingTop: labelGap },
-  units: { paddingTop: spacing.s },
   actions: { flexDirection: 'row', gap: spacing.xs },
   // Both buttons are flush, so a wrapped one is on the same edge as the first; the column gap makes up for the pull left
   adds: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.s + (controlHeight - 28) / 2 },
