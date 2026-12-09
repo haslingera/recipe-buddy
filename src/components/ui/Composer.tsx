@@ -41,7 +41,7 @@ type Props = {
    * once). inline: where it is put, for the catalog.
    */
   placement?: 'docked' | 'inline';
-  /** Its height once drawn, so a page can keep the end of its content above it. */
+  /** Its height once drawn, so a page can keep the end of its content above it (in a browser 0 as soon as it starts to go). */
   onHeight?: (height: number) => void;
 };
 
@@ -119,6 +119,9 @@ export function Composer({
       onClose();
       return;
     }
+    // In a browser the page's room for it closes as it slides down, not after (on iOS and Android the page follows the
+    // keyboard, which goes down with it)
+    if (Platform.OS === 'web') onHeight?.(0);
     Animated.timing(rise, { toValue: 1, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onClose());
   };
   // Android's back button first only puts the keyboard down, which leaves the field focused: the panel goes with it,

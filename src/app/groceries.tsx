@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   Appear,
@@ -18,7 +18,6 @@ import {
   Text,
   TextLink,
   useCompact,
-  useFloatingLayout,
   useScreenVisit,
 } from '@/components/ui';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
@@ -56,7 +55,6 @@ export default function GroceriesScreen() {
   // What was ticked off is folded into one line after the list until it is asked for, every time the page opens
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
   const [composerHeight, setComposerHeight] = useState(0);
-  const floatingLayout = useFloatingLayout();
   const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
   // Kept on while shopping: only while this page is the one in front
@@ -226,15 +224,9 @@ export default function GroceriesScreen() {
         // (and when what was ticked off unfolds there)
         endKey={`${latestAdded}|${composing ? composerHeight : 0}|${tickedOpen}`}
         // On iOS and Android the end of the list rides up with the keyboard to sit right above the panel on it
+        // (in a browser, which shrinks the page for a keyboard, the end glides up to sit right above the panel instead)
         liftWithKeyboard={anchored}
         docked={composing ? composerHeight : 0}
-        // In a browser (which shrinks the page for a keyboard) the end of the list sits right above the panel, or where
-        // it was if that is higher already, so it only moves when it has to; and only once the panel's height is known
-        contentContainerStyle={
-          anchored && composing && composerHeight && Platform.OS === 'web'
-            ? { paddingBottom: Math.max(floatingLayout.room('action'), composerHeight + spacing.l) }
-            : undefined
-        }
         floating="action"
         action={!composing ? { label: t('groceries.add'), onPress: () => setComposing({ editing: null }) } : undefined}
       >

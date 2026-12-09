@@ -31,6 +31,17 @@ Locally the first time: `npx playwright install chromium` (cloud sessions have i
 
 Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator in GitHub Actions); see `docs/android.md`.
 
+## Sync and sharing: two people on the preview
+
+`e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the
+link and B joins, a recipe A writes shows up for B, B renames it and A sees the new title, B puts its ingredients on
+the shared grocery list and A ticks one off, which B sees. It runs on each pull request's preview right after it is
+deployed (`.github/workflows/web-deploy.yml`, job "Flow tests with two people"), as the preview has test login. Each
+run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
+deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
+`E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
+sync, sharing or the grocery list adds to it in the same pull request.
+
 ## Looking at the UI
 
 Three tools let Claude (or you) see the web app instead of guessing; see `.claude/skills/verify-ui/SKILL.md`:
