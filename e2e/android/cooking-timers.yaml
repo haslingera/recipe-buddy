@@ -48,12 +48,15 @@ name: Cooking with timers
 - assertVisible: ".*step 2, .*"
 - takeScreenshot: chips
 # The row is wider than the window and scrolls sideways
-- swipe:
-    from: ".*step 2, .*"
-    direction: LEFT
-- extendedWaitUntil:
-    visible: ".*step 6, .*"
-    timeout: 5000
+- repeat:
+    while:
+      notVisible: ".*step 6, .*"
+    times: 6
+    commands:
+      - swipe:
+          from: ".*step [2-5], .*"
+          direction: LEFT
+- assertVisible: ".*step 6, .*"
 - takeScreenshot: chips-scrolled
 - tapOn: ".*step 6, .*"
 - extendedWaitUntil:
