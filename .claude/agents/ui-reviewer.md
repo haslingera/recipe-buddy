@@ -25,7 +25,7 @@ The person who calls you names some of: the approved mock (`docs/mocks/<feature>
 5. **Motion**, from the filmstrip: durations match the spec and `motion` in the theme; nothing jumps (every layout shift in `report.md` needs a reason); nothing flashes, appears twice or moves back; it follows `docs/design/motion.md` (rooms open and close, nothing slides in from nowhere, no colored washes fading out).
 6. **States the change forgot**: what happens with no data, a very long title, an error, offline, a slow answer (busy), the keyboard up, reduced motion. Are they in the screen atlas (`src/lib/atlas/screens.ts`)?
 7. **Text**: every visible text through `t()` with both languages in `src/i18n/translations.ts`; no hard-coded UI text.
-8. **What the web can't show**: keyboard, gestures, scrolling physics, haptics, native modules. Name what must be checked on Android.
+8. **What the web can't show**: keyboard, gestures, scrolling physics, haptics, native modules, and the Android pitfalls in `docs/android.md` (a `View` inside `Text`, lookbehind or named groups in a regular expression, a centered horizontal `ScrollView`, a button label that may be cut). Name what must be checked on Android.
 
 ## What you return
 
