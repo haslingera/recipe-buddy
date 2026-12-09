@@ -106,7 +106,8 @@ textarea:focus-visible {
     opacity: 0;
   }
   /* Not on a focused field: this rule is more specific than the focus style and would take its accent border */
-  [data-hover-row="field"]:hover textarea:not(:focus-visible) {
+  [data-hover-row="field"]:hover textarea:not(:focus-visible),
+  [data-hover-row="field"]:hover [data-field-frame="true"]:not(:has(:focus-visible)) {
     border-color: ${colors.borderStrong} !important;
   }
 }
@@ -118,23 +119,24 @@ textarea:focus-visible {
     scrollbar-gutter: stable both-edges;
   }
 }
-/* A stepper and a tag field are one frame with a field inside: the frame shows hover and focus, the field inside none
-   of its own */
-[data-stepper="true"]:hover,
-[data-tag-field="true"]:hover {
+/* A stepper, a tag field and a one-line text field are one frame with a field inside: the frame shows hover, focus
+   and an error, the field inside none of its own */
+[data-field-frame="true"] {
+  cursor: text;
+}
+:is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]):hover {
   border-color: ${colors.borderStrong};
 }
-[data-stepper="true"]:has(input:focus-visible),
-[data-tag-field="true"]:has(input:focus-visible) {
-  border-color: ${colors.accent};
+[data-field-frame="true"]:has(textarea[aria-invalid="true"]) {
+  border-color: ${colors.accent} !important;
+}
+:is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]):has(:is(input, textarea):focus-visible) {
+  border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
-[data-stepper="true"] input,
-[data-stepper="true"] input:hover,
-[data-stepper="true"] input:focus-visible,
-[data-tag-field="true"] input,
-[data-tag-field="true"] input:hover,
-[data-tag-field="true"] input:focus-visible {
+:is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea),
+:is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):hover,
+:is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):focus-visible {
   border-color: transparent !important;
   box-shadow: none !important;
 }
