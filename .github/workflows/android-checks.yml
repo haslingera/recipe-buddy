@@ -1,8 +1,8 @@
 name: Android checks
 
-# Maestro flows (e2e/android/*.yaml) on an Android emulator: the main things a person does, tapped through in the real
-# app with the keyboard, scrolling and gestures the web can't show. Screenshots and videos of every flow are kept as an
-# artifact. Everything runs here on GitHub's runner: no EAS build, no Expo minutes. See docs/android.md.
+# The crash tour (e2e/android/crash-tour.yaml, Maestro) on an Android emulator: every screen of the real app opened once
+# and its main action done, failing on any crash. How it looks and feels is tried on the phone. Screenshots are kept as
+# an artifact. Everything runs here on GitHub's runner: no EAS build, no Expo minutes. See docs/android.md.
 #
 # Fast by reusing what didn't change:
 # - The app is built in full (prebuild and Gradle, about 20 minutes) only when its native fingerprint or its bundled

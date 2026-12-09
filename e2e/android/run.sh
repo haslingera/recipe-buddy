@@ -33,6 +33,13 @@ for flow in "$flows"/[!_]*.yaml; do
   if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
   # What the app logged (warnings and errors from JavaScript, crashes)
   adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1 || true
+  # A crash fails the flow even when the screen it ended on looked fine: a native crash, or a JavaScript error nothing
+  # caught (which ends the app in a release build)
+  if grep -q -E "FATAL EXCEPTION|JavascriptException" "$out/logcat.txt"; then
+    echo "::error::$name: the app crashed"
+    grep -A20 -E "FATAL EXCEPTION|JavascriptException" "$out/logcat.txt" | head -60
+    passed=false
+  fi
   if ! $passed; then
     # In the job's log too, as its artifacts may not be at hand: what the app logged, and the texts on the screen
     echo "--- $name: the app's log (last 60 lines)"
