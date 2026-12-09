@@ -1005,6 +1005,11 @@ test('grocery suggestions: history first, then the dictionary', () => {
     grocerySuggestions(history, dictionary, '', [grocery('bananas', null, '', { tickedAt: '2026-01-01' })]).map((s) => s.name),
     ['Bananas', 'Milk'],
   );
+  // Exactly what was typed comes first, also after a longer name from the history
+  assert.deepEqual(
+    grocerySuggestions([{ name: 'Milk chocolate', unit: '' }], ['Milk', 'Mint'], 'milk', [grocery('milk', null, '')]).map((s) => [s.name, s.onList]),
+    [['Milk', true], ['Milk chocolate', false]],
+  );
   // What is still to buy stays, marked as on the list
   assert.deepEqual(
     grocerySuggestions(history, dictionary, 'mi', [grocery('milk', null, '')]).map((s) => [s.name, s.onList]),
