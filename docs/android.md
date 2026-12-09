@@ -18,12 +18,9 @@ on every pull request, like the web flow tests.
   would at `ui:shoot` sheets.
 - A red Android job means not done, like any other check.
 
-The job is being added by the cooking timers work (branch `claude/timer-motion-1796733586`). Until it is merged, the
-fallback for a change that needs Android checked is a release APK built in an Expo sandbox and run in an emulator:
-`npx expo prebuild -p android --no-install`, then `./gradlew assembleRelease -PreactNativeArchitectures=x86_64
---max-workers=4` (without the worker limit the sandbox stops answering), with `updates.enabled: false` in `app.json`
-only inside the sandbox so the app doesn't pull `main`'s over-the-air update; start it with `simulator_start` and take
-a screenshot per item of the check list.
+It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
+The job is being added by the cooking timers work (branch `claude/timer-motion-1796733586`). Until it is merged,
+Android can't be checked from a session: say so in the pull request and list what to try on the phone.
 
 ## Pitfalls the web doesn't show
 
