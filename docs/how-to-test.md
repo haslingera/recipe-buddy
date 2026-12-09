@@ -52,11 +52,22 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
   the approved mock and the app side by side, with their difference.
 - `npm run ui:motion -- --state recipe.full --do 'click=role=switch[name="Cooking mode"]' --out <folder>`: an
   interaction recorded frame by frame (a filmstrip with times, a video) and every layout shift the browser saw.
+- `npm run ui:diff -- --before <folder> --after <folder> --out <folder>`: two `ui:shoot` folders compared, listing
+  which states look different, with before | after | difference for each.
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 
 The web app these tools start gets an 8 GB heap: Metro's server rendering grows with every page and otherwise runs out
 of memory after a few dozen. When it stops answering anyway, the tools start it again.
+
+## What changed on other screens
+
+On every pull request the job "Screen atlas (what looks different)" in `.github/workflows/checks.yml` shoots every
+atlas state at 390 and 1280px (English, the first screen of each) from the built web app and compares them with the
+same shots of `main` (kept in the Actions cache by each push to `main`). Its job summary lists the states that look
+different, new or gone, and any console errors or anything sticking out; the artifact `screen-atlas-diff` has
+before | after | difference for each. A difference is not a failure, as a change is often meant: look at every one
+and make sure it is the change the pull request is about, not a screen it moved by accident.
 
 ## Run the app
 

@@ -60,7 +60,8 @@
     "ui:shoot": "node --no-warnings scripts/ui/shoot.mjs",
     "ui:motion": "node --no-warnings scripts/ui/motion.mjs",
     "ui:compare": "node --no-warnings scripts/ui/compare.mjs",
-    "ui:mock-kit": "node --no-warnings scripts/ui/mock-kit.mjs"
+    "ui:mock-kit": "node --no-warnings scripts/ui/mock-kit.mjs",
+    "ui:diff": "node --no-warnings scripts/ui/diff.mjs"
   },
   "private": true
 }
