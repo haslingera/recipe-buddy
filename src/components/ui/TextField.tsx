@@ -11,7 +11,7 @@ import { haptics } from './haptics';
 import { Divider } from './Divider';
 import type { Icon } from './icons';
 
-import { keyOf, noAutofill } from './interaction';
+import { keyOf, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { caret } from './caret';
 import { Field } from './Field';
 import { Presence, roomCurve, roomTime, useArrival } from './Presence';
@@ -149,12 +149,23 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   // iOS and Android draw the focus themselves (the web in CSS): the accent frame with the soft ring around it
   const [focused, setFocused] = useState(false);
   const numeric = numericOnly || code;
+  // A field that opts in to autofill wants the browser's bar above the keyboard; every other single-line one is a
+  // one-line textarea on the web, which keeps that bar away (`oneLine`)
+  const single = !multiline && !autofill && !props.secureTextEntry;
+  // On the web such a field is a frame with the textarea inside: a textarea clips its text at its border and scrolls no
+  // further than the text, so with the padding inside it the text would run up to the border and the cursor at the end
+  // would sit in the padding. The frame has the border, the color and the padding; the textarea only the text
+  const framed = single && Platform.OS === 'web';
+  const changeText = numeric && onChangeText ? (text: string) => onChangeText(text.replace(/\D/g, '')) : onChangeText;
   const input = useRef<Input>(null);
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
   // How wide the controls at the end are (one small button until measured): the text keeps that room free
   const [trailingWidth, setTrailingWidth] = useState(trailingSize);
   const trailingRoom = { paddingEnd: trailingInset + trailingWidth + spacing.s };
+  // The room at both ends of the text, as the styles below give it
+  const startPadding = leading ? withLeadingStart : IconComponent ? withIconStart : textInset;
+  const endPadding = suffix ? withSuffixEnd : trailing ? trailingRoom.paddingEnd : textInset;
   // The footer ends where the text ends, keeping the controls' room free; padding wouldn't do, as its content is
   // positioned
   const footerEnd = { end: trailingInset + trailingWidth + spacing.s };
@@ -301,72 +312,93 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     return () => room.removeListener(id);
   }, [multiline, maxLines, room]);
 
+  // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key that can't be
+  // part of a number is stopped before it is inserted, not taken out afterwards
+  function webKeyPress(event: Parameters<NonNullable<Props['onKeyPress']>>[0]) {
+    // Cmd/Ctrl+Enter is for saving the form, not for this field
+    const { key, shift, mod } = keyOf(event);
+    if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
+      event.preventDefault();
+    } else if (onEnter && key === 'Enter' && !shift && !mod) {
+      event.preventDefault();
+      onEnter();
+    }
+    onKeyPress?.(event);
+  }
+
+  const field = (
+    <AnimatedInput
+      ref={setRefs as never}
+      autoFocus={waitsForRoom ? false : autoFocus}
+      accessibilityLabel={label}
+      placeholderTextColor={colors.muted}
+      {...caret}
+      multiline={multiline}
+      // A web textarea is two rows tall by default; this makes it start at minLines and grow from there. Only on
+      // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
+      numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
+      onLayout={(event) => {
+        setWidth(event.nativeEvent.layout.width);
+        onLayout?.(event);
+      }}
+      style={[
+        framed ? styles.framedInput : styles.input,
+        multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
+        multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+        !framed && leading ? styles.withLeading : null,
+        !framed && IconComponent ? styles.withIcon : null,
+        !framed && suffix ? styles.withSuffix : null,
+        !framed && trailing ? trailingRoom : null,
+        strong ? styles.strong : null,
+        kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
+        code ? styles.code : null,
+        !framed && marked ? styles.marked : null,
+        !framed && focused ? focusedFrame : null,
+        !framed && error ? styles.invalid : null,
+        framed ? oneLineStyle : null,
+        style,
+      ]}
+      {...(autofill ? autofillProps[autofill] : noAutofill)}
+      aria-invalid={error ? true : undefined}
+      {...props}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
+      onChangeText={changeText}
+      {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
+      {...(Platform.OS === 'web'
+        ? { onKeyPress: webKeyPress }
+        : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
+      {...(single
+        ? oneLine({ onChangeText: changeText, onKeyPress: webKeyPress, onSubmitEditing: props.onSubmitEditing, enterKeyHint: props.enterKeyHint, returnKeyType: props.returnKeyType, inputMode: props.inputMode })
+        : {})}
+    />
+  );
+
   return (
     <Field label={label} hint={hint} error={error} mark={marked ? mark : null} style={containerStyle}>
       <View style={beside ? styles.besideRow : null}>
         <View style={beside ? styles.besideField : null}>
           <FocusHalo visible={focused} />
-          <AnimatedInput
-            ref={setRefs as never}
-            autoFocus={waitsForRoom ? false : autoFocus}
-            accessibilityLabel={label}
-            placeholderTextColor={colors.muted}
-            {...caret}
-            multiline={multiline}
-            // A web textarea is two rows tall by default; this makes it start at minLines and grow from there. Only on
-            // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
-            numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
-            onLayout={(event) => {
-              setWidth(event.nativeEvent.layout.width);
-              onLayout?.(event);
-            }}
-            style={[
-              styles.input,
-              multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
-              multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
-              leading ? styles.withLeading : null,
-              IconComponent ? styles.withIcon : null,
-              suffix ? styles.withSuffix : null,
-              trailing ? trailingRoom : null,
-              strong ? styles.strong : null,
-              kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
-              code ? styles.code : null,
-              marked ? styles.marked : null,
-              focused ? focusedFrame : null,
-              error ? styles.invalid : null,
-              style,
-            ]}
-            {...(autofill ? autofillProps[autofill] : noAutofill)}
-            aria-invalid={error ? true : undefined}
-            {...props}
-            onFocus={(event) => {
-              setFocused(true);
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
-              setFocused(false);
-              onBlur?.(event);
-            }}
-            onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
-            {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
-            {...(Platform.OS === 'web'
-              ? {
-                  // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
-                  // that can't be part of a number is stopped before it is inserted, not taken out afterwards
-                  onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                    // Cmd/Ctrl+Enter is for saving the form, not for this field
-                    const { key, shift, mod } = keyOf(event);
-                    if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
-                      event.preventDefault();
-                    } else if (onEnter && key === 'Enter' && !shift && !mod) {
-                      event.preventDefault();
-                      onEnter();
-                    }
-                    onKeyPress?.(event);
-                  },
-                }
-              : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
-          />
+          {framed ? (
+            <Pressable
+              // A tap on the padding, or on an icon or mark there, puts the cursor in the field, as in an input
+              accessible={false}
+              focusable={false}
+              {...fieldFrame}
+              onPress={() => input.current?.focus()}
+              style={[styles.frame, { paddingStart: startPadding, paddingEnd: endPadding }, marked ? styles.marked : null, error ? styles.invalid : null]}
+            >
+              {field}
+            </Pressable>
+          ) : (
+            field
+          )}
           {leading ? (
             // Taps go through to the field
             <View pointerEvents="none" aria-hidden style={styles.leading}>
@@ -457,13 +489,24 @@ const trailingInset = (controlHeight - trailingSize) / 2;
 // are far in, because of the room their line keeps above and below them
 const leadingStart = 17.5;
 const iconSize = 20;
+// How far in the text starts and ends: by itself, after a leading mark, after an icon, and before a suffix
+const textInset = 14;
+const withLeadingStart = leadingStart + 25;
+const withIconStart = textInset + iconSize + spacing.s;
+const withSuffixEnd = 52;
+
+// What a field looks like around its text, and its text
+const frame = { borderRadius: radius.small, borderWidth: border, borderColor: colors.border, backgroundColor: colors.surface };
+const text = { fontFamily: fonts.body, fontSize: 16, lineHeight, color: colors.text };
+// The web's CSS shows hover and focus on the frame (WebStyles)
+const fieldFrame = Platform.OS === 'web' ? ({ dataSet: { fieldFrame: 'true' } } as object) : {};
 
 const styles = StyleSheet.create({
   // Room for two digits and a little air before the text
-  withLeading: { paddingStart: leadingStart + 25 },
+  withLeading: { paddingStart: withLeadingStart },
   // The icon as far in as the text otherwise starts, and the text after it with a little air
-  withIcon: { paddingStart: 14 + iconSize + spacing.s },
-  icon: { position: 'absolute', start: 14, top: 0, height: controlHeight, justifyContent: 'center' },
+  withIcon: { paddingStart: withIconStart },
+  icon: { position: 'absolute', start: textInset, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
   invalid: { borderColor: colors.accent },
   marked: { borderColor: colors.mustard, backgroundColor: colors.filledWash },
@@ -473,7 +516,7 @@ const styles = StyleSheet.create({
   besideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },
   besideField: { flex: 1, minWidth: 0 },
   note: { paddingTop: labelGap },
-  withSuffix: { paddingEnd: 52 },
+  withSuffix: { paddingEnd: withSuffixEnd },
   // Side by side when there are several, e.g. add and remove
   trailing: { position: 'absolute', end: trailingInset, top: trailingInset, flexDirection: 'row', gap: spacing.xs },
   strong: { fontFamily: fonts.bodySemiBold },
@@ -485,17 +528,9 @@ const styles = StyleSheet.create({
   footerTarget: { position: 'absolute', start: border, end: border, bottom: border, borderBottomLeftRadius: radius.small, borderBottomRightRadius: radius.small, overflow: 'hidden' },
   footerPress: { flex: 1, cursor: 'pointer' },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
-  input: {
-    minHeight: controlHeight,
-    paddingHorizontal: 14,
-    paddingVertical: verticalPadding,
-    borderRadius: radius.small,
-    borderWidth: border,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    fontFamily: fonts.body,
-    fontSize: 16,
-    lineHeight,
-    color: colors.text,
-  },
+  input: { minHeight: controlHeight, paddingHorizontal: textInset, paddingVertical: verticalPadding, ...frame, ...text },
+  // A one-line field on the web: the frame around the field, and the field in it with only its text (`framed`)
+  // As tall as an input, whatever the screen makes of the 1.5px border; the field fills it
+  frame: { ...frame, minHeight: controlHeight },
+  framedInput: { ...text, flexGrow: 1, paddingVertical: verticalPadding, paddingHorizontal: 0 },
 });
