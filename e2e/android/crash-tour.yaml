@@ -40,6 +40,10 @@ name: Crash tour
     visible: "Christmas"
     timeout: 10000
 - back
+# The tab bar is back once the sheet and its keyboard have gone (it once stayed away for good)
+- extendedWaitUntil:
+    visible: "Settings"
+    timeout: 5000
 # And from the list
 - tapOn: "Christmas"
 - back
