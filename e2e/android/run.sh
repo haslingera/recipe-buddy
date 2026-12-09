@@ -27,6 +27,11 @@ for flow in "$flows"/[!_]*.yaml; do
       tail -60 "$out/logcat.txt"
       echo "--- $name: texts on the screen"
       maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" *: *"[^"]+"' | sort -u | head -60 || true
+      # The screen as a PNG in base64 between these markers, to read it back from the log
+      echo "--- $name: screenshot (base64 PNG)"
+      adb exec-out screencap -p | base64 -w0 || true
+      echo
+      echo "--- $name: end of screenshot"
       echo "--- $name: the app's process"
       adb shell pidof com.ahaslinger.recipebuddy || echo "not running"
     fi
