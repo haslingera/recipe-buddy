@@ -1,5 +1,5 @@
 import { useState, type Ref } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, disabledOpacity, fonts, radius } from '@/theme';
 
@@ -8,7 +8,7 @@ import { insetFocusRing } from './focusRing';
 import { type Icon, MinusIcon, PlusIcon } from './icons';
 import { fillStyle, useFills } from './surface';
 import { haptics } from './haptics';
-import { instantPress, interaction, keyOf, noAutofill } from './interaction';
+import { instantPress, interaction, keyOf, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
 import type { TextFieldRef } from './TextField';
@@ -39,6 +39,14 @@ type Props = {
 // The frame is one control height (or small control height) tall; its three parts fill it edge to edge
 const border = 1.5;
 const segmentWidths: Record<ControlSize, number> = { default: 44, small: 32 };
+/**
+ * A web textarea (`oneLine`) starts its text at the top, where an input centers it: one line of the font's own height,
+ * as in an input, centered in the frame by the layout. The same padding above and below keeps it there and makes
+ * nearly the whole height a place to tap.
+ */
+function webInput(size: ControlSize) {
+  return { alignSelf: 'center' as const, paddingVertical: Math.floor((controlMetrics(size).height - 2 * border - 24) / 2) };
+}
 const frameProps = Platform.OS === 'web' ? ({ dataSet: { stepper: 'true' } } as object) : {};
 
 /**
@@ -57,6 +65,18 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
   function step(delta: 1 | -1) {
     setTyped(null);
     onChange(delta > 0 ? Math.min(max, (value ?? min - stepSize) + stepSize) : Math.max(min, (value ?? min + stepSize) - stepSize));
+  }
+
+  function keyPress(event: Parameters<NonNullable<TextInputProps['onKeyPress']>>[0]) {
+    if (Platform.OS !== 'web') return;
+    const { key, mod } = keyOf(event);
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      event.preventDefault();
+      step(key === 'ArrowUp' ? 1 : -1);
+    } else if (key === 'Enter' && !mod && onEnter) {
+      event.preventDefault();
+      onEnter();
+    }
   }
 
   return (
@@ -86,18 +106,15 @@ export function Stepper({ value, onChange, label, decreaseLabel, increaseLabel, 
           maxLength={2}
           returnKeyType="next"
           onSubmitEditing={Platform.OS === 'web' ? undefined : onEnter}
-          onKeyPress={(event) => {
-            if (Platform.OS !== 'web') return;
-            const { key, mod } = keyOf(event);
-            if (key === 'ArrowUp' || key === 'ArrowDown') {
-              event.preventDefault();
-              step(key === 'ArrowUp' ? 1 : -1);
-            } else if (key === 'Enter' && !mod && onEnter) {
-              event.preventDefault();
-              onEnter();
-            }
-          }}
-          style={[styles.input, { width: segmentWidths[size] }, size === 'small' && styles.inputSmall]}
+          onKeyPress={keyPress}
+          {...oneLine({ onKeyPress: keyPress, returnKeyType: 'next' })}
+          style={[
+            styles.input,
+            { width: segmentWidths[size] },
+            size === 'small' && styles.inputSmall,
+            oneLineStyle,
+            Platform.OS === 'web' && webInput(size),
+          ]}
         />
       )}
       <StepButton size={size} icon={PlusIcon} label={increaseLabel} disabled={value !== null && value >= max} onPress={() => step(1)} />

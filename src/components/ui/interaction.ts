@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Platform, type PressableStateCallbackType } from 'react-native';
+import { Platform, type PressableStateCallbackType, type TextInputProps } from 'react-native';
 
 export type Interaction = 'pressed' | 'hovered' | null;
 
@@ -105,6 +105,53 @@ export const noAutofill =
         dataSet: { formType: 'other', '1pIgnore': 'true', lpignore: 'true', bwignore: 'true', protonpassIgnore: 'true' },
       } as object)
     : {};
+
+/** What `oneLine` needs of a single-line field: what it does with its text and with Enter. */
+type OneLineField = Pick<TextInputProps, 'onChangeText' | 'onKeyPress' | 'onSubmitEditing' | 'blurOnSubmit' | 'enterKeyHint' | 'returnKeyType' | 'inputMode'>;
+
+const enterKeyHints = new Set(['enter', 'done', 'go', 'next', 'previous', 'search', 'send']);
+
+/**
+ * Spread last onto a single-line text input, with `oneLineStyle` in its style. On the web it becomes a textarea one
+ * line tall that acts like an input: Chrome on Android (and Brave, Edge, Samsung Internet) shows a bar of its own above
+ * the keyboard for every input, to fill in a saved password, card or address, whatever `autocomplete` says, and only
+ * leaves it off on a textarea (`ShouldShowAccessoryForLastFocusedFieldType` in Chromium). So Enter never starts a new
+ * line: it calls `onSubmitEditing` and leaves the field, as in an input, unless `onKeyPress` handled it already (the
+ * caller's own Enter) or `blurOnSubmit` is false; a pasted line break becomes a space; and the keyboard's Enter key
+ * shows `enterKeyHint` or `returnKeyType` (Done without either), not a new line. A search field (`inputMode` "search"),
+ * which would be an input of type search, says it is a search box. A field that opts in to autofill (an email address,
+ * a password) stays an input. Nothing elsewhere.
+ */
+export function oneLine({ onChangeText, onKeyPress, onSubmitEditing, blurOnSubmit, enterKeyHint, returnKeyType, inputMode }: OneLineField): Partial<TextInputProps> {
+  if (Platform.OS !== 'web') return {};
+  const hint = enterKeyHint ?? (returnKeyType && enterKeyHints.has(returnKeyType) ? (returnKeyType as TextInputProps['enterKeyHint']) : 'done');
+  return {
+    multiline: true,
+    numberOfLines: 1,
+    ...(inputMode === 'search' ? { role: 'searchbox' as const } : {}),
+    enterKeyHint: hint,
+    onSubmitEditing: undefined,
+    onChangeText: onChangeText && ((text) => onChangeText(text.replace(/[\r\n]+/g, ' '))),
+    onKeyPress: (event) => {
+      onKeyPress?.(event);
+      const { key, shift, mod } = keyOf(event);
+      const { isComposing } = event.nativeEvent as { isComposing?: boolean };
+      if (key !== 'Enter' || isComposing || event.isDefaultPrevented()) return;
+      event.preventDefault();
+      if (shift || mod) return;
+      const element = event.target as unknown as HTMLTextAreaElement;
+      (event.nativeEvent as { text?: string }).text = element.value;
+      onSubmitEditing?.(event as never);
+      if (blurOnSubmit !== false) element.blur();
+    },
+  };
+}
+
+/**
+ * The style that goes with `oneLine`: the text stays on one line and scrolls sideways under the cursor, like in an
+ * input. A textarea starts its text at the top, so a field lower than its padding allows centers it itself.
+ */
+export const oneLineStyle = Platform.OS === 'web' ? ({ whiteSpace: 'pre', overflow: 'hidden' } as object) : {};
 
 /**
  * Lets a row react to the mouse as a whole, however it is split into parts. A part's own hover state flickers when the
