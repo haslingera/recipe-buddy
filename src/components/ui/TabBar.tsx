@@ -472,7 +472,10 @@ const styles = StyleSheet.create({
   // The bar is over the add button, which slides under it
   barLayer: { zIndex: 2, flexShrink: 1 },
   barLayerCompact: { flex: 1 },
-  dock: { position: 'absolute' },
+  // Reaches up to the window's top and holds the bar at its bottom: Android leaves what sticks out of a view out of the
+  // accessibility tree (and so out of TalkBack and the flow tests), and the add button, the row above and the toast sit
+  // above the bar
+  dock: { position: 'absolute', top: 0, justifyContent: 'flex-end' },
   // From 640px: a column as wide as the page's content, so the bar starts on its left edge
   dockWide: { left: 0, right: 0, alignItems: 'center' },
   rowWide: {

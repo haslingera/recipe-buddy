@@ -58,6 +58,9 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
+- **Nothing outside its parent.** Android leaves what sticks out of its parent view out of the accessibility tree: it
+  is drawn, but TalkBack and the flow tests can't find it. The tab bar's layer therefore reaches up to the window's top
+  so the add button, the timer chips and the toast above the bar are inside it.
 
 ## Known open Android bugs
 
