@@ -736,81 +736,86 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   return (
     // Android apps are edge-to-edge, so the window no longer shrinks for the keyboard; padding is needed on both platforms
     <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
-      <Screen contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}>
-        {/* The title keeps clear of the Save button beside it from 640px */}
-        <PageHeader title={heading} trailing={compact ? undefined : titleRoom.spacer} />
-        {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
-            photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
-            twelve, with the photo first. The description and source always span all twelve */}
-        <Grid columns={12} middleGap={spacing.xxl}>
-          {fills && fillNotice ? (
-            <GridCell column={1} span={12}>
-              {fillNotice(fillOn, switchFill)}
-            </GridCell>
-          ) : notice ? (
-            <GridCell column={1} span={12}>
-              {notice}
-            </GridCell>
-          ) : null}
-          {twoColumns ? null : (
-            <GridCell column={1} span={12}>
-              {photoField}
-            </GridCell>
-          )}
-          <GridCell column={1} span={half}>
-            <View style={styles.basics}>
-              {titleField}
-              <View style={styles.times}>
-                {prepField}
-                {cookField}
-              </View>
-            </View>
-          </GridCell>
-          {twoColumns ? (
-            // As tall as the title and the times beside it
-            <GridCell column={7} span={6} stretch>
-              {photoField}
-            </GridCell>
-          ) : null}
-          <GridCell column={1} span={12}>
-            <View style={styles.basics}>{extras}</View>
-          </GridCell>
-          <GridCell column={1} span={12}>
-            <TagField
-              label={t('form.tags')}
-              hint={t('form.optionalHint')}
-              tags={tags}
-              onChange={setTags}
-              addTags={addTags}
-              suggestionsFor={(typed) => tagSuggestions(knownTags, tags, typed)}
-              placeholder={t('form.tagsPlaceholder')}
-              removeLabel={(tag) => t('form.removeTag', { tag })}
-              note={hasTouch ? t('form.tagsNoteTouch') : t('form.tagsNote')}
-            />
-          </GridCell>
-          <GridCell column={1} span={half}>
-            <View style={styles.nextBlock}>{ingredientsSection}</View>
-          </GridCell>
-          <GridCell column={twoColumns ? 7 : 1} span={half}>
-            <View style={styles.nextBlock}>{stepsSection}</View>
-          </GridCell>
-          {footer ? (
+      {/* The page and its docked Save button in a box of their own: the keyboard's room is padding on the box above,
+          and a docked (absolute) button is placed against the padding's outer edge, so in that box it sat under the
+          keyboard on Android. Here it sits on the keyboard */}
+      <View style={styles.flex}>
+        <Screen contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}>
+          {/* The title keeps clear of the Save button beside it from 640px */}
+          <PageHeader title={heading} trailing={compact ? undefined : titleRoom.spacer} />
+          {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
+              photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
+              twelve, with the photo first. The description and source always span all twelve */}
+          <Grid columns={12} middleGap={spacing.xxl}>
+            {fills && fillNotice ? (
+              <GridCell column={1} span={12}>
+                {fillNotice(fillOn, switchFill)}
+              </GridCell>
+            ) : notice ? (
+              <GridCell column={1} span={12}>
+                {notice}
+              </GridCell>
+            ) : null}
+            {twoColumns ? null : (
+              <GridCell column={1} span={12}>
+                {photoField}
+              </GridCell>
+            )}
             <GridCell column={1} span={half}>
-              <View style={styles.nextBlock}>{footer}</View>
+              <View style={styles.basics}>
+                {titleField}
+                <View style={styles.times}>
+                  {prepField}
+                  {cookField}
+                </View>
+              </View>
             </GridCell>
-          ) : null}
-        </Grid>
-      </Screen>
-      {/* The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px */}
-      <PageSubmit
-        ref={saveButton}
-        label={saving ? t('form.saving') : submitLabel}
-        hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
-        onPress={submit}
-        busy={saving}
-        error={compact ? error : null}
-        onLayout={titleRoom.measure}
-      />
+            {twoColumns ? (
+              // As tall as the title and the times beside it
+              <GridCell column={7} span={6} stretch>
+                {photoField}
+              </GridCell>
+            ) : null}
+            <GridCell column={1} span={12}>
+              <View style={styles.basics}>{extras}</View>
+            </GridCell>
+            <GridCell column={1} span={12}>
+              <TagField
+                label={t('form.tags')}
+                hint={t('form.optionalHint')}
+                tags={tags}
+                onChange={setTags}
+                addTags={addTags}
+                suggestionsFor={(typed) => tagSuggestions(knownTags, tags, typed)}
+                placeholder={t('form.tagsPlaceholder')}
+                removeLabel={(tag) => t('form.removeTag', { tag })}
+                note={hasTouch ? t('form.tagsNoteTouch') : t('form.tagsNote')}
+              />
+            </GridCell>
+            <GridCell column={1} span={half}>
+              <View style={styles.nextBlock}>{ingredientsSection}</View>
+            </GridCell>
+            <GridCell column={twoColumns ? 7 : 1} span={half}>
+              <View style={styles.nextBlock}>{stepsSection}</View>
+            </GridCell>
+            {footer ? (
+              <GridCell column={1} span={half}>
+                <View style={styles.nextBlock}>{footer}</View>
+              </GridCell>
+            ) : null}
+          </Grid>
+        </Screen>
+        {/* The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px */}
+        <PageSubmit
+          ref={saveButton}
+          label={saving ? t('form.saving') : submitLabel}
+          hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
+          onPress={submit}
+          busy={saving}
+          error={compact ? error : null}
+          onLayout={titleRoom.measure}
+        />
+      </View>
       <SheetPresence>
         {leaving ? (
           <UnsavedChangesSheet
