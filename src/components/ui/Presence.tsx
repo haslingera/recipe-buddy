@@ -5,13 +5,9 @@ import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 
-/**
- * Whether items just appear and vanish, without their room opening. With reduced motion, and on Android for now: there
- * a new ingredient, step or field was added but never showed, so the room evidently doesn't open as it does on the web.
- */
+/** Whether items just appear and vanish, without their room opening: with reduced motion. */
 function useInstant() {
-  const reduce = useReduceMotion();
-  return reduce || Platform.OS === 'android';
+  return useReduceMotion();
 }
 
 export type PresenceItem = {
@@ -132,7 +128,12 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       solid.setValue(1);
       return;
     }
-    if (!measured) return;
+    if (!measured) {
+      // Never stays closed: an item whose height isn't known in time just shows (on Android a new row once never
+      // opened, which left Add ingredient doing nothing)
+      const late = setTimeout(() => setEntered(true), 2 * roomTime);
+      return () => clearTimeout(late);
+    }
     const timing = (value: Animated.Value, duration: number, delay: number, easing: (t: number) => number) =>
       Animated.timing(value, { toValue: 1, duration, delay, easing, useNativeDriver: false });
     const arrive = Animated.parallel([
