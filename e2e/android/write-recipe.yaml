@@ -1,0 +1,19 @@
+# Adding a recipe by hand: the overview's add button, the form with the keyboard, saving, and the recipe in the list.
+appId: com.ahaslinger.recipebuddy
+name: Write a recipe
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 30000
+- takeScreenshot: overview-empty
+- startRecording: write-recipe
+- runFlow: _write-recipe.yaml
+- assertVisible: "Shakshuka"
+- assertVisible: ".*olive oil.*"
+- takeScreenshot: recipe-page
+- tapOn: "Recipes"
+- assertVisible: "Shakshuka"
+- takeScreenshot: overview-with-recipe
+- stopRecording

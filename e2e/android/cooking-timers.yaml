@@ -1,0 +1,61 @@
+# Cooking mode with six timers: each starts from the time in its step, the ones out of view become chips above the tab
+# bar in step order, the row of chips scrolls sideways, and a chip leads back to its step.
+appId: com.ahaslinger.recipebuddy
+name: Cooking with timers
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 30000
+- runFlow: _write-recipe.yaml
+- startRecording: cooking-timers
+- tapOn: "Cooking mode"
+- assertVisible: "Bigger text, display stays on"
+# A time link ends its step, so a tap on the step's text lands on it
+- scrollUntilVisible:
+    element: ".*Bake 11 minutes.*"
+- tapOn: ".*Bake 11 minutes.*"
+# Android 13 and later ask for notifications the first time a timer starts
+- tapOn:
+    text: "Allow"
+    optional: true
+- assertVisible: "of 11 minutes"
+- takeScreenshot: first-timer
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "12" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "13" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "14" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "15" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "16" }
+- takeScreenshot: six-timers
+# On another tab every timer is a chip, in the order of the steps
+- tapOn: "Grocery list"
+- extendedWaitUntil:
+    visible: ".*step 1, .*"
+    timeout: 10000
+- assertVisible: ".*step 2, .*"
+- takeScreenshot: chips
+# The row is wider than the window and scrolls sideways
+- swipe:
+    from: ".*step 2, .*"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: ".*step 6, .*"
+    timeout: 5000
+- takeScreenshot: chips-scrolled
+- tapOn: ".*step 6, .*"
+- extendedWaitUntil:
+    visible: "of 16 minutes"
+    timeout: 10000
+- takeScreenshot: back-at-step-6
+- stopRecording

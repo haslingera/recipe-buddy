@@ -1,0 +1,7 @@
+# Starts the timer of the step "Bake ${MINUTES} minutes" in cooking mode.
+appId: com.ahaslinger.recipebuddy
+---
+- scrollUntilVisible:
+    element: ".*Bake ${MINUTES} minutes.*"
+- tapOn: ".*Bake ${MINUTES} minutes.*"
+- assertVisible: "of ${MINUTES} minutes"

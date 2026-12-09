@@ -6,24 +6,31 @@ native library is tried on Android before the change is handed over.
 
 ## Checking a branch on Android: Maestro
 
-Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions, as one more
-job of `.github/workflows/checks.yml`. It builds the branch's APK on the runner (no EAS build) and runs the flows
-on the pull requests that change the app's code or its Maestro flows (not those that only change docs), when started
-by hand, and every night on `main`. Android emulators on GitHub's runners are slow and now and then fail for no reason
-of the app's; a flow that fails that way is made steadier (or the job retries it once), never just ignored, as a red
-check nobody believes is worse than none.
+Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). It builds the
+branch's release APK on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no EAS build)
+and runs the flows on pull requests that change the app's code or its flows (not those that only change `docs/` or
+Markdown), when started by hand (Actions › Android checks › Run workflow), and every night on `main`. The build takes
+about 15 to 25 minutes, the flows a few more.
 
-- The flows live next to the web ones and cover the same things a person does (writing a recipe, cooking mode and
-  timers, the grocery list with the keyboard …), plus what only Android shows: the keyboard, scrolling, gestures, text
-  that may be cut short.
-- A change that touches Android behaviour adds or changes its Maestro flow in the same pull request, with a
-  `takeScreenshot` at each point worth looking at. The job keeps the screenshots as an artifact; look at them as you
-  would at `ui:shoot` sheets.
-- A red Android job means not done, like any other check.
+- **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
+  (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
+  `run.sh` installs the APK and runs every other flow, each once more if it fails, as emulators on CI fail now and
+  then for reasons of their own. A flow that fails twice fails the job: make it steadier, never just skip it.
+- **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
+  follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
+  (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
+- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow and attempt with a
+  screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
+  output (the screen at the failing step). Look at them as you would at `ui:shoot` sheets; download them with
+  `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
+- **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
+  matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
+  on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
+- A change that touches Android behaviour adds or changes its flow in the same pull request, with a `takeScreenshot`
+  at each point worth looking at. A red Android job means not done, like any other check.
 
 It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
-The job is being added by the cooking timers work (branch `claude/timer-motion-1796733586`). Until it is merged,
-Android can't be checked from a session: say so in the pull request and list what to try on the phone.
 
 ## Pitfalls the web doesn't show
 

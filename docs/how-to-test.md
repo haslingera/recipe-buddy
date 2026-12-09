@@ -29,6 +29,8 @@ a failed run keeps the report as an artifact.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
+Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator in GitHub Actions); see `docs/android.md`.
+
 ## Looking at the UI
 
 Three tools let Claude (or you) see the web app instead of guessing; see `.claude/skills/verify-ui/SKILL.md`:

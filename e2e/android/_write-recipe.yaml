@@ -1,0 +1,37 @@
+# Writes a recipe by hand through the form, the way a person types it on a phone, and saves it. Used by the other
+# flows; starts on the overview. Enter on an empty ingredient moves on to the first step.
+appId: com.ahaslinger.recipebuddy
+---
+- tapOn: "Add recipe"
+- tapOn: "Write it yourself"
+- extendedWaitUntil:
+    visible: "e.g. Shakshuka"
+    timeout: 15000
+# The title has the focus when the form opens
+- inputText: "Shakshuka"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Add ingredient"
+- tapOn: "Add ingredient"
+- inputText: "2 tbsp olive oil"
+- pressKey: Enter
+- inputText: "4 eggs"
+- pressKey: Enter
+- pressKey: Enter
+- inputText: "Bake 11 minutes"
+- pressKey: Enter
+- inputText: "Bake 12 minutes"
+- pressKey: Enter
+- inputText: "Bake 13 minutes"
+- pressKey: Enter
+- inputText: "Bake 14 minutes"
+- pressKey: Enter
+- inputText: "Bake 15 minutes"
+- pressKey: Enter
+- inputText: "Bake 16 minutes"
+- hideKeyboard
+- takeScreenshot: form-filled
+- tapOn: "Save recipe"
+- extendedWaitUntil:
+    visible: "Cooking mode"
+    timeout: 15000

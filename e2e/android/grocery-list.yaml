@@ -1,0 +1,31 @@
+# The grocery list with the keyboard: typed items of the same name add up, a tick moves a row into "Ticked off".
+appId: com.ahaslinger.recipebuddy
+name: Grocery list
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Grocery list"
+    timeout: 30000
+- tapOn: "Grocery list"
+- assertVisible: "Nothing on the list"
+- startRecording: grocery-list
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Item, e.g. 500 g flour"
+    timeout: 5000
+- inputText: "500 g flour"
+- pressKey: Enter
+- inputText: "200 g flour"
+- pressKey: Enter
+- inputText: "Milk"
+- pressKey: Enter
+- takeScreenshot: composer-open
+- pressKey: Enter
+- assertVisible: ".*700 g flour.*"
+- assertVisible: "Milk"
+- takeScreenshot: list
+- tapOn: ".*700 g flour.*"
+- assertVisible: "Ticked off · 1.*"
+- takeScreenshot: ticked
+- stopRecording

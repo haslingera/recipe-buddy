@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Installs the APK on the running emulator and runs every flow in this folder (not the _shared ones), each once more if
+# it fails, as emulators on CI fail now and then for reasons of their own. Screenshots and videos go to the results
+# folder, one folder per flow. Usage: run.sh <apk> <results folder>
+set -u
+apk=$1
+results=$(mkdir -p "$2" && cd "$2" && pwd)
+flows=$(cd "$(dirname "$0")" && pwd)
+
+adb install -r "$apk" || exit 1
+failed=()
+for flow in "$flows"/[!_]*.yaml; do
+  name=$(basename "$flow" .yaml)
+  passed=false
+  for attempt in 1 2; do
+    out="$results/$name/attempt-$attempt"
+    mkdir -p "$out"
+    echo "::group::$name (attempt $attempt)"
+    # Screenshots and recordings are written to the working folder
+    if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
+    echo "::endgroup::"
+    $passed && break
+  done
+  $passed || failed+=("$name")
+done
+
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "::error::Android flows failed: ${failed[*]}"
+  exit 1
+fi
+echo "All Android flows passed."
