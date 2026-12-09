@@ -2,7 +2,8 @@
 # install, signed out. It checks only that each screen comes up; how things look and feel is tried on the phone.
 # run.sh also fails the run when the app's log shows a crash, even if the screen looked fine.
 # A new screen, or a new main action on one, gets its stop here. Each page is waited for, by a text only it shows, before
-# going back: a back pressed while a page is still opening leaves the page under it instead.
+# going back: a back pressed while a page is still opening leaves the page under it instead. A row is scrolled to the
+# middle before it is tapped: just scrolled into view at the bottom edge, it sits under the tab bar, which takes the tap.
 appId: com.ahaslinger.recipebuddy
 name: Crash tour
 ---
@@ -57,6 +58,7 @@ name: Crash tour
 - tapOn: "Settings"
 - scrollUntilVisible:
     element: "Sync your recipes"
+    centerElement: true
 - tapOn: "Sync your recipes"
 - extendedWaitUntil:
     visible: "Send code"
@@ -64,6 +66,7 @@ name: Crash tour
 - back
 - scrollUntilVisible:
     element: "Share your recipes"
+    centerElement: true
 - tapOn: "Share your recipes"
 # Signed out, it leads to signing in
 - extendedWaitUntil:
@@ -72,18 +75,21 @@ name: Crash tour
 - back
 - scrollUntilVisible:
     element: "Deutsch"
+    centerElement: true
 - tapOn: "Deutsch"
 - extendedWaitUntil:
     visible: "Einstellungen"
     timeout: 10000
 - scrollUntilVisible:
     element: "English"
+    centerElement: true
 - tapOn: "English"
 - extendedWaitUntil:
     visible: "Settings"
     timeout: 10000
 - scrollUntilVisible:
     element: "Suggestions"
+    centerElement: true
 - tapOn: "Suggestions"
 - extendedWaitUntil:
     visible: "What you have put on the grocery list before.*"
@@ -91,6 +97,7 @@ name: Crash tour
 - back
 - scrollUntilVisible:
     element: "Import recipes"
+    centerElement: true
 - tapOn: "Import recipes"
 - extendedWaitUntil:
     visible: "Choose file"
@@ -98,6 +105,7 @@ name: Crash tour
 - back
 - scrollUntilVisible:
     element: "Credits"
+    centerElement: true
 - tapOn: "Credits"
 - extendedWaitUntil:
     visible: "Solar by 480 Design"
