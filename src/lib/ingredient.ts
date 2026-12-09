@@ -61,21 +61,6 @@ export function parseIngredientLine(line: string, ownUnits: string[] = []): Ingr
 }
 
 /**
- * While the user is still typing the unit ("2 t"): the amount they typed and the part of the unit so far.
- * Null once there is anything after that (a name), so suggestions only show while a unit is being typed.
- */
-export function unitBeingTyped(line: string): { amountText: string; prefix: string } | null {
-  const text = line.trimStart();
-  const amountMatch = text.match(leadingAmount);
-  if (!amountMatch) return null;
-  const afterAmount = text.slice(amountMatch[0].length);
-  // A range ("2-3 E") counts as the amount, so the unit after it is still suggested
-  const rest = splitRangeEnd(afterAmount)?.rest ?? afterAmount;
-  const partial = rest.match(/^\s*([\p{L}.]*)$/u);
-  return partial ? { amountText: amountMatch[0], prefix: partial[1] } : null;
-}
-
-/**
  * The typed form of an ingredient again, as its field shows it: "2 EL Olivenöl". It must read back as the same amount
  * when the line is typed in again, so no thousands separator ("1000 g", never "1,000 g", which reads as one gram), and
  * quarters below ten as a person writes them ("¾ tbsp", "1½").

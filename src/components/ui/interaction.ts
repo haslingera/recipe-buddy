@@ -37,8 +37,8 @@ function isTouch() {
 
 /**
  * Whether the main way of pointing is a finger: always on iOS and Android, and on the web when the device says so (it
- * follows a change, e.g. a browser switched to its phone view). Things that only help with a finger, like unit chips,
- * show only then; things about a keyboard, like shortcut hints, only when not.
+ * follows a change, e.g. a browser switched to its phone view). Things that only help with a finger show only then;
+ * things about a keyboard, like shortcut hints, only when not.
  */
 export function useHasTouch(): boolean {
   return useSyncExternalStore(onPointerChange, isTouch, isTouch);
