@@ -1,5 +1,11 @@
 {
   "enabledPlugins": {
     "expo@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(gh api repos/haslingera/recipe-buddy/actions/artifacts/:*)",
+      "Bash(unzip:*)"
+    ]
   }
 }

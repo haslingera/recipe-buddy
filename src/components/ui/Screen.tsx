@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
+import { roomCurve, roomTime } from './Presence';
 
 /**
  * Scrollable screen content with the standard padding and spacing between blocks. The page itself does not animate:
@@ -30,7 +32,8 @@ type Props = ScrollViewProps & {
   endKey?: unknown;
   /**
    * The page's end rides up with the on-screen keyboard, frame by frame and without a new layout (iOS and Android; a
-   * browser shrinks the page itself): for a page whose `docked` panel sits on the keyboard (the grocery list).
+   * browser shrinks the page itself): for a page whose `docked` panel sits on the keyboard (the grocery list). In a
+   * browser the end keeps the panel's height free instead, and that room opens and closes like a `Presence` room.
    */
   liftWithKeyboard?: boolean;
   /** With `liftWithKeyboard`: the height of what is docked on the keyboard, which the end of the content keeps clear of. */
@@ -88,13 +91,39 @@ export function Screen({
         {...props}
       >
         {collapsing.wrap(children)}
+        {liftWithKeyboard && Platform.OS === 'web' ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
       </Scroller>
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
 }
 
+/**
+ * The room a panel docked at the bottom of a browser page takes from the content's end. It opens and closes over the
+ * same time and curve as a `Presence` room, so what is above it glides up and back instead of jumping. It takes back
+ * the gap in front of it, so it adds nothing while it is closed.
+ */
+function DockedRoom({ height }: { height: number }) {
+  const reduce = useReduceMotion();
+  const [open] = useState(() => new Animated.Value(height));
+  useEffect(() => {
+    if (reduce) {
+      open.setValue(height);
+      return;
+    }
+    const glide = Animated.timing(open, { toValue: height, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    glide.start();
+    return () => glide.stop();
+  }, [height, reduce, open]);
+  return (
+    <View style={styles.dockedRoom} aria-hidden>
+      <Animated.View style={{ height: open }} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dockedRoom: { marginTop: -spacing.m },
   atEnd: { flexGrow: 1, justifyContent: 'flex-end' },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

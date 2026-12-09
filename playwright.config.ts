@@ -15,6 +15,8 @@ const results = process.env.E2E_RESULTS ?? `${(process.env.TMPDIR ?? '/tmp').rep
 
 export default defineConfig({
   testDir: './e2e',
+  // Two people on a deployed preview: playwright.shared.config.ts
+  testIgnore: 'shared/**',
   outputDir: `${results}/results`,
   timeout: 90_000,
   expect: { timeout: 10_000 },
