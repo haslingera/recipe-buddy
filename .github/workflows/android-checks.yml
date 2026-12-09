@@ -12,10 +12,14 @@ name: Android checks
 # - The emulator is kept as a booted snapshot in the cache, so it starts in seconds.
 # Caches made on main are what pull requests find, so a push to main (re)builds them when needed, without the flows.
 #
-# Emulators are slow and a run costs Actions minutes, so the flows run only on pull requests that change the app or its
-# flows (not those that only change docs), and when started by hand. A flow that fails is tried once more.
+# Emulators are slow and a run costs Actions minutes, so the flows don't run on every push. On a pull request that
+# changes the app or its flows (not one that only changes docs) they run once it is ready: when it is opened ready for
+# review or marked so, and each time the label "android" is added to it (remove and add it again for another run).
+# Drafts and further pushes don't start them. They can also be started by hand. A flow that fails fails the run: there
+# is no second attempt, which would double the minutes of every failure.
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -34,8 +38,14 @@ on:
 permissions:
   contents: read
 
+# Only a run that will test cancels an older one of the same branch: another label added to the pull request starts a
+# run that does nothing, and that one must not cancel a run in progress
 concurrency:
-  group: android-checks-${{ github.ref }}
+  group: >-
+    ${{ (github.event_name != 'pull_request'
+      || (github.event.action == 'labeled' && github.event.label.name == 'android')
+      || (github.event.action != 'labeled' && !github.event.pull_request.draft))
+      && format('android-checks-{0}', github.ref) || format('android-checks-skip-{0}', github.run_id) }}
   cancel-in-progress: true
 
 env:
@@ -46,6 +56,11 @@ env:
 jobs:
   flows:
     name: Flow tests (Android)
+    # On a pull request: when it is ready for review (not a draft), or when the label "android" was just added
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action == 'labeled' && github.event.label.name == 'android')
+      || (github.event.action != 'labeled' && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
