@@ -7,6 +7,8 @@ apk=$1
 results=$(mkdir -p "$2" && cd "$2" && pwd)
 flows=$(cd "$(dirname "$0")" && pwd)
 
+# A copy from an earlier run can be in the kept emulator, signed with another run's key: it would refuse the update
+adb uninstall com.ahaslinger.recipebuddy > /dev/null 2>&1 || true
 adb install -r "$apk" || exit 1
 # The emulator's own apps can hang right after it starts from its snapshot ("Pixel Launcher isn't responding"), and the
 # dialog covers the app: wait until it has started, hide such dialogs and close any that is already up
