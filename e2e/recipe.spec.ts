@@ -63,6 +63,8 @@ test('notes are written in their sheet and shown on the page', async ({ page }) 
   await page.getByRole('button', { name: 'Add a note' }).click();
   await page.getByRole('textbox').last().fill('Half the oil next time.');
   await page.getByRole('button', { name: 'Save notes' }).click();
+  // The sheet plays its way out first
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveCount(0);
   await expect(page.getByText('Half the oil next time.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
   expect(errors).toEqual([]);

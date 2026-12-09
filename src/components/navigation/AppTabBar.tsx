@@ -9,7 +9,7 @@ import { useLanguage } from '@/i18n';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
-import { bySoonest, formatLeft, isDone, progress, remaining, useNow, useTimers, useTimersInView } from '@/lib/timers';
+import { byStep, formatLeft, isDone, progress, remaining, useNow, useTimers, useTimersInView } from '@/lib/timers';
 import { leftPlace, pagesWithAddButton, pagesWithTabBar, stackForTab, tabOf, type TabKey, type TabPlaces } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
 
@@ -97,7 +97,7 @@ export function AppTabBar() {
   const timers = useTimers();
   const inView = useTimersInView();
   const now = useNow(timers.some((timer) => timer.endsAt !== null));
-  const chips = visible ? bySoonest(timers.filter((timer) => !inView.has(timer.id)), now) : [];
+  const chips = visible ? byStep(timers.filter((timer) => !inView.has(timer.id))) : [];
   useEffect(() => {
     setFloatingChips(chips.length > 0);
   }, [chips.length]);
@@ -135,25 +135,24 @@ export function AppTabBar() {
       onSelect={choose}
       visible={visible}
       actions={visible ? actions : null}
+      // Always there, so the last chip can sink away instead of vanishing with the row
       above={
-        chips.length ? (
-          <TimerChips
-            chips={chips.map((timer) => {
-              const done = isDone(timer, now);
-              const left = formatLeft(remaining(timer, now));
-              return {
-                key: timer.id,
-                label: t('cook.chip', { number: timer.step + 1, left: done ? t('cook.checkNow') : left }),
-                accessibilityLabel: done
-                  ? t('cook.chipUp', { title: timer.recipeTitle, number: timer.step + 1 })
-                  : t('cook.chipLabel', { title: timer.recipeTitle, number: timer.step + 1, left }),
-                progress: progress(timer, now),
-                done,
-                onPress: () => openRecipeAt(timer.recipeId, timer.step),
-              };
-            })}
-          />
-        ) : null
+        <TimerChips
+          chips={chips.map((timer) => {
+            const done = isDone(timer, now);
+            const left = formatLeft(remaining(timer, now));
+            return {
+              key: timer.id,
+              label: t('cook.chip', { number: timer.step + 1, left: done ? t('cook.checkNow') : left }),
+              accessibilityLabel: done
+                ? t('cook.chipUp', { title: timer.recipeTitle, number: timer.step + 1 })
+                : t('cook.chipLabel', { title: timer.recipeTitle, number: timer.step + 1, left }),
+              progress: progress(timer, now),
+              done,
+              onPress: () => openRecipeAt(timer.recipeId, timer.step),
+            };
+          })}
+        />
       }
     />
   );

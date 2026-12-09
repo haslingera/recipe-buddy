@@ -101,7 +101,7 @@ When in doubt, take the larger kind. A small fix that turns out to move somethin
 
 Changing a mock takes minutes; changing built code takes hours and leaves a mess to clean up. So the time goes in before any code: try things out until the idea is right, settle every detail in a mock, and only then build, as a faithful copy. Questions answered in the mock never come back as rework.
 
-1. **Try things out (sketches).** For anything new, start with two or three different directions side by side, fast and rough, each saying "Sketch, not a spec" on top. Show the references they follow (Mobbin; Things 3, Linear, Apple's apps …). Make them clickable where the idea is an interaction, so the owner can try it on the phone, not just look at it. Iterate here as often as needed: this is the cheap place. Nothing is built from a sketch.
+1. **Try things out (sketches).** For anything new, start with two or three deliberately different directions side by side (one named as the generic answer, with a recommendation; see "Three directions before one" under Design), fast and rough, each saying "Sketch, not a spec" on top. Show the references they follow (Mobbin; Things 3, Linear, Apple's apps …). Make them clickable where the idea is an interaction, so the owner can try it on the phone, not just look at it. Iterate here as often as needed: this is the cheap place. Nothing is built from a sketch.
 2. **The spec mock.** The chosen direction becomes one mock that settles everything the build would otherwise have to guess (`docs/mocks/README.md`):
    - made of the app: the real components copied out of the catalog (`npm run ui:mock-kit`), the theme's values for anything new, and for a changed screen the app's own screenshots as its base;
    - every state that changes the layout (empty, long text, error, busy, keyboard up, German), one frame each, at real widths;
@@ -146,6 +146,15 @@ GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml
 
 ## Design
 
+### What RecipeBuddy is (and isn't)
+
+Every design is tested against this first. A design that would fit any app equally well is the generic answer, not ours.
+
+- **A cookbook of your own, not a tool for tracking.** It's for the recipes you love and the people you cook them with: a partner, family, a flat. It is not a diet, fitness or productivity app; nothing in it counts, scores or nudges the person.
+- **Cosy and warm, like a well-used cookbook in the kitchen.** It reads like a friend who cooks: plain sentences rather than dashboards, numbers only where cooking needs them (amounts, times, servings).
+- **At the stove.** It is used with messy hands, from a distance, while cooking and while shopping. What matters there comes first; everything else stays quiet or one tap away.
+- **Shared.** Recipes, notes and the grocery list belong to the people who cook together, and the app shows that warmly, never as an admin panel.
+
 ### Standing principles (for everything, every time)
 
 These hold for every change, whether it is asked for or not:
@@ -154,6 +163,9 @@ These hold for every change, whether it is asked for or not:
 - **Only the kit's components.** Build every screen from `src/components/ui/` and `src/components/recipe/`. Never build a new component or a local look-alike without asking the owner first (show a mockup); extend an existing one with a prop where it almost fits, and say so.
 - **Slick, sometimes playful.** Interactions feel quick and direct (the main action of a thing is the obvious one, e.g. a grocery row ticks when pressed), with small moments of delight where they say something.
 - **Delightful animation.** Motion that explains what happened (things slide in from where they come, rows open their room and fade in, a check is drawn; no colored washes or highlights fading out), smooth and never in the way, and always jumping to its end with reduced motion. Propose new animations before adding them.
+- **Our own, not the common answer.** The first idea for a feature is usually the one every app (and every AI) comes up with: number tiles, a card grid, a dashboard. Before settling on a design, ask what the feature means in RecipeBuddy (see "What RecipeBuddy is" above) and whether it could live in something the app already has (the ingredient list, a step, a sentence) rather than a new screen or panel.
+- **Three directions before one.** For a new feature or screen, the mockup shows two or three deliberately different directions side by side, one of them named as the generic answer, with a recommendation. The owner chooses; only then is it refined.
+- **Same rules, different references.** Apps known for great design (see below) are references for how things behave. For how a feature looks and what shape it takes, also look outside apps: printed cookbooks, handwritten recipe cards, menus, food packaging, kitchen tools. Say which references a design draws on.
 - **The same everywhere.** iOS, Android and the web look and behave alike, focus included: a focused text field has the accent frame with the soft ring around it on every platform (`FocusHalo` on iOS and Android, CSS on the web).
 
 
@@ -182,5 +194,5 @@ Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-goo
 
 How the kit's building blocks behave (sizes, hover, `Toggle`, `CheckRow`, focus, the catalog and the atlas) is in `docs/design/kit-catalog-atlas.md`; page layout (widths, titles, tab bar, the add button) in `docs/design/layout.md`; the recipe form in `docs/design/recipe-form.md`; motion in `docs/design/motion.md`. Read the one that applies before building UI.
 
-- Before designing an interaction or a screen, look at how apps known for outstanding design and interactions solve it (Things 3, Linear, Apple's own apps, Airbnb and the like, on Mobbin) before the common run of apps, and say which ones the design follows.
+- Before designing an interaction or a screen, look at how apps known for outstanding design and interactions solve it (Things 3, Linear, Apple's own apps, Airbnb and the like, on Mobbin) before the common run of apps, and say which ones the design follows. They guide how it behaves, not what it looks like: copying their look is how apps end up alike (see "Same rules, different references" above).
 - A new or changed building block goes into the kit and the catalog first, then into the screen. Before a new screen, show a mockup and wait for an OK. Mockups (of screens, components or animations) are always plain, self-contained HTML pages in the app's look, published as an artifact; never a design canvas.

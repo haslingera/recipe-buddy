@@ -193,6 +193,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
   },
+  /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
+  chip: {
+    shadowColor: colors.text,
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
   /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
   floatingAction: {
     shadowColor: colors.text,

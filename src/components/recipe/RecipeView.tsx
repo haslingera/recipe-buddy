@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
+import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -296,11 +296,25 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                     </CookingGuard>
                   ) : null}
                   {/* The timer started from a time in this step */}
-                  {cooking && timer ? (
-                    <CookingGuard fallback={null}>
-                      <StepTimerRow timer={timer} />
-                    </CookingGuard>
-                  ) : null}
+                  {/* Its room opens as it starts and closes as it stops, so the steps below glide instead of jumping */}
+                  <Presence
+                    items={
+                      cooking && timer
+                        ? [
+                            {
+                              key: timer.id,
+                              node: (
+                                <View style={styles.timerSlot}>
+                                  <CookingGuard fallback={null}>
+                                    <StepTimerRow timer={timer} />
+                                  </CookingGuard>
+                                </View>
+                              ),
+                            },
+                          ]
+                        : []
+                    }
+                  />
                 </StepRow>
               </StepAnchor>
             </Fragment>
@@ -523,6 +537,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
+  // Room above a timer for its halo, inside it so the room opens and closes with it
+  timerSlot: { paddingTop: spacing.s },
   // The times follow the source note closely: they belong to the same block of facts about the recipe
   intro: { gap: spacing.s },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingTop: spacing.xs },
