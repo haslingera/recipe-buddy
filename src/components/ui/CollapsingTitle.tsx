@@ -75,10 +75,10 @@ export function useCollapsingTitle({
   const listeners = useRef(new Set<() => void>());
   const pageScroll = useRef<PageScroll>({
     offset: () => offset.current,
-    scrollTo: (y) => {
+    scrollTo: (y, animated = false) => {
       // Known at once, before the scroll event says so, so a page anchored at its end doesn't pull back to its end
       offset.current = y;
-      scroll.current?.scrollTo({ y, animated: false });
+      scroll.current?.scrollTo({ y, animated });
     },
     frame: () =>
       new Promise((resolve) => {

@@ -99,8 +99,15 @@ export function resume(timer: CookingTimer, now: number): CookingTimer {
   return { ...timer, endsAt: now + timer.left };
 }
 
-/** The order of the small timers at the bottom: the one that rings next first, those that are up before them. */
-export function bySoonest(timers: CookingTimer[], now: number): CookingTimer[] {
-  return [...timers].sort((a, b) => remaining(a, now) - remaining(b, now) || a.startedAt - b.startedAt);
+/**
+ * The order of the small timers at the bottom: as the steps come, so they never swap places while counting down. With
+ * several recipes, the recipe whose first timer started first comes first.
+ */
+export function byStep(timers: CookingTimer[]): CookingTimer[] {
+  const first = new Map<string, number>();
+  for (const timer of timers) first.set(timer.recipeId, Math.min(first.get(timer.recipeId) ?? Infinity, timer.startedAt));
+  return [...timers].sort(
+    (a, b) => first.get(a.recipeId)! - first.get(b.recipeId)! || a.recipeId.localeCompare(b.recipeId) || a.step - b.step,
+  );
 }
 

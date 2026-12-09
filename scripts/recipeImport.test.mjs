@@ -1061,7 +1061,7 @@ test('times in a step', () => {
   );
 });
 
-const { addMinute, addRest, bySoonest, formatLeft, isDone, newTimer, pause, progress, remaining, resume } = await import('../src/lib/cookingTimer.ts');
+const { addMinute, addRest, byStep, formatLeft, isDone, newTimer, pause, progress, remaining, resume } = await import('../src/lib/cookingTimer.ts');
 
 test('a cooking timer', () => {
   const alert = { title: 'Shakshuka', body: 'Step 2', channel: 'Timers' };
@@ -1086,10 +1086,11 @@ test('a cooking timer', () => {
   const rest = addRest(timer, up);
   assert.deepEqual([rest.endsAt, rest.rest], [up + 120_000, 0]);
   assert.equal(addRest(rest, up), rest);
-  // The one that rings next first, those that are up before them
+  // As the steps come, the recipe started first first
   const later = newTimer({ id: 'b', recipeId: 'r', recipeTitle: 'Shakshuka', step: 3, label: '1 hour', seconds: 3600, maxSeconds: 3600, alert }, start - 10_000);
-  const soon = newTimer({ id: 'c', recipeId: 'r', recipeTitle: 'Shakshuka', step: 4, label: '1 minute', seconds: 60, maxSeconds: 60, alert }, start);
-  assert.deepEqual(bySoonest([later, timer, soon], start + 120_000).map((each) => each.id), ['c', 'a', 'b']);
+  const soon = newTimer({ id: 'c', recipeId: 'r', recipeTitle: 'Shakshuka', step: 0, label: '1 minute', seconds: 60, maxSeconds: 60, alert }, start);
+  const other = newTimer({ id: 'd', recipeId: 'q', recipeTitle: 'Dal', step: 0, label: '1 minute', seconds: 60, maxSeconds: 60, alert }, start + 5_000);
+  assert.deepEqual(byStep([other, later, timer, soon]).map((each) => each.id), ['c', 'a', 'b', 'd']);
 });
 
 const { hasProgress, keepFor, liveProgress } = await import('../src/lib/cookingProgressRules.ts');
