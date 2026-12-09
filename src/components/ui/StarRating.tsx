@@ -50,6 +50,8 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
             accessibilityRole="radio"
             accessibilityLabel={starLabel?.(star)}
             accessibilityState={{ checked: value === star }}
+            // React Native Web ignores accessibilityState, so the web says which star is chosen through aria-checked
+            aria-checked={value === star}
             onPress={withTap(() => onChange(value === star ? null : star))}
             hitSlop={metrics.hitSlop}
             style={(state) => [styles.star, { width: metrics.height, height: metrics.height }, insetFocusRing, fillStyle(interaction(state), fills)]}

@@ -1543,7 +1543,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const hidden = !shown.has(sectionKey(title));
   return (
     <SectionContext.Provider value={title}>
-      <View style={[styles.section, hidden ? styles.hidden : null]}>
+      {/* The test ids let `npm run ui:mock-kit` copy every specimen out as HTML for mocks (scripts/ui/mock-kit.mjs) */}
+      <View testID={`kit-section:${title}`} style={[styles.section, hidden ? styles.hidden : null]}>
         <Text variant="heading">{title}</Text>
         {children}
       </View>
@@ -1556,11 +1557,13 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
   const section = useContext(SectionContext);
   useEffect(() => register(section, name), [register, section, name]);
   return (
-    <View style={styles.specimen}>
+    <View testID={`kit-specimen:${name}`} style={styles.specimen}>
       <Text variant="hint" style={styles.caption}>
         {name}
       </Text>
-      {children}
+      <View testID="kit-specimen-body" style={styles.specimen}>
+        {children}
+      </View>
     </View>
   );
 }

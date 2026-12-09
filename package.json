@@ -42,6 +42,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
@@ -54,7 +55,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "test": "node --test scripts/recipeImport.test.mjs"
+    "test": "node --test scripts/recipeImport.test.mjs",
+    "e2e": "playwright test",
+    "ui:shoot": "node --no-warnings scripts/ui/shoot.mjs",
+    "ui:motion": "node --no-warnings scripts/ui/motion.mjs",
+    "ui:compare": "node --no-warnings scripts/ui/compare.mjs",
+    "ui:mock-kit": "node --no-warnings scripts/ui/mock-kit.mjs"
   },
   "private": true
 }
