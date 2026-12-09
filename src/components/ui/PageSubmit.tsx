@@ -1,5 +1,5 @@
 import { useState, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -31,7 +31,8 @@ type Props = {
  * The one Save button of a form page, always in reach, like a page's add button: on a phone docked at the bottom of the
  * window, full width, over a band of the page's color (a soft fade above it), and above the keyboard while it is up;
  * from 640px at the top of the page, on the title's line at the content's right edge, staying there while the page
- * scrolls. The page leaves room for it with `usePageSubmitRoom` (its end on a phone, the title's line from 640px).
+ * scrolls. On iOS and Android it takes its own place below the page's scroll view, so a field being typed in is scrolled
+ * above it, not under it. The page leaves room for it with `usePageSubmitRoom` (its end on a phone, the title's line from 640px).
  */
 export function PageSubmit({ label, onPress, busy, hint, error, placement = 'page', compact: forceCompact, onLayout, ref }: Props) {
   const layoutCompact = useCompact();
@@ -42,8 +43,8 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
 
   if (compact) {
     return (
-      <View pointerEvents="box-none" style={[inline ? styles.dockInline : styles.dock]}>
-        <View pointerEvents="none" style={styles.fade}>
+      <View pointerEvents="box-none" style={[inline ? styles.dockInline : inFlow ? styles.dockInFlow : styles.dock]}>
+        <View pointerEvents="none" style={[styles.fade, inFlow && styles.fadeAbove]}>
           <Svg width="100%" height="100%" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="pageSubmitFade" x1="0" y1="1" x2="0" y2="0">
@@ -78,6 +79,8 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
 /** How much room a page leaves for its `PageSubmit`: at the end of its content on a phone. */
 export function usePageSubmitRoom(): number {
   const insets = useSafeAreaInsets();
+  // On iOS and Android the button has its own place below the page: only its fade lies over the page's end
+  if (inFlow) return fadeHeight + spacing.xl;
   return controlHeight + spacing.m * 2 + insets.bottom + spacing.xl;
 }
 
@@ -91,11 +94,18 @@ export function useTitleRoom() {
 }
 
 const fadeHeight = 24;
+// On iOS and Android the docked button has its own place below the page's scroll view (the page puts it after it in a
+// column), with its fade over the page's end. Over the page, it would hide the field being typed in: the system scrolls a
+// focused field just into the scroll view's frame, which then reaches under the button. The browser keeps the button
+// over the page, which shrinks for its own keyboard
+const inFlow = Platform.OS !== 'web';
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  dockInFlow: { alignSelf: 'stretch' },
   dockInline: { alignSelf: 'stretch' },
   fade: { height: fadeHeight },
+  fadeAbove: { position: 'absolute', left: 0, right: 0, bottom: '100%' },
   band: {
     backgroundColor: colors.background,
     paddingHorizontal: pagePadding,

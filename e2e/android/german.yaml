@@ -1,0 +1,28 @@
+# The app in German, chosen in Settings: the tabs, the add page and a recipe page with cooking mode.
+appId: com.ahaslinger.recipebuddy
+name: German
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Settings"
+    timeout: 30000
+- runFlow: _write-recipe.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Deutsch"
+- tapOn: "Deutsch"
+- assertVisible: "Einstellungen"
+- assertVisible: "Rezepte"
+- assertVisible: "Einkaufsliste"
+- takeScreenshot: settings-de
+- tapOn: "Rezepte"
+- tapOn: "Shakshuka"
+- assertVisible: "Kochmodus"
+- tapOn: "Kochmodus"
+- takeScreenshot: recipe-de
+- tapOn: "Rezepte"
+- tapOn: "Rezept hinzufügen"
+- assertVisible: "Selbst schreiben"
+- tapOn: "Selbst schreiben"
+- takeScreenshot: form-de

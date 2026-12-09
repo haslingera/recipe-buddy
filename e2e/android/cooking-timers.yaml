@@ -1,0 +1,71 @@
+# Cooking mode with six timers: each starts from the time in its step, the ones out of view become chips above the tab
+# bar in step order, the row of chips scrolls sideways, and a chip leads back to its step.
+appId: com.ahaslinger.recipebuddy
+name: Cooking with timers
+---
+# Maestro grants every permission on launch unless told otherwise: notifications stay undecided, so the first timer asks
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 30000
+- runFlow: _write-recipe.yaml
+- startRecording: cooking-timers
+- tapOn: "Cooking mode"
+- assertVisible: "Bigger text, display stays on"
+# A time link ends its step, so a tap on the step's text lands on it
+# Down until step 3 shows, so step 1 is clear of the tab bar floating over the page's bottom edge
+- scrollUntilVisible:
+    element: "Step 3"
+- tapOn: ".*Bake.*11 minutes.*"
+# Android 13 and later ask for notifications the first time a timer starts
+- takeScreenshot: notification-prompt
+- extendedWaitUntil:
+    visible: "Allow"
+    timeout: 10000
+- tapOn: "Allow"
+- assertVisible: "of 11 minutes"
+- takeScreenshot: first-timer
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "12", AFTER: "Step 4" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "13", AFTER: "Step 5" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "14", AFTER: "Step 6" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "15", AFTER: "Notes" }
+- runFlow:
+    file: _start-timer.yaml
+    env: { MINUTES: "16", AFTER: "Add a note" }
+- takeScreenshot: six-timers
+# On another tab every timer is a chip, in the order of the steps
+- tapOn: "Grocery list"
+- extendedWaitUntil:
+    visible: ".*step 1, .*"
+    timeout: 10000
+- assertVisible: ".*step 2, .*"
+- takeScreenshot: chips
+# The row is wider than the window and scrolls sideways
+# Across the whole row (the chips sit at about 80% of the height on the emulator's Pixel 6), three times: more than
+# enough to reach its end, and a swipe past the end does nothing
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: "90%, 80%"
+          end: "10%, 80%"
+          duration: 300
+- assertVisible: ".*step 6, .*"
+- takeScreenshot: chips-scrolled
+- tapOn: ".*step 6, .*"
+- extendedWaitUntil:
+    visible: "of 16 minutes"
+    timeout: 10000
+- takeScreenshot: back-at-step-6
+- stopRecording

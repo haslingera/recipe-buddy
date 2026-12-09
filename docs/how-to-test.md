@@ -29,6 +29,19 @@ a failed run keeps the report as an artifact.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
+Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator in GitHub Actions); see `docs/android.md`.
+
+## Sync and sharing: two people on the preview
+
+`e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the
+link and B joins, a recipe A writes shows up for B, B renames it and A sees the new title, B puts its ingredients on
+the shared grocery list and A ticks one off, which B sees. It runs on each pull request's preview right after it is
+deployed (`.github/workflows/web-deploy.yml`, job "Flow tests with two people"), as the preview has test login. Each
+run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
+deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
+`E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
+sync, sharing or the grocery list adds to it in the same pull request.
+
 ## Looking at the UI
 
 Three tools let Claude (or you) see the web app instead of guessing; see `.claude/skills/verify-ui/SKILL.md`:
@@ -39,11 +52,22 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
   the approved mock and the app side by side, with their difference.
 - `npm run ui:motion -- --state recipe.full --do 'click=role=switch[name="Cooking mode"]' --out <folder>`: an
   interaction recorded frame by frame (a filmstrip with times, a video) and every layout shift the browser saw.
+- `npm run ui:diff -- --before <folder> --after <folder> --out <folder>`: two `ui:shoot` folders compared, listing
+  which states look different, with before | after | difference for each.
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 
 The web app these tools start gets an 8 GB heap: Metro's server rendering grows with every page and otherwise runs out
 of memory after a few dozen. When it stops answering anyway, the tools start it again.
+
+## What changed on other screens
+
+On every pull request the job "Screen atlas (what looks different)" in `.github/workflows/checks.yml` shoots every
+atlas state at 390 and 1280px (English, the first screen of each) from the built web app and compares them with the
+same shots of `main` (kept in the Actions cache by each push to `main`). Its job summary lists the states that look
+different, new or gone, and any console errors or anything sticking out; the artifact `screen-atlas-diff` has
+before | after | difference for each. A difference is not a failure, as a change is often meant: look at every one
+and make sure it is the change the pull request is about, not a screen it moved by accident.
 
 ## Run the app
 

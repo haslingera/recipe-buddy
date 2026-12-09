@@ -6,24 +6,61 @@ native library is tried on Android before the change is handed over.
 
 ## Checking a branch on Android: Maestro
 
-Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions, as one more
-job of `.github/workflows/checks.yml`. It builds the branch's APK on the runner (no EAS build) and runs the flows
-on the pull requests that change the app's code or its Maestro flows (not those that only change docs), when started
-by hand, and every night on `main`. Android emulators on GitHub's runners are slow and now and then fail for no reason
-of the app's; a flow that fails that way is made steadier (or the job retries it once), never just ignored, as a red
-check nobody believes is worse than none.
+Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows don't run on every push, as
+emulator time costs the account's Actions minutes (the free plan's 2,000 a month ran out in a day when they did). On a
+pull request that changes the app's code or its flows (not one that only changes `docs/` or Markdown) they run:
 
-- The flows live next to the web ones and cover the same things a person does (writing a recipe, cooking mode and
-  timers, the grocery list with the keyboard …), plus what only Android shows: the keyboard, scrolling, gestures, text
-  that may be cut short.
-- A change that touches Android behaviour adds or changes its Maestro flow in the same pull request, with a
-  `takeScreenshot` at each point worth looking at. The job keeps the screenshots as an artifact; look at them as you
-  would at `ui:shoot` sheets.
-- A red Android job means not done, like any other check.
+- once it is **ready**: opened ready for review, or a draft marked ready for review;
+- each time the label **`android`** is added to it. Further pushes don't start them, so after pushing fixes, remove the
+  label and add it again (or start them by hand) for another run;
+- when started by hand (Actions › Android checks › Run workflow, on the branch).
+
+So keep a pull request a draft while still pushing to it, and ask for a run with the label when it is worth one. There
+is no nightly run either.
+
+A run reuses what didn't change, so a typical one takes about 10 minutes instead of 30:
+
+- **The app** is built in full on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no
+  EAS build, about 20 minutes) only when its native fingerprint or its bundled images and fonts changed. That APK is
+  kept in the Actions cache. Otherwise the branch's JavaScript is bundled as Hermes bytecode (`expo export:embed`,
+  about a minute), put into the kept APK and signed again, which is what a phone gets from an over-the-air update.
+  Starting the run by hand with "full build" ticked always builds in full.
+- **The emulator** (API 34, Pixel 6) is kept as a booted snapshot in the cache and starts in seconds.
+- Caches made on `main` are what pull requests find, so each push to `main` that changes the app runs the workflow
+  without the flows: it builds the APK when the fingerprint or the assets changed (else it only bundles, a few
+  minutes) and makes the emulator snapshot when there is none.
+
+The flows:
+
+- **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
+  (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
+  `run.sh` installs the APK and runs every other flow once. A flow that fails fails the job, with no second attempt (it
+  would double the minutes of every failure): look at why, and if it was the emulator, add the label again. A flow
+  that fails now and then is made steadier, never just skipped.
+- **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
+  follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
+  (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
+- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
+  screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
+  output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
+  `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
+- **Screenshots to look at:** a flow's `takeScreenshot` named `look-…` is printed into the job log even when the
+  flow passes (base64 between `--- <flow>: screenshot …` and `--- <flow>: end of screenshot`), for what a check can't
+  judge, like the Save button on the keyboard. On a failure every screenshot of the flow is printed.
+- **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
+  matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
+  on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
+  Text with an inline icon (a time link's clock) holds a U+FFFC character where the icon is: match `.*Bake.*11 minutes.*`,
+  not `Bake 11 minutes`. Something just scrolled into view at the bottom edge sits under the floating tab bar: scroll
+  until something further down shows before tapping it. `pressKey: Enter` is a key event from adb, which closes the
+  grocery panel where a real keyboard's Return keeps it open: tap the round + instead. Swipe a sideways row with
+  `start`/`end` percentages. Maestro grants every permission when it launches the app; to see the app ask, launch with
+  `permissions: { notifications: unset }`.
+- A change that touches Android behaviour adds or changes its flow in the same pull request, with a `takeScreenshot`
+  at each point worth looking at. A red Android job means not done, like any other check.
 
 It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
-The job is being added by the cooking timers work (branch `claude/timer-motion-1796733586`). Until it is merged,
-Android can't be checked from a session: say so in the pull request and list what to try on the phone.
 
 ## Pitfalls the web doesn't show
 
@@ -33,17 +70,21 @@ Android can't be checked from a session: say so in the pull request and list wha
   Hermes. Use plain groups and check the text before or after by hand.
 - **Centering a horizontal `ScrollView`.** Content with `flexGrow: 1` and `justifyContent: 'center'` doesn't scroll on
   Android. Center it with a `minWidth` of the measured row instead.
-- **`Presence` is instant on Android** (its `useInstant`), so rooms don't open there yet: what glides on the web jumps on
-  Android. Check how a change looks there before relying on it.
+- **A field that arrives takes the focus once its room is open.** Android scrolls a focused field above the keyboard
+  only once, as it takes the focus; a field in a `Presence` row that is still opening was focused behind the keyboard
+  (which looked as if "Add ingredient" did nothing). So a `TextField` inside an arriving row waits for its room
+  (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
+  above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
+  ref or `autoFocus`, never around the kit. `e2e/android/form-rows.yaml` covers it.
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
+- **Nothing outside its parent.** Android leaves what sticks out of its parent view out of the accessibility tree: it
+  is drawn, but TalkBack and the flow tests can't find it. The tab bar's layer therefore reaches up to the window's top
+  so the add button, the timer chips and the toast above the bar are inside it.
 
 ## Known open Android bugs
 
 Seen in the emulator; whoever picks one up removes it here in the same pull request:
 
-- In the recipe form, "Add ingredient", "Add group" and "Add step" show only "Add".
-- The recipe form's Save button isn't above the keyboard while typing.
-- Time links in cooking mode have no underline.
-- No notification permission prompt appeared when the first timer started (maybe only the emulator).
+- None known right now.

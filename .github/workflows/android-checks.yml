@@ -1,0 +1,203 @@
+name: Android checks
+
+# Maestro flows (e2e/android/*.yaml) on an Android emulator: the main things a person does, tapped through in the real
+# app with the keyboard, scrolling and gestures the web can't show. Screenshots and videos of every flow are kept as an
+# artifact. Everything runs here on GitHub's runner: no EAS build, no Expo minutes. See docs/android.md.
+#
+# Fast by reusing what didn't change:
+# - The app is built in full (prebuild and Gradle, about 20 minutes) only when its native fingerprint or its bundled
+#   assets changed, and that APK is kept in the Actions cache. Otherwise the branch's JavaScript is bundled (about a
+#   minute) and put into the kept APK, which is signed again: what a phone gets from an over-the-air update. Starting
+#   the run by hand with "full build" ticked always builds in full.
+# - The emulator is kept as a booted snapshot in the cache, so it starts in seconds.
+# Caches made on main are what pull requests find, so a push to main (re)builds them when needed, without the flows.
+#
+# Emulators are slow and a run costs Actions minutes, so the flows don't run on every push. On a pull request that
+# changes the app or its flows (not one that only changes docs) they run once it is ready: when it is opened ready for
+# review or marked so, and each time the label "android" is added to it (remove and add it again for another run).
+# Drafts and further pushes don't start them. They can also be started by hand. A flow that fails fails the run: there
+# is no second attempt, which would double the minutes of every failure.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      full_build:
+        description: Build the app in full instead of reusing the kept APK
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Only a run that will test cancels an older one of the same branch: another label added to the pull request starts a
+# run that does nothing, and that one must not cancel a run in progress
+concurrency:
+  group: >-
+    ${{ (github.event_name != 'pull_request'
+      || (github.event.action == 'labeled' && github.event.label.name == 'android')
+      || (github.event.action != 'labeled' && !github.event.pull_request.draft))
+      && format('android-checks-{0}', github.ref) || format('android-checks-skip-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+env:
+  API_LEVEL: 34
+  APK_DIR: /home/runner/android-apk
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  flows:
+    name: Flow tests (Android)
+    # On a pull request: when it is ready for review (not a draft), or when the label "android" was just added
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action == 'labeled' && github.event.label.name == 'android')
+      || (github.event.action != 'labeled' && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Make room
+        # A full build, the emulator's system image and its snapshot don't fit on the runner's disk next to the tools
+        # it comes with; these are never used here
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules/@aws-cdk /usr/share/swift
+          df -h / | tail -1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Bundle the JavaScript
+        id: bundle
+        run: |
+          set -eo pipefail
+          # The native fingerprint before anything below touches app.json
+          fingerprint=$(node node_modules/@expo/fingerprint/bin/cli.js fingerprint:generate --platform android | jq -r .hash)
+          [[ "$fingerprint" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::No fingerprint: '$fingerprint'"; exit 1; }
+          out="$RUNNER_TEMP/embed"
+          mkdir -p "$out/assets" "$out/res"
+          CI=1 NODE_ENV=production npx expo export:embed --platform android --dev false --bytecode \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output "$out/assets/index.android.bundle" --assets-dest "$out/res"
+          # Images and fonts go into the APK's resources, which can't be swapped like the bundle: when they change,
+          # the app is built in full
+          assets=$(cd "$out/res" && find . -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-12)
+          echo "Fingerprint $fingerprint, assets $assets"
+          echo "key=android-apk-v1-$fingerprint-$assets" >> "$GITHUB_OUTPUT"
+
+      - name: Kept APK
+        id: kept
+        if: ${{ !inputs.full_build }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.APK_DIR }}
+          key: ${{ steps.bundle.outputs.key }}
+
+      - name: Put the bundle into the kept APK
+        if: steps.kept.outputs.cache-hit == 'true'
+        run: |
+          set -eo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          work="$RUNNER_TEMP/repack"
+          mkdir -p "$work"
+          cp "$APK_DIR/app.apk" "$work/unsigned.apk"
+          (cd "$RUNNER_TEMP/embed" && zip -q "$work/unsigned.apk" assets/index.android.bundle)
+          "$tools/zipalign" -f -p 4 "$work/unsigned.apk" "$work/aligned.apk"
+          keytool -genkeypair -keystore "$work/test.keystore" -storepass android -keypass android -alias test \
+            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android checks" -noprompt
+          "$tools/apksigner" sign --ks "$work/test.keystore" --ks-pass pass:android --ks-key-alias test \
+            --key-pass pass:android --out "$RUNNER_TEMP/app.apk" "$work/aligned.apk"
+          echo "Reused the kept APK with this branch's JavaScript."
+
+      - uses: actions/setup-java@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+      - name: Build the APK in full
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          set -eo pipefail
+          # The test app runs the JavaScript it was built with, never an over-the-air update
+          node -e "const f='app.json',c=require('./'+f);c.expo.updates={...c.expo.updates,enabled:false};require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon)
+          mkdir -p "$APK_DIR"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK_DIR/app.apk"
+          cp "$APK_DIR/app.apk" "$RUNNER_TEMP/app.apk"
+          # The build's intermediate files take gigabytes the emulator needs
+          rm -rf android
+          df -h / | tail -1
+        env:
+          NODE_ENV: production
+      - name: Keep the APK
+        if: steps.kept.outputs.cache-hit != 'true' && !inputs.full_build
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.APK_DIR }}
+          key: ${{ steps.bundle.outputs.key }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Kept emulator
+        id: avd
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-v1-${{ env.API_LEVEL }}-google_apis-x86_64-pixel_6
+      - name: Boot the emulator once and keep its snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: echo "Booted; the snapshot is saved on exit."
+
+      - name: Install Maestro
+        if: github.event_name != 'push'
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Flows
+        if: github.event_name != 'push'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          disable-animations: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash e2e/android/run.sh "$RUNNER_TEMP/app.apk" "$GITHUB_WORKSPACE/android-results"
+
+      - name: Keep screenshots and videos
+        if: always() && github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-flows
+          path: android-results
+          retention-days: 14
+          if-no-files-found: ignore

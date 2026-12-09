@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
@@ -13,7 +14,8 @@ import type { Icon } from './icons';
 import { keyOf, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { caret } from './caret';
 import { Field } from './Field';
-import { Presence, roomCurve, roomTime } from './Presence';
+import { Presence, roomCurve, roomTime, useArrival } from './Presence';
+import { usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
 import { Text } from './Text';
 
@@ -143,7 +145,7 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (element.style.overflowY !== overflow) element.style.overflowY = overflow;
 }
 
-export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, onFocus, onBlur, ...props }: Props) {
+export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, onFocus, onBlur, autoFocus, ...props }: Props) {
   // iOS and Android draw the focus themselves (the web in CSS): the accent frame with the soft ring around it
   const [focused, setFocused] = useState(false);
   const numeric = numericOnly || code;
@@ -215,11 +217,76 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     if (Platform.OS === 'web') focusedFieldRemoved();
   }, []);
 
+  // In a row that is arriving (`Presence`), iOS and Android take the focus only once its room is open, as the page
+  // scrolls a focused field above the keyboard only as it takes the focus and can't while the room is still closed.
+  // The browser keeps a focused field in view by itself
+  const arrival = useArrival();
+  const arrivalRef = useRef(arrival);
+  useEffect(() => {
+    arrivalRef.current = arrival;
+  });
+  const waitsForRoom = Platform.OS !== 'web' && arrival !== null;
+  useEffect(() => {
+    if (!waitsForRoom || !autoFocus) return;
+    return arrivalRef.current?.whenOpen(() => input.current?.focus());
+    // Only as it arrives, like autoFocus
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A focused field is kept above the keyboard on iOS and Android: once its room is open (it may just have arrived)
+  // and again once the keyboard is up, the page glides it into view if the keyboard covers it. The system's own scroll
+  // to a focused field happens only once, as it takes the focus, which is too early for a field that is arriving
+  const page = usePageScroll();
+  useEffect(() => {
+    if (Platform.OS === 'web' || !focused || !page) return;
+    let gone = false;
+    const reveal = () => {
+      const node = input.current;
+      if (gone || !node?.isFocused()) return;
+      page.frame().then((frame) => {
+        if (gone || !frame) return;
+        node.measureInWindow((_x, top, _width, height) => {
+          const below = top + height + spacing.m - (frame.top + frame.height);
+          if (below > 0) page.scrollTo(page.offset() + below, !reduce);
+        });
+      });
+    };
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const soon = () => {
+      timers.push(setTimeout(reveal, 60));
+    };
+    const stopWaiting = arrivalRef.current ? arrivalRef.current.whenOpen(soon) : (soon(), undefined);
+    const shown = KeyboardEvents.addListener('keyboardDidShow', soon);
+    return () => {
+      gone = true;
+      timers.forEach(clearTimeout);
+      stopWaiting?.();
+      shown.remove();
+    };
+  }, [focused, page, reduce]);
+
   const setRefs = useCallback(
     (node: Input | null) => {
       input.current = node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref) ref.current = node;
+      // What the owner gets: the field, whose focus() waits for the room on iOS and Android
+      const given =
+        node && Platform.OS !== 'web'
+          ? (new Proxy(node, {
+              get(target, key) {
+                if (key === 'focus') {
+                  return () => {
+                    const focusNow = () => target.focus();
+                    if (arrivalRef.current) arrivalRef.current.whenOpen(focusNow);
+                    else focusNow();
+                  };
+                }
+                const value = Reflect.get(target, key, target);
+                return typeof value === 'function' ? value.bind(target) : value;
+              },
+            }) as Input)
+          : node;
+      if (typeof ref === 'function') ref(given);
+      else if (ref) ref.current = given;
     },
     [ref],
   );
@@ -261,6 +328,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   const field = (
     <AnimatedInput
       ref={setRefs as never}
+      autoFocus={waitsForRoom ? false : autoFocus}
       accessibilityLabel={label}
       placeholderTextColor={colors.muted}
       {...caret}

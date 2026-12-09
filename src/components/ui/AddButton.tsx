@@ -40,7 +40,9 @@ export function AddButton({ label, onPress, flush = true, flushEnd = false }: Pr
       <View style={styles.badge}>
         <PlusIcon size={18} color={colors.accent} />
       </View>
-      <Text color={colors.accent} style={styles.label}>
+      {/* One line, like Button's label: Android can measure it too narrow and push its last word out of sight ("Add"
+          for "Add ingredient") */}
+      <Text numberOfLines={1} color={colors.accent} style={styles.label}>
         {label}
       </Text>
     </Pressable>

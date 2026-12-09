@@ -29,7 +29,11 @@ function prepare(timer: CookingTimer): Promise<boolean> {
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
     return (await Notifications.requestPermissionsAsync()).granted;
-  })().catch(() => false);
+  })().catch((error: unknown) => {
+    // Without this nothing would say why timers never notify (seen in the device log, `adb logcat`)
+    console.warn('Timer alerts unavailable:', error);
+    return false;
+  });
   return prepared;
 }
 

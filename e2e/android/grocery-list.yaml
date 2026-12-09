@@ -1,0 +1,33 @@
+# The grocery list with the keyboard: typed items of the same name add up, a tick moves a row into "Ticked off".
+appId: com.ahaslinger.recipebuddy
+name: Grocery list
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Grocery list"
+    timeout: 30000
+- tapOn: "Grocery list"
+- assertVisible: "Nothing on the list"
+- startRecording: grocery-list
+- tapOn: "Add item"
+- extendedWaitUntil:
+    visible: "Item, e.g. 500 g flour"
+    timeout: 5000
+# The round + adds and keeps the panel open (a key event from adb isn't the keyboard's Return, which Android handles
+# on its own way)
+- inputText: "500 g flour"
+- tapOn: "Add"
+- inputText: "200 g flour"
+- tapOn: "Add"
+- inputText: "Milk"
+- tapOn: "Add"
+- takeScreenshot: composer-open
+- tapOn: "Done"
+- assertVisible: ".*700 g flour.*"
+- assertVisible: "Milk"
+- takeScreenshot: list
+- tapOn: ".*700 g flour.*"
+- assertVisible: "Ticked off · 1.*"
+- takeScreenshot: ticked
+- stopRecording

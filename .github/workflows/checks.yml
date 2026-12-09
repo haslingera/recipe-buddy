@@ -57,3 +57,79 @@ jobs:
           name: flow-test-report
           path: ${{ runner.temp }}/e2e-results
           retention-days: 14
+
+  atlas:
+    # Every state of the screen atlas at phone and computer width, compared with main's: lists which screens look
+    # different, so a change to one screen that also moves another is seen. Informational, not a failure: a change is
+    # often meant. A push to main keeps its screenshots (the Actions cache) as what pull requests compare with. Look at
+    # the job summary and the artifact `screen-atlas-diff`. See docs/how-to-test.md.
+    name: Screen atlas (what looks different)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATLAS: /home/runner/atlas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Main's screenshots
+        if: github.event_name == 'pull_request'
+        id: baseline
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.ATLAS }}/shots
+          key: atlas-v1-${{ github.event.pull_request.base.sha }}
+          # The latest of main's when the base itself has none yet (said in the summary)
+          restore-keys: atlas-v1-
+      - name: Screenshots
+        run: |
+          set -eo pipefail
+          if [ -d "$ATLAS/shots" ]; then mv "$ATLAS/shots" "$ATLAS/before"; fi
+          npx expo export --platform web
+          (npx expo serve --port 8091 > "$RUNNER_TEMP/serve.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:8091/ && break; sleep 2; done
+          npm run ui:shoot -- --states all --widths 390,1280 --pages 1 --base http://localhost:8091 --out "$ATLAS/shots"
+          echo "${{ github.sha }}" > "$ATLAS/shots/sha.txt"
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+      - name: Keep as main's screenshots
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.ATLAS }}/shots
+          key: atlas-v1-${{ github.sha }}
+      - name: Compare with main
+        if: github.event_name == 'pull_request'
+        run: |
+          {
+            echo "## Screen atlas"
+            if [ ! -d "$ATLAS/before" ]; then
+              echo "No screenshots of main yet to compare with (main makes them on its next push)."
+            else
+              base=$(cat "$ATLAS/before/sha.txt" 2>/dev/null || echo unknown)
+              [ "$base" = "${{ github.event.pull_request.base.sha }}" ] || echo "Compared with main at \`${base:0:7}\`, not this PR's base; changes made on main since show up too."
+              npm run --silent ui:diff -- --before "$ATLAS/before" --after "$ATLAS/shots" --out "$ATLAS/diff" > /dev/null
+              tail -n +2 "$ATLAS/diff/report.md"
+            fi
+            echo
+            echo "### Console errors and overflow"
+            notes=$(awk '/^## /{state=$2} /^- \*\*/{print "- " state ": " substr($0, 3)}' "$ATLAS/shots/report.md" | head -50)
+            echo "${notes:-None.}"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-atlas-diff
+          path: |
+            ${{ env.ATLAS }}/diff
+            ${{ env.ATLAS }}/shots/report.md
+            ${{ env.ATLAS }}/shots/*.sheet.png
+          retention-days: 14
+          if-no-files-found: ignore
