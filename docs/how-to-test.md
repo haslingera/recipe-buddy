@@ -29,6 +29,8 @@ a failed run keeps the report as an artifact.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
+Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator in GitHub Actions); see `docs/android.md`.
+
 ## Sync and sharing: two people on the preview
 
 `e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the

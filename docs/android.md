@@ -6,24 +6,44 @@ native library is tried on Android before the change is handed over.
 
 ## Checking a branch on Android: Maestro
 
-Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions, as one more
-job of `.github/workflows/checks.yml`. It builds the branch's APK on the runner (no EAS build) and runs the flows
-on the pull requests that change the app's code or its Maestro flows (not those that only change docs), when started
-by hand, and every night on `main`. Android emulators on GitHub's runners are slow and now and then fail for no reason
-of the app's; a flow that fails that way is made steadier (or the job retries it once), never just ignored, as a red
-check nobody believes is worse than none.
+Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
+(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). The flows run on
+pull requests that change the app's code or its flows (not those that only change `docs/` or Markdown) and when started
+by hand (Actions › Android checks › Run workflow). There is no nightly run, to save the account's Actions minutes: every
+app change reaches `main` through a pull request that ran it.
 
-- The flows live next to the web ones and cover the same things a person does (writing a recipe, cooking mode and
-  timers, the grocery list with the keyboard …), plus what only Android shows: the keyboard, scrolling, gestures, text
-  that may be cut short.
-- A change that touches Android behaviour adds or changes its Maestro flow in the same pull request, with a
-  `takeScreenshot` at each point worth looking at. The job keeps the screenshots as an artifact; look at them as you
-  would at `ui:shoot` sheets.
-- A red Android job means not done, like any other check.
+A run reuses what didn't change, so a typical one takes about 10 minutes instead of 30:
+
+- **The app** is built in full on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no
+  EAS build, about 20 minutes) only when its native fingerprint or its bundled images and fonts changed. That APK is
+  kept in the Actions cache. Otherwise the branch's JavaScript is bundled as Hermes bytecode (`expo export:embed`,
+  about a minute), put into the kept APK and signed again, which is what a phone gets from an over-the-air update.
+  Starting the run by hand with "full build" ticked always builds in full.
+- **The emulator** (API 34, Pixel 6) is kept as a booted snapshot in the cache and starts in seconds.
+- Caches made on `main` are what pull requests find, so each push to `main` that changes the app runs the workflow
+  without the flows: it builds the APK when the fingerprint or the assets changed (else it only bundles, a few
+  minutes) and makes the emulator snapshot when there is none.
+
+The flows:
+
+- **Where the flows live:** `e2e/android/*.yaml`, next to the web ones. Files starting with `_` are shared steps
+  (`_write-recipe.yaml` types a recipe with six timed steps through the form) that the others run with `runFlow`;
+  `run.sh` installs the APK and runs every other flow, each once more if it fails, as emulators on CI fail now and
+  then for reasons of their own. A flow that fails twice fails the job: make it steadier, never just skip it.
+- **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
+  follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
+  (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
+- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow and attempt with a
+  screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
+  output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
+  `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
+- **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
+  matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
+  on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
+- A change that touches Android behaviour adds or changes its flow in the same pull request, with a `takeScreenshot`
+  at each point worth looking at. A red Android job means not done, like any other check.
 
 It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
-The job is being added by the cooking timers work (branch `claude/timer-motion-1796733586`). Until it is merged,
-Android can't be checked from a session: say so in the pull request and list what to try on the phone.
 
 ## Pitfalls the web doesn't show
 
@@ -38,6 +58,9 @@ Android can't be checked from a session: say so in the pull request and list wha
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
+- **Nothing outside its parent.** Android leaves what sticks out of its parent view out of the accessibility tree: it
+  is drawn, but TalkBack and the flow tests can't find it. The tab bar's layer therefore reaches up to the window's top
+  so the add button, the timer chips and the toast above the bar are inside it.
 
 ## Known open Android bugs
 
