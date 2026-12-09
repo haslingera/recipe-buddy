@@ -37,9 +37,18 @@ The flows:
   screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
   output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
   `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
+- **Screenshots to look at:** a flow's `takeScreenshot` named `look-…` is printed into the job log even when the
+  flow passes (base64 between `--- <flow>: screenshot …` and `--- <flow>: end of screenshot`), for what a check can't
+  judge, like the Save button on the keyboard. On a failure every screenshot of the flow is printed.
 - **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
   matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
   on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
+  Text with an inline icon (a time link's clock) holds a U+FFFC character where the icon is: match `.*Bake.*11 minutes.*`,
+  not `Bake 11 minutes`. Something just scrolled into view at the bottom edge sits under the floating tab bar: scroll
+  until something further down shows before tapping it. `pressKey: Enter` is a key event from adb, which closes the
+  grocery panel where a real keyboard's Return keeps it open: tap the round + instead. Swipe a sideways row with
+  `start`/`end` percentages. Maestro grants every permission when it launches the app; to see the app ask, launch with
+  `permissions: { notifications: unset }`.
 - A change that touches Android behaviour adds or changes its flow in the same pull request, with a `takeScreenshot`
   at each point worth looking at. A red Android job means not done, like any other check.
 
@@ -66,7 +75,4 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
 
 Seen in the emulator; whoever picks one up removes it here in the same pull request:
 
-- In the recipe form, "Add ingredient", "Add group" and "Add step" show only "Add".
-- The recipe form's Save button isn't above the keyboard while typing.
-- Time links in cooking mode have no underline.
-- No notification permission prompt appeared when the first timer started (maybe only the emulator).
+- None known right now.

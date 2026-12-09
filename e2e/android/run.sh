@@ -54,6 +54,15 @@ for flow in "$flows"/[!_]*.yaml; do
       echo "--- $name: the app's process"
       adb shell pidof com.ahaslinger.recipebuddy || echo "not running"
     fi
+    if $passed; then
+      # Screenshots a flow names look-… are for a person to look at even when it passes: in the log too
+      while IFS= read -r shot; do
+        echo "--- $name: screenshot $(basename "$shot") (base64 PNG)"
+        base64 -w0 "$shot"
+        echo
+        echo "--- $name: end of screenshot"
+      done < <(find "$out" -name 'look-*.png' | sort)
+    fi
     echo "::endgroup::"
     $passed && break
   done

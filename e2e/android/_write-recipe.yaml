@@ -29,8 +29,10 @@ appId: com.ahaslinger.recipebuddy
 - inputText: "Bake 15 minutes"
 - pressKey: Enter
 - inputText: "Bake 16 minutes"
+# Typing the last step: the Save button should sit on the keyboard
+- takeScreenshot: look-form-keyboard
 - hideKeyboard
-- takeScreenshot: form-filled
+- takeScreenshot: look-form-filled
 - tapOn: "Save recipe"
 - extendedWaitUntil:
     visible: "Cooking mode"

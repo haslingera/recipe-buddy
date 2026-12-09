@@ -3,8 +3,11 @@
 appId: com.ahaslinger.recipebuddy
 name: Cooking with timers
 ---
+# Maestro grants every permission on launch unless told otherwise: notifications stay undecided, so the first timer asks
 - launchApp:
     clearState: true
+    permissions:
+      notifications: unset
 - extendedWaitUntil:
     visible: "Add recipe"
     timeout: 30000
@@ -19,9 +22,10 @@ name: Cooking with timers
 - tapOn: ".*Bake.*11 minutes.*"
 # Android 13 and later ask for notifications the first time a timer starts
 - takeScreenshot: notification-prompt
-- tapOn:
-    text: "Allow"
-    optional: true
+- extendedWaitUntil:
+    visible: "Allow"
+    timeout: 10000
+- tapOn: "Allow"
 - assertVisible: "of 11 minutes"
 - takeScreenshot: first-timer
 - runFlow:
