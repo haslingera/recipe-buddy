@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { Button, Sheet, Text, TextField } from '@/components/ui';
 import { useLanguage } from '@/i18n';
@@ -30,6 +30,9 @@ export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
       return;
     }
     pressed.current = true;
+    // The keyboard goes first: a new cookbook opens its page while the sheet is still leaving, and a field still
+    // focused in the sheet then brought the keyboard back for a moment on Android (it flickered)
+    Keyboard.dismiss();
     await onSave({ name: name.trim(), description: description.trim() || null });
     onClose();
   }

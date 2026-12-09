@@ -24,6 +24,14 @@ class FieldTouchView(context: Context, appContext: AppContext) : ExpoView(contex
   private var downY = 0f
   private var decided = false
 
+  // React Native places the field (Yoga). ExpoView is a LinearLayout, which would otherwise lay the field out again
+  // itself whenever its text changes, at the width of its text
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+  }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
+
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
