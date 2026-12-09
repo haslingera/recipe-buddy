@@ -64,7 +64,7 @@ Check against the spec (the mock's motion notes, `docs/design/motion.md`):
 - Does anything flash, flicker, appear twice, or move and then move back?
 - With reduced motion (the shoot tool's default), does it still end in the right place?
 
-Web only: Reanimated on iOS and Android runs on the UI thread, and the keyboard, gestures and haptics don't exist here. Whatever you can't see here goes on the "check on Android" list in the pull request, and is tried in an emulator as `docs/android.md` describes (CLAUDE.md, "Before calling it done").
+Web only: Reanimated on iOS and Android runs on the UI thread, and the keyboard, gestures and haptics don't exist here. Whatever you can't see here goes on the "check on Android" list in the pull request, and gets a Maestro flow as `docs/android.md` describes (CLAUDE.md, "Before calling it done").
 
 ## 4. Then a second look
 

@@ -55,7 +55,7 @@ This file holds the rules. How each part of the app works, down to the component
 | How the kit's building blocks behave; catalog and screen atlas | `docs/design/kit-catalog-atlas.md` |
 | Page layout: widths, titles, tab bar, add button, overview | `docs/design/layout.md` |
 | The recipe form | `docs/design/recipe-form.md` |
-| Android: trying a branch in an emulator, pitfalls, known bugs | `docs/android.md` |
+| Android: Maestro flows, pitfalls, known bugs | `docs/android.md` |
 | Testing with several accounts | `docs/test-accounts.md` |
 | How to test, the UI tools and flow tests | `docs/how-to-test.md` |
 | Approved mocks | `docs/mocks/` |
@@ -110,11 +110,11 @@ A change is done when all of this holds, and the pull request description says s
 3. The screens were shot and looked at, compared with the mock, and the motion was recorded where something moves. The differences that remain are listed with why.
 4. The screen atlas (`src/lib/atlas/screens.ts`) has every new state, and the docs of the part that changed are up to date.
 5. A second look: run the `ui-reviewer` agent (`.claude/agents/ui-reviewer.md`) with the mock, the screenshots and the diff, and `/code-review` for the code. Fix what they find or say why not.
-6. **Android was tried.** The owner uses the Android app daily, and the web is not the phone. Anything touching the keyboard, gestures, scrolling, text layout, Reanimated, notifications, haptics or a native library gets a "check on Android" list in the pull request description (what to do, what should happen), and that list was gone through in an emulator from a release APK built in an Expo sandbox (no EAS build), with a screenshot per item (`docs/android.md`). Where that wasn't possible, say so plainly; never imply it was checked. Know the pitfalls the web hides (no `View` inside `Text`, no lookbehind or named groups in regular expressions on Hermes, `Presence` is instant on Android, button labels cut short): `docs/android.md`.
+6. **Android was tried.** The owner uses the Android app daily, and the web is not the phone. Anything touching the keyboard, gestures, scrolling, text layout, Reanimated, notifications, haptics or a native library gets a "check on Android" list in the pull request description (what to do, what should happen), and the Maestro flows (run on an Android emulator in GitHub Actions, `docs/android.md`) cover it: a change that touches Android behaviour adds or changes its flow, with screenshots, in the same pull request. Where that wasn't possible, say so plainly; never imply it was checked. Know the pitfalls the web hides (no `View` inside `Text`, no lookbehind or named groups in regular expressions on Hermes, `Presence` is instant on Android, button labels cut short): `docs/android.md`.
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check, so an Android job can join them); a red check means not done.
+GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check; the Maestro job for Android joins them); a red check means not done.
 
 ## Workflow
 
