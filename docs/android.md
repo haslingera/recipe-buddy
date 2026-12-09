@@ -8,7 +8,10 @@ native library is tried on Android before the change is handed over.
 
 Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions, as one more
 job of `.github/workflows/checks.yml`. It builds the branch's APK on the runner (no EAS build) and runs the flows
-on every pull request, like the web flow tests.
+on the pull requests that change the app's code or its Maestro flows (not those that only change docs), when started
+by hand, and every night on `main`. Android emulators on GitHub's runners are slow and now and then fail for no reason
+of the app's; a flow that fails that way is made steadier (or the job retries it once), never just ignored, as a red
+check nobody believes is worse than none.
 
 - The flows live next to the web ones and cover the same things a person does (writing a recipe, cooking mode and
   timers, the grocery list with the keyboard …), plus what only Android shows: the keyboard, scrolling, gestures, text

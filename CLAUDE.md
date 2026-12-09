@@ -87,6 +87,16 @@ Polish is not a phase of its own but runs through all of them: motion, imagery a
 
 Mocks look right because they are seen while they are made. The app has to be seen too, in every state, and the parts that can't be seen here (iOS, Android) have to be named. These steps are part of every change, not extras.
 
+**How much of this a change needs depends on its size.** Decide which kind it is at the start and say so in the pull request:
+
+| Change | What it needs |
+| --- | --- |
+| Text, docs, a small bug fix that changes no layout or motion | The checks in CI (1 and 2 below) |
+| A visible change to an existing screen or component | CI, the changed states shot and looked at (`ui:shoot`), its Maestro flow if it touches Android behaviour, the docs of that part |
+| A new screen, a new interaction or animation, anything with data or sync | All of it: plan, spec mock, compare, motion, the `ui-reviewer` agent, Android |
+
+When in doubt, take the larger kind. A small fix that turns out to move something becomes the middle kind.
+
 ### 1. Before code: the spec
 
 - **Anything with new state or data** (storage, sync, a new screen, more than one screen): plan first (plan mode) and agree on the data flow and the list of states before writing code.
@@ -103,7 +113,7 @@ Claude can see the web app here (Playwright and Chromium are installed). Use the
 
 ### 3. Before calling it done
 
-A change is done when all of this holds, and the pull request description says so:
+A change of the largest kind is done when all of this holds (the smaller kinds: what the table above names), and the pull request description says so:
 
 1. `npx tsc --noEmit`, `npm run lint` and `npm test` pass.
 2. `npm run e2e` passes (the flow tests, `e2e/`). A new or changed flow gets its test in the same pull request: what a person does and what they then see, at phone and computer width.
@@ -114,7 +124,7 @@ A change is done when all of this holds, and the pull request description says s
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check; the Maestro job for Android joins them); a red check means not done.
+GitHub Actions runs 1 and 2 on every pull request (`.github/workflows/checks.yml`, one job per kind of check); the Maestro job for Android runs on pull requests that change app code (not only docs), when asked, and every night on `main`; a red check means not done.
 
 ## Workflow
 
