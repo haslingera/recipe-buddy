@@ -1,7 +1,9 @@
 # Starts the timer of the step "Bake ${MINUTES} minutes" in cooking mode.
 appId: com.ahaslinger.recipebuddy
 ---
+# Centered, as a step at the bottom edge can be under the tab bar
 - scrollUntilVisible:
     element: ".*Bake.*${MINUTES} minutes.*"
+    centerElement: true
 - tapOn: ".*Bake.*${MINUTES} minutes.*"
 - assertVisible: "of ${MINUTES} minutes"

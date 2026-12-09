@@ -15,6 +15,7 @@ name: Cooking with timers
 # A time link ends its step, so a tap on the step's text lands on it
 - scrollUntilVisible:
     element: ".*Bake.*11 minutes.*"
+    centerElement: true
 - tapOn: ".*Bake.*11 minutes.*"
 # Android 13 and later ask for notifications the first time a timer starts
 - takeScreenshot: notification-prompt
