@@ -1,0 +1,26 @@
+# A drag that starts on a focused text field scrolls the page. React Native's field on Android kept the drag for itself
+# when its text was wider than the field (or a pixel taller), so the page didn't move (`modules/field-touch`).
+appId: com.ahaslinger.recipebuddy
+name: A drag starting on a field scrolls the page
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Add recipe"
+    timeout: 30000
+- tapOn: "Add recipe"
+- tapOn: "Write it yourself"
+- extendedWaitUntil:
+    visible: "e.g. Shakshuka"
+    timeout: 15000
+# Wider than the field, so it could scroll its text sideways: the case that kept the drag
+- inputText: "Slow-roasted tomato and white bean stew with crispy sage"
+- takeScreenshot: look-field-drag-before
+# Still focused, the keyboard up: the thumb lands on the field and drags up
+- swipe:
+    from:
+      text: ".*crispy sage.*"
+    direction: UP
+    duration: 600
+- takeScreenshot: look-field-drag-after
+- assertNotVisible: ".*crispy sage.*"

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
+import { FieldTouch } from '../../../modules/field-touch/src';
 import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
@@ -305,67 +306,70 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
       <View style={beside ? styles.besideRow : null}>
         <View style={beside ? styles.besideField : null}>
           <FocusHalo visible={focused} />
-          <AnimatedInput
-            ref={setRefs as never}
-            autoFocus={waitsForRoom ? false : autoFocus}
-            accessibilityLabel={label}
-            placeholderTextColor={colors.muted}
-            {...caret}
-            multiline={multiline}
-            // A web textarea is two rows tall by default; this makes it start at minLines and grow from there. Only on
-            // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
-            numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
-            onLayout={(event) => {
-              setWidth(event.nativeEvent.layout.width);
-              onLayout?.(event);
-            }}
-            style={[
-              styles.input,
-              multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
-              multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
-              leading ? styles.withLeading : null,
-              IconComponent ? styles.withIcon : null,
-              suffix ? styles.withSuffix : null,
-              trailing ? trailingRoom : null,
-              strong ? styles.strong : null,
-              kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
-              code ? styles.code : null,
-              marked ? styles.marked : null,
-              focused ? focusedFrame : null,
-              error ? styles.invalid : null,
-              style,
-            ]}
-            {...(autofill ? autofillProps[autofill] : noAutofill)}
-            aria-invalid={error ? true : undefined}
-            {...props}
-            onFocus={(event) => {
-              setFocused(true);
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
-              setFocused(false);
-              onBlur?.(event);
-            }}
-            onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
-            {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
-            {...(Platform.OS === 'web'
-              ? {
-                  // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
-                  // that can't be part of a number is stopped before it is inserted, not taken out afterwards
-                  onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
-                    // Cmd/Ctrl+Enter is for saving the form, not for this field
-                    const { key, shift, mod } = keyOf(event);
-                    if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
-                      event.preventDefault();
-                    } else if (onEnter && key === 'Enter' && !shift && !mod) {
-                      event.preventDefault();
-                      onEnter();
-                    }
-                    onKeyPress?.(event);
-                  },
-                }
-              : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
-          />
+          {/* On Android a drag that starts on the field scrolls the page (the field alone keeps it, see FieldTouchView.kt) */}
+          <FieldTouch>
+            <AnimatedInput
+              ref={setRefs as never}
+              autoFocus={waitsForRoom ? false : autoFocus}
+              accessibilityLabel={label}
+              placeholderTextColor={colors.muted}
+              {...caret}
+              multiline={multiline}
+              // A web textarea is two rows tall by default; this makes it start at minLines and grow from there. Only on
+              // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
+              numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
+              onLayout={(event) => {
+                setWidth(event.nativeEvent.layout.width);
+                onLayout?.(event);
+              }}
+              style={[
+                styles.input,
+                multiline && { minHeight: heightFor(minLines), textAlignVertical: 'top' },
+                multiline && maxLines ? { maxHeight: heightFor(maxLines) } : null,
+                leading ? styles.withLeading : null,
+                IconComponent ? styles.withIcon : null,
+                suffix ? styles.withSuffix : null,
+                trailing ? trailingRoom : null,
+                strong ? styles.strong : null,
+                kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
+                code ? styles.code : null,
+                marked ? styles.marked : null,
+                focused ? focusedFrame : null,
+                error ? styles.invalid : null,
+                style,
+              ]}
+              {...(autofill ? autofillProps[autofill] : noAutofill)}
+              aria-invalid={error ? true : undefined}
+              {...props}
+              onFocus={(event) => {
+                setFocused(true);
+                onFocus?.(event);
+              }}
+              onBlur={(event) => {
+                setFocused(false);
+                onBlur?.(event);
+              }}
+              onChangeText={numeric && onChangeText ? (text) => onChangeText(text.replace(/\D/g, '')) : onChangeText}
+              {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
+              {...(Platform.OS === 'web'
+                ? {
+                    // A web textarea adds a line on Enter and ignores submitBehavior, so Enter is caught here; and a key
+                    // that can't be part of a number is stopped before it is inserted, not taken out afterwards
+                    onKeyPress: (event: Parameters<NonNullable<Props['onKeyPress']>>[0]) => {
+                      // Cmd/Ctrl+Enter is for saving the form, not for this field
+                      const { key, shift, mod } = keyOf(event);
+                      if (numeric && key.length === 1 && !mod && !/\d/.test(key)) {
+                        event.preventDefault();
+                      } else if (onEnter && key === 'Enter' && !shift && !mod) {
+                        event.preventDefault();
+                        onEnter();
+                      }
+                      onKeyPress?.(event);
+                    },
+                  }
+                : { onKeyPress, ...(onEnter ? { submitBehavior: 'submit' as const, onSubmitEditing: onEnter } : {}) })}
+            />
+          </FieldTouch>
           {leading ? (
             // Taps go through to the field
             <View pointerEvents="none" aria-hidden style={styles.leading}>

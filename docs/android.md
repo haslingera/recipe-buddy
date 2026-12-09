@@ -40,7 +40,7 @@ The flows:
   that fails now and then is made steadier, never just skipped.
 - **What they cover so far:** writing a recipe by hand (`write-recipe`), cooking mode with six timers whose chips
   follow the steps, scroll sideways and lead back to their step (`cooking-timers`), the grocery list with the keyboard
-  (`grocery-list`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
+  (`grocery-list`), a drag that starts on a field (`field-drag`), and the app in German (`german`). Each starts from a fresh install (`clearState`), signed out.
 - **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
   screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
   output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
@@ -76,6 +76,11 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
   (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
   above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
   ref or `autoFocus`, never around the kit. `e2e/android/form-rows.yaml` covers it.
+- **A drag that starts on a text field.** React Native's field asks the page not to take a touch as soon as a finger
+  lands on it and lets go only if it can't scroll at all, so a field whose text was a little wider than itself kept the
+  drag and the page didn't scroll. `TextField` wraps its input in `FieldTouch` (`modules/field-touch`, a local native
+  module, Android only), which hands a mostly vertical drag to the page unless the field still has text to scroll that
+  way. `e2e/android/field-drag.yaml` covers it.
 - **Button labels get cut.** Android measures text a little narrower, so a label can lose its last word ("Add
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
