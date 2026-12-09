@@ -21,6 +21,15 @@ for flow in "$flows"/[!_]*.yaml; do
     if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
     # What the app logged (warnings and errors from JavaScript, crashes)
     adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1 || true
+    if ! $passed; then
+      # In the job's log too, as its artifacts may not be at hand: what the app logged, and the texts on the screen
+      echo "--- $name: the app's log (last 60 lines)"
+      tail -60 "$out/logcat.txt"
+      echo "--- $name: texts on the screen"
+      maestro hierarchy 2>/dev/null | grep -oE '"(text|accessibilityText|hintText)" *: *"[^"]+"' | sort -u | head -60 || true
+      echo "--- $name: the app's process"
+      adb shell pidof com.ahaslinger.recipebuddy || echo "not running"
+    fi
     echo "::endgroup::"
     $passed && break
   done
