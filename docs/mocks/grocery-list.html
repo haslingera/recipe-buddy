@@ -1363,9 +1363,9 @@ kbd{font:12px/18px SourceSans3_500Medium;color:var(--color-muted);border:1px sol
 .finger{position:absolute;width:44px;height:44px;border-radius:50%;background:rgb(42 29 22/.14);border:2px solid rgb(42 29 22/.22);z-index:9;pointer-events:none}
 /* toast with an action (5A) */
 .tst{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:var(--space-m);background:var(--color-text);color:var(--color-background);border-radius:var(--radius-medium);padding:12px 20px 12px 12px;box-shadow:var(--shadow-raised);z-index:7;white-space:nowrap}
-.tst .disc{width:28px;height:28px;border-radius:50%;background:var(--color-green);display:grid;place-items:center;flex:none}.tst .disc svg{width:20px;height:20px}
+.tst .disc{width:36px;height:36px;border-radius:50%;background:var(--color-green);display:grid;place-items:center;flex:none}.tst .disc svg{width:20px;height:20px}
 .tst .t{font:16px SourceSans3_600SemiBold}
-.tst.bar{left:12px;right:12px;transform:none;border-radius:999px;justify-content:space-between;padding:10px 22px 10px 10px}.tst.bar .act{margin-left:auto}
+.tst.bar{left:12px;right:12px;transform:none;border-radius:999px;justify-content:space-between;padding:12px 20px 12px 12px}.tst.bar .act{margin-left:auto}
 .tst .act{font:16px SourceSans3_600SemiBold;color:var(--color-on-accent);text-decoration:underline;text-underline-offset:3px;margin-left:8px}
 /* fold line */
 .fold{display:flex;align-items:stretch;justify-content:space-between;min-height:44px;font:15px SourceSans3_400Regular;color:var(--color-muted);margin:0 -14px 0 -6px}
@@ -1514,7 +1514,7 @@ document.getElementById('phone').innerHTML=PH.join('');
 const wcap=(id,title,text)=>`<div class="cap">${title}<code>#${id}</code></div><p>${text}</p>`;
 const W=[];
 const wlist=(body,extra='')=>`<div class="wcol"><div class="lt">Grocery list<span class="ib">${ico('dots')}</span></div><div style="max-width:960px" class="wl">${body}</div></div>${extra}`;
-W.push(`<div class="wide"><div class="fr w1280" id="list-1280">${wlist(rows(EN.slice(0,4))+`<div class="hov">${row('200 g','feta')}<div class="acts"><span class="h">${ico('pencil')}</span><span>${ico('x')}</span></div></div>`+rows(EN.slice(5))+line())}${tabbar(1)}${ann(990,268,'hover: pencil changes, cross removes (Undo). The pencil is hovered: its corners follow the row\'s, 4px in (15 − 4 = 11)')}${ann(360,520,'empty line at the end; the list starts at the top')}</div>${wcap('list-1280','The list, with a mouse over a row','Top-aligned like a page; the newest at the end, above the empty line, at every width. A hovered row shows the pencil and the cross at its end (both terracotta, small <code>IconButton</code>s). No add button on the title\'s line any more.')}</div>`);
+W.push(`<div class="wide"><div class="fr w1280" id="list-1280">${wlist(rows(EN.slice(0,4))+`<div class="hov">${row('200 g','feta')}<div class="acts"><span class="h">${ico('pencil')}</span><span>${ico('x')}</span></div></div>`+rows(EN.slice(5))+line())}${tabbar(1)}${ann(990,268,'hover: pencil changes, cross removes (Undo). The pencil is hovered: its corners follow the row\'s, 4px in (15 − 4 = 11)')}${ann(360,520,'empty line at the end; the list starts at the top')}</div>${wcap('list-1280','The list, with a mouse over a row','Top-aligned like a page; the newest at the end, above the empty line, at every width. A hovered row shows the pencil and the cross at its end (muted brown, darker when hovered; <code>IconButton size="row"</code>, 28px, 2px apart). No add button on the title\'s line any more.')}</div>`);
 const dropAt=(top)=>`<div class="drop" style="top:${top}px">${opt('plus',B('oat'),{sel:1,k:['return']})}${opt('clock',B('Oat')+' milk',{k:['tab']})}${opt('plus',B('Oat')+'s')}${opt('plus',B('Oat')+'ly')}</div>`;
 W.push(`<div class="wide"><div class="fr w1280" id="drop-1280">${wlist(rows(EN.slice(0,6))+`<div style="position:relative">${line({on:1,text:typed('oat',' milk')})}${dropAt(42)}</div>`)}${tabbar(1)}${ann(545,357,'your words first, chosen: Return adds them')}${ann(545,397,'Tab takes the grey word (here: Oat milk) and adds it')}</div>${wcap('drop-1280','Typing in the empty line','The card opens under the line once you type, its left edge on the text. The highlighted row (pressed beige) is what Return adds; the <kbd>tab</kbd> keycap marks what Tab adds, shown in grey after the cursor. ↑/↓ move the highlight and the return keycap with it.')}</div>`);
 const LONG=EN.concat([['','Apples'],['500 g','yoghurt'],['','Oats'],['','Washing-up liquid'],['3','lemons'],['','Parmesan']]);
@@ -1553,7 +1553,7 @@ document.getElementById('keys').innerHTML=K.map((r,i)=>`<tr>${r.map(c=>i?`<td>${
 const M=[
  ['What','Moves','Time','Curve','Reduced motion'],
  ['Press a row','The row\'s rounded shape turns pressed beige under the finger','at once','–','same'],
- ['Tick','Mark fills green and grows; check drawn; text to muted and the line through (CheckRow\'s own, unchanged but the colour)','fill 150 ms (<code>fast</code>), check drawn 250 ms; text colour 150 ms','grow','jumps'],
+ ['Tick','Mark fills green and grows; check drawn; text to muted and the line through (CheckRow\'s own, unchanged but the colour)','fill 250 ms (<code>base</code>), check drawn after 80 ms; text colour with the fill (250 ms); untick 200 ms (<code>back</code>)','grow','jumps'],
  ['Untick','The same in reverse','200 ms (<code>back</code>)','grow','jumps'],
  ['Add (Return or chip)','The written line stays where it was typed and becomes a row (<code>still</code>); a new empty line\'s room opens under it and it fades in. On a phone the page follows its end, so the list glides up by one row.','250 ms (<code>base</code>)','room','jumps'],
  ['Amount adds up','"500 g" becomes "700 g": the number rises 4px and settles, nothing else moves','250 ms','grow','jumps'],

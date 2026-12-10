@@ -97,8 +97,12 @@ export function CheckRow({
   const room = (height - mark) / 2;
 
   // Done: crossed out and muted, so the rows still to do stand out. Chosen (done false): the text stays as it is
-  const color = done && checked ? colors.muted : colors.text;
+  // It fades with the mark's fill, so the colour moves with the tick instead of switching
+  const color = done && !mixed ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
   const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, done && checked && styles.crossed];
+  // As much room above the first line as the row has around a single one, so a wrapped label or a hint keeps the mark
+  // as far from the top as in a row of one line
+  const lineHeight = small ? smallLine : line;
 
   const content = (
     // Mark and text are one block, centered in the row, with the mark beside the first line: a label that wraps grows
@@ -147,7 +151,9 @@ export function CheckRow({
           styles.row,
           styles.withTrailing,
           trailingSize === 'row' && styles.withRowTrailing,
-          { minHeight: trailingRow[trailingSize].height, paddingStart: trailingRow[trailingSize].room, marginStart: -trailingRow[trailingSize].room, marginEnd: -trailingInset },
+          { minHeight: trailingRow[trailingSize].height, paddingVertical: (trailingRow[trailingSize].height - lineHeight) / 2, paddingStart: trailingRow[trailingSize].room, marginStart: -trailingRow[trailingSize].room,
+            // A row of buttons reaches as far past the content's edge as a plain row does, so both end together
+            marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
         ]}
       >
         <Pressable {...press} style={styles.checkPart}>
@@ -165,7 +171,7 @@ export function CheckRow({
         styles.row,
         // Pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row). Its
         // corners are the mark's plus the room around it
-        { minHeight: height, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset, borderRadius: markRadius + room },
+        { minHeight: height, paddingVertical: (height - lineHeight) / 2, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset, borderRadius: markRadius + room },
         fillStyle(interaction(state), fills),
       ]}
     >
@@ -259,7 +265,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.m,
-    paddingVertical: spacing.xs,
   },
   mark: {
     width: mark,

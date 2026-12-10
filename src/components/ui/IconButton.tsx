@@ -73,7 +73,19 @@ export function IconButton({
             : fillStyle(interaction(state), fills),
       ]}
     >
-      <IconComponent size={metrics.icon} color={filled || inverse ? colors.onAccent : tone === 'muted' ? colors.muted : colors.text} />
+      {(state) => (
+        <IconComponent
+          size={metrics.icon}
+          color={
+            filled || inverse
+              ? colors.onAccent
+              : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
+                tone === 'muted' && !(inRow && interaction(state))
+                ? colors.muted
+                : colors.text
+          }
+        />
+      )}
     </Pressable>
   );
 }
@@ -87,9 +99,11 @@ function inverseState(current: ReturnType<typeof interaction>) {
   return current === 'pressed' ? styles.inversePressed : current === 'hovered' ? styles.inverseHovered : null;
 }
 
-// A button in a small list row: the row (36px, corners 15) less 4px all round
+// A button in a small list row: the row (as tall as a small control, corners 15: a mark's 9 and the 6 around it) less
+// 4px all round
 const rowInset = 4;
-const rowMetrics = { height: 36 - 2 * rowInset, icon: 16 };
+const smallRow = controlMetrics('small').height;
+const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon };
 const rowButtonRadius = 15 - rowInset;
 
 const styles = StyleSheet.create({

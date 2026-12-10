@@ -91,6 +91,7 @@ import {
   SheetPresence,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
+import { hoverGroup } from '@/components/ui/interaction';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
@@ -1148,7 +1149,8 @@ function CookingCatalog() {
             onChange={setChecked}
             trailingSize="row"
             trailing={
-              <View style={styles.rowButtons}>
+              // Shown while the row is hovered, as on the grocery list with a mouse
+              <View {...hoverGroup.reveal} style={styles.rowButtons}>
                 <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: t('catalog.sampleIngredient') })} onPress={noop} />
                 <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeItem')} onPress={noop} />
               </View>
@@ -1547,11 +1549,11 @@ function BarTitlePlayground() {
 function IconButtonPlayground() {
   const { t } = useLanguage();
   const [tone, setTone] = useState<(typeof iconTones)[number]>('default');
-  const [size, setSize] = useState<ControlSize>('default');
+  const [size, setSize] = useState<ControlSize | 'row'>('default');
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size === 'small' && 'size="small"', filled && 'filled', floating && 'floating']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating']
     .filter(Boolean)
     .join(' ');
 
@@ -1569,7 +1571,7 @@ function IconButtonPlayground() {
         ))}
       </ListGroup>
       <ListGroup accessibilityRole="radiogroup">
-        {controlSizes.map((value) => (
+        {[...controlSizes, 'row' as const].map((value) => (
           <ListRow key={value} title={value} accessory="radio" selected={size === value} onPress={() => setSize(value)} />
         ))}
       </ListGroup>
@@ -1617,7 +1619,7 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   // A column as narrow as a small phone's, so a long label wraps
   narrow: { maxWidth: 300 },
-  rowButtons: { flexDirection: 'row' },
+  rowButtons: { flexDirection: 'row', gap: 2 },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, fonts, motion, radius, shadow, spacing } from '@/theme';
+import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useShowRowToast, type FloatingKind, type ToastAction } from './floating';
 import { haptics } from './haptics';
 import { CheckDrawing } from './icons';
-import { instantPress } from './interaction';
+import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 
 type Props = {
@@ -28,9 +28,10 @@ type Props = {
   floating?: FloatingKind;
   /**
    * The tab bar's own copy of a floating toast, which it draws above the fade behind it: as wide as the bar (`row`, a
-   * phone), or centered above the bar (`above`).
+   * phone; `replace` where it takes the add button's place, so it waits a moment for the button to slide out), or
+   * centered above the bar (`above`).
    */
-  inBar?: 'row' | 'above';
+  inBar?: 'row' | 'replace' | 'above';
 };
 
 const native = Platform.OS !== 'web';
@@ -62,7 +63,8 @@ export function Toast(props: Props) {
 
 function ToastView({ visible, title, text, action, inBar }: Props) {
   const reduce = useReduceMotion();
-  const inActionRow = inBar === 'row';
+  const inActionRow = inBar === 'row' || inBar === 'replace';
+  const replacing = inBar === 'replace';
   const [shown] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [drawn, setDrawn] = useState(visible ? 1 : 0);
@@ -93,14 +95,29 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
     }
     const arrive = visible;
     const animation = Animated.parallel([
-      Animated.timing(shown, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive && inActionRow ? replaceDelay : 0, easing: curve, useNativeDriver: native }),
-      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay + (inActionRow ? replaceDelay : 0) : 0, easing: drawCurve, useNativeDriver: false }),
+      Animated.timing(shown, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive && replacing ? replaceDelay : 0, easing: curve, useNativeDriver: native }),
+      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay + (replacing ? replaceDelay : 0) : 0, easing: drawCurve, useNativeDriver: false }),
     ]);
     animation.start(({ finished }) => {
       if (finished && !arrive) setMounted(false);
     });
     return () => animation.stop();
-  }, [visible, reduce, shown, line, inActionRow]);
+  }, [visible, reduce, shown, line, replacing]);
+
+  // With a keyboard, Cmd+Z or Ctrl+Z does what the action says while the toast shows, unless a text field is being typed in
+  const hasAction = Boolean(kept.action);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || !hasAction) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (typing || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      press.current?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, hasAction]);
 
   if (!mounted) return null;
   return (
@@ -139,10 +156,13 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
               haptics.tap();
               press.current?.();
             }}
-            hitSlop={spacing.s}
-            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+            hitSlop={spacing.xs}
+            // Hover and pressed are a light wash on the dark toast, as for a button on the accent
+            style={(state) => [styles.action, interaction(state) === 'pressed' ? styles.actionPressed : interaction(state) === 'hovered' ? styles.actionHovered : null]}
           >
-            <NativeText style={styles.actionLabel}>{kept.action}</NativeText>
+            <Text variant="bodyStrong" color={colors.onAccent} numberOfLines={1} style={styles.actionLabel}>
+              {kept.action}
+            </Text>
           </Pressable>
         ) : null}
       </Animated.View>
@@ -170,8 +190,9 @@ const styles = StyleSheet.create({
   toastInRow: { borderRadius: radius.pill, paddingStart: spacing.s + spacing.xs },
   disc: { width: disc, height: disc, borderRadius: disc / 2, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   texts: { flexShrink: 1, flexGrow: 1 },
-  // At the end, as tall as the toast's line of text, with room to press around it
-  action: { marginStart: spacing.s, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs },
-  actionPressed: { opacity: 0.6 },
-  actionLabel: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 22, color: colors.onAccent, textDecorationLine: 'underline' },
+  // At the end, with room around its label for the wash and for a finger
+  action: { marginStart: spacing.xs, paddingVertical: spacing.xs, paddingHorizontal: spacing.s, marginEnd: -spacing.s, borderRadius: radius.pill },
+  actionHovered: { backgroundColor: colors.onAccentWashHover },
+  actionPressed: { backgroundColor: colors.onAccentWashPressed },
+  actionLabel: { textDecorationLine: 'underline' },
 });

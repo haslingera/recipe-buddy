@@ -365,14 +365,22 @@ export function useShowRowToast(toast: RowToast | null) {
   useEffect(() => {
     press.current = onPress;
   }, [onPress]);
+  // Only while the page is in front, so a toast (and its Undo) doesn't stay over the next page
+  const [inFront, setInFront] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setInFront(true);
+      return () => setInFront(false);
+    }, []),
+  );
   useEffect(() => {
-    if (title === undefined || kind === undefined) return;
+    if (title === undefined || kind === undefined || !inFront) return;
     const mine: RowToast = { title, text, kind, action: actionLabel === undefined ? undefined : { label: actionLabel, onPress: () => press.current?.() } };
     setRowToast(mine);
     return () => {
       if (rowToast === mine) setRowToast(null);
     };
-  }, [title, text, kind, actionLabel]);
+  }, [title, text, kind, actionLabel, inFront]);
 }
 
 /** The toast for the tab bar to show in the add button's row, or null (see `useShowRowToast`). */

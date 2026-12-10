@@ -300,7 +300,7 @@ export function TabBar({
             title={keptToast.title}
             text={keptToast.text}
             action={keptToast.action}
-            inBar={compact ? 'row' : 'above'}
+            inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
           />
         </Animated.View>
       ) : null}
