@@ -25,8 +25,8 @@ type Props = {
   label?: string;
   /**
    * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open and ticked: a line on the
-   * list being changed in place, its mark the row's own box as it is (a ticked one keeps its check; only its words lose
-   * the line through them while they are written in).
+   * list being changed in place, looking as the row does: a ticked one keeps its check, and its words stay crossed out
+   * and muted while they are written in.
    */
   mark?: 'add' | 'open' | 'ticked';
   /**
@@ -176,7 +176,7 @@ export function ListLine({
           {...oneLine(field)}
           // The caret is enough: no frame or ring on the web (WebStyles)
           {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
-          style={[textStyles.body, styles.input, oneLineStyle]}
+          style={[textStyles.body, styles.input, oneLineStyle, kind === 'ticked' && styles.crossed]}
         />
       </View>
     </View>
@@ -221,6 +221,8 @@ const styles = StyleSheet.create({
   },
   mark: { width: mark, height: mark },
   text: { flex: 1, justifyContent: 'center' },
+  // A ticked row's words, as `CheckRow` shows them
+  crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
   ghostRow: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 6 },
   ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed, includeFontPadding: false },

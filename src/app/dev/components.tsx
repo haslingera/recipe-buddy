@@ -1814,7 +1814,7 @@ function ListWritingPlayground() {
           <ListLine value={`400 g ${name}`} onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
         </View>
       </Specimen>
-      <Specimen name='ListLine mark="ticked" (a ticked row being changed: it keeps its check, its words without the line through them)'>
+      <Specimen name='ListLine mark="ticked" (a ticked row being changed: it keeps its check and its crossed-out, muted words)'>
         <View style={styles.narrow}>
           <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
         </View>

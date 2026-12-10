@@ -124,8 +124,6 @@ export default function GroceriesScreen() {
   const [handedOver, setHandedOver] = useState<{ text: string; items: number; rows: number; quick: boolean } | null>(null);
   const writing = handedOver ? '' : line;
   const [change, setChange] = useState('');
-  // The suggestions under a line show once something was typed or deleted in it, not on just landing there
-  const [typedHere, setTypedHere] = useState(() => atlasScene('typing') || atlasScene('onList'));
   // How tall the chips on the keyboard are, for the page to keep that room at its end
   const [chipHeight, setChipHeight] = useState(0);
   const newLine = useRef<ListLineRef>(null);
@@ -166,13 +164,14 @@ export default function GroceriesScreen() {
   };
   const suggestions: LineSuggestions = useMemo(() => {
     const empty = { rows: [], tab: null, ghost: '' };
-    if (!items || !active || !typedHere) return empty;
+    if (!items || !active) return empty;
     // With a real keyboard only the first longer name shows, as the faint rest of the line that Tab takes; the chips on
     // an on-screen keyboard show them all
     if (active === 'new') return lineSuggestions(history, dictionary, written(writing), items);
-    if (!editing) return empty;
+    // A row being changed shows its completion as soon as the writing is in it; a crossed-off one shows none
+    if (!editing || editing.ticked) return empty;
     return lineSuggestions(history, dictionary, written(change), items, { editing: editing.name });
-  }, [items, active, typedHere, history, dictionary, writing, change, editing]);
+  }, [items, active, history, dictionary, writing, change, editing]);
 
   const typeIn = (next: string) => {
     // Typing on before the added row is there: the line takes only what was typed after the added text
@@ -180,7 +179,6 @@ export default function GroceriesScreen() {
       setHandedOver(null);
       next = next.startsWith(handedOver.text) ? next.slice(handedOver.text.length) : next;
     }
-    setTypedHere(true);
     if (active === 'new') setLine(next);
     else setChange(next);
   };
@@ -240,7 +238,6 @@ export default function GroceriesScreen() {
     setHandedOver({ text, items: itemCount, rows: open.length, quick });
     setLine(text);
     add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
-    setTypedHere(false);
   };
   const removeRows = (gone: GroceryRow[]) => {
     if (!gone.length) return;
@@ -267,7 +264,6 @@ export default function GroceriesScreen() {
   const startEditing = (row: GroceryRow) => {
     activate(row.key);
     setChange(rowText(row));
-    setTypedHere(false);
   };
   // The line being changed is saved as it is: emptied, it is removed, without a toast (the person just cleared it)
   // Lines emptied and removed: they close empty, as they were left, rather than showing their old name on the way out
@@ -300,7 +296,6 @@ export default function GroceriesScreen() {
   const goTo = (target: GroceryRow | 'new' | null) => {
     if (target === 'new') {
       activate('new');
-      setTypedHere(false);
       newLine.current?.focus();
     } else if (target) startEditing(target);
   };
@@ -335,7 +330,6 @@ export default function GroceriesScreen() {
     }
     // Changing a line: the suggestion goes into it, and the line stays open to go on
     setChange(entry.source === 'typed' ? change : withSuggestion(written(change), entry.name, language));
-    setTypedHere(false);
   };
   const onReturn = () => {
     if (active === 'new') {
@@ -377,7 +371,6 @@ export default function GroceriesScreen() {
     const filled = withSuggestion(written(active === 'new' ? line : change), tab.name, language);
     if (active === 'new') setLine(filled);
     else setChange(filled);
-    setTypedHere(false);
   };
   const onArrow = (direction: 'up' | 'down') => {
     step(direction);
@@ -429,7 +422,6 @@ export default function GroceriesScreen() {
     // Only for the picture: set without the blur bookkeeping, which can't be touched while drawing
     setActive(writable[0].key);
     setChange(`${rowText(writable[0]).slice(0, -2)}`);
-    setTypedHere(true);
   }
 
   const row = (entry: GroceryRow) => {
