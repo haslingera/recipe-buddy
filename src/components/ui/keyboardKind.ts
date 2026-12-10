@@ -4,19 +4,12 @@ import { Platform } from 'react-native';
 import { useHasTouch } from './interaction';
 
 /**
- * What a person types with: `screen`, a keyboard drawn on the screen (a phone), or `physical`, a real one (a computer,
- * a tablet with a keyboard attached). It decides where suggestions show (chips riding on the on-screen keyboard, or a
+ * What a person types with: `screen`, a keyboard drawn on the screen (a touch device), or `physical`, a real one (a
+ * computer with a mouse). It decides where suggestions show (chips riding on the on-screen keyboard, or a
  * list under the line being written) and where a list you write in sits (at the bottom, near the thumb, or at the top).
  */
 export type KeyboardKind = 'screen' | 'physical';
 
-// On the web the browser doesn't say which keyboard there is, so it is read from what happens. A keyboard on the screen
-// takes part of the window while a field is focused: that means `screen`. Keys a real keyboard sends (letters, Tab,
-// arrows; an on-screen keyboard sends its letters as "composition", key code 229) while nothing covers the window
-// mean `physical`. A focus alone decides nothing: a field can be focused with no keyboard coming (a page that just
-// opened, Android's back putting the keyboard away), and guessing from that switched a phone to the computer layout
-let noScreenKeyboard = false;
-const listeners = new Set<() => void>();
 // Whether a keyboard on the screen is up (web). From a field's focus it counts as up for a while, as the keyboard is on
 // its way; once the window was seen covered, it counts as up exactly while it is
 let screenKeyboardUp = false;
@@ -29,12 +22,6 @@ const typingIn = (element: EventTarget | null | undefined) => {
   const node = element as HTMLElement | null | undefined;
   return !!node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || !!node.isContentEditable);
 };
-
-function setKind(none: boolean) {
-  if (none === noScreenKeyboard) return;
-  noScreenKeyboard = none;
-  listeners.forEach((listener) => listener());
-}
 
 function setUp(up: boolean) {
   if (up === screenKeyboardUp) return;
@@ -74,7 +61,6 @@ function watch() {
     if (covered()) {
       seen = true;
       setUp(true);
-      setKind(false);
     } else if (seen) {
       seen = false;
       setUp(false);
@@ -84,7 +70,7 @@ function watch() {
     if (!typingIn(event.target)) return;
     clearTimeout(timer);
     seen = covered();
-    setUp(!noScreenKeyboard || seen);
+    setUp(true);
     // No keyboard came: nothing is covered (a field focused by the page, or a real keyboard)
     timer = setTimeout(() => {
       if (document.activeElement === event.target && !covered()) setUp(false);
@@ -96,26 +82,8 @@ function watch() {
     seen = false;
     setUp(false);
   });
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (!typing() || covered() || event.isComposing || event.keyCode === 229) return;
-      if (event.key.length === 1 || event.key === 'Tab' || event.key.startsWith('Arrow')) {
-        setKind(true);
-        setUp(false);
-      }
-    },
-    { capture: true },
-  );
 }
 watch();
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
 
 function subscribeUp(listener: () => void) {
   upListeners.add(listener);
@@ -133,14 +101,12 @@ export function useScreenKeyboardUp(): boolean {
   );
 }
 
-/** See `KeyboardKind`. Always `screen` on iOS and Android. */
+/**
+ * See `KeyboardKind`. Decided by the device, as everything that differs between a finger and a mouse in the kit
+ * (`useHasTouch`): a touch screen (always on iOS and Android) types on the screen, a mouse comes with a real keyboard. It
+ * is known as the page opens and doesn't change while one writes. A tablet with a keyboard attached counts as touch
+ * (chips, no Tab completion), which still works.
+ */
 export function useKeyboardKind(): KeyboardKind {
-  const touch = useHasTouch();
-  const none = useSyncExternalStore(
-    subscribe,
-    () => noScreenKeyboard,
-    () => false,
-  );
-  if (Platform.OS !== 'web') return 'screen';
-  return touch && !none ? 'screen' : 'physical';
+  return useHasTouch() ? 'screen' : 'physical';
 }

@@ -448,7 +448,6 @@ export default function GroceriesScreen() {
           match: entry.match,
           onList: entry.onList,
           note: entry.onList ? t('groceries.onListNote') : undefined,
-          keys: [...(index === highlight ? [t('groceries.keyReturn')] : []), ...(index === suggestions.tab ? [t('groceries.keyTab')] : [])],
         }))}
         highlighted={highlight}
         onHighlight={(index) => {
@@ -477,7 +476,6 @@ export default function GroceriesScreen() {
               placeholder=""
               label={t('groceries.edit', { name: entry.name })}
               ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
-              tabLabel={t('groceries.keyTab')}
               onReturn={onReturn}
               onTab={onTab}
               onFill={onFill}
@@ -575,7 +573,6 @@ export default function GroceriesScreen() {
         onChangeText={typeIn}
         placeholder={any ? t('groceries.addLine') : t('groceries.emptyLine')}
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
-        tabLabel={t('groceries.keyTab')}
         onFocus={() => {
           if (activeNow.current !== 'new') {
             activate('new');

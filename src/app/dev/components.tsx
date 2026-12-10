@@ -30,7 +30,6 @@ import {
   Composer,
   ChipDock,
   FoldLine,
-  Keycap,
   ListLine,
   SuggestionCard,
   SwipeAway,
@@ -1775,8 +1774,8 @@ function ListWritingPlayground() {
     setLine('');
   };
   const cardRows = [
-    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase(), icon: PlusIcon, keys: [t('groceries.keyReturn')] },
-    { key: 'name', label: name, icon: ClockIcon, match: [0, Math.min(2, name.length)] as [number, number], keys: [t('groceries.keyTab')] },
+    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase(), icon: PlusIcon },
+    { key: 'name', label: name, icon: ClockIcon, match: [0, Math.min(2, name.length)] as [number, number] },
     { key: 'on', label: t('tabs.groceries'), icon: CheckIcon, onList: true, note: t('groceries.onListNote') },
   ];
   return (
@@ -1799,7 +1798,6 @@ function ListWritingPlayground() {
             onChangeText={setLine}
             placeholder={rows.length ? t('groceries.addLine') : t('groceries.emptyLine')}
             ghost={ghost}
-            tabLabel={t('groceries.keyTab')}
             onReturn={() => add(line)}
             onTab={() => {
               if (!ghost) return false;
@@ -1828,14 +1826,8 @@ function ListWritingPlayground() {
           ))}
         </View>
       </Specimen>
-      <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first with return, the completion with tab, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
+      <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first, then the completion Tab takes, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
         <SuggestionCard rows={cardRows} highlighted={highlighted} onHighlight={setHighlighted} onPick={setHighlighted} label={t('groceries.suggestions')} />
-      </Specimen>
-      <Specimen name="Keycap">
-        <View style={styles.rowButtons}>
-          <Keycap label={t('groceries.keyReturn')} />
-          <Keycap label={t('groceries.keyTab')} />
-        </View>
       </Specimen>
       <Specimen name="FoldLine (the whole line shows or hides; the caret turns over; the action at its end has its own 44px room)">
         <View style={styles.narrow}>

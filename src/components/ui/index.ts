@@ -35,7 +35,6 @@ export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton, rowButtonGap } from './IconButton';
-export { Keycap } from './Keycap';
 export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
 export { ListLine, lineCardStart, type ListLineRef } from './ListLine';
 export { Highlight } from './Highlight';

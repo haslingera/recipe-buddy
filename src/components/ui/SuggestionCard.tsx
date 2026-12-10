@@ -5,7 +5,6 @@ import { colors, fonts, motion, radius, shadow, spacing } from "@/theme";
 
 import { Appear } from "./Appear";
 import type { Icon } from "./icons";
-import { Keycap } from "./Keycap";
 import { Text } from "./Text";
 
 export type SuggestionCardRow = {
@@ -17,8 +16,6 @@ export type SuggestionCardRow = {
   match?: [start: number, end: number] | null;
   /** A short green note at the end, e.g. "on the list". */
   note?: string;
-  /** Keys that take this row, shown as keycaps at its end ("return", "tab"). */
-  keys?: string[];
   /** Shown green: on the list already. */
   onList?: boolean;
 };
@@ -36,7 +33,7 @@ type Props = {
 
 /**
  * Suggestions in a small card under a line being written, with a real keyboard (`useKeyboardKind` physical): a row per
- * suggestion with its icon, the typed part semibold and the keys that take it. The highlighted row is what Return takes;
+ * suggestion with its icon, the typed part semibold. The highlighted row is what Return takes;
  * ↑ and ↓ move it (the screen does). Pressing a row takes it without taking the focus from the line.
  */
 export function SuggestionCard({
@@ -109,9 +106,6 @@ export function SuggestionCard({
                   {row.note}
                 </Text>
               ) : null}
-              {row.keys?.map((key) => (
-                <Keycap key={key} label={key} />
-              ))}
             </Pressable>
           );
         })}

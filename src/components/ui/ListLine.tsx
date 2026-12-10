@@ -6,7 +6,6 @@ import { colors, textStyles } from '@/theme';
 
 import { CheckMark } from './CheckRow';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
-import { Keycap } from './Keycap';
 import { Text } from './Text';
 
 /** The line's text field, to focus or blur it. */
@@ -33,8 +32,6 @@ type Props = {
    * (only with a real keyboard; web).
    */
   ghost?: string;
-  /** The name printed on the key after the ghost, e.g. "tab" (from the translations). */
-  tabLabel?: string;
   /** Return (Enter): the keyboard stays up for the next line. */
   onReturn?: () => void;
   /** Tab; return true to keep the focus here. */
@@ -68,7 +65,6 @@ export function ListLine({
   label,
   mark: kind = 'add',
   ghost,
-  tabLabel = '',
   onReturn,
   onTab,
   onFill,
@@ -144,7 +140,6 @@ export function ListLine({
               <Text style={styles.hidden}>{value}</Text>
               {ghost}
             </Text>
-            {tabLabel ? <Keycap label={tabLabel} /> : null}
           </View>
         ) : null}
         <TextInput
