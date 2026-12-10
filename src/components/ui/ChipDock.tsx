@@ -33,7 +33,12 @@ export function ChipDock({ options, selectedKeys, onSelect, above, onHeight }: P
   const row = (
     <View pointerEvents="box-none" onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}>
       {above ? <View pointerEvents="box-none">{above}</View> : null}
-      <View style={styles.band}>
+      <View
+        style={styles.band}
+        // The line keeps the focus while a chip is pressed (web: a press would otherwise move it away first, and the
+        // chips would go with the keyboard before the press arrived)
+        {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+      >
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Scrim id="chipDockScrim" />
         </View>

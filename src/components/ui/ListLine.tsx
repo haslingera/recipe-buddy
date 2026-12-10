@@ -9,7 +9,9 @@ import { noAutofill, oneLine, oneLineStyle } from './interaction';
 import { Keycap } from './Keycap';
 import { Text } from './Text';
 
-type FieldRef = ComponentRef<typeof TextInput>;
+/** The line's text field, to focus or blur it. */
+export type ListLineRef = ComponentRef<typeof TextInput>;
+type FieldRef = ListLineRef;
 
 /** What a key did on the line: `true` when the screen used it, so the field does nothing more with it. */
 type Handled = boolean | void;
@@ -33,10 +35,14 @@ type Props = {
   tabLabel?: string;
   /** Return (Enter): the keyboard stays up for the next line. */
   onReturn?: () => void;
-  /** Tab, or → at the end of the text; return true to keep the focus here. */
+  /** Tab; return true to keep the focus here. */
   onTab?: () => Handled;
+  /** → at the end of the text while a ghost shows: put the ghost into the line (nothing is added). */
+  onFill?: () => void;
   /** ↑ or ↓; return true when the screen moved somewhere (or through a list), so the caret stays. */
   onArrow?: (direction: 'up' | 'down') => Handled;
+  /** Escape (a real keyboard): leave the line without changing it. */
+  onEscape?: () => void;
   /** Backspace on an empty line (pressed, not held down). */
   onBackspaceEmpty?: () => void;
   onFocus?: () => void;
@@ -62,8 +68,10 @@ export function ListLine({
   tabLabel = '',
   onReturn,
   onTab,
+  onFill,
   onArrow,
   onBackspaceEmpty,
+  onEscape,
   onFocus,
   onBlur,
   autoFocus,
@@ -76,6 +84,11 @@ export function ListLine({
     const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
     const { key } = native;
     if (native.metaKey || native.ctrlKey || native.altKey) return;
+    if (key === 'Escape' && onEscape) {
+      onEscape();
+      event.preventDefault();
+      return;
+    }
     if (key === 'Backspace') {
       // A held key deletes letters, never the line before it
       if (!value && !native.repeat) onBackspaceEmpty?.();
@@ -84,8 +97,8 @@ export function ListLine({
     const handled =
       key === 'Tab' && !native.shiftKey
         ? onTab?.()
-        : key === 'ArrowRight' && ghost && caretAtEnd
-          ? onTab?.()
+        : key === 'ArrowRight' && ghost && caretAtEnd && onFill
+          ? (onFill(), true)
           : key === 'ArrowUp'
             ? onArrow?.('up')
             : key === 'ArrowDown'

@@ -2,38 +2,83 @@ import { expect, test } from '@playwright/test';
 
 import { collectErrors, writeRecipe } from './helpers';
 
-test('typed items of the same name add up, tick off into their own line and can be removed', async ({ page }) => {
+test('items are written into the list, add up, cross off in place, fold away and come back with Undo', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
-  await expect(page.getByText('Nothing on the list')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Add item' }).click();
-  const field = page.getByPlaceholder('Item, e.g. 500 g flour');
-  await field.fill('500 g flour');
-  await field.press('Enter');
-  await field.fill('200 g flour');
-  await field.press('Enter');
-  await field.fill('Milk');
-  await field.press('Enter');
-  await field.press('Enter');
+  // The list is empty: only the line to write in, with its own question
+  const line = page.getByPlaceholder('What do you need?');
+  await line.click();
+  await line.pressSequentially('500 g flour');
+  await line.press('Enter');
+  const next = page.getByPlaceholder('Add…');
+  await next.pressSequentially('200 g flour');
+  await next.press('Enter');
+  await next.pressSequentially('Milk');
+  await next.press('Enter');
+  // Return on the empty line puts the keyboard away
+  await next.press('Enter');
 
   await expect(page.getByRole('checkbox', { name: '700 g flour' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Grocery list, 2' })).toBeVisible();
 
+  // Crossed off, it stays where it is until the list is left
   await page.getByRole('checkbox', { name: '700 g flour' }).click();
-  await expect(page.getByText('Ticked off · 1')).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Grocery list, 1' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Show' }).click();
   await expect(page.getByRole('checkbox', { name: '700 g flour' })).toBeChecked();
-  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Grocery list, 1' })).toBeVisible();
+  await page.getByRole('tab', { name: /Recipes/ }).click();
+  await page.getByRole('tab', { name: /Grocery list/ }).click();
+  await expect(page.getByRole('button', { name: 'Ticked off · 1' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: '700 g flour' })).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
+
+  // Clear takes what was ticked off away, and Undo brings it back
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('button', { name: /Ticked off/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Ticked off · 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ticked off · 1' }).click();
+  await expect(page.getByRole('checkbox', { name: '700 g flour' })).toBeChecked();
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
-  await expect(page.getByText(/Ticked off/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ticked off · 1' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('with a real keyboard, Tab takes the suggestion and a line is changed in place', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'computer', 'A real keyboard');
+  const errors = collectErrors(page);
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  await line.click();
+  await line.pressSequentially('2 chickp');
+  await expect(page.getByRole('menuitem', { name: /Chickpeas/ })).toBeVisible();
+  await line.press('Tab');
+  await expect(page.getByRole('checkbox', { name: '2 chickpeas' })).toBeVisible();
+
+  // From the empty line, ↑ goes into the line above; Return saves it there
+  const next = page.getByPlaceholder('Add…');
+  await next.press('ArrowUp');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Delete');
+  await page.keyboard.type('3');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
+
+  // Escape leaves a line as it was
+  await next.click();
+  await next.press('ArrowUp');
+  await page.keyboard.type(' and more');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
+
+  // The cross on a hovered row removes it, with Undo
+  await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
+  await page.getByRole('button', { name: 'Remove chickpeas' }).click();
+  await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

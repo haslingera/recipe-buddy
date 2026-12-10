@@ -1,208 +1,429 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import {
   Appear,
-  Card,
   CheckRow,
-  Composer,
+  ChipDock,
   Divider,
-  EmptyState,
+  FoldLine,
   HeaderActions,
   IconButton,
+  ListLine,
+  type ListLineRef,
   Menu,
   PageHeader,
   Presence,
   Screen,
-  Text,
-  TextLink,
+  SuggestionCard,
+  SwipeAway,
+  Toast,
   useCompact,
+  useKeyboardKind,
   useScreenVisit,
 } from '@/components/ui';
+import { CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { BasketIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@/components/ui/icons';
+import { useToggleValue } from '@/components/ui/useToggleValue';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
-import { grocerySuggestions, newestLast, onList, type GroceryRow } from '@/lib/groceries';
-import type { GroceryItem } from '@/types/recipe';
-import { dictionaryIn, groceryStaples } from '@/lib/groceryDictionary';
+import { boughtBeforeFor, lineSuggestions, onList, withSuggestion, type GroceryRow, type LineSuggestions, type WrittenLine } from '@/lib/groceries';
+import { dictionaryIn } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
-import { forget, useBoughtBefore, useGroceries } from '@/lib/useGroceries';
+import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { labelGap, spacing } from '@/theme';
+import { motion, spacing } from '@/theme';
+
+// The room the page keeps at its end for the Undo toast on a phone, so it never covers the empty line
+const toastRoom = 64;
 
 /**
- * The grocery list: what is still to buy, then what is ticked off, folded into one line after a hairline until it is
- * asked for. Pressing a row ticks it and it moves there at once; "Remove" (once unfolded) takes the ticked ones off for good. The floating + opens a panel on the keyboard that
- * takes one line after another ("500 g flour"), with suggestions to tap: things bought before and a dictionary of
- * groceries. Holding a row (or, with a mouse, its pencil) edits it in the same panel. The screen stays on while it is open.
+ * The grocery list, written like a note on the fridge: the rows still to buy, then an empty line that is always there
+ * to write the next thing in, then what was ticked off, folded into one line under a hairline. Tapping a row crosses it
+ * off; it stays where it is until the list is left, so a mis-tap is fixed on the spot. Holding a row (with a mouse, its
+ * pencil) changes it in place. Swiping a row to the left (with a mouse, its cross) removes it, with Undo. While a line is
+ * written, suggestions ride on the on-screen keyboard as chips, or, with a real keyboard, show in a card under the line
+ * (Return adds what was typed, Tab the suggestion). The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
   const compact = useCompact();
   const hasTouch = useHasTouch();
+  const keyboard = useKeyboardKind();
   const { t, language } = useLanguage();
   const visit = useScreenVisit();
-  const { items, rows, add, tick, edit, remove } = useGroceries();
-  const history = useBoughtBefore();
-  // Adding (the panel on the keyboard), or editing one row (by its key). The screen atlas can open it typing (see
-  // src/lib/atlas/frame.web.ts); it stays open there, as only one of its frames can have the focus
-  const [shownTyping] = useState(() => atlasScene('typing'));
-  const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
-  const [composing, setComposing] = useState<{ editing: string | null } | null>(shownTyping ? { editing: null } : null);
-  const [text, setText] = useState('');
-  // What was ticked off is folded into one line after the list until it is asked for, every time the page opens
-  const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
-  const [composerHeight, setComposerHeight] = useState(0);
-  const editing = composing?.editing ? (rows?.open.find((row) => row.key === composing.editing) ?? rows?.ticked.find((row) => row.key === composing.editing) ?? null) : null;
 
-  // Kept on while shopping: only while this page is the one in front
+  // Rows ticked during this visit stay where they were, crossed out, until the list is left
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
+  const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
   const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      return () => setFocused(false);
+      return () => {
+        setFocused(false);
+        setKept(new Set());
+        setTickedOpen(false);
+      };
     }, []),
   );
+  // Kept on while shopping: only while this page is the one in front
   useStayAwake(focused);
 
-  // On a phone there is nothing to see for editing, so a line under the list says how, until it has been done once
-  const [editHint, setEditHint] = useState(() => !readFlag(editHintKey));
-  const openEditor = (row: GroceryRow) => {
-    setText(formatIngredientLine({ amount: row.amount, unit: row.unit, name: row.name }, language));
-    setComposing({ editing: row.key });
-  };
-  const startEditing = (row: GroceryRow) => {
-    if (editHint) {
-      setEditHint(false);
-      writeFlag(editHintKey);
-    }
-    openEditor(row);
-  };
-  const item = (row: GroceryRow) => ({
-    key: row.key,
-    node: (
-      <CheckRow
-        value={groceryQuantity(row, language) || undefined}
-        label={shownIngredientName(row.name, Boolean(groceryQuantity(row, language)))}
-        checked={row.ticked}
-        // Ticking is what a row is for while shopping: it moves to the other section at once
-        onChange={(checked) => tick(row, checked)}
-        onLongPress={() => startEditing(row)}
-        // With a mouse there is no holding: a pencil shows while the row is hovered
-        trailing={
-          hasTouch ? undefined : (
-            <View {...hoverGroup.reveal}>
-              <IconButton size="small" icon={PencilSimpleIcon} label={t('groceries.edit', { name: row.name })} onPress={() => startEditing(row)} />
-            </View>
-          )
-        }
-      />
-    ),
-  });
-
-  // What is typed: its name part decides the suggestions, its amount goes along with a suggestion tapped
-  const typed = parseIngredientLine(text);
+  const { items, rows, add, tick, edit, remove, restore } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  const history = useBoughtBefore();
   const dictionary = useMemo(() => dictionaryIn(language), [language]);
-  const staples = useMemo(() => groceryStaples.map((entry) => entry[language]), [language]);
-  // What was just added counts as on the list at once: the field empties right away while the list only has it a moment
-  // later, and in between it would show as a chip to add and then go (a flicker)
-  const [justAdded, setJustAdded] = useState<string[]>([]);
-  // Once the list has it, it speaks for itself
-  if (items && justAdded.some((name) => onList(name, items))) setJustAdded(justAdded.filter((name) => !onList(name, items)));
-  const listed = useMemo(() => [...(items ?? []), ...justAdded.map(pendingItem)], [items, justAdded]);
-  const suggestions = useMemo(
-    () => grocerySuggestions(history, dictionary, typed.amount === null ? text : typed.name, listed, staples),
-    [history, dictionary, staples, text, typed.amount, typed.name, listed],
-  );
-  const close = () => {
-    if (shownTyping) return;
-    setComposing(null);
-    setText('');
-    setJustAdded([]);
+
+  // Which line is being written in: the empty one at the end ('new'), a row by its key, or none
+  const [active, setActive] = useState<string | null>(null);
+  const [line, setLine] = useState(() => (atlasScene('typing') ? 'oa' : ''));
+  const [change, setChange] = useState('');
+  // The suggestions under a line show once something was typed or deleted in it, not on just landing there
+  const [typedHere, setTypedHere] = useState(() => atlasScene('typing'));
+  const [highlight, setHighlight] = useState<number | null>(0);
+  // Whether the highlight was moved on purpose (arrows, mouse): only then Return takes it instead of what was typed
+  const [picked, setPicked] = useState(false);
+  // How tall the chips on the keyboard are, for the page to keep that room at its end
+  const [chipHeight, setChipHeight] = useState(0);
+  const newLine = useRef<ListLineRef>(null);
+  const rowLine = useRef<ListLineRef>(null);
+  // Set while a line is left without saving (Escape), so its blur doesn't save it after all
+  const cancelled = useRef(false);
+
+  // Removed, with Undo for a while
+  const [removed, setRemoved] = useState<{ rows: GroceryRow[] } | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), motion.toast);
+    return () => clearTimeout(timer);
+  }, [removed]);
+
+  const open = useMemo(() => rows?.open ?? [], [rows]);
+  const editing = active && active !== 'new' ? (open.find((row) => row.key === active) ?? null) : null;
+  // A row that went (synced away, removed elsewhere) can't be written in any more
+  if (active && active !== 'new' && rows && !editing) setActive(null);
+
+  // A row as the text it is written as ("500 g flour"), to change it in place
+  const rowText = (row: GroceryRow) => formatIngredientLine({ amount: row.amount, unit: row.unit, name: row.name }, language);
+  const written = (text: string): WrittenLine => {
+    const parts = parseIngredientLine(text);
+    return { text, amount: parts.amount, name: parts.name };
   };
-  const submit = () => {
-    if (editing) {
-      if (typed.name) edit(editing, { name: typed.name, amount: typed.amount, unit: typed.unit });
-      close();
+  const suggestions: LineSuggestions = useMemo(() => {
+    const empty = { rows: [], tab: null, ghost: '' };
+    if (!items || !active || !typedHere) return empty;
+    if (active === 'new') return lineSuggestions(history, dictionary, written(line), items);
+    if (!editing) return empty;
+    const found = lineSuggestions(history, dictionary, written(change), items, { editing: editing.name });
+    // Nothing to show when all it offers is the line as it was
+    return found.rows.length === 1 && found.rows[0].source === 'typed' && change === rowText(editing) ? empty : found;
+  }, [items, active, typedHere, history, dictionary, line, change, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const typeIn = (next: string) => {
+    setTypedHere(true);
+    setHighlight(0);
+    setPicked(false);
+    if (active === 'new') setLine(next);
+    else setChange(next);
+  };
+
+  // ---- Changing the list ----
+
+  const addLine = (text: string) => {
+    const parts = parseIngredientLine(text);
+    if (!parts.name) return;
+    add([{ name: parts.name, amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
+    setLine('');
+    setTypedHere(false);
+    setHighlight(0);
+    setPicked(false);
+  };
+  const removeRows = (gone: GroceryRow[]) => {
+    if (!gone.length) return;
+    remove(gone);
+    setRemoved({ rows: gone });
+  };
+  const undo = () => {
+    if (!removed) return;
+    restore(removed.rows);
+    setRemoved(null);
+  };
+  const toggle = (row: GroceryRow, checked: boolean) => {
+    tick(row, checked);
+    // Ticked here: it stays in its place; unticked from the folded ones: it goes back up into the list
+    if (checked) setKept((current) => new Set([...current, ...row.items.map((item) => item.id)]));
+  };
+
+  // ---- Moving between lines ----
+
+  const startEditing = (row: GroceryRow) => {
+    setActive(row.key);
+    setChange(rowText(row));
+    setTypedHere(false);
+    setHighlight(0);
+    setPicked(false);
+  };
+  // The line being changed is saved as it is: emptied, it is removed (with Undo)
+  const saveChange = () => {
+    if (!editing) return;
+    const parts = parseIngredientLine(change);
+    if (!parts.name) removeRows([editing]);
+    else if (change.trim() !== rowText(editing)) edit(editing, { name: parts.name, amount: parts.amount, unit: parts.unit });
+  };
+  // The rows one can move through with the arrows: those still to buy, not those crossed off in place
+  const writable = open.filter((row) => !row.ticked);
+  const goTo = (target: GroceryRow | 'new' | null) => {
+    if (target === 'new') {
+      setActive('new');
+      setTypedHere(false);
+      setHighlight(0);
+      newLine.current?.focus();
+    } else if (target) startEditing(target);
+  };
+  const step = (direction: 'up' | 'down') => {
+    if (active === 'new') {
+      if (direction === 'up' && !line) goTo(writable[writable.length - 1] ?? null);
       return;
     }
-    if (!typed.name) return;
-    setJustAdded((names) => [...names, typed.name]);
-    add([{ name: typed.name, amount: typed.amount, unit: typed.unit, recipeId: null, recipeTitle: null }]);
-    setText('');
+    if (!editing) return;
+    const at = writable.findIndex((row) => row.key === editing.key);
+    saveChange();
+    goTo(direction === 'up' ? (writable[at - 1] ?? null) : (writable[at + 1] ?? 'new'));
   };
-  const pick = (index: string) => {
-    const entry = suggestions[Number(index)];
+
+  // ---- Suggestions ----
+
+  const shown = suggestions.rows;
+  const take = (index: number) => {
+    const entry = shown[index];
     if (!entry) return;
-    // On the list already: tapping it again takes it off (unless an amount was typed, which adds that much)
-    if (entry.onList && typed.amount === null) {
-      remove(rows?.open.filter((row) => onList(entry.name, row.items)) ?? []);
+    if (active === 'new') {
+      if (entry.source === 'typed') return addLine(line);
+      // On the list already: nothing is added twice, unless an amount was typed, which adds up
+      if (entry.onList && written(line).amount === null) return;
+      addLine(withSuggestion(written(line), entry.name, language));
       return;
     }
-    setJustAdded((names) => [...names, entry.name]);
-    add([
-      {
-        name: entry.name,
-        // "2" and then milk: two in the unit it was bought in before; nothing typed: what was bought last time
-        amount: typed.amount ?? entry.amount,
-        unit: typed.amount === null ? (entry.amount === null ? '' : entry.unit) : typed.unit || entry.unit,
-        recipeId: null,
-        recipeTitle: null,
-      },
-    ]);
-    setText('');
+    // Changing a line: the suggestion goes into it, and the line stays open to go on
+    setChange(entry.source === 'typed' ? change : withSuggestion(written(change), entry.name, language));
+    setTypedHere(false);
+    setHighlight(0);
+  };
+  const onReturn = () => {
+    if (active === 'new') {
+      if (!line.trim()) {
+        // Nothing written: the keyboard goes
+        newLine.current?.blur();
+        Keyboard.dismiss();
+        return;
+      }
+      if (picked && highlight !== null && shown[highlight]) return take(highlight);
+      return addLine(line);
+    }
+    if (picked && highlight !== null && shown[highlight] && shown[highlight].source !== 'typed') return take(highlight);
+    saveChange();
+    setActive(null);
+    rowLine.current?.blur();
+  };
+  const onTab = () => {
+    if (suggestions.tab === null || !shown.length) return active !== 'new';
+    take(suggestions.tab);
+    return true;
+  };
+  const onFill = () => {
+    const tab = suggestions.tab === null ? null : shown[suggestions.tab];
+    if (!tab || tab.source === 'typed') return;
+    const filled = withSuggestion(written(active === 'new' ? line : change), tab.name, language);
+    if (active === 'new') setLine(filled);
+    else setChange(filled);
+    setTypedHere(false);
+  };
+  const onArrow = (direction: 'up' | 'down') => {
+    // In an open card the arrows move its highlight; past its top they go back to the line's own words
+    if (keyboard === 'physical' && shown.length) {
+      const now = highlight ?? -1;
+      const next = direction === 'down' ? Math.min(shown.length - 1, now + 1) : now - 1;
+      if (direction === 'up' && now <= 0) {
+        if (active === 'new' || typedHere) {
+          setHighlight(0);
+          return true;
+        }
+      } else {
+        setHighlight(next);
+        setPicked(true);
+        return true;
+      }
+    }
+    step(direction);
+    return true;
+  };
+  const onBackspaceEmpty = () => {
+    if (active === 'new') {
+      goTo(writable[writable.length - 1] ?? null);
+      return;
+    }
+    if (!editing) return;
+    // An emptied line goes, and the caret moves to the end of the line above
+    const at = writable.findIndex((row) => row.key === editing.key);
+    removeRows([editing]);
+    goTo(writable[at - 1] ?? 'new');
+  };
+
+  // The chips on the keyboard: while the empty line has nothing in it, what was bought before
+  const chipEntries = useMemo(() => {
+    if (keyboard !== 'screen' || !active || !items) return [];
+    if (active === 'new' && !line.trim())
+      return boughtBeforeFor(history, '', items).map((entry) => ({ name: entry.name, source: 'history' as const, onList: false, typed: false }));
+    return shown.map((entry) => ({ name: entry.name, source: entry.source, onList: entry.onList, typed: entry.source === 'typed' }));
+  }, [keyboard, active, items, line, history, shown]);
+  const onChip = (key: string) => {
+    const index = Number(key);
+    const entry = chipEntries[index];
+    if (!entry) return;
+    if (active === 'new' && !line.trim()) return addLine(entry.name);
+    // On the list already: tapping it takes it off, as before
+    if (active === 'new' && entry.onList && items) {
+      removeRows(open.filter((row) => !row.ticked && onList(entry.name, row.items)));
+      return;
+    }
+    take(index);
+  };
+
+  // ---- What is shown ----
+
+  // The atlas's scenes that need the list: the second row crossed off in place, the second row removed with Undo
+  const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo') }));
+  if ((scenes.crossedOff || scenes.undo) && writable[1]) {
+    setScenes({ crossedOff: false, undo: false });
+    if (scenes.crossedOff) toggle(writable[1], true);
+    if (scenes.undo) removeRows([writable[1]]);
+  }
+  const swipeScene = atlasScene('swipeReady') ? 'ready' : atlasScene('swipe') ? 'held' : undefined;
+
+  // The atlas's editing scene: the first row being changed, once there is a list
+  const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
+  if (shownEditing && writable[0]) {
+    setShownEditing(false);
+    startEditing(writable[0]);
+    setChange(`${rowText(writable[0]).slice(0, -2)}`);
+    setTypedHere(true);
+  }
+
+  // The card under a line, with a real keyboard: Return takes the highlighted row, Tab the suggestion
+  const cardSpot = useRef<ComponentRef<typeof View>>(null);
+  const showCard = keyboard === 'physical' && shown.length > 0;
+  // Make room: a card opening near the bottom glides the page up until it clears the tab bar (web, a real keyboard)
+  useEffect(() => {
+    if (!showCard || Platform.OS !== 'web') return;
+    const node = cardSpot.current as unknown as HTMLElement | null;
+    node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [showCard, shown.length, active]);
+  const cardFor = () => (
+    <View ref={cardSpot} style={styles.cardSpot} {...(Platform.OS === 'web' ? ({ dataSet: { cardSpot: 'true' } } as object) : {})}>
+      <SuggestionCard
+        label={t('groceries.suggestions')}
+        rows={shown.map((entry, index) => ({
+          key: `${entry.source}:${entry.name}`,
+          label: entry.source === 'typed' ? entry.name : shownIngredientName(entry.name, false),
+          icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
+          match: entry.match,
+          onList: entry.onList,
+          note: entry.onList ? t('groceries.onListNote') : undefined,
+          keys: [...(index === highlight ? [t('groceries.keyReturn')] : []), ...(index === suggestions.tab ? [t('groceries.keyTab')] : [])],
+        }))}
+        highlighted={highlight}
+        onHighlight={(index) => {
+          setHighlight(index);
+          setPicked(true);
+        }}
+        onPick={take}
+      />
+    </View>
+  );
+
+  const row = (entry: GroceryRow) => {
+    if (editing?.key === entry.key)
+      return {
+        key: entry.key,
+        node: (
+          <View style={styles.writing}>
+            <ListLine
+              ref={rowLine}
+              mark="open"
+              autoFocus
+              value={change}
+              onChangeText={typeIn}
+              placeholder={t('groceries.addLine')}
+              ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
+              tabLabel={t('groceries.keyTab')}
+              onReturn={onReturn}
+              onTab={onTab}
+              onFill={onFill}
+              onArrow={onArrow}
+              onBackspaceEmpty={onBackspaceEmpty}
+              // Escape leaves the line as it was
+              onEscape={() => {
+                cancelled.current = true;
+                setActive(null);
+                rowLine.current?.blur();
+              }}
+              onBlur={() => {
+                // Leaving the line saves it (a press in its card keeps the focus, so it doesn't count)
+                if (cancelled.current) {
+                  cancelled.current = false;
+                  return;
+                }
+                if (active !== entry.key) return;
+                saveChange();
+                setActive(null);
+              }}
+            />
+            {showCard ? cardFor() : null}
+          </View>
+        ),
+      };
+    const amount = groceryQuantity(entry, language);
+    return {
+      key: entry.key,
+      node: (
+        <SwipeAway
+          removeLabel={t('groceries.removeItem')}
+          onRemove={() => removeRows([entry])}
+          preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
+        >
+          <CheckRow
+            size="small"
+            valueWeight="regular"
+            value={amount || undefined}
+            label={shownIngredientName(entry.name, Boolean(amount))}
+            checked={entry.ticked}
+            onChange={(checked) => toggle(entry, checked)}
+            onLongPress={entry.ticked ? undefined : () => startEditing(entry)}
+            // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
+            trailingSize="row"
+            trailing={
+              hasTouch ? undefined : (
+                <View style={styles.rowButtons} {...hoverGroup.reveal}>
+                  {entry.ticked ? null : (
+                    <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: entry.name })} onPress={() => startEditing(entry)} />
+                  )}
+                  <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeNamed', { name: entry.name })} onPress={() => removeRows([entry])} />
+                </View>
+              )
+            }
+          />
+        </SwipeAway>
+      ),
+    };
   };
 
   if (!rows) return null;
-  // The screen atlas's editing scene: the first thing on the list, once there is a list
-  if (shownEditing && rows.open[0]) {
-    setShownEditing(false);
-    openEditor(rows.open[0]);
-  }
-  const any = rows.open.length + rows.ticked.length > 0;
-  // Once nothing is ticked off any more, the next ticked item starts folded again
-  if (tickedOpen && !rows.ticked.length) setTickedOpen(false);
-  // A phone's list grows from the bottom (see below)
-  const anchored = compact;
-  const latestAdded = (items ?? []).reduce((latest, item) => (item.createdAt > latest ? item.createdAt : latest), '');
-  // What was ticked off, after a hairline under what is still to buy: one line, with its rows under it once unfolded.
-  // "Remove" only shows unfolded, so it never sits right above the add button
-  const tickedSection = rows.ticked.length
-    ? [
-        {
-          key: 'ticked',
-          node: (
-            <View style={styles.ticked}>
-              <Divider tight />
-              <View style={styles.tickedLine}>
-                <Text variant="label">
-                  {t('groceries.tickedOff', { count: rows.ticked.length })}
-                  {' · '}
-                  <TextLink
-                    label={tickedOpen ? t('groceries.hideTicked') : t('groceries.showTicked')}
-                    onPress={() => setTickedOpen((open) => !open)}
-                  />
-                </Text>
-                {tickedOpen ? (
-                  <Text variant="label">
-                    <TextLink label={t('groceries.removeTicked')} onPress={() => remove(rows.ticked)} />
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          ),
-        },
-      ]
-    : [];
-  const ticked = (
-    <View>
-      <Presence items={tickedSection} />
-      <Presence items={tickedOpen ? rows.ticked.map(item) : []} />
-    </View>
-  );
+  const any = open.length + rows.ticked.length > 0;
+  const anchored = keyboard === 'screen';
+  const writingOnScreen = keyboard === 'screen' && active !== null;
+
   const menu = (
     <Menu
       label={t('detail.more')}
@@ -219,26 +440,89 @@ export default function GroceriesScreen() {
               actionLabel: t('groceries.removeAll'),
               cancelLabel: t('common.cancel'),
             });
-            if (sure) remove([...rows.open, ...rows.ticked]);
+            if (sure) removeRows([...open, ...rows.ticked]);
           },
         },
       ]}
     />
   );
 
+  const emptyLine = (
+    <View style={styles.writing}>
+      <ListLine
+        ref={newLine}
+        autoFocus={atlasScene('typing')}
+        value={line}
+        onChangeText={typeIn}
+        placeholder={any ? t('groceries.addLine') : t('groceries.emptyLine')}
+        ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
+        tabLabel={t('groceries.keyTab')}
+        onFocus={() => {
+          if (active !== 'new') {
+            setActive('new');
+            setHighlight(0);
+          }
+        }}
+        onBlur={() => {
+          if (active === 'new') setActive(null);
+        }}
+        onReturn={onReturn}
+        onTab={onTab}
+        onFill={onFill}
+        onArrow={onArrow}
+        onBackspaceEmpty={onBackspaceEmpty}
+      />
+      {active === 'new' && showCard ? cardFor() : null}
+    </View>
+  );
+
+  const removedTitle = removed
+    ? removed.rows.length === 1
+      ? t('groceries.removedOne', { name: shownIngredientName(removed.rows[0].name, false) })
+      : t('groceries.removed', { count: removed.rows.length })
+    : '';
+  const undoAction = { label: t('groceries.undo'), onPress: undo };
+
+  const list = (
+    <>
+      <Presence items={open.map(row)} />
+      {emptyLine}
+      <Presence
+        items={
+          rows.ticked.length
+            ? [
+                {
+                  key: 'fold',
+                  node: (
+                    <View style={styles.fold}>
+                      <Divider tight />
+                      <FoldLine
+                        label={t('groceries.tickedOff', { count: rows.ticked.length })}
+                        open={tickedOpen}
+                        onToggle={() => setTickedOpen((current) => !current)}
+                        action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
+                      />
+                    </View>
+                  ),
+                },
+              ]
+            : []
+        }
+      />
+      <Presence items={tickedOpen ? rows.ticked.map(row) : []} />
+      {compact ? <ToastRoom shown={removed !== null && !writingOnScreen} /> : null}
+    </>
+  );
+
   return (
     <>
       <Screen
-        anchor={anchored && any ? 'end' : undefined}
-        // The page follows its end when something is added, or the panel for adding comes, goes or grows
-        // (and when what was ticked off unfolds there)
-        endKey={`${latestAdded}|${composing ? composerHeight : 0}|${tickedOpen}`}
-        // On iOS and Android the end of the list rides up with the keyboard to sit right above the panel on it
-        // (in a browser, which shrinks the page for a keyboard, the end glides up to sit right above the panel instead)
+        anchor={anchored ? 'end' : undefined}
+        // The page follows its end when something is added, or the room under it changes
+        endKey={`${(items ?? []).length}|${writingOnScreen ? chipHeight : 0}|${tickedOpen}`}
         liftWithKeyboard={anchored}
-        docked={composing ? composerHeight : 0}
-        floating="action"
-        action={!composing ? { label: t('groceries.add'), onPress: () => setComposing({ editing: null }) } : undefined}
+        docked={writingOnScreen ? chipHeight : 0}
+        floating="bar"
       >
         <Stack.Screen
           options={{
@@ -247,130 +531,43 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {any && anchored ? (
-          // On a phone the list grows from the bottom, where the thumb is: the last added at the end, right above the
-          // add button (or the panel for adding), and what was ticked off after it
-          <>
-            <View style={styles.grow} />
-            {rows.open.length ? (
-              <View>
-                {hasTouch && editHint ? (
-                  <Text variant="hint" style={styles.editHintAbove}>
-                    {t('groceries.editHint')}
-                  </Text>
-                ) : null}
-                <Presence items={newestLast(rows.open).map(item)} />
-              </View>
-            ) : (
-              <Text variant="hint">{t('groceries.allTicked')}</Text>
-            )}
-            {ticked}
-          </>
-        ) : any ? (
-          <Appear replay={visit}>
-            {rows.open.length ? (
-              <View>
-                <Presence items={rows.open.map(item)} />
-                {hasTouch && editHint ? (
-                  <Text variant="hint" style={styles.editHint}>
-                    {t('groceries.editHint')}
-                  </Text>
-                ) : null}
-              </View>
-            ) : (
-              <Text variant="hint">{t('groceries.allTicked')}</Text>
-            )}
-            {ticked}
-          </Appear>
-        ) : (
-          <Card>
-            <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-          </Card>
-        )}
+        {/* On a phone the list grows from the bottom, where the thumb is: the empty line right above the tab bar. The
+            list keeps its place in the tree either way, so a line being written keeps the focus if that changes */}
+        {anchored ? <View style={styles.grow} /> : null}
+        <Appear replay={visit}>{list}</Appear>
       </Screen>
-      {composing ? (
-        <Composer
-          // A new panel for each thing edited, so it comes up again
-          key={composing.editing ?? 'add'}
-          title={editing ? t('groceries.editTitle') : t('groceries.addTitle')}
-          doneLabel={t('groceries.done')}
-          value={text}
-          onChangeText={setText}
-          onSubmit={submit}
-          onClose={close}
-          placeholder={t('groceries.placeholder')}
-          submitLabel={editing ? t('groceries.save') : t('groceries.submit')}
-          suggestions={suggestions.map((entry, index) => ({
+      {writingOnScreen ? (
+        <ChipDock
+          options={chipEntries.map((entry, index) => ({
             key: String(index),
-            // A chip names the thing on its own, so it starts with a capital however it was typed
-            label: shownIngredientName(entry.name, false),
+            label: entry.typed ? entry.name : shownIngredientName(entry.name, false),
             icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
-            detail: entry.source === 'history' && entry.amount !== null ? groceryQuantity(entry, language) : undefined,
-            match: entry.match,
-            // Things added before stay suggestions until they are held, which forgets them
-            onLongPress: entry.source === 'history' ? () => forget(entry.name) : undefined,
           }))}
-          chosenSuggestions={suggestions.flatMap((entry, index) => (entry.onList ? [String(index)] : []))}
-          onSuggestion={pick}
-          onHeight={setComposerHeight}
-          editing={
-            editing
-              ? {
-                  removeLabel: t('groceries.removeItem'),
-                  onRemove: () => {
-                    remove([editing]);
-                    close();
-                  },
-                }
-              : null
-          }
+          selectedKeys={chipEntries.flatMap((entry, index) => (entry.onList ? [String(index)] : []))}
+          onSelect={onChip}
+          onHeight={setChipHeight}
+          // With the keyboard up the tab bar is away: Undo rises above the chips
+          above={<Toast visible={removed !== null} inBar="row" title={removedTitle} action={undoAction} />}
         />
-      ) : null}
+      ) : (
+        <Toast visible={removed !== null} floating="bar" title={removedTitle} action={undoAction} />
+      )}
     </>
   );
 }
 
-// Something just added, as the suggestions see it until the list has it
-function pendingItem(name: string): GroceryItem {
-  return {
-    id: `pending-${name}`,
-    name,
-    amount: null,
-    unit: '',
-    recipeId: null,
-    recipeTitle: null,
-    addedBy: null,
-    tickedAt: null,
-    collectionId: null,
-    createdAt: '',
-    updatedAt: '',
-  };
-}
-
-// Kept on the device once someone has edited an item, so the hint about how goes for good
-const editHintKey = 'groceries.editHintSeen';
-
-function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeFlag(key: string) {
-  try {
-    localStorage.setItem(key, '1');
-  } catch {
-    // Without storage the hint comes back next time
-  }
+/** The room the page keeps above the tab bar while the Undo toast shows on a phone: it opens and closes like a row's. */
+function ToastRoom({ shown }: { shown: boolean }) {
+  const room = useToggleValue(shown, motion.base);
+  return <Animated.View style={{ height: room.interpolate({ inputRange: [0, 1], outputRange: [0, toastRoom] }) }} />;
 }
 
 const styles = StyleSheet.create({
-  editHint: { paddingTop: spacing.s },
-  editHintAbove: { paddingBottom: spacing.s },
   grow: { flexGrow: 1 },
+  // A line being written, with its card floating over what comes after it
+  writing: { zIndex: 2 },
+  cardSpot: { position: 'absolute', top: '100%', start: 30, zIndex: 3 },
+  rowButtons: { flexDirection: 'row', gap: 2 },
   // The space above the hairline is inside the item, so it opens and closes with it
-  ticked: { paddingTop: spacing.m, gap: spacing.m, paddingBottom: spacing.s },
-  tickedLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: labelGap },
+  fold: { paddingTop: spacing.s, gap: spacing.xs },
 });

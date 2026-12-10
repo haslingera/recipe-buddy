@@ -95,6 +95,10 @@ textarea:focus-visible {
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
+/* The grocery list's suggestion card: scrolled into view clear of the floating tab bar */
+[data-card-spot="true"] {
+  scroll-margin-bottom: 120px;
+}
 /* ListLine: a line on a list being written; the caret is enough, no frame or ring */
 textarea[data-list-line="true"]:focus-visible,
 textarea[data-list-line="true"]:hover {

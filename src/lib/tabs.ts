@@ -36,7 +36,7 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
  * The pages that have an add button beside the tab bar (`FloatingAction`): the button is just there on them, and only
  * leaves for a page without one (Settings). Known from the route, so it doesn't leave and return while a page loads.
  */
-export const pagesWithAddButton: ReadonlySet<string> = new Set(['index', 'cookbooks', 'groceries', 'cookbook/[id]']);
+export const pagesWithAddButton: ReadonlySet<string> = new Set(['index', 'cookbooks', 'cookbook/[id]']);
 
 type StackRoute = { name: string };
 

@@ -37,7 +37,7 @@ export { HeaderActions } from './HeaderActions';
 export { IconButton } from './IconButton';
 export { Keycap } from './Keycap';
 export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
-export { ListLine } from './ListLine';
+export { ListLine, type ListLineRef } from './ListLine';
 export { Highlight } from './Highlight';
 export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';

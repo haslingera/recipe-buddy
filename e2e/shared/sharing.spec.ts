@@ -71,7 +71,8 @@ test('two people share their recipes and grocery list, and see each other’s ch
     await a.page.goto('/groceries');
     await expect(a.page.getByRole('checkbox', { name: '400 ml coconut milk' })).toBeVisible(synced);
     await a.page.getByRole('checkbox', { name: '400 ml coconut milk' }).click();
-    await expect(a.page.getByText('Ticked off · 1')).toBeVisible();
+    // Crossed off, it stays in its place on A's list until A leaves the list
+    await expect(a.page.getByRole('checkbox', { name: '400 ml coconut milk' })).toBeChecked();
     await b.page.goto('/groceries');
     await expect(b.page.getByText('Ticked off · 1')).toBeVisible(synced);
     await expect(b.page.getByRole('checkbox', { name: '2 tbsp olive oil' })).toBeVisible();
