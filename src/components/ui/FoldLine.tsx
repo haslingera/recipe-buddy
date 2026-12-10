@@ -1,13 +1,13 @@
+import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { colors, fonts } from "@/theme";
+import { colors, fonts, radius } from "@/theme";
 
 import { Button } from "./Button";
 import { withTap } from "./haptics";
 import { hoverGroup, instantPress, interaction } from "./interaction";
 import { controlMetrics } from "./size";
 import { fillStyle, SurfaceContext, useFills } from "./surface";
-import { Tappable } from "./Tappable";
 import { Text } from "./Text";
 
 type Props = {
@@ -20,29 +20,36 @@ type Props = {
 };
 
 /**
- * The line that folds a part of a list away, e.g. what was ticked off. Built like the list's rows with buttons in them:
- * a full-width 44px line, hovered as one shape across its whole width, the line itself a button that shows or hides
- * (its words say which), and an action inside it at its end, a small text button (e.g. "Clear"). Its text starts on
- * the content's edge, where the rows' boxes start.
+ * The line that folds a part of a list away, e.g. what was ticked off. Shaped like a button as wide as the list (48px,
+ * the button's side padding and round ends) and hovered as one shape across its whole width, like a row with buttons in
+ * it. The line itself is a button that shows or hides (its words say which), with an action inside it at its end, a
+ * small text button (e.g. "Clear").
  */
 export function FoldLine({ label, open, onToggle, action }: Props) {
   const fills = useFills();
+  // Pressed shows on the whole line, the action's part too, as one button
+  const [pressed, setPressed] = useState(false);
   return (
-    <View {...hoverGroup.row("pill")} style={styles.line}>
+    <View
+      {...hoverGroup.row("pill")}
+      // The web draws the focus ring round the whole line while its button has keyboard focus (WebStyles)
+      {...(Platform.OS === "web"
+        ? ({ dataSet: { foldLine: "true" } } as object)
+        : {})}
+      style={[
+        styles.line,
+        pressed ? fillStyle(interaction({ pressed: true }), fills) : null,
+      ]}
+    >
       <Pressable
         {...instantPress}
         accessibilityRole="button"
         aria-expanded={open}
         accessibilityLabel={label}
         onPress={withTap(onToggle)}
-        // The web shows the hover on the whole line (`hoverGroup`); pressed, and where there is no hover, the press
-        // shows on the part pressed
-        style={(state) => [
-          styles.press,
-          Platform.OS === "web" && !state.pressed
-            ? null
-            : fillStyle(interaction(state), fills),
-        ]}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        style={styles.press}
       >
         <Text style={styles.label} color={colors.muted} numberOfLines={1}>
           {label}
@@ -66,37 +73,28 @@ export function FoldLine({ label, open, onToggle, action }: Props) {
   );
 }
 
-// 44px, the room a finger needs; the rows' room before their box (6px), so the text starts on the content's edge
-const height = 44;
-const room = 6;
+// Shaped like a button: its height (48px), its side padding and its round ends, as wide as the list. The action sits
+// as far in from the end as from the top and bottom, so its round ends are concentric with the line's
+const metrics = controlMetrics("default");
 const button = controlMetrics("small");
-// The button sits as far in from the line's end as from its top and bottom, its corners concentric with the line's
-const inset = (height - button.height) / 2;
-const corner = 15;
+const inset = (metrics.height - button.height) / 2;
 
 const styles = StyleSheet.create({
   line: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "stretch",
-    minHeight: height,
-    marginStart: -room,
+    minHeight: metrics.height,
     paddingEnd: inset,
-    // Its hover ends where the rows' hover ends
-    marginEnd: -Tappable.inset,
-    borderTopLeftRadius: corner,
-    borderBottomLeftRadius: corner,
-    borderTopRightRadius: button.height / 2 + inset,
-    borderBottomRightRadius: button.height / 2 + inset,
+    borderRadius: radius.pill,
   },
   // The whole line but the action takes the press
   press: {
     flex: 1,
     alignSelf: "stretch",
     justifyContent: "center",
-    paddingStart: room,
-    borderTopLeftRadius: corner,
-    borderBottomLeftRadius: corner,
+    paddingStart: metrics.padding,
+    borderRadius: radius.pill,
   },
   action: { alignSelf: "center" },
   label: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },

@@ -52,6 +52,14 @@ body {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
 }
+/* A line that is one button with another inside it (FoldLine): the ring goes round the whole line */
+[data-fold-line="true"] > :focus-visible:not(:has(*:focus-visible)):first-child {
+  outline: none;
+}
+[data-fold-line="true"]:has(> :first-child:focus-visible) {
+  outline: ${ring.width}px solid ${colors.accent};
+  outline-offset: ${ring.offset}px;
+}
 [data-focus-ring="inset"]:focus-visible {
   outline-offset: ${ring.insetOffset}px;
   border-radius: ${frameInnerRadius}px;

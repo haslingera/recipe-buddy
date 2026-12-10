@@ -643,7 +643,8 @@ export default function GroceriesScreen() {
         {/* On a phone the list grows from the bottom, where the thumb is: the empty line right above the tab bar. The
             list keeps its place in the tree either way, so a line being written keeps the focus if that changes */}
         {anchored ? <View style={styles.grow} /> : null}
-        {list}
+        {/* One block of the page: its rows keep to each other, without the page's gap between blocks */}
+        <View>{list}</View>
       </Screen>
       {writingOnScreen ? (
         <ChipDock
