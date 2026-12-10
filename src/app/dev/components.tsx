@@ -133,6 +133,7 @@ const sectionKey = (section: string) => `s:${section}`;
 function Catalog() {
   const { t, language } = useLanguage();
   const [toast, setToast] = useState(false);
+  const [actionToast, setActionToast] = useState(false);
   // The titles change with the language, so a choice made in the other one no longer counts
   const [choice, setChoice] = useState<{ key: string | null; language: string }>({ key: null, language });
   const [query, setQuery] = useState('');
@@ -249,6 +250,10 @@ function Catalog() {
           onShow={() => {
             setToast(true);
             setTimeout(() => setToast(false), motion.toast);
+          }}
+          onShowAction={() => {
+            setActionToast(true);
+            setTimeout(() => setActionToast(false), motion.toast);
           }}
         />
       </Section>
@@ -923,6 +928,12 @@ function Catalog() {
     </RegistryContext.Provider>
     </SideNavLayout>
     <Toast visible={toast} title={t('detail.copiedTitle', { count: 6 })} text={t('detail.copiedHint')} />
+    <Toast
+      visible={actionToast}
+      floating="bar"
+      title={t('groceries.removedOne', { name: t('catalog.sampleIngredient') })}
+      action={{ label: t('groceries.undo'), onPress: () => setActionToast(false) }}
+    />
     </>
   );
 }
@@ -1118,6 +1129,36 @@ function CookingCatalog() {
       <Specimen name="CheckRow trailing={null} (no control, but the same 44px row and corners as one with a stepper)">
         <View>
           <CheckRow size="small" value="2 tbsp" label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} trailing={null} />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow valueWeight=&quot;regular&quot; (a grocery: the amount reads as part of the name; ticked rows turn muted)">
+        <View>
+          <CheckRow size="small" valueWeight="regular" value="500 g" label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
+          <CheckRow size="small" valueWeight="regular" value="2" label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow trailingSize=&quot;row&quot; with IconButton size=&quot;row&quot; (28px buttons in a 36px row; their hover follows the row's corners)">
+        <View>
+          <CheckRow
+            size="small"
+            valueWeight="regular"
+            value="2"
+            label={t('catalog.sampleIngredient')}
+            checked={checked}
+            onChange={setChecked}
+            trailingSize="row"
+            trailing={
+              <View style={styles.rowButtons}>
+                <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: t('catalog.sampleIngredient') })} onPress={noop} />
+                <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeItem')} onPress={noop} />
+              </View>
+            }
+          />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow with a long label (the mark stays beside the first line)">
+        <View style={styles.narrow}>
+          <CheckRow size="small" valueWeight="regular" value="1" label={t('catalog.sampleLongIngredient')} checked={checked} onChange={setChecked} />
         </View>
       </Specimen>
       <Specimen name="CheckRow mixed (over a list: some ticked shows a dash; ticking it ticks all)">
@@ -1428,12 +1469,17 @@ function ConfirmedButton() {
 }
 
 /** The toast itself floats at the bottom of the page (see ComponentsScreen) and stays for `motion.toast`. */
-function ToastPlayground({ onShow }: { onShow: () => void }) {
+function ToastPlayground({ onShow, onShowAction }: { onShow: () => void; onShowAction: () => void }) {
   const { t } = useLanguage();
   return (
-    <Specimen name={`Toast title text (stays ${motion.toast / 1000} s, then sinks away)`}>
-      <Button variant="secondary" size="small" fit label={t('catalog.toastShow')} onPress={onShow} />
-    </Specimen>
+    <>
+      <Specimen name={`Toast title text (stays ${motion.toast / 1000} s, then sinks away)`}>
+        <Button variant="secondary" size="small" fit label={t('catalog.toastShow')} onPress={onShow} />
+      </Specimen>
+      <Specimen name="Toast action (one thing to do about what happened, e.g. Undo; only the action takes presses)">
+        <Button variant="secondary" size="small" fit label={t('catalog.toastShowAction')} onPress={onShowAction} />
+      </Specimen>
+    </>
   );
 }
 
@@ -1569,6 +1615,9 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  // A column as narrow as a small phone's, so a long label wraps
+  narrow: { maxWidth: 300 },
+  rowButtons: { flexDirection: 'row' },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },

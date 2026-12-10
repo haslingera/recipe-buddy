@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -342,7 +342,9 @@ export function useFloatingAside(): boolean {
 
 // A toast over the floating controls (`Toast floating`). The tab bar draws it, above the fade behind the bar that covers
 // the page: centered above the bar, or on a phone with an add button (`action`) in the button's row, which steps aside
-export type RowToast = { title: string; text?: string; kind: FloatingKind };
+export type RowToast = { title: string; text?: string; kind: FloatingKind; action?: ToastAction };
+/** Something to press at the toast's end, e.g. Undo. */
+export type ToastAction = { label: string; onPress: () => void };
 let rowToast: RowToast | null = null;
 const rowToastListeners = new Set<() => void>();
 
@@ -356,14 +358,21 @@ export function useShowRowToast(toast: RowToast | null) {
   const title = toast?.title;
   const text = toast?.text;
   const kind = toast?.kind;
+  const actionLabel = toast?.action?.label;
+  // The latest handler, so a new function on every render doesn't hand the toast over again
+  const onPress = toast?.action?.onPress;
+  const press = useRef(onPress);
+  useEffect(() => {
+    press.current = onPress;
+  }, [onPress]);
   useEffect(() => {
     if (title === undefined || kind === undefined) return;
-    const mine = { title, text, kind };
+    const mine: RowToast = { title, text, kind, action: actionLabel === undefined ? undefined : { label: actionLabel, onPress: () => press.current?.() } };
     setRowToast(mine);
     return () => {
       if (rowToast === mine) setRowToast(null);
     };
-  }, [title, text, kind]);
+  }, [title, text, kind, actionLabel]);
 }
 
 /** The toast for the tab bar to show in the add button's row, or null (see `useShowRowToast`). */

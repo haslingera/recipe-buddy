@@ -97,7 +97,8 @@ export function TabBar({
   // The keyboard or a docked `Composer` takes its place: it goes at once, and comes back the way it does after a sheet
   const aside = useFloatingAside() && placement === 'floating';
   const visible = onPage && !sheetUp && !aside;
-  // A toast takes the add button's row on a phone; the button slides out for it and comes back after
+  // A toast takes the add button's row on a phone; the button slides out for it and comes back after. Every toast on a
+  // phone is as wide as the bar
   const rowToast = useRowToast();
   const toasting = rowToast !== null && rowToast.kind === 'action' && (forceCompact ?? layout.compact);
   // What the toast last said, kept while it sinks away
@@ -292,12 +293,14 @@ export function TabBar({
         </Animated.View>
       ) : null}
       {keptToast ? (
-        <Animated.View pointerEvents="none" style={[styles.toastRow, { bottom: addRowBottom(folded) }]}>
+        // As far above the bar as the bar is from the window's sides
+        <Animated.View pointerEvents="box-none" style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.side - floating.gap) }]}>
           <Toast
             visible={rowToast !== null}
             title={keptToast.title}
             text={keptToast.text}
-            inBar={keptToast.kind === 'action' && compact ? 'row' : 'above'}
+            action={keptToast.action}
+            inBar={compact ? 'row' : 'above'}
           />
         </Animated.View>
       ) : null}

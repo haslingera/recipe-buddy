@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
-import { colors, motion, radius, shadow, spacing } from '@/theme';
+import { colors, fonts, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
-import { useShowRowToast, type FloatingKind } from './floating';
+import { useShowRowToast, type FloatingKind, type ToastAction } from './floating';
+import { haptics } from './haptics';
 import { CheckDrawing } from './icons';
+import { instantPress } from './interaction';
 import { Text } from './Text';
 
 type Props = {
@@ -14,14 +16,19 @@ type Props = {
   /** A quieter line under the title, e.g. what to do next. */
   text?: string;
   /**
-   * The page has the floating tab bar (`bar`): the toast rises above it. With the bar and an add button (`action`), on
-   * a phone the toast takes the button's row, as wide as the bar and as round, and the button slides out while it is
-   * there; from 640px, where the button is at the top of the page, it is like `bar`.
+   * Something to press at the toast's end, e.g. Undo after a removal: light and underlined on the dark toast. Only the
+   * action takes presses; the rest of the toast lets them through.
+   */
+  action?: ToastAction;
+  /**
+   * The page has the floating tab bar: on a phone the toast is as wide as the bar and as round, as far above it as it
+   * is from the window's sides; from 640px it is centered above the bar and as wide as its text. With an add button
+   * (`action`), on a phone the toast takes the button's row and the button slides out while it is there.
    */
   floating?: FloatingKind;
   /**
-   * The tab bar's own copy of a floating toast, which it draws above the fade behind it: in the add button's row and as
-   * wide as the bar (`row`), or centered above the bar (`above`).
+   * The tab bar's own copy of a floating toast, which it draws above the fade behind it: as wide as the bar (`row`, a
+   * phone), or centered above the bar (`above`).
    */
   inBar?: 'row' | 'above';
 };
@@ -40,26 +47,28 @@ const replaceDelay = 90;
 /**
  * A short message that rises from the bottom of the window, stays a while and sinks away: a dark pill with a green disc
  * and a check drawn in it, a title and optionally a line under it. It tells what just happened ("6 ingredients copied")
- * and what to do next; it is not for errors and has nothing to press. The screen decides how long it is `visible`
+ * and what to do next, and can offer one thing to do about it (`action`, e.g. Undo); it is not for errors. The screen decides how long it is `visible`
  * (`motion.toast`). Place it in the screen's own view, after its content: it floats over everything at the bottom.
  */
 export function Toast(props: Props) {
   // Over the floating controls the tab bar draws it, above the fade behind the bar that covers the page
   const handedOver = Boolean(props.floating) && !props.inBar;
-  useShowRowToast(handedOver && props.visible && props.floating ? { title: props.title, text: props.text, kind: props.floating } : null);
+  useShowRowToast(
+    handedOver && props.visible && props.floating ? { title: props.title, text: props.text, kind: props.floating, action: props.action } : null,
+  );
   if (handedOver) return null;
   return <ToastView {...props} />;
 }
 
-function ToastView({ visible, title, text, inBar }: Props) {
+function ToastView({ visible, title, text, action, inBar }: Props) {
   const reduce = useReduceMotion();
   const inActionRow = inBar === 'row';
   const [shown] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [drawn, setDrawn] = useState(visible ? 1 : 0);
   // What was last said, kept while the toast sinks away
-  const [kept, setKept] = useState({ title, text });
-  if (visible && (kept.title !== title || kept.text !== text)) setKept({ title, text });
+  const [kept, setKept] = useState({ title, text, action });
+  if (visible && (kept.title !== title || kept.text !== text || kept.action?.label !== action?.label)) setKept({ title, text, action });
   // Taken off the screen once it has gone, so it never covers anything
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -91,12 +100,13 @@ function ToastView({ visible, title, text, inBar }: Props) {
   if (!mounted) return null;
   return (
     <View
-      pointerEvents="none"
+      pointerEvents={kept.action ? 'box-none' : 'none'}
       style={[styles.place, inBar && styles.inBar, inActionRow && styles.inRow]}
     >
       <Animated.View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
+        pointerEvents={kept.action && visible ? 'box-none' : 'none'}
         style={[
           styles.toast,
           inActionRow && styles.toastInRow,
@@ -116,6 +126,20 @@ function ToastView({ visible, title, text, inBar }: Props) {
             </Text>
           ) : null}
         </View>
+        {kept.action ? (
+          <Pressable
+            {...instantPress}
+            accessibilityRole="button"
+            onPress={() => {
+              haptics.tap();
+              kept.action?.onPress();
+            }}
+            hitSlop={spacing.s}
+            style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
+          >
+            <NativeText style={styles.actionLabel}>{kept.action.label}</NativeText>
+          </Pressable>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -140,5 +164,9 @@ const styles = StyleSheet.create({
   inRow: { alignItems: 'stretch', paddingHorizontal: 0 },
   toastInRow: { borderRadius: radius.pill, paddingStart: spacing.s + spacing.xs },
   disc: { width: disc, height: disc, borderRadius: disc / 2, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  texts: { flexShrink: 1 },
+  texts: { flexShrink: 1, flexGrow: 1 },
+  // At the end, as tall as the toast's line of text, with room to press around it
+  action: { marginStart: spacing.s, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs },
+  actionPressed: { opacity: 0.6 },
+  actionLabel: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 22, color: colors.onAccent, textDecorationLine: 'underline' },
 });

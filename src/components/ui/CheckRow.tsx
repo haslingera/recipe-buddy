@@ -13,8 +13,13 @@ import { Tappable } from './Tappable';
 import { Text } from './Text';
 
 type Props = {
-  /** Shown bold before the label, e.g. a quantity "400 g". */
+  /** Shown before the label, e.g. a quantity "400 g"; bold unless `valueWeight` is regular. */
   value?: string;
+  /**
+   * strong (default): the value stands out, as amounts do while cooking. regular: it reads as part of the label, e.g. in
+   * the grocery list, where the thing to buy matters more than how much.
+   */
+  valueWeight?: 'strong' | 'regular';
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -33,6 +38,11 @@ type Props = {
    * control with 4px around it. Pass null to keep that shape without a control, so the rows of one list look alike.
    */
   trailing?: ReactNode;
+  /**
+   * How big the trailing control is. small (default): a small control, in a 44px row. row: an `IconButton size="row"`
+   * (28px), so the row stays as tall as a small one (36px), e.g. the grocery list's pencil and cross.
+   */
+  trailingSize?: 'small' | 'row';
   /**
    * Some of what it stands for are ticked, not all ("Select all" over a list): the mark fills and shows a dash instead
    * of the check. Ticking it then ticks all.
@@ -60,9 +70,23 @@ const clear = 'rgba(62, 90, 59, 0)';
 /**
  * A row to tick off: a rounded square mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
  * middle, and a moment later the check is drawn as a line along its own stroke; the text steps back. Unticking is the
- * same in reverse, a little quicker. The text is crossed out and keeps its color.
+ * same in reverse, a little quicker. Once done, the text is crossed out and turns muted, so what is still to do stands out.
+ * The mark sits beside the first line of the text, also when the text wraps.
  */
-export function CheckRow({ value, label, checked, onChange, size = 'default', done = true, hint, trailing, mixed = false, onLongPress }: Props) {
+export function CheckRow({
+  value,
+  valueWeight = 'strong',
+  label,
+  checked,
+  onChange,
+  size = 'default',
+  done = true,
+  hint,
+  trailing,
+  trailingSize = 'small',
+  mixed = false,
+  onLongPress,
+}: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
   const fills = useFills();
@@ -72,21 +96,27 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
   // side and its corners run alongside the mark's
   const room = (height - mark) / 2;
 
-  // The text keeps its color once ticked; only the line through it says so
-  const color = colors.text;
+  // Done: crossed out and muted, so the rows still to do stand out. Chosen (done false): the text stays as it is
+  const color = done && checked ? colors.muted : colors.text;
   const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, done && checked && styles.crossed];
 
   const content = (
-    <>
-      <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
+    // Mark and text are one block, centered in the row, with the mark beside the first line: a label that wraps grows
+    // downwards and the mark stays at its top
+    <View style={styles.line}>
+      <View style={{ marginTop: ((small ? smallLine : line) - mark) / 2 }}>
+        <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
+      </View>
       <View style={styles.content}>
         <AnimatedText style={textStyle}>
-          {value ? <AnimatedText style={[styles.value, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText> : null}
+          {value ? (
+            <AnimatedText style={[styles.value, valueWeight === 'regular' && styles.regularValue, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText>
+          ) : null}
           {label}
         </AnimatedText>
         {hint ? <Text variant="hint">{hint}</Text> : null}
       </View>
-    </>
+    </View>
   );
   const press = {
     ...instantPress,
@@ -113,7 +143,12 @@ export function CheckRow({ value, label, checked, onChange, size = 'default', do
         {...hoverGroup.row('pill')}
         // As tall as a small control with its room around it, stepper or not, and the mark as far in as it is from the
         // top and bottom, so every row of the list looks alike
-        style={[styles.row, styles.withTrailing, { minHeight: rowHeight, paddingStart: rowRoom, marginStart: -rowRoom, marginEnd: -trailingInset }]}
+        style={[
+          styles.row,
+          styles.withTrailing,
+          trailingSize === 'row' && styles.withRowTrailing,
+          { minHeight: trailingRow[trailingSize].height, paddingStart: trailingRow[trailingSize].room, marginStart: -trailingRow[trailingSize].room, marginEnd: -trailingInset },
+        ]}
       >
         <Pressable {...press} style={styles.checkPart}>
           {content}
@@ -209,6 +244,15 @@ const trailingInset = spacing.xs;
 // A row with a trailing control: the small control and its room above and below
 const rowHeight = controlMetrics('small').height + 2 * trailingInset;
 const rowRoom = (rowHeight - mark) / 2;
+// The 28px button of a small row (`IconButton size="row"`) keeps the row at 36px
+const smallRowHeight = controlMetrics('small').height;
+const trailingRow = {
+  small: { height: rowHeight, room: rowRoom },
+  row: { height: smallRowHeight, room: (smallRowHeight - mark) / 2 },
+};
+// The line heights of the text, default and small
+const line = 24;
+const smallLine = 23;
 
 const styles = StyleSheet.create({
   row: {
@@ -232,6 +276,7 @@ const styles = StyleSheet.create({
   check: { width: checkSize, height: checkSize, alignItems: 'center', justifyContent: 'center' },
   // The dash of a partly ticked mark: as wide and as thick as the check's line
   dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
+  line: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },
   content: { flex: 1 },
   // The corners at the start follow the mark, those at the end the control, each with the room around it
   withTrailing: {
@@ -241,10 +286,18 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.small + trailingInset,
     borderBottomRightRadius: radius.small + trailingInset,
   },
+  // Corners: the mark's 9 plus the 6 around it on the left; the button's 11 plus the 4 around it on the right
+  withRowTrailing: {
+    borderTopLeftRadius: markRadius + trailingRow.row.room,
+    borderBottomLeftRadius: markRadius + trailingRow.row.room,
+    borderTopRightRadius: markRadius + trailingRow.row.room,
+    borderBottomRightRadius: markRadius + trailingRow.row.room,
+  },
   checkPart: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.m, alignSelf: 'stretch' },
-  text: { fontSize: 17, lineHeight: 24 },
-  value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 24 },
+  text: { fontSize: 17, lineHeight: line },
+  value: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: line },
+  regularValue: { fontFamily: fonts.body },
   // The size of the page's body text, so a list of these reads like the rest of the recipe
-  smallText: { fontSize: 16, lineHeight: 23 },
+  smallText: { fontSize: 16, lineHeight: smallLine },
   crossed: { textDecorationLine: 'line-through' },
 });
