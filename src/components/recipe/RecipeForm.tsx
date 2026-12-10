@@ -740,7 +740,21 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           and a docked (absolute) button is placed against the padding's outer edge, so in that box it sat under the
           keyboard on Android. Here it sits on the keyboard */}
       <View style={styles.flex}>
-        <Screen contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}>
+        <Screen
+          contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
+          // The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px
+          over={
+            <PageSubmit
+              ref={saveButton}
+              label={saving ? t('form.saving') : submitLabel}
+              hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
+              onPress={submit}
+              busy={saving}
+              error={compact ? error : null}
+              onLayout={titleRoom.measure}
+            />
+          }
+        >
           {/* The title keeps clear of the Save button beside it from 640px */}
           <PageHeader title={heading} trailing={compact ? undefined : titleRoom.spacer} />
           {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
@@ -805,16 +819,6 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             ) : null}
           </Grid>
         </Screen>
-        {/* The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px */}
-        <PageSubmit
-          ref={saveButton}
-          label={saving ? t('form.saving') : submitLabel}
-          hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
-          onPress={submit}
-          busy={saving}
-          error={compact ? error : null}
-          onLayout={titleRoom.measure}
-        />
       </View>
       <SheetPresence>
         {leaving ? (
