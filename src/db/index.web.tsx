@@ -394,6 +394,18 @@ const repository: RecipeRepository = {
     });
     notify();
   },
+  restoreGroceries: async (items) => {
+    const groceries = getDatabase().groceries;
+    const now = new Date().toISOString();
+    await getDatabase().transaction('rw', groceries, async () => {
+      for (const item of items) {
+        const kept = await groceries.get(item.id);
+        // Newer than the delete mark, so sync brings it back everywhere
+        await groceries.put({ ...item, updatedAt: now, deletedAt: null, changed: 1, onAccount: kept?.onAccount ?? 0 });
+      }
+    });
+    notify();
+  },
   savePhoto,
   photoUrl,
   subscribe: (listener) => {

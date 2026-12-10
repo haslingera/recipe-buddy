@@ -97,13 +97,18 @@ export function TabBar({
   // The keyboard or a docked `Composer` takes its place: it goes at once, and comes back the way it does after a sheet
   const aside = useFloatingAside() && placement === 'floating';
   const visible = onPage && !sheetUp && !aside;
-  // A toast takes the add button's row on a phone; the button slides out for it and comes back after
+  // A toast takes the add button's row on a phone; the button slides out for it and comes back after. Every toast on a
+  // phone is as wide as the bar
   const rowToast = useRowToast();
   const toasting = rowToast !== null && rowToast.kind === 'action' && (forceCompact ?? layout.compact);
   // What the toast last said, kept while it sinks away
   const [keptToast, setKeptToast] = useState(rowToast);
   if (rowToast && rowToast !== keptToast) setKeptToast(rowToast);
   const add = useFloatingAddState();
+  // On a phone a toast that doesn't take the add button's place pushes what sits above the bar (timer chips) up by its
+  // own height, so a running timer stays in view
+  const [toastHeight, setToastHeight] = useState(60);
+  const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base);
   const scrolled = useFloatingCondensed();
   const compact = forceCompact ?? layout.compact;
   // From 900px (desktop) the bar is centered; from 640px to there it starts on the content's left edge
@@ -284,7 +289,7 @@ export function TabBar({
               bottom:
                 compact && add.spec && add.present
                   ? Animated.add(addRowBottom(folded), controlHeight + floating.gap)
-                  : addRowBottom(folded),
+                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.side] })),
             },
           ]}
         >
@@ -292,12 +297,18 @@ export function TabBar({
         </Animated.View>
       ) : null}
       {keptToast ? (
-        <Animated.View pointerEvents="none" style={[styles.toastRow, { bottom: addRowBottom(folded) }]}>
+        // As far above the bar as the bar is from the window's sides
+        <Animated.View
+          pointerEvents="box-none"
+          onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
+          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.side - floating.gap) }]}
+        >
           <Toast
             visible={rowToast !== null}
             title={keptToast.title}
             text={keptToast.text}
-            inBar={keptToast.kind === 'action' && compact ? 'row' : 'above'}
+            action={keptToast.action}
+            inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
           />
         </Animated.View>
       ) : null}

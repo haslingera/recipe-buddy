@@ -129,6 +129,18 @@ export async function removeGroceries(db: SQLiteDatabase, ids: string[]) {
   });
 }
 
+/** Undo of a removal: a delete mark comes back to life; an item already gone is written again with its own id. */
+export async function restoreGroceries(db: SQLiteDatabase, items: GroceryItem[]) {
+  const now = new Date().toISOString();
+  await db.withTransactionAsync(async () => {
+    for (const item of items) {
+      const kept = await db.getFirstAsync<{ on_account: number }>('SELECT on_account FROM groceries WHERE id = ?', item.id);
+      // Newer than the delete mark, so sync brings it back everywhere
+      await insert(db, { ...item, updatedAt: now, deletedAt: null }, 1, kept?.on_account ? 1 : 0, true);
+    }
+  });
+}
+
 // Sync bookkeeping
 
 export async function changedGroceries(db: SQLiteDatabase): Promise<SyncGroceryItem[]> {

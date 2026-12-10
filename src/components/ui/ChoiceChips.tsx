@@ -69,7 +69,7 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
         }
         style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? styles.selected : fillStyle(interaction(state))]}
       >
-        {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.accent} /> : null}
+        {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.muted} /> : null}
         <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, option.match !== undefined && styles.regular]}>
           {option.match
             ? [
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   // Room above and below inside the scroller, so a keyboard focus ring isn't cut off
   scroller: { marginHorizontal: -pagePadding, marginVertical: -spacing.s, flexGrow: 0 },
-  scrollRow: { flexWrap: 'nowrap', paddingHorizontal: pagePadding, paddingVertical: spacing.s },
+  scrollRow: { flexWrap: 'nowrap', gap: 6, paddingHorizontal: pagePadding, paddingVertical: spacing.s },
   chip: {
     minHeight: 36,
     paddingHorizontal: 14,

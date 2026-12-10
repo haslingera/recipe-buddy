@@ -16,8 +16,11 @@ type Props = {
   onPress: () => void;
   /** muted: for secondary actions such as removing a row. */
   tone?: 'default' | 'muted';
-  /** small: for dense lists. As tall as a small Button. */
-  size?: ControlSize;
+  /**
+   * small: for dense lists. As tall as a small Button. row: 28px, inside a 36px list row (a grocery) with 4px around it;
+   * its hover is a rounded square whose corners follow the row's (the row's 15 less the 4 between), not a circle.
+   */
+  size?: ControlSize | 'row';
   /** A raised round button for sitting on top of a photo, where a frameless one would not show. */
   floating?: boolean;
   /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
@@ -42,7 +45,8 @@ export function IconButton({
   inverse = false,
   ref,
 }: Props) {
-  const metrics = controlMetrics(size);
+  const inRow = size === 'row';
+  const metrics = inRow ? rowMetrics : controlMetrics(size);
   const fills = useFills();
 
   return (
@@ -52,10 +56,12 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={withTap(onPress)}
-      hitSlop={6}
+      // A row button reaches past its 28px to the row's edges and a little beyond, so a finger finds it
+      hitSlop={inRow ? rowInset + 6 : 6}
       style={(state) => [
         styles.button,
         { width: metrics.height, height: metrics.height },
+        inRow && styles.inRow,
         floating && styles.floating,
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
@@ -67,7 +73,19 @@ export function IconButton({
             : fillStyle(interaction(state), fills),
       ]}
     >
-      <IconComponent size={metrics.icon} color={filled || inverse ? colors.onAccent : tone === 'muted' ? colors.muted : colors.text} />
+      {(state) => (
+        <IconComponent
+          size={metrics.icon}
+          color={
+            filled || inverse
+              ? colors.onAccent
+              : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
+                tone === 'muted' && !(inRow && interaction(state))
+                ? colors.muted
+                : colors.text
+          }
+        />
+      )}
     </Pressable>
   );
 }
@@ -81,12 +99,20 @@ function inverseState(current: ReturnType<typeof interaction>) {
   return current === 'pressed' ? styles.inversePressed : current === 'hovered' ? styles.inverseHovered : null;
 }
 
+// A button in a small list row: the row (as tall as a small control, corners 15: a mark's 9 and the 6 around it) less
+// 4px all round
+const rowInset = 4;
+const smallRow = controlMetrics('small').height;
+const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon };
+const rowButtonRadius = 15 - rowInset;
+
 const styles = StyleSheet.create({
   inverse: { backgroundColor: colors.onAccentWash },
   inverseHovered: { backgroundColor: colors.onAccentWashHover },
   inversePressed: { backgroundColor: colors.onAccentWashPressed },
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  inRow: { borderRadius: rowButtonRadius },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
   filled: { backgroundColor: colors.accent },
   filledHovered: { backgroundColor: colors.accentHover },

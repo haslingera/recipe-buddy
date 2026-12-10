@@ -63,7 +63,10 @@ export function useGroceries() {
     [repository],
   );
 
-  return { items, rows, add, tick, edit, remove };
+  // Undo of a removal: the rows' items come back as they were
+  const restore = useCallback((removed: GroceryRow[]) => repository.restoreGroceries(removed.flatMap((row) => row.items)), [repository]);
+
+  return { items, rows, add, tick, edit, remove, restore };
 }
 
 /** How many things are still to buy, for the tab's badge. */

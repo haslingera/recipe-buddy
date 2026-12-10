@@ -116,7 +116,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // the recipe has been edited (they were made for what it was)
   // The screen atlas can open it cooking, or with a timer
   const atlasTimer = useAtlasTimer(recipe, Boolean(progressKey));
-  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: atlasScene('cooking') || atlasTimer });
+  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, {
+    cooking: atlasScene('cooking') || atlasScene('cookingTicked') || atlasTimer,
+    // The atlas: the first ingredients ticked off, as halfway through cooking
+    ticks: atlasScene('cookingTicked') ? { 0: true, 1: true, 3: true } : undefined,
+  });
   const { ticks, servings, cooking } = progress;
   const setCooking = (value: boolean) => change({ cooking: value });
   // This recipe's timers, one per step at most

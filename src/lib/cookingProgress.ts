@@ -55,7 +55,7 @@ export function startOver(recipeId: string) {
  * lasts only while the page is open (a recipe someone sent). `stamp` is the recipe as it is now; `initial` is how a
  * fresh one starts (the screen atlas opens it cooking).
  */
-export function useCookingProgress(recipeId: string | null, stamp: string, initial: Pick<Partial<ProgressView>, 'cooking'> = {}): [ProgressView, (update: Partial<ProgressView>) => void] {
+export function useCookingProgress(recipeId: string | null, stamp: string, initial: Pick<Partial<ProgressView>, 'cooking' | 'ticks'> = {}): [ProgressView, (update: Partial<ProgressView>) => void] {
   const all = useSyncExternalStore(subscribe, read, () => ({}) as Record<string, Progress>);
   const timers = useTimers();
   const [local, setLocal] = useState<{ stamp: string; view: ProgressView } | null>(null);
@@ -64,11 +64,13 @@ export function useCookingProgress(recipeId: string | null, stamp: string, initi
   const hasTimer = recipeId ? timers.some((timer) => timer.recipeId === recipeId) : false;
   const saved = recipeId ? liveProgress(all[recipeId], stamp, openedAt, hasTimer) : null;
   const initialCooking = initial.cooking ?? false;
+  // The atlas's ticked ingredients: kept from the first render, so a new object each render changes nothing
+  const [initialTicks] = useState(() => initial.ticks ?? empty.ticks);
   const view: ProgressView = useMemo(() => {
-    const fresh = { ...empty, cooking: initialCooking };
+    const fresh = { ...empty, cooking: initialCooking, ticks: initialTicks };
     if (recipeId) return saved ? { ticks: saved.ticks, servings: saved.servings, cooking: saved.cooking } : fresh;
     return local?.stamp === stamp ? local.view : fresh;
-  }, [recipeId, saved, local, stamp, initialCooking]);
+  }, [recipeId, saved, local, stamp, initialCooking, initialTicks]);
   const change = useCallback(
     (update: Partial<ProgressView>) => {
       const next = { ...view, ...update };
