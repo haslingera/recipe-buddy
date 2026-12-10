@@ -95,6 +95,9 @@ export default function GroceriesScreen() {
   };
   // The atlas's scenes: a few letters typed, or a name that is on the list already
   const [line, setLine] = useState(() => (atlasScene('typing') ? (language === 'de' ? 'hafer' : 'oa') : atlasScene('onList') ? (language === 'de' ? 'Mil' : 'mil') : ''));
+  // A line just added, still shown until its row is there (see `addLine`); what it says isn't being written any more
+  const [handedOver, setHandedOver] = useState<{ text: string; items: number; rows: number } | null>(null);
+  const writing = handedOver ? '' : line;
   const [change, setChange] = useState('');
   // The suggestions under a line show once something was typed or deleted in it, not on just landing there
   const [typedHere, setTypedHere] = useState(() => atlasScene('typing') || atlasScene('onList'));
@@ -140,14 +143,19 @@ export default function GroceriesScreen() {
   const suggestions: LineSuggestions = useMemo(() => {
     const empty = { rows: [], tab: null, ghost: '' };
     if (!items || !active || !typedHere) return empty;
-    if (active === 'new') return lineSuggestions(history, dictionary, written(line), items);
+    if (active === 'new') return lineSuggestions(history, dictionary, written(writing), items);
     if (!editing) return empty;
     const found = lineSuggestions(history, dictionary, written(change), items, { editing: editing.name });
     // Nothing to show when all it offers is the line as it was
     return found.rows.length === 1 && found.rows[0].source === 'typed' && change === rowText(editing) ? empty : found;
-  }, [items, active, typedHere, history, dictionary, line, change, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [items, active, typedHere, history, dictionary, writing, change, editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const typeIn = (next: string) => {
+    // Typing on before the added row is there: the line takes only what was typed after the added text
+    if (handedOver && active === 'new') {
+      setHandedOver(null);
+      next = next.startsWith(handedOver.text) ? next.slice(handedOver.text.length) : next;
+    }
     setTypedHere(true);
     setCardClosed(false);
     setHighlight(0);
@@ -169,6 +177,25 @@ export default function GroceriesScreen() {
   // The rows there were before a line was added: the new row arrives where the line was, solid, and the line moves on
   const [writtenOver, setWrittenOver] = useState<ReadonlySet<string> | null>(null);
   const [lineMoves, setLineMoves] = useState(0);
+  // (`handedOver`, above:) a line just added keeps showing what was written until its row is on the list (saving
+  // takes a frame or two), and only then empties and moves on, so the row takes its place without a frame where
+  // neither is there
+  const itemCount = items?.length ?? 0;
+  if (handedOver && itemCount > handedOver.items) {
+    setHandedOver(null);
+    setLine('');
+    // A new row: the line's room opens under it; added up onto a row already there: the line only empties
+    if (open.length > handedOver.rows) setLineMoves((count) => count + 1);
+  }
+  useEffect(() => {
+    if (!handedOver) return;
+    // Never kept longer than a moment, whatever saving does
+    const timer = setTimeout(() => {
+      setHandedOver(null);
+      setLine('');
+    }, motion.base);
+    return () => clearTimeout(timer);
+  }, [handedOver]);
   useEffect(() => {
     if (!writtenOver) return;
     const timer = setTimeout(() => setWrittenOver(null), motion.base * 2);
@@ -191,9 +218,9 @@ export default function GroceriesScreen() {
     // On the list already and no amount to add up: nothing is added twice
     if (parts.amount === null && nudge(parts.name)) return;
     setWrittenOver(new Set(open.map((row) => row.key)));
-    setLineMoves((count) => count + 1);
+    setHandedOver({ text, items: itemCount, rows: open.length });
+    setLine(text);
     add([{ name: parts.name, amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
-    setLine('');
     setTypedHere(false);
     setHighlight(0);
     setPicked(false);
@@ -345,10 +372,10 @@ export default function GroceriesScreen() {
   // The chips on the keyboard: while the empty line has nothing in it, what was bought before
   const chipEntries = useMemo(() => {
     if (keyboard !== 'screen' || !active || !items) return [];
-    if (active === 'new' && !line.trim())
+    if (active === 'new' && !writing.trim())
       return boughtBeforeFor(history, '', items).map((entry) => ({ name: entry.name, source: 'history' as const, onList: false, typed: false }));
     return shown.map((entry) => ({ name: entry.name, source: entry.source, onList: entry.onList, typed: entry.source === 'typed' }));
-  }, [keyboard, active, items, line, history, shown]);
+  }, [keyboard, active, items, writing, history, shown]);
   const onChip = (key: string) => {
     const index = Number(key);
     const entry = chipEntries[index];
@@ -385,7 +412,7 @@ export default function GroceriesScreen() {
 
   // The card under a line, with a real keyboard: Return takes the highlighted row, Tab the suggestion
   const cardSpot = useRef<ComponentRef<typeof View>>(null);
-  const showCard = keyboard === 'physical' && shown.length > 0 && !cardClosed;
+  const showCard = keyboard === 'physical' && shown.length > 0 && !cardClosed && !handedOver;
   // The card floats out of its line; the page keeps that much room at its end, so it can be scrolled clear of the bar.
   // The room only grows while a line is being written in (the card shrinks as the typing narrows it down, and closes
   // between two items), so the page doesn't scroll up and down with each letter or each item; it closes when the line
@@ -670,7 +697,10 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
   }, [opening, moves, room]);
   return (
     <Animated.View style={[style, opening ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), overflow: 'hidden' } : null]}>
-      <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>{children}</View>
+      {/* It fades in as its room opens, like a `Presence` item, rather than being uncovered */}
+      <Animated.View style={opening ? { opacity: room } : null} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+        {children}
+      </Animated.View>
     </Animated.View>
   );
 }
