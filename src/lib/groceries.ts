@@ -24,8 +24,12 @@ export type GroceryRow = {
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase();
 
-function rowKey(item: Pick<GroceryItem, 'name' | 'unit' | 'amount'>, ticked: boolean) {
-  return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}`;
+// Items of one name share a row, so amounts add up ("200 g flour" onto "500 g flour" is 700 g) and a recipe's salt
+// joins the salt already there. Written by hand without an amount, each is a line of its own: writing "Milk" again
+// puts a second Milk on the list, as on paper
+function rowKey(item: Pick<GroceryItem, 'id' | 'name' | 'unit' | 'amount' | 'recipeId'>, ticked: boolean) {
+  const own = item.amount === null && !item.recipeId ? `|${item.id}` : '';
+  return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}${own}`;
 }
 
 /** Items added together (a recipe's ingredients) are a millisecond apart: closer than this, they are one addition. */

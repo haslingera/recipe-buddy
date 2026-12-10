@@ -687,11 +687,13 @@ test('grocery rows add up the same thing', () => {
     grocery('eggs', 4, '', { createdAt: '2026-12-01T12:00:00.000Z' }),
     grocery('Milk', null, '', { addedBy: 'lena', createdAt: '2026-12-01T13:00:00.000Z' }),
   ], 'me');
-  // The last added on top; a row is as new as its newest item, so the milk added again comes up
+  // The last added on top. Written by hand without an amount, each milk is a line of its own (as on paper); with
+  // amounts, the same thing adds up
   assert.deepEqual(open.map((row) => [row.name, row.amount, row.unit, row.items.length]), [
-    ['milk', null, '', 2],
+    ['Milk', null, '', 1],
     ['eggs', 4, '', 1],
     ['Flour', 700, 'g', 2],
+    ['milk', null, '', 1],
     ['Flour', 1, 'kg', 1],
   ]);
   assert.deepEqual(open[2].recipes, ['Bread', 'Pancakes']);

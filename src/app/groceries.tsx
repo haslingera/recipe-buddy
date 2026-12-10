@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
@@ -207,22 +207,11 @@ export default function GroceriesScreen() {
     const timer = setTimeout(() => setWrittenOver(null), motion.base * 2);
     return () => clearTimeout(timer);
   }, [writtenOver]);
-  // A row already on the list shakes a little instead of being added again
-  const [nudged, setNudged] = useState<{ key: string; count: number } | null>(null);
-  const nudge = (name: string) => {
-    const found = open.find((row) => !row.ticked && onList(name, row.items));
-    if (!found) return false;
-    setNudged((current) => ({ key: found.key, count: (current?.count ?? 0) + 1 }));
-    return true;
-  };
-
   // ---- Changing the list ----
 
   const addLine = (text: string) => {
     const parts = parseIngredientLine(text);
     if (!parts.name) return;
-    // On the list already and no amount to add up: nothing is added twice
-    if (parts.amount === null && nudge(parts.name)) return;
     setWrittenOver(new Set(open.map((row) => row.key)));
     setHandedOver({ text, items: itemCount, rows: open.length });
     setLine(text);
@@ -302,11 +291,7 @@ export default function GroceriesScreen() {
     if (!entry) return;
     if (active === 'new') {
       if (entry.source === 'typed') return addLine(line);
-      // On the list already: nothing is added twice, unless an amount was typed, which adds up
-      if (entry.onList && written(line).amount === null) {
-        nudge(entry.name);
-        return;
-      }
+      // On the list already: added once more all the same (a second line, or added up with an amount)
       addLine(withSuggestion(written(line), entry.name, language));
       return;
     }
@@ -504,7 +489,6 @@ export default function GroceriesScreen() {
       still: writtenOver !== null && !writtenOver.has(entry.key),
       node: (
         <SwipeAway
-          nudge={nudged?.key === entry.key ? nudged.count : 0}
           removeLabel={t('groceries.removeItem')}
           onRemove={() => removeRows([entry])}
           preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
@@ -689,10 +673,33 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
   const [height, setHeight] = useState(0);
   const [opening, setOpening] = useState(false);
   const [seen, setSeen] = useState(moves);
+  const outer = useRef<ComponentRef<typeof View>>(null);
+  const inner = useRef<ComponentRef<typeof View>>(null);
   if (moves !== seen) {
     setSeen(moves);
-    if (!reduce && height > 0) setOpening(true);
+    // iOS and Android: React Native's own animation (the browser's below)
+    if (Platform.OS !== 'web' && !reduce && height > 0) setOpening(true);
   }
+  // The browser: its own animation, started before the frame in which the row appears is drawn, so that very frame
+  // already shows the room closed (a JavaScript-driven one started a frame or two late, and the line was gone meanwhile)
+  const started = useRef(moves);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || moves === started.current) return;
+    started.current = moves;
+    const box = outer.current as unknown as HTMLElement | null;
+    const content = inner.current as unknown as HTMLElement | null;
+    const full = content?.offsetHeight ?? 0;
+    if (reduce || !box || !content || !full) return;
+    const timing = { duration: roomTime, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
+    box.style.overflow = 'hidden';
+    const grow = box.animate([{ height: '0px' }, { height: `${full}px` }], timing);
+    content.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    const done = () => {
+      box.style.overflow = '';
+    };
+    grow.onfinish = done;
+    grow.oncancel = done;
+  }, [moves, reduce]);
   useEffect(() => {
     if (!opening) return;
     room.setValue(0);
@@ -701,9 +708,9 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
     return () => open.stop();
   }, [opening, moves, room]);
   return (
-    <Animated.View style={[style, opening ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), overflow: 'hidden' } : null]}>
+    <Animated.View ref={outer} style={[style, opening ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), overflow: 'hidden' } : null]}>
       {/* It fades in as its room opens, like a `Presence` item, rather than being uncovered */}
-      <Animated.View style={opening ? { opacity: room } : null} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      <Animated.View ref={inner} style={opening ? { opacity: room } : null} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
         {children}
       </Animated.View>
     </Animated.View>
