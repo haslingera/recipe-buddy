@@ -215,6 +215,8 @@ const styles = StyleSheet.create({
     marginStart: -room,
     paddingEnd: 14,
     marginEnd: -14,
+    // A row's corners (`CheckRow`): its box's 9 plus the room around it, so the hover has the same shape
+    borderRadius: 9 + room,
   },
   mark: { width: mark, height: mark },
   text: { flex: 1, justifyContent: 'center' },
