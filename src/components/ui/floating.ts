@@ -12,8 +12,7 @@ import { useCompact } from './useCompact';
 
 /**
  * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `floating.side` in from
- * its edges, with the page's add button above it; from 640px the bar starts on the content's left edge and the button is
- * right beside it.
+ * its edges, with the page's add button above it; from 640px the bar is centered and the button sits at the top of the page.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
