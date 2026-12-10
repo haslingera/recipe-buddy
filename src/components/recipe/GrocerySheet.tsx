@@ -71,7 +71,14 @@ export function GrocerySheet({ recipe, factor, servings, onListNow, onAdd, onClo
       <Button
         label={count === 0 ? t('groceries.addNone') : count === 1 ? t('groceries.addOne') : t('groceries.addCount', { count })}
         disabled={count === 0}
-        onPress={() => onAdd(lines.filter((line) => ticked.has(line.key)).map(({ key, ...input }) => input))}
+        // Written into the list as the sheet shows them ("Salt", "2 tbsp olive oil"): the list shows names as written
+        onPress={() =>
+          onAdd(
+            lines
+              .filter((line) => ticked.has(line.key))
+              .map(({ key, ...input }) => ({ ...input, name: shownIngredientName(input.name, Boolean(groceryQuantity(input, language))) })),
+          )
+        }
       />
     </Sheet>
   );

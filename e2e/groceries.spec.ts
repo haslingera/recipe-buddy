@@ -85,6 +85,22 @@ test('with a real keyboard, Tab takes the suggestion and a line is changed in pl
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
+
+  // A name without an amount is saved with its capital, and changing it starts from what the row shows
+  await next.click();
+  await page.keyboard.type('basil');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox', { name: 'Basil' })).toBeVisible();
+  await next.press('ArrowUp');
+  await expect(page.getByRole('textbox', { name: 'Edit Basil' })).toHaveValue('Basil');
+
+  // A line emptied and left is removed, without a toast: the person cleared it themselves
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Backspace');
+  await page.getByRole('heading', { name: 'Grocery list' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Basil' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

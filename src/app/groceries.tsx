@@ -135,7 +135,11 @@ export default function GroceriesScreen() {
   if (active && active !== 'new' && rows && !editing) setActive(null);
 
   // A row as the text it is written as ("500 g flour"), to change it in place
-  const rowText = (row: GroceryRow) => formatIngredientLine({ amount: row.amount, unit: row.unit, name: row.name }, language);
+  // What the row shows, capital included, so changing a line starts from exactly that
+  const rowText = (row: GroceryRow) =>
+    formatIngredientLine({ amount: row.amount, unit: row.unit, name: shownIngredientName(row.name, row.amount !== null) }, language);
+  // A name is saved as the list shows it: without an amount it starts with a capital, and keeps it for good
+  const savedName = (name: string, amount: number | null) => shownIngredientName(name, amount !== null);
   const written = (text: string): WrittenLine => {
     const parts = parseIngredientLine(text);
     return { text, amount: parts.amount, name: parts.name };
@@ -220,7 +224,7 @@ export default function GroceriesScreen() {
     setWrittenOver(new Set(open.map((row) => row.key)));
     setHandedOver({ text, items: itemCount, rows: open.length });
     setLine(text);
-    add([{ name: parts.name, amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
+    add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
     setTypedHere(false);
     setHighlight(0);
     setPicked(false);
@@ -254,12 +258,12 @@ export default function GroceriesScreen() {
     setHighlight(0);
     setPicked(false);
   };
-  // The line being changed is saved as it is: emptied, it is removed (with Undo)
+  // The line being changed is saved as it is: emptied, it is removed, without a toast (the person just cleared it)
   const saveChange = () => {
     if (!editing) return;
     const parts = parseIngredientLine(change);
-    if (!parts.name) removeRows([editing]);
-    else if (change.trim() !== rowText(editing)) edit(editing, { name: parts.name, amount: parts.amount, unit: parts.unit });
+    if (!parts.name) remove([editing]);
+    else if (change.trim() !== rowText(editing)) edit(editing, { name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit });
   };
   // The rows one can move through with the arrows: those still to buy, not those crossed off in place
   const writable = open.filter((row) => !row.ticked);
@@ -363,9 +367,9 @@ export default function GroceriesScreen() {
       return;
     }
     if (!editing) return;
-    // An emptied line goes, and the caret moves to the end of the line above
+    // An emptied line goes, without a toast, and the caret moves to the end of the line above
     const at = writable.findIndex((row) => row.key === editing.key);
-    removeRows([editing]);
+    remove([editing]);
     goTo(writable[at - 1] ?? 'new');
   };
 
