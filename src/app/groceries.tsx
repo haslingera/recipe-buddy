@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Keyboard, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
@@ -17,6 +17,8 @@ import {
   Menu,
   PageHeader,
   Presence,
+  roomCurve,
+  roomTime,
   rowButtonGap,
   Screen,
   SuggestionCard,
@@ -25,6 +27,7 @@ import {
   toastRoom,
   useCompact,
   useKeyboardKind,
+  useReduceMotion,
   useScreenVisit,
 } from '@/components/ui';
 import { CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -53,6 +56,8 @@ export default function GroceriesScreen() {
   const compact = useCompact();
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
+  // The empty line takes the focus on open only where there's a mouse and no touch screen: on a phone
+  // a caret without a keyboard (and the tab bar stepping aside for it) would be in the way
   const { t, language } = useLanguage();
   const visit = useScreenVisit();
 
@@ -96,9 +101,21 @@ export default function GroceriesScreen() {
   const [highlight, setHighlight] = useState<number | null>(0);
   // Whether the highlight was moved on purpose (arrows, mouse): only then Return takes it instead of what was typed
   const [picked, setPicked] = useState(false);
+  // Escape closes the card under a line first, then leaves the line; typing opens it again
+  const [cardClosed, setCardClosed] = useState(false);
   // How tall the chips on the keyboard are, for the page to keep that room at its end
   const [chipHeight, setChipHeight] = useState(0);
   const newLine = useRef<ListLineRef>(null);
+  // The empty line takes the focus when it first appears, only where there's a mouse and no touch screen: on a phone a
+  // caret without a keyboard (and the tab bar stepping aside for it) would be in the way
+  const focusOnArrival = useRef<boolean | null>(null);
+  const placeNewLine = useCallback((node: ListLineRef | null) => {
+    newLine.current = node;
+    if (!node || focusOnArrival.current === false || Platform.OS !== 'web' || atlasScene('editing')) return;
+    focusOnArrival.current = false;
+    const media = window.matchMedia?.bind(window);
+    if (media?.('(pointer: fine)').matches && !media('(any-pointer: coarse)').matches) node.focus();
+  }, []);
   const rowLine = useRef<ListLineRef>(null);
 
   // Removed, with Undo for a while
@@ -110,7 +127,7 @@ export default function GroceriesScreen() {
   }, [removed]);
 
   const open = useMemo(() => rows?.open ?? [], [rows]);
-  const editing = active && active !== 'new' ? (open.find((row) => row.key === active) ?? null) : null;
+  const editing = active && active !== 'new' ? ([...open, ...(rows?.ticked ?? [])].find((row) => row.key === active) ?? null) : null;
   // A row that went (synced away, removed elsewhere) can't be written in any more
   if (active && active !== 'new' && rows && !editing) setActive(null);
 
@@ -132,6 +149,7 @@ export default function GroceriesScreen() {
 
   const typeIn = (next: string) => {
     setTypedHere(true);
+    setCardClosed(false);
     setHighlight(0);
     setPicked(false);
     if (active === 'new') setLine(next);
@@ -150,6 +168,7 @@ export default function GroceriesScreen() {
 
   // The rows there were before a line was added: the new row arrives where the line was, solid, and the line moves on
   const [writtenOver, setWrittenOver] = useState<ReadonlySet<string> | null>(null);
+  const [lineMoves, setLineMoves] = useState(0);
   useEffect(() => {
     if (!writtenOver) return;
     const timer = setTimeout(() => setWrittenOver(null), motion.base * 2);
@@ -172,6 +191,7 @@ export default function GroceriesScreen() {
     // On the list already and no amount to add up: nothing is added twice
     if (parts.amount === null && nudge(parts.name)) return;
     setWrittenOver(new Set(open.map((row) => row.key)));
+    setLineMoves((count) => count + 1);
     add([{ name: parts.name, amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
     setLine('');
     setTypedHere(false);
@@ -226,12 +246,18 @@ export default function GroceriesScreen() {
   };
   const step = (direction: 'up' | 'down') => {
     if (active === 'new') {
-      if (direction === 'up' && !line) goTo(writable[writable.length - 1] ?? null);
+      // What was typed stays in the empty line for later
+      if (direction === 'up') goTo(writable[writable.length - 1] ?? null);
       return;
     }
     if (!editing) return;
     const at = writable.findIndex((row) => row.key === editing.key);
     saveChange();
+    // A ticked row being changed isn't among the lines to move through: the arrows just close it
+    if (at < 0) {
+      activate(null);
+      return;
+    }
     goTo(direction === 'up' ? (writable[at - 1] ?? null) : (writable[at + 1] ?? 'new'));
   };
 
@@ -287,7 +313,7 @@ export default function GroceriesScreen() {
   };
   const onArrow = (direction: 'up' | 'down') => {
     // In an open card the arrows move its highlight; past its top they go back to the line's own words
-    if (keyboard === 'physical' && shown.length) {
+    if (keyboard === 'physical' && shown.length && !cardClosed) {
       const now = highlight ?? -1;
       const next = direction === 'down' ? Math.min(shown.length - 1, now + 1) : now - 1;
       if (direction === 'up' && now <= 0) {
@@ -306,8 +332,7 @@ export default function GroceriesScreen() {
   };
   const onBackspaceEmpty = () => {
     if (active === 'new') {
-      // With a real keyboard only: on a phone an extra Backspace mustn't open the last item
-      if (keyboard === 'physical') goTo(writable[writable.length - 1] ?? null);
+      goTo(writable[writable.length - 1] ?? null);
       return;
     }
     if (!editing) return;
@@ -360,9 +385,15 @@ export default function GroceriesScreen() {
 
   // The card under a line, with a real keyboard: Return takes the highlighted row, Tab the suggestion
   const cardSpot = useRef<ComponentRef<typeof View>>(null);
-  const showCard = keyboard === 'physical' && shown.length > 0;
-  // The card floats out of its line; the page keeps that much room at its end, so it can be scrolled clear of the bar
+  const showCard = keyboard === 'physical' && shown.length > 0 && !cardClosed;
+  // The card floats out of its line; the page keeps that much room at its end, so it can be scrolled clear of the bar.
+  // The room only grows while a line is being written in (the card shrinks as the typing narrows it down, and closes
+  // between two items), so the page doesn't scroll up and down with each letter or each item; it closes when the line
+  // is left
   const [cardHeight, setCardHeight] = useState(0);
+  const [cardRoom, setCardRoom] = useState(0);
+  if (active === null && cardRoom !== 0) setCardRoom(0);
+  else if (showCard && cardHeight > cardRoom) setCardRoom(cardHeight);
   // Make room: a card opening near the bottom glides the page up until it clears the tab bar (web, a real keyboard)
   useEffect(() => {
     if (!showCard || Platform.OS !== 'web') return;
@@ -372,7 +403,7 @@ export default function GroceriesScreen() {
       node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [showCard, shown.length, active, cardHeight]);
+  }, [showCard, active, cardRoom]);
   const cardFor = () => (
     <View ref={cardSpot} style={styles.cardSpot} onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)} {...(Platform.OS === 'web' ? ({ dataSet: { cardSpot: 'true' } } as object) : {})}>
       <SuggestionCard
@@ -409,7 +440,9 @@ export default function GroceriesScreen() {
               autoFocus
               value={change}
               onChangeText={typeIn}
-              placeholder={t('groceries.addLine')}
+              // A line being changed and emptied says nothing: it isn't a new line, and leaving it removes it
+              placeholder=""
+              label={t('groceries.edit', { name: entry.name })}
               ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
               tabLabel={t('groceries.keyTab')}
               onReturn={onReturn}
@@ -417,8 +450,9 @@ export default function GroceriesScreen() {
               onFill={onFill}
               onArrow={onArrow}
               onBackspaceEmpty={onBackspaceEmpty}
-              // Escape leaves the line as it was
+              // Escape closes the card, then leaves the line as it was
               onEscape={() => {
+                if (showCard) return setCardClosed(true);
                 activate(null);
                 rowLine.current?.blur();
               }}
@@ -436,7 +470,7 @@ export default function GroceriesScreen() {
     const amount = groceryQuantity(entry, language);
     return {
       key: entry.key,
-      opaque: writtenOver !== null && !writtenOver.has(entry.key),
+      still: writtenOver !== null && !writtenOver.has(entry.key),
       node: (
         <SwipeAway
           nudge={nudged?.key === entry.key ? nudged.count : 0}
@@ -451,15 +485,13 @@ export default function GroceriesScreen() {
             label={shownIngredientName(entry.name, Boolean(amount))}
             checked={entry.ticked}
             onChange={(checked) => toggle(entry, checked)}
-            onLongPress={entry.ticked ? undefined : () => startEditing(entry)}
+            onLongPress={() => startEditing(entry)}
             // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
             trailingSize="row"
             trailing={
               hasTouch ? undefined : (
                 <View style={styles.rowButtons} {...hoverGroup.reveal}>
-                  {entry.ticked ? null : (
-                    <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: entry.name })} onPress={() => startEditing(entry)} />
-                  )}
+                  <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: entry.name })} onPress={() => startEditing(entry)} />
                   <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeNamed', { name: entry.name })} onPress={() => removeRows([entry])} />
                 </View>
               )
@@ -499,11 +531,11 @@ export default function GroceriesScreen() {
 
   const emptyLine = (
     // Over what follows only while it is written in: a row's card above must float over it
-    <View style={active === 'new' ? styles.writing : null}>
+    <LineRoom moves={lineMoves} style={active === 'new' ? styles.writing : null}>
       <ListLine
-        ref={newLine}
+        ref={placeNewLine}
         // With a real keyboard the list is ready to write in as it opens; on a phone it waits for a tap
-        autoFocus={atlasScene('typing') || atlasScene('onList') || (keyboard === 'physical' && !atlasScene('editing'))}
+        autoFocus={atlasScene('typing') || atlasScene('onList')}
         value={line}
         onChangeText={typeIn}
         placeholder={any ? t('groceries.addLine') : t('groceries.emptyLine')}
@@ -524,12 +556,13 @@ export default function GroceriesScreen() {
         onArrow={onArrow}
         onBackspaceEmpty={onBackspaceEmpty}
         onEscape={() => {
+          if (showCard) return setCardClosed(true);
           activate(null);
           newLine.current?.blur();
         }}
       />
       {active === 'new' && showCard ? cardFor() : null}
-    </View>
+    </LineRoom>
   );
 
   const removedTitle = removed
@@ -567,7 +600,7 @@ export default function GroceriesScreen() {
       />
       <Presence items={tickedOpen ? rows.ticked.map(row) : []} />
       {compact || anchored ? <ToastRoom shown={removed !== null && !writingOnScreen} /> : null}
-      <View style={{ height: showCard ? cardHeight : 0 }} />
+      <CardRoom height={cardRoom} />
     </>
   );
 
@@ -611,6 +644,51 @@ export default function GroceriesScreen() {
       )}
     </>
   );
+}
+
+/**
+ * The empty line's place: each time a line is added (`moves` counts up), the written line has just become the row above
+ * it, and the empty line's room opens under that row instead of the line jumping down. Its content is clipped while the
+ * room opens, so nothing overlaps what is below.
+ */
+function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<ViewStyle>; children: ReactNode }) {
+  const reduce = useReduceMotion();
+  const [room] = useState(() => new Animated.Value(1));
+  const [height, setHeight] = useState(0);
+  const [opening, setOpening] = useState(false);
+  const [seen, setSeen] = useState(moves);
+  if (moves !== seen) {
+    setSeen(moves);
+    if (!reduce && height > 0) setOpening(true);
+  }
+  useEffect(() => {
+    if (!opening) return;
+    room.setValue(0);
+    const open = Animated.timing(room, { toValue: 1, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    open.start(({ finished }) => finished && setOpening(false));
+    return () => open.stop();
+  }, [opening, moves, room]);
+  return (
+    <Animated.View style={[style, opening ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [0, height] }), overflow: 'hidden' } : null]}>
+      <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>{children}</View>
+    </Animated.View>
+  );
+}
+
+/** The room kept at the page's end for the card under a line: it opens at once (the card is there) and glides shut. */
+function CardRoom({ height }: { height: number }) {
+  const reduce = useReduceMotion();
+  const [room] = useState(() => new Animated.Value(height));
+  useEffect(() => {
+    if (reduce || height > 0) {
+      room.setValue(height);
+      return;
+    }
+    const close = Animated.timing(room, { toValue: 0, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    close.start();
+    return () => close.stop();
+  }, [height, reduce, room]);
+  return <Animated.View style={{ height: room }} />;
 }
 
 /** The room the page keeps above the tab bar while the Undo toast shows on a phone: it opens and closes like a row's. */

@@ -34,6 +34,22 @@ function watch() {
   window.addEventListener('orientationchange', () => {
     tallest = 0;
   });
+  // A keyboard on the screen put away (Android's back, the keyboard's own button) leaves the field focused in a browser,
+  // so the page would go on as if writing: no tab bar, the chips still up. Once one was seen and it has gone, the field
+  // is left too, as in the app
+  let keyboardSeen = false;
+  window.visualViewport.addEventListener('resize', () => {
+    if (!typing()) {
+      keyboardSeen = false;
+      return;
+    }
+    const covered = tallest - (window.visualViewport?.height ?? window.innerHeight) >= shrunk;
+    if (covered) keyboardSeen = true;
+    else if (keyboardSeen) {
+      keyboardSeen = false;
+      (document.activeElement as HTMLElement | null)?.blur();
+    }
+  });
   window.addEventListener('focusin', (event) => {
     const target = event.target as HTMLElement | null;
     if (!target || !(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;

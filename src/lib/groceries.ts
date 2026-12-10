@@ -106,8 +106,16 @@ export function groceryRows(
   const keep = options.keepInPlace;
   const inPlace = (row: GroceryRow) => !row.ticked || Boolean(keep && row.items.every((item) => keep.has(item.id)));
   const order = options.order === 'newestLast' ? newestLast : newestFirst;
+  const open = order(all.filter(inPlace));
+  // A row crossed off in place keeps the key it had while still to buy, so it stays the same row (ticking it doesn't
+  // take it out and put it back); unless a row still to buy has that name too
+  const taken = new Set(open.filter((row) => !row.ticked).map((row) => row.key));
+  for (const row of open) {
+    const before = row.key.replace(/^ticked\|/, 'open|');
+    if (row.ticked && !taken.has(before)) row.key = before;
+  }
   return {
-    open: order(all.filter(inPlace)),
+    open,
     ticked: all.filter((row) => !inPlace(row)).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
   };
 }
@@ -308,9 +316,6 @@ export function typoDistance(a: string, b: string, limit = 2): number {
   return previous[b.length];
 }
 
-/** How many typos a word of this length forgives: none in very short words, one in short ones, two in longer ones. */
-const forgiven = (length: number) => (length < 3 ? 0 : length < 7 ? 1 : 2);
-
 /** A row under the line (or a chip on the keyboard) while writing on the list. */
 export type LineSuggestion = {
   /** The name to put on the list; for the typed row, the text as written (with its amount). */
@@ -374,33 +379,9 @@ export function lineSuggestions(
     ...found.filter((entry) => starts(entry) && entry.source === 'history'),
     ...fromDictionary.filter(plain),
     ...fromDictionary.filter((entry) => !plain(entry)),
-    ...found.filter((entry) => !starts(entry)),
   ].slice(0, limit);
-  // Near misses, after the names that start with what was typed
-  const tolerance = forgiven(loose(term).length);
-  if (tolerance && found.length < limit) {
-    const taken = new Set(found.map((entry) => loose(entry.name)));
-    const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] as string[] } : word));
-    const candidates: { name: string; source: 'history' | 'dictionary'; forms: string[] }[] = [
-      ...history.map((entry) => ({ name: entry.name, source: 'history' as const, forms: [entry.name] })),
-      ...words.map((entry) => ({ name: entry.name, source: 'dictionary' as const, forms: [entry.name, ...entry.also] })),
-    ];
-    const key = loose(term);
-    const near = candidates
-      .map((candidate, index) => {
-        // The whole name, or as much of it as was typed, so a typo is forgiven while the word is still being written
-        const distances = candidate.forms.flatMap((form) => [loose(form), loose(form).slice(0, key.length)].map((each) => typoDistance(key, each, tolerance)));
-        return { candidate, index, distance: Math.min(...distances) };
-      })
-      .filter((each) => each.distance <= tolerance)
-      .sort((a, b) => a.distance - b.distance || a.index - b.index);
-    for (const { candidate } of near) {
-      if (found.length >= limit) break;
-      if (taken.has(loose(candidate.name))) continue;
-      taken.add(loose(candidate.name));
-      found.push({ name: candidate.name, source: candidate.source, match: null, onList: onList(candidate.name, items), near: true });
-    }
-  }
+  // Only names that go on from what was typed, so each can be finished there: not those with a later word that starts
+  // with it (Frozen dumplings for "dum"), nor near misses
   if (editing !== null) {
     // Renaming a line into something already on the list makes no sense; its own name is not a suggestion
     found = found.filter((entry) => !entry.onList && loose(entry.name) !== editing);

@@ -5,7 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { colors, textStyles } from '@/theme';
 
 import { CheckMark } from './CheckRow';
-import { noAutofill, oneLine, oneLineStyle } from './interaction';
+import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { Keycap } from './Keycap';
 import { Text } from './Text';
 
@@ -21,6 +21,8 @@ type Props = {
   onChangeText: (text: string) => void;
   /** Accessible name and, while empty, the faint text in the line ("Add…", "What do you need?"). */
   placeholder: string;
+  /** What a screen reader calls the line, when its placeholder doesn't say (a line being changed has none). */
+  label?: string;
   /**
    * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open: a line on the list being
    * changed in place, its mark the row's own box, unticked.
@@ -63,6 +65,7 @@ export function ListLine({
   value,
   onChangeText,
   placeholder,
+  label,
   mark: kind = 'add',
   ghost,
   tabLabel = '',
@@ -100,7 +103,11 @@ export function ListLine({
     }
     if (key === 'Backspace') {
       // A held key deletes letters, never the line before it
-      if (!value && !native.repeat) onBackspaceEmpty?.();
+      if (!value && !native.repeat && onBackspaceEmpty) {
+        onBackspaceEmpty();
+        // The key is spent: the line it moves to keeps its last letter
+        event.preventDefault();
+      }
       return;
     }
     const handled =
@@ -126,7 +133,8 @@ export function ListLine({
   };
 
   return (
-    <View style={styles.line}>
+    // Hovered like the rows above it, as one more line of the list
+    <View style={styles.line} {...hoverGroup.row('pill')}>
       <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={false} />}</View>
       <View style={styles.text}>
         {ghost ? (
@@ -143,7 +151,7 @@ export function ListLine({
           ref={ref}
           value={value}
           placeholder={placeholder}
-          accessibilityLabel={placeholder}
+          accessibilityLabel={label ?? placeholder}
           placeholderTextColor={colors.borderStrongPressed}
           selectionColor={colors.accent}
           cursorColor={colors.accent}

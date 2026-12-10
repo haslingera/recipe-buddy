@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
@@ -100,8 +100,10 @@ export function Screen({
             {...collapsing.scrollProps}
             {...props}
           >
-            {children}
-            {liftWithKeyboard && !lifting ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
+            <WindowGlide on={anchor === 'end'}>
+              {children}
+            </WindowGlide>
+            {liftWithKeyboard && !lifting ? <DockedRoom shift={docked ? docked - spacing.xs - room : 0} /> : null}
           </Scroller>
           {over}
         </>,
@@ -112,31 +114,77 @@ export function Screen({
 }
 
 /**
- * The room a panel docked at the bottom of a browser page takes from the content's end. It opens and closes over the
- * same time and curve as a `Presence` room, so what is above it glides up and back instead of jumping. It takes back
- * the gap in front of it, so it adds nothing while it is closed.
+ * Web, for a page anchored at its end: when the window changes height (a phone's keyboard comes or goes, and the browser
+ * shrinks the page for it), the content would jump by the difference in one frame. It is moved back to where it was and
+ * glides to its new place over a room's time and curve instead. Elsewhere it is only the content.
  */
-function DockedRoom({ height }: { height: number }) {
+function WindowGlide({ on, children }: { on: boolean; children: ReactNode }) {
   const reduce = useReduceMotion();
-  const [open] = useState(() => new Animated.Value(height));
+  const node = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !on || reduce) return;
+    const element = node.current as unknown as HTMLElement | null;
+    if (!element) return;
+    // Where its end was last seen: scrolling, the window's size and the content's own size move it
+    let seen = element.getBoundingClientRect().bottom;
+    const look = () => {
+      if (!element.style.transform) seen = element.getBoundingClientRect().bottom;
+    };
+    const resized = () => {
+      element.style.transition = 'none';
+      element.style.transform = '';
+      const now = element.getBoundingClientRect().bottom;
+      const moved = now - seen;
+      seen = now;
+      if (Math.abs(moved) < 2) return;
+      element.style.transform = `translateY(${-moved}px)`;
+      void element.offsetHeight;
+      element.style.transition = `transform ${roomTime}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+      element.style.transform = '';
+    };
+    const settled = () => {
+      element.style.transition = '';
+      look();
+    };
+    const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
+    sized?.observe(element);
+    window.addEventListener('resize', resized);
+    window.addEventListener('scroll', look, true);
+    element.addEventListener('transitionend', settled);
+    return () => {
+      sized?.disconnect();
+      window.removeEventListener('resize', resized);
+      window.removeEventListener('scroll', look, true);
+      element.removeEventListener('transitionend', settled);
+    };
+  }, [on, reduce]);
+  if (Platform.OS !== 'web' || !on) return <>{children}</>;
+  return <View ref={node}>{children}</View>;
+}
+
+/**
+ * How the content's end changes while a panel is docked at the bottom of a page that isn't lifted (the browser and
+ * Android): the panel's room replaces the room kept for the tab bar, which steps aside for the keyboard, so the panel
+ * sits just under the content's end rather than a tab bar's height away. `shift` may be negative (the panel needs less
+ * than the bar). It changes over the same time and curve as a `Presence` room, so what is above it glides instead of
+ * jumping, and it takes back the gap in front of it, so it changes nothing while nothing is docked.
+ */
+function DockedRoom({ shift }: { shift: number }) {
+  const reduce = useReduceMotion();
+  const [moved] = useState(() => new Animated.Value(shift));
   useEffect(() => {
     if (reduce) {
-      open.setValue(height);
+      moved.setValue(shift);
       return;
     }
-    const glide = Animated.timing(open, { toValue: height, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    const glide = Animated.timing(moved, { toValue: shift, duration: roomTime, easing: roomCurve, useNativeDriver: false });
     glide.start();
     return () => glide.stop();
-  }, [height, reduce, open]);
-  return (
-    <View style={styles.dockedRoom} aria-hidden>
-      <Animated.View style={{ height: open }} />
-    </View>
-  );
+  }, [shift, reduce, moved]);
+  return <Animated.View style={{ marginTop: Animated.add(moved, -spacing.m) }} aria-hidden />;
 }
 
 const styles = StyleSheet.create({
-  dockedRoom: { marginTop: -spacing.m },
   atEnd: { flexGrow: 1, justifyContent: 'flex-end' },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

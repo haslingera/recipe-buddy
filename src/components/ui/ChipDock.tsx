@@ -31,10 +31,12 @@ export function ChipDock({ options, selectedKeys, onSelect, above, onHeight }: P
   // The tab bar and the add button step aside for it
   useDockedAtBottom(true);
   const row = (
-    <View pointerEvents="box-none" onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}>
+    <View pointerEvents="box-none">
       {above ? <View pointerEvents="box-none">{above}</View> : null}
       <View
         style={styles.band}
+        // Only the chips' own height: what rides above them (a toast) comes and goes over the page
+        onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}
         // The line keeps the focus while a chip is pressed (web: a press would otherwise move it away first, and the
         // chips would go with the keyboard before the press arrived)
         {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}

@@ -32,8 +32,6 @@ export type PresenceItem = {
   node: ReactNode;
   /** Shows without arriving: it was there already in another shape, e.g. the row made of the line just typed. */
   still?: boolean;
-  /** Arrives without fading: its room opens, and what is in it is there at once (it was written in the line just now). */
-  opaque?: boolean;
   /** Stacks over the items after it, for something that floats out of it (the suggestions under a line). */
   raised?: boolean;
   /**
@@ -134,9 +132,7 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
-  // Fixed when it arrives
-  const [opaque] = useState(() => Boolean(item.opaque));
-  const [solid] = useState(() => new Animated.Value(opaque ? 1 : start));
+  const [solid] = useState(() => new Animated.Value(start));
   const [height, setHeight] = useState(0);
   const [entered, setEntered] = useState(!enters);
   const measured = height > 0;
@@ -184,11 +180,11 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
     const arrive = Animated.parallel([
       timing(room, roomTime, 0, roomCurve),
       // The content waits until there is somewhere to go
-      ...(opaque ? [] : [timing(solid, fadeTime, 40, Easing.out(Easing.quad))]),
+      timing(solid, fadeTime, 40, Easing.out(Easing.quad)),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
     return () => arrive.stop();
-  }, [leaving, entered, reduce, measured, room, solid, opaque]);
+  }, [leaving, entered, reduce, measured, room, solid]);
 
   useEffect(() => {
     if (!leaving) return;

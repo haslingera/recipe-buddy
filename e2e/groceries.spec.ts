@@ -32,12 +32,14 @@ test('items are written into the list, add up, cross off in place, fold away and
   await expect(page.getByRole('button', { name: 'Ticked off · 1' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: '700 g flour' })).toHaveCount(0);
 
-  // Clear takes what was ticked off away, and Undo brings it back
+  // Clear shows once the section is open; it takes what was ticked off away, and Undo brings it back
+  await expect(page.getByRole('button', { name: 'Clear' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ticked off · 1' }).click();
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(page.getByRole('button', { name: /Ticked off/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
+  // Back as it was before Clear: the section still open
   await expect(page.getByRole('button', { name: 'Ticked off · 1' })).toBeVisible();
-  await page.getByRole('button', { name: 'Ticked off · 1' }).click();
   await expect(page.getByRole('checkbox', { name: '700 g flour' })).toBeChecked();
 
   await page.reload();
@@ -66,10 +68,14 @@ test('with a real keyboard, Tab takes the suggestion and a line is changed in pl
   await page.keyboard.press('Enter');
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
 
-  // Escape leaves a line as it was
+  // Escape closes the suggestions first, then leaves the line as it was
   await next.click();
   await next.press('ArrowUp');
   await page.keyboard.type(' and more');
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
 

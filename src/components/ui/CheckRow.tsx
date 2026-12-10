@@ -156,7 +156,19 @@ export function CheckRow({
             marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
         ]}
       >
-        <Pressable {...press} style={styles.checkPart}>
+        <Pressable
+          {...press}
+          // Reaches out over the row's room above, below and before it: the whole row ticks, not just its middle
+          style={[
+            styles.checkPart,
+            {
+              marginVertical: -(trailingRow[trailingSize].height - lineHeight) / 2,
+              paddingVertical: (trailingRow[trailingSize].height - lineHeight) / 2,
+              marginStart: -trailingRow[trailingSize].room,
+              paddingStart: trailingRow[trailingSize].room,
+            },
+          ]}
+        >
           {content}
         </Pressable>
         {trailing ? (
