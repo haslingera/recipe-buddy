@@ -1017,6 +1017,74 @@ test('grocery suggestions: history first, then the dictionary', () => {
   );
 });
 
+test('writing a line on the list: what was typed first, then names, then near misses', async () => {
+  const { lineSuggestions, withSuggestion, typoDistance } = await import('../src/lib/groceries.ts');
+  const history = [{ name: 'Oat milk', unit: 'l', amount: 1 }, { name: 'Coffee beans', unit: '' }];
+  const dictionary = ['Bananas', 'Basil', 'Milk', 'Tomatoes', 'Chickpeas', 'Chili'];
+  // What parseIngredientLine reads, enough for these lines: an amount and maybe a unit, then the name
+  const line = (text) => {
+    const found = text.match(/^(\d+)\s+(?:(g|l|ml)\s+)?(.*)$/);
+    return found ? { text, amount: Number(found[1]), name: found[3] } : { text, amount: null, name: text };
+  };
+  const names = (result) => result.rows.map((row) => `${row.source[0]}:${row.name}`);
+
+  // Return adds what was typed (first); Tab takes the first name, its rest shown in grey
+  const ba = lineSuggestions(history, dictionary, line('ba'), []);
+  assert.deepEqual(names(ba), ['t:ba', 'd:Bananas', 'd:Basil']);
+  assert.equal(ba.tab, 1);
+  assert.equal(ba.ghost, 'nanas');
+  // Never an amount from last time
+  assert.ok(!('amount' in lineSuggestions(history, dictionary, line('oat'), []).rows[1]));
+  // An unknown word: only itself, which Tab takes too
+  assert.deepEqual(lineSuggestions(history, dictionary, line('quark'), []), { rows: [{ name: 'quark', source: 'typed', match: null, onList: false }], tab: 0, ghost: '' });
+  // Exactly a name: no row of its own for what was typed
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('milk'), [])), ['d:Milk', 'h:Oat milk']);
+  // An amount stays with the line and searches by the name
+  const chi = lineSuggestions(history, dictionary, line('2 chi'), []);
+  assert.deepEqual(names(chi), ['t:2 chi', 'd:Chickpeas', 'd:Chili']);
+  assert.equal(chi.ghost, 'ckpeas');
+  assert.equal(withSuggestion(line('2 chi'), 'Chickpeas', 'en'), '2 chickpeas');
+  assert.equal(withSuggestion(line('500 g zwi'), 'Zwiebeln', 'de'), '500 g Zwiebeln');
+  assert.equal(withSuggestion(line('ba'), 'Bananas', 'en'), 'Bananas');
+  // On the list already: marked (Tab adds nothing there)
+  assert.deepEqual(lineSuggestions(history, dictionary, line('mi'), [grocery('milk', null, '')]).rows.map((row) => [row.name, row.onList]), [['mi', false], ['Milk', true], ['Oat milk', false]]);
+  // Typos: one in short names, two in longer ones; after the names that start with it, with no grey rest
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('tomatos'), [])), ['t:tomatos', 'd:Tomatoes']);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('bnanas'), [])), ['t:bnanas', 'd:Bananas']);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('Cofee beans'), [])), ['t:Cofee beans', 'h:Coffee beans']);
+  assert.equal(lineSuggestions(history, dictionary, line('tomatos'), []).ghost, '');
+  assert.equal(lineSuggestions(history, dictionary, line('tomatos'), []).tab, 1);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('xq'), [])), ['t:xq']);
+  assert.equal(typoDistance('bnanas', 'bananas'), 1);
+  assert.equal(typoDistance('mlik', 'milk'), 1);
+  assert.equal(typoDistance('abc', 'xyz', 1), 2);
+  // Nothing typed: nothing (the card opens once something is)
+  assert.deepEqual(lineSuggestions(history, dictionary, line('  '), []), { rows: [], tab: null, ghost: '' });
+
+  // Changing a line: nothing while it is its own name; no names that are on the list already
+  assert.deepEqual(lineSuggestions(history, dictionary, line('1 l milk'), [grocery('milk', 1, 'l')], { editing: 'milk' }).rows, []);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('1 l mi'), [grocery('milk', 1, 'l')], { editing: 'milk' })), ['t:1 l mi', 'h:Oat milk']);
+});
+
+test('ticked rows stay in place while the list is open, the newest at the end', async () => {
+  const { groceryRows } = await import('../src/lib/groceries.ts');
+  const at = (minute) => `2026-12-01T10:0${minute}:00.000Z`;
+  const items = [
+    grocery('milk', null, '', { id: 'milk', createdAt: at(1) }),
+    grocery('bread', null, '', { id: 'bread', createdAt: at(2), tickedAt: at(5) }),
+    grocery('eggs', null, '', { id: 'eggs', createdAt: at(3) }),
+    grocery('butter', null, '', { id: 'butter', createdAt: at(0), tickedAt: at(4) }),
+  ];
+  const shown = (rows) => rows.map((row) => `${row.name}${row.ticked ? '✓' : ''}`);
+  const kept = groceryRows(items, null, { order: 'newestLast', keepInPlace: new Set(['bread']) });
+  assert.deepEqual(shown(kept.open), ['milk', 'bread✓', 'eggs']);
+  assert.deepEqual(shown(kept.ticked), ['butter✓']);
+  // Left and back: it folds away
+  const later = groceryRows(items, null, { order: 'newestLast' });
+  assert.deepEqual(shown(later.open), ['milk', 'eggs']);
+  assert.deepEqual(shown(later.ticked), ['bread✓', 'butter✓']);
+});
+
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {

@@ -69,7 +69,19 @@ function additions(rows: GroceryRow[]): GroceryRow[][] {
  * `combined`), so adding flour twice adds up, and the row ticks as one. One added after the rest was ticked off is a row
  * of its own until it is ticked too.
  */
-export function groceryRows(items: GroceryItem[], userId: string | null = null): { open: GroceryRow[]; ticked: GroceryRow[] } {
+export function groceryRows(
+  items: GroceryItem[],
+  userId: string | null = null,
+  options: {
+    /** newestLast: the list you write in, the last added at the end, next to the line for adding. */
+    order?: 'newestFirst' | 'newestLast';
+    /**
+     * Items ticked while the list is open (by id): their rows stay where they were, crossed out, among the rows still to
+     * buy, so a mis-tap is fixed on the spot. They fold away into the ticked rows once the list is left.
+     */
+    keepInPlace?: ReadonlySet<string>;
+  } = {},
+): { open: GroceryRow[]; ticked: GroceryRow[] } {
   const rows = new Map<string, GroceryRow>();
   const sorted = [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const item of sorted) {
@@ -91,9 +103,12 @@ export function groceryRows(items: GroceryItem[], userId: string | null = null):
   }
   const all = [...rows.values()];
   const lastTicked = (row: GroceryRow) => row.items.reduce((last, item) => (item.tickedAt! > last ? item.tickedAt! : last), '');
+  const keep = options.keepInPlace;
+  const inPlace = (row: GroceryRow) => !row.ticked || Boolean(keep && row.items.every((item) => keep.has(item.id)));
+  const order = options.order === 'newestLast' ? newestLast : newestFirst;
   return {
-    open: newestFirst(all.filter((row) => !row.ticked)),
-    ticked: all.filter((row) => row.ticked).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
+    open: order(all.filter(inPlace)),
+    ticked: all.filter((row) => !inPlace(row)).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
   };
 }
 
@@ -266,4 +281,139 @@ export function grocerySuggestions(
   const exact = all.findIndex((entry) => loose(entry.name) === text);
   if (exact > 0) all.unshift(...all.splice(exact, 1));
   return all.slice(0, limit).map(marked);
+}
+
+/**
+ * How far apart two words are: letters added, left out, changed, or two neighbours swapped each count one (optimal
+ * string alignment). Stops counting past `limit`, which is all that is asked.
+ */
+export function typoDistance(a: string, b: string, limit = 2): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1;
+  let before: number[] = [];
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let value = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) value = Math.min(value, before[j - 2] + 1);
+      current.push(value);
+      best = Math.min(best, value);
+    }
+    if (best > limit) return limit + 1;
+    before = previous;
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+/** How many typos a word of this length forgives: none in very short words, one in short ones, two in longer ones. */
+const forgiven = (length: number) => (length < 3 ? 0 : length < 7 ? 1 : 2);
+
+/** A row under the line (or a chip on the keyboard) while writing on the list. */
+export type LineSuggestion = {
+  /** The name to put on the list; for the typed row, the text as written (with its amount). */
+  name: string;
+  /** typed: exactly what was written (Return adds it); the others are names from the history or the dictionary. */
+  source: 'typed' | 'history' | 'dictionary';
+  /** Where the typed text is in the name, to show it in bold; null for the typed row and a near match. */
+  match: [start: number, end: number] | null;
+  /** Still to buy on the list already. Tab on it adds nothing (the line on the list gives a small shake instead). */
+  onList: boolean;
+  /** Found despite a typo ("tomatos" finds Tomatoes): it comes after every name that starts with what was typed. */
+  near?: boolean;
+};
+
+/** A line as written, and its amount and name as `parseIngredientLine` reads them ("2 chi": 2, "chi"). */
+export type WrittenLine = { text: string; amount: number | null; name: string };
+
+export type LineSuggestions = {
+  rows: LineSuggestion[];
+  /** The row Tab takes: the first name suggested, or the typed row when there is none. Null with nothing typed. */
+  tab: number | null;
+  /** The rest of the Tab row's name after what was typed, shown in grey after the caret; empty when it doesn't continue it. */
+  ghost: string;
+};
+
+/**
+ * The suggestions while writing a line on the grocery list. Names never bring an amount; an amount typed before the
+ * name stays with whatever is chosen. What was typed comes first, as typed (Return adds it), unless it is exactly a
+ * name; then the names that start with it or have a word that does (history first, then the dictionary), then names
+ * it misses by a typo. Changing a line on the list (`editing`, its name before the change) leaves out what is on the
+ * list already, and shows nothing while the only suggestion is the line's own name.
+ */
+export function lineSuggestions(
+  history: BoughtBefore,
+  dictionary: (string | { name: string; also: string[] })[],
+  line: WrittenLine,
+  items: GroceryItem[],
+  options: { editing?: string; limit?: number } = {},
+): LineSuggestions {
+  const limit = options.limit ?? 8;
+  const text = line.text;
+  const term = (line.amount === null ? text : line.name).trim();
+  if (!loose(term)) return { rows: [], tab: null, ghost: '' };
+  const editing = options.editing === undefined ? null : loose(options.editing);
+
+  let found = grocerySuggestions(history, dictionary, term, items, [], limit).map((entry): LineSuggestion => ({
+    name: entry.name,
+    source: entry.source,
+    match: entry.match,
+    onList: entry.onList,
+  }));
+  // Names that start with it before those with a later word that does (Milk before Oat milk), history first in each
+  found = [...found.filter((entry) => loose(entry.name).startsWith(loose(term))), ...found.filter((entry) => !loose(entry.name).startsWith(loose(term)))];
+  // Near misses, after the names that start with what was typed
+  const tolerance = forgiven(loose(term).length);
+  if (tolerance && found.length < limit) {
+    const taken = new Set(found.map((entry) => loose(entry.name)));
+    const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] as string[] } : word));
+    const candidates: { name: string; source: 'history' | 'dictionary'; forms: string[] }[] = [
+      ...history.map((entry) => ({ name: entry.name, source: 'history' as const, forms: [entry.name] })),
+      ...words.map((entry) => ({ name: entry.name, source: 'dictionary' as const, forms: [entry.name, ...entry.also] })),
+    ];
+    const key = loose(term);
+    const near = candidates
+      .map((candidate, index) => {
+        // The whole name, or as much of it as was typed, so a typo is forgiven while the word is still being written
+        const distances = candidate.forms.flatMap((form) => [loose(form), loose(form).slice(0, key.length)].map((each) => typoDistance(key, each, tolerance)));
+        return { candidate, index, distance: Math.min(...distances) };
+      })
+      .filter((each) => each.distance <= tolerance)
+      .sort((a, b) => a.distance - b.distance || a.index - b.index);
+    for (const { candidate } of near) {
+      if (found.length >= limit) break;
+      if (taken.has(loose(candidate.name))) continue;
+      taken.add(loose(candidate.name));
+      found.push({ name: candidate.name, source: candidate.source, match: null, onList: onList(candidate.name, items), near: true });
+    }
+  }
+  if (editing !== null) {
+    // Renaming a line into something already on the list makes no sense; its own name is not a suggestion
+    found = found.filter((entry) => !entry.onList && loose(entry.name) !== editing);
+    if (loose(term) === editing) return { rows: [], tab: null, ghost: '' };
+  }
+
+  const exact = found.some((entry) => loose(entry.name) === loose(term));
+  const rows: LineSuggestion[] = exact ? found : [{ name: text.trim(), source: 'typed', match: null, onList: false }, ...found.slice(0, limit - 1)];
+  const tab = rows.findIndex((entry) => entry.source !== 'typed');
+  const target = tab >= 0 ? tab : 0;
+  const name = rows[target].name;
+  const ghost = rows[target].source !== 'typed' && loose(name).startsWith(loose(term)) ? name.slice(term.length) : '';
+  return { rows, tab: target, ghost };
+}
+
+/**
+ * The line with a suggestion taken in place of what was typed after its amount: "2 chi" and Chickpeas make "2 chickpeas"
+ * in English, "2 Zwiebeln" in German, where nouns keep their capital. With no amount the name stays as it is.
+ */
+export function withSuggestion(line: WrittenLine, name: string, language: 'en' | 'de'): string {
+  const text = line.text;
+  if (line.amount === null) return name;
+  const term = line.name.trim();
+  const at = term ? text.toLocaleLowerCase().lastIndexOf(term.toLocaleLowerCase()) : -1;
+  const before = (at >= 0 ? text.slice(0, at) : `${text.trimEnd()} `).replace(/\s*$/, ' ');
+  const shown = language === 'en' ? name.charAt(0).toLocaleLowerCase() + name.slice(1) : name;
+  return before + shown;
 }

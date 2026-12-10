@@ -48,6 +48,11 @@ export type RecipeRepository = {
   /** Takes items off the list for good. */
   removeGroceries: (ids: string[]) => Promise<void>;
   /**
+   * Puts removed items back as they were (Undo): with their ids, names, amounts, ticks and when they were added, so they
+   * return to their place in the list. Counts as a change, so sync brings them back on other devices too.
+   */
+  restoreGroceries: (items: GroceryItem[]) => Promise<void>;
+  /**
    * Changes what a row of the list says. Its first item takes the new name, amount and unit (and keeps its place and who
    * added it); the others of the row go, as the new amount replaces their total.
    */
