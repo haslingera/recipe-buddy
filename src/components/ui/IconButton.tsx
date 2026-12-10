@@ -56,7 +56,8 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={withTap(onPress)}
-      hitSlop={6}
+      // A row button reaches past its 28px to the row's edges and a little beyond, so a finger finds it
+      hitSlop={inRow ? rowInset + 6 : 6}
       style={(state) => [
         styles.button,
         { width: metrics.height, height: metrics.height },

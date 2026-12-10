@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, shadow, spacing } from '@/theme';
@@ -67,8 +67,13 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [drawn, setDrawn] = useState(visible ? 1 : 0);
   // What was last said, kept while the toast sinks away
-  const [kept, setKept] = useState({ title, text, action });
-  if (visible && (kept.title !== title || kept.text !== text || kept.action?.label !== action?.label)) setKept({ title, text, action });
+  const [kept, setKept] = useState({ title, text, action: action?.label });
+  if (visible && (kept.title !== title || kept.text !== text || kept.action !== action?.label)) setKept({ title, text, action: action?.label });
+  // The newest handler while it shows, so Undo always undoes the latest removal, even under the same title
+  const press = useRef(action?.onPress);
+  useEffect(() => {
+    if (visible) press.current = action?.onPress;
+  }, [visible, action?.onPress]);
   // Taken off the screen once it has gone, so it never covers anything
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -132,12 +137,12 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
             accessibilityRole="button"
             onPress={() => {
               haptics.tap();
-              kept.action?.onPress();
+              press.current?.();
             }}
             hitSlop={spacing.s}
             style={({ pressed }) => [styles.action, pressed && styles.actionPressed]}
           >
-            <NativeText style={styles.actionLabel}>{kept.action.label}</NativeText>
+            <NativeText style={styles.actionLabel}>{kept.action}</NativeText>
           </Pressable>
         ) : null}
       </Animated.View>
