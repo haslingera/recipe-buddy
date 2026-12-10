@@ -105,6 +105,10 @@ export function TabBar({
   const [keptToast, setKeptToast] = useState(rowToast);
   if (rowToast && rowToast !== keptToast) setKeptToast(rowToast);
   const add = useFloatingAddState();
+  // On a phone a toast that doesn't take the add button's place pushes what sits above the bar (timer chips) up by its
+  // own height, so a running timer stays in view
+  const [toastHeight, setToastHeight] = useState(60);
+  const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base);
   const scrolled = useFloatingCondensed();
   const compact = forceCompact ?? layout.compact;
   // From 900px (desktop) the bar is centered; from 640px to there it starts on the content's left edge
@@ -285,7 +289,7 @@ export function TabBar({
               bottom:
                 compact && add.spec && add.present
                   ? Animated.add(addRowBottom(folded), controlHeight + floating.gap)
-                  : addRowBottom(folded),
+                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.side] })),
             },
           ]}
         >
@@ -294,7 +298,11 @@ export function TabBar({
       ) : null}
       {keptToast ? (
         // As far above the bar as the bar is from the window's sides
-        <Animated.View pointerEvents="box-none" style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.side - floating.gap) }]}>
+        <Animated.View
+          pointerEvents="box-none"
+          onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
+          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.side - floating.gap) }]}
+        >
           <Toast
             visible={rowToast !== null}
             title={keptToast.title}

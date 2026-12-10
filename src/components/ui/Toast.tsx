@@ -139,7 +139,8 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
           <CheckDrawing size={20} color={colors.onAccent} progress={drawn} />
         </View>
         <View style={styles.texts}>
-          <Text variant="bodyStrong" color={colors.onAccent}>
+          {/* One line: a long name ends in an ellipsis rather than turning the pill into a tall capsule */}
+          <Text variant="bodyStrong" color={colors.onAccent} numberOfLines={1}>
             {kept.title}
           </Text>
           {kept.text ? (
