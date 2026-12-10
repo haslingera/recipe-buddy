@@ -86,7 +86,7 @@ export function SuggestionCard({
             >
               <IconComponent
                 size={18}
-                color={row.onList ? colors.green : colors.muted}
+                color={colors.muted}
               />
               <Text style={styles.label} numberOfLines={1}>
                 {row.match ? (
@@ -102,7 +102,7 @@ export function SuggestionCard({
                 )}
               </Text>
               {row.note ? (
-                <Text style={styles.note} color={colors.green}>
+                <Text style={styles.note} color={colors.muted}>
                   {row.note}
                 </Text>
               ) : null}

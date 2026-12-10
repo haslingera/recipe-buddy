@@ -37,7 +37,7 @@ import { useToggleValue } from '@/components/ui/useToggleValue';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
-import { boughtBeforeFor, lineSuggestions, onList, withSuggestion, type GroceryRow, type LineSuggestions, type WrittenLine } from '@/lib/groceries';
+import { boughtBeforeFor, lineSuggestions, withSuggestion, type GroceryRow, type LineSuggestions, type WrittenLine } from '@/lib/groceries';
 import { dictionaryIn } from '@/lib/groceryDictionary';
 import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
@@ -372,11 +372,7 @@ export default function GroceriesScreen() {
     const entry = chipEntries[index];
     if (!entry) return;
     if (active === 'new' && !line.trim()) return addLine(entry.name);
-    // On the list already: tapping it takes it off, as before, unless an amount was typed, which adds up
-    if (active === 'new' && entry.onList && items && written(line).amount === null) {
-      removeRows(open.filter((row) => !row.ticked && onList(entry.name, row.items)));
-      return;
-    }
+    // On the list already: added once more, like any other (its check only says it is there)
     take(index);
   };
 
@@ -649,7 +645,6 @@ export default function GroceriesScreen() {
             label: entry.typed ? entry.name : shownIngredientName(entry.name, false),
             icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
           }))}
-          selectedKeys={chipEntries.flatMap((entry, index) => (entry.onList ? [String(index)] : []))}
           onSelect={onChip}
           onHeight={setChipHeight}
           // With the keyboard up the tab bar is away: Undo rises above the chips
