@@ -250,10 +250,16 @@ export default function GroceriesScreen() {
     setPicked(false);
   };
   // The line being changed is saved as it is: emptied, it is removed, without a toast (the person just cleared it)
+  // Lines emptied and removed: they close empty, as they were left, rather than showing their old name on the way out
+  const [cleared, setCleared] = useState<ReadonlySet<string>>(() => new Set());
+  const clearAway = (row: GroceryRow) => {
+    setCleared((current) => new Set([...current, row.key]));
+    remove([row]);
+  };
   const saveChange = () => {
     if (!editing) return;
     const parts = parseIngredientLine(change);
-    if (!parts.name) remove([editing]);
+    if (!parts.name) clearAway(editing);
     else if (change.trim() !== rowText(editing)) edit(editing, { name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit });
   };
   // The rows one can move through with the arrows: those still to buy, not those crossed off in place
@@ -356,7 +362,7 @@ export default function GroceriesScreen() {
     if (!editing) return;
     // An emptied line goes, without a toast, and the caret moves to the end of the line above
     const at = writable.findIndex((row) => row.key === editing.key);
-    remove([editing]);
+    clearAway(editing);
     goTo(writable[at - 1] ?? 'new');
   };
 
@@ -457,6 +463,7 @@ export default function GroceriesScreen() {
               placeholder=""
               label={t('groceries.edit', { name: entry.name })}
               ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
+              tabLabel={t('groceries.keyTab')}
               onReturn={onReturn}
               onTab={onTab}
               onFill={onFill}
@@ -492,8 +499,8 @@ export default function GroceriesScreen() {
           <CheckRow
             size="small"
             valueWeight="regular"
-            value={amount || undefined}
-            label={shownIngredientName(entry.name, Boolean(amount))}
+            value={cleared.has(entry.key) ? undefined : amount || undefined}
+            label={cleared.has(entry.key) ? '' : shownIngredientName(entry.name, Boolean(amount))}
             checked={entry.ticked}
             onChange={(checked) => toggle(entry, checked)}
             onLongPress={() => startEditing(entry)}
@@ -553,6 +560,7 @@ export default function GroceriesScreen() {
         onChangeText={typeIn}
         placeholder={any ? t('groceries.addLine') : t('groceries.emptyLine')}
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
+        tabLabel={t('groceries.keyTab')}
         onFocus={() => {
           if (activeNow.current !== 'new') {
             activate('new');
@@ -688,7 +696,15 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
     const timing = { duration: roomTime, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
     box.style.overflow = 'hidden';
     const grow = box.animate([{ height: '0px' }, { height: `${full}px` }], timing);
-    content.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    // The line stays centred in its growing room, as a row centres what it holds: it comes down from the row above
+    // while it is uncovered from its middle, not cut off at its foot (the approved add, mock A)
+    content.animate(
+      [
+        { opacity: 0, transform: `translateY(${-full / 2}px)` },
+        { opacity: 1, transform: 'translateY(0px)' },
+      ],
+      timing,
+    );
     const done = () => {
       box.style.overflow = '';
     };

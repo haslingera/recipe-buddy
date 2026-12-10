@@ -30,6 +30,7 @@ import {
   Composer,
   ChipDock,
   FoldLine,
+  Keycap,
   ListLine,
   SuggestionCard,
   SwipeAway,
@@ -1798,6 +1799,7 @@ function ListWritingPlayground() {
             onChangeText={setLine}
             placeholder={rows.length ? t('groceries.addLine') : t('groceries.emptyLine')}
             ghost={ghost}
+            tabLabel={t('groceries.keyTab')}
             onReturn={() => add(line)}
             onTab={() => {
               if (!ghost) return false;
@@ -1828,6 +1830,9 @@ function ListWritingPlayground() {
       </Specimen>
       <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first, then the completion Tab takes, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
         <SuggestionCard rows={cardRows} highlighted={highlighted} onHighlight={setHighlighted} onPick={setHighlighted} label={t('groceries.suggestions')} />
+      </Specimen>
+      <Specimen name="Keycap (after the faint rest of a name: Tab takes it)">
+        <Keycap label={t('groceries.keyTab')} />
       </Specimen>
       <Specimen name="FoldLine (the whole line shows or hides; the caret turns over; the action at its end has its own 44px room)">
         <View style={styles.narrow}>

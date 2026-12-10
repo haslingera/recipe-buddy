@@ -53,6 +53,7 @@ export { Photo } from './Photo';
 export { PhotoCollage } from './PhotoCollage';
 export { PhotoField } from './PhotoField';
 export { PhotoTiles } from './PhotoTiles';
+export { Keycap } from './Keycap';
 export { Presence, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
