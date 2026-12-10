@@ -86,6 +86,8 @@ test('editing asks before throwing changes away, and saves the new title', async
   await expect(page.getByText('Save your changes?')).toHaveCount(0);
   await expect(title).toHaveValue('Quick bean curry');
 
+  // Save stays in reach at the page's end: docked at the bottom on a phone, in the bar once the title has scrolled away
+  await page.getByRole('button', { name: 'Add step' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('heading', { name: 'Quick bean curry', level: 1 })).toBeVisible();
   expect(errors).toEqual([]);

@@ -39,6 +39,14 @@ type Watched = { title: string; ref: RefObject<ViewHandle | null> };
 /** How a large title tells its page about itself. Returns how to take that back. */
 const TitleContext = createContext<((watched: Watched) => () => void) | null>(null);
 
+/** Whether the page's large title has scrolled out of view under the navigation bar (so the bar shows it). */
+const TitlePassedContext = createContext(false);
+
+/** True once the page's large title has gone under the navigation bar: what sits on the title's line goes there too. */
+export function useTitlePassed() {
+  return useContext(TitlePassedContext);
+}
+
 // Where the web bar starts its title: 4px after the left slot, which holds the back button
 const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
 
@@ -167,7 +175,9 @@ export function useCollapsingTitle({
     },
     wrap: (children: ReactNode) => (
       <PageScrollContext.Provider value={pageScroll.current}>
-        <TitleContext.Provider value={register}>{children}</TitleContext.Provider>
+        <TitleContext.Provider value={register}>
+          <TitlePassedContext.Provider value={watched !== null && passed}>{children}</TitlePassedContext.Provider>
+        </TitleContext.Provider>
       </PageScrollContext.Provider>
     ),
     bar: used ? (
