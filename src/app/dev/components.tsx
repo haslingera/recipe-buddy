@@ -28,6 +28,12 @@ import {
   Card,
   CheckRow,
   Composer,
+  ChipDock,
+  FoldLine,
+  Keycap,
+  ListLine,
+  SuggestionCard,
+  SwipeAway,
   Chip,
   ChoiceChips,
   Divider,
@@ -283,6 +289,10 @@ function Catalog() {
 
       <Section title={t('catalog.composer')}>
         <ComposerPlayground />
+      </Section>
+
+      <Section title={t('catalog.listWriting')}>
+        <ListWritingPlayground />
       </Section>
 
       <Section title={t('catalog.iconButtons')}>
@@ -1740,6 +1750,116 @@ function ComposerPlayground() {
           submitLabel={t('groceries.save')}
           editing={{ removeLabel: t('groceries.removeItem'), onRemove: noop }}
         />
+      </Specimen>
+    </>
+  );
+}
+
+/** The pieces of a list one writes in, like the grocery list: the line, its suggestions, the swipe, the fold. */
+function ListWritingPlayground() {
+  const { t } = useLanguage();
+  const [line, setLine] = useState('');
+  const [rows, setRows] = useState(() => [
+    { id: 1, name: t('catalog.sampleIngredient') },
+    { id: 2, name: t('catalog.sampleLongIngredient') },
+  ]);
+  const [done, setDone] = useState<number[]>([]);
+  const [highlighted, setHighlighted] = useState<number | null>(0);
+  const [open, setOpen] = useState(false);
+  const [dock, setDock] = useState(false);
+  const typed = line.trim();
+  const name = t('catalog.sampleIngredient');
+  const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
+  const add = (text: string) => {
+    if (text.trim()) setRows((current) => [...current, { id: Math.max(0, ...current.map((row) => row.id)) + 1, name: text.trim() }]);
+    setLine('');
+  };
+  const cardRows = [
+    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase(), icon: PlusIcon, keys: [t('groceries.keyReturn')] },
+    { key: 'name', label: name, icon: ClockIcon, match: [0, Math.min(2, name.length)] as [number, number], keys: [t('groceries.keyTab')] },
+    { key: 'on', label: t('tabs.groceries'), icon: CheckIcon, onList: true, note: t('groceries.onListNote') },
+  ];
+  return (
+    <>
+      <Specimen name="ListLine (the empty line at the end of a list: a dashed box with a plus, no frame or ring, only the caret; Return adds what was typed, Tab or → at the end takes the faint rest of a name; Backspace on the empty line goes to the line above)">
+        <View style={styles.narrow}>
+          {rows.map((row) => (
+            <SwipeAway key={row.id} removeLabel={t('groceries.removeItem')} onRemove={() => setRows((current) => current.filter((other) => other.id !== row.id))}>
+              <CheckRow
+                size="small"
+                label={row.name}
+                valueWeight="regular"
+                checked={done.includes(row.id)}
+                onChange={(checked) => setDone((current) => (checked ? [...current, row.id] : current.filter((other) => other !== row.id)))}
+              />
+            </SwipeAway>
+          ))}
+          <ListLine
+            value={line}
+            onChangeText={setLine}
+            placeholder={rows.length ? t('groceries.addLine') : t('groceries.emptyLine')}
+            ghost={ghost}
+            tabLabel={t('groceries.keyTab')}
+            onReturn={() => add(line)}
+            onTab={() => {
+              if (!ghost) return false;
+              add(name);
+              return true;
+            }}
+          />
+        </View>
+      </Specimen>
+      <Specimen name='ListLine mark="open" (a line on the list being changed in place: its own box, unticked)'>
+        <View style={styles.narrow}>
+          <ListLine value={`400 g ${name}`} onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
+        </View>
+      </Specimen>
+      <Specimen name="ListLine, empty list (its own sentence)">
+        <View style={styles.narrow}>
+          <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
+        </View>
+      </Specimen>
+      <Specimen name='SwipeAway preview="held" · "ready" (swipe a row above to the left; past a third the bin grows and the phone ticks, letting go slides it off; short of it, it springs back)'>
+        <View style={styles.narrow}>
+          {(['held', 'ready'] as const).map((preview) => (
+            <SwipeAway key={preview} preview={preview} enabled={false} removeLabel={t('groceries.removeItem')} onRemove={noop}>
+              <CheckRow size="small" valueWeight="regular" label={name} checked={false} onChange={noop} />
+            </SwipeAway>
+          ))}
+        </View>
+      </Specimen>
+      <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first with return, the completion with tab, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
+        <SuggestionCard rows={cardRows} highlighted={highlighted} onHighlight={setHighlighted} onPick={setHighlighted} label={t('groceries.suggestions')} />
+      </Specimen>
+      <Specimen name="Keycap">
+        <View style={styles.rowButtons}>
+          <Keycap label={t('groceries.keyReturn')} />
+          <Keycap label={t('groceries.keyTab')} />
+        </View>
+      </Specimen>
+      <Specimen name="FoldLine (the whole line shows or hides; the caret turns over; the action at its end has its own 44px room)">
+        <View style={styles.narrow}>
+          <FoldLine
+            label={t('groceries.tickedOff', { count: 3 })}
+            open={open}
+            onToggle={() => setOpen((current) => !current)}
+            action={{ label: t('groceries.clearTicked'), onPress: noop }}
+          />
+        </View>
+      </Specimen>
+      <Specimen name="ChipDock (on a phone, riding on the on-screen keyboard: one row of chips on the tab bar's fade, no container; it takes the tab bar's place)">
+        <Button variant="secondary" size="small" label={dock ? t('catalog.hideChipDock') : t('catalog.showChipDock')} onPress={() => setDock((current) => !current)} />
+        {dock ? (
+          <ChipDock
+            options={[
+              { key: 'a', label: name, icon: ClockIcon },
+              { key: 'b', label: t('tabs.groceries'), icon: PlusIcon },
+              { key: 'c', label: t('catalog.sampleLongIngredient'), icon: ClockIcon },
+            ]}
+            selectedKeys={['b']}
+            onSelect={noop}
+          />
+        ) : null}
       </Specimen>
     </>
   );

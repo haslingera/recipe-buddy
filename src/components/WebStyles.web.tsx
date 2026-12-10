@@ -95,6 +95,12 @@ textarea:focus-visible {
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
 }
+/* ListLine: a line on a list being written; the caret is enough, no frame or ring */
+textarea[data-list-line="true"]:focus-visible,
+textarea[data-list-line="true"]:hover {
+  box-shadow: none;
+  border-color: transparent !important;
+}
 /* hoverGroup: the row as a whole shows the hover, so it doesn't flicker between its parts */
 @media (hover: hover) {
   [data-hover-row="pill"]:hover {

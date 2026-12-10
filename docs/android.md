@@ -99,6 +99,13 @@ It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no
   is drawn, but TalkBack and the flow tests can't find it. The tab bar's layer therefore reaches up to the window's top
   so the add button, the timer chips and the toast above the bar are inside it.
 
+- **Backspace on an empty field.** Some Android keyboards don't send a key event for Backspace when the field is
+  already empty, so `ListLine`'s `onBackspaceEmpty` (go to the line above, remove a cleared line) may never come. A row
+  can always be removed by swiping it, through the cross on hover, or with the accessibility action "Remove".
+- **Swiping inside a scrolling page.** `SwipeAway` claims a drag only once it is clearly sideways (8px, and 1.5 times
+  more sideways than up or down) and then doesn't hand it back, so a slightly slanted scroll never removes a row. Check
+  on the phone that scrolling the list still works when the finger starts on a row.
+
 ## Known open Android bugs
 
 Seen in the emulator; whoever picks one up removes it here in the same pull request:

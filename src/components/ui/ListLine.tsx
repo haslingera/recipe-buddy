@@ -1,0 +1,186 @@
+import { useState, type ComponentRef, type Ref } from 'react';
+import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
+
+import { colors, textStyles } from '@/theme';
+
+import { CheckMark } from './CheckRow';
+import { noAutofill, oneLine, oneLineStyle } from './interaction';
+import { Keycap } from './Keycap';
+import { Text } from './Text';
+
+type FieldRef = ComponentRef<typeof TextInput>;
+
+/** What a key did on the line: `true` when the screen used it, so the field does nothing more with it. */
+type Handled = boolean | void;
+
+type Props = {
+  value: string;
+  onChangeText: (text: string) => void;
+  /** Accessible name and, while empty, the faint text in the line ("Add…", "What do you need?"). */
+  placeholder: string;
+  /**
+   * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open: a line on the list being
+   * changed in place, its mark the row's own box, unticked.
+   */
+  mark?: 'add' | 'open';
+  /**
+   * The rest of a suggested name, after what was typed, in a faint color behind the caret, with a "tab" key after it
+   * (only with a real keyboard; web).
+   */
+  ghost?: string;
+  /** The name printed on the key after the ghost, e.g. "tab" (from the translations). */
+  tabLabel?: string;
+  /** Return (Enter): the keyboard stays up for the next line. */
+  onReturn?: () => void;
+  /** Tab, or → at the end of the text; return true to keep the focus here. */
+  onTab?: () => Handled;
+  /** ↑ or ↓; return true when the screen moved somewhere (or through a list), so the caret stays. */
+  onArrow?: (direction: 'up' | 'down') => Handled;
+  /** Backspace on an empty line (pressed, not held down). */
+  onBackspaceEmpty?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  autoFocus?: boolean;
+  ref?: Ref<FieldRef>;
+};
+
+const mark = 24;
+
+/**
+ * A line of a list being written, like on a note: a mark and the text, no field frame or ring, only the caret
+ * (`ListLine` is the exception to the focus frame of other fields: the line itself is where one writes). As tall as a
+ * small `CheckRow`, with its mark where the row's is, so the line and the rows above it read as one list. Return adds
+ * and keeps the keyboard up; Tab, the arrows and Backspace on an empty line are handed to the screen.
+ */
+export function ListLine({
+  value,
+  onChangeText,
+  placeholder,
+  mark: kind = 'add',
+  ghost,
+  tabLabel = '',
+  onReturn,
+  onTab,
+  onArrow,
+  onBackspaceEmpty,
+  onFocus,
+  onBlur,
+  autoFocus,
+  ref,
+}: Props) {
+  // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
+  const [caretAtEnd, setCaretAtEnd] = useState(true);
+
+  const onKeyPress = (event: TextInputKeyPressEvent) => {
+    const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
+    const { key } = native;
+    if (native.metaKey || native.ctrlKey || native.altKey) return;
+    if (key === 'Backspace') {
+      // A held key deletes letters, never the line before it
+      if (!value && !native.repeat) onBackspaceEmpty?.();
+      return;
+    }
+    const handled =
+      key === 'Tab' && !native.shiftKey
+        ? onTab?.()
+        : key === 'ArrowRight' && ghost && caretAtEnd
+          ? onTab?.()
+          : key === 'ArrowUp'
+            ? onArrow?.('up')
+            : key === 'ArrowDown'
+              ? onArrow?.('down')
+              : false;
+    if (handled) event.preventDefault();
+  };
+
+  const field = {
+    onChangeText,
+    onKeyPress,
+    onSubmitEditing: () => onReturn?.(),
+    // Return adds the line and the keyboard stays for the next
+    blurOnSubmit: false,
+    enterKeyHint: 'enter' as const,
+  };
+
+  return (
+    <View style={styles.line}>
+      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={false} />}</View>
+      <View style={styles.text}>
+        {ghost ? (
+          // Behind the field: what was typed, unseen, so the rest of the name starts where the typing ends
+          <View pointerEvents="none" style={styles.ghostRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Text style={styles.ghostText} numberOfLines={1}>
+              <Text style={styles.hidden}>{value}</Text>
+              {ghost}
+            </Text>
+            {tabLabel ? <Keycap label={tabLabel} /> : null}
+          </View>
+        ) : null}
+        <TextInput
+          ref={ref}
+          value={value}
+          placeholder={placeholder}
+          accessibilityLabel={placeholder}
+          placeholderTextColor={colors.borderStrongPressed}
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          autoFocus={autoFocus}
+          autoCorrect={false}
+          autoCapitalize="none"
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onSelectionChange={(event) => {
+            setCaretAtEnd(event.nativeEvent.selection.start >= value.length);
+          }}
+          submitBehavior="submit"
+          {...field}
+          {...noAutofill}
+          {...oneLine(field)}
+          // The caret is enough: no frame or ring on the web (WebStyles)
+          {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
+          style={[textStyles.body, styles.input, oneLineStyle]}
+        />
+      </View>
+    </View>
+  );
+}
+
+// Ten even dashes round the box: its outline (22 square, corners 8) is 4 × 6 straight + 2π × 8 round
+const outline = 4 * (22 - 2 * 8) + 2 * Math.PI * 8;
+const period = outline / 10;
+const dashes = `${period * 0.55} ${period * 0.45}`;
+const dashOffset = period * 0.275;
+
+/** The empty line's mark: a dashed box with a plus, as wide and round as a row's box. */
+function AddMark() {
+  return (
+    <Svg width={mark} height={mark} viewBox="0 0 24 24">
+      <Rect x={1} y={1} width={22} height={22} rx={8} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray={dashes} strokeDashoffset={dashOffset} />
+      <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={1.9} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+// The room around the mark of a small CheckRow, so the line's mark sits where the rows' do
+const room = 6;
+const height = mark + 2 * room;
+
+const styles = StyleSheet.create({
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: height,
+    paddingStart: room,
+    marginStart: -room,
+    paddingEnd: 14,
+    marginEnd: -14,
+  },
+  mark: { width: mark, height: mark },
+  text: { flex: 1, justifyContent: 'center' },
+  input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
+  ghostRow: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed, includeFontPadding: false },
+  hidden: { color: 'transparent' },
+});
