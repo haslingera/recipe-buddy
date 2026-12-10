@@ -24,10 +24,11 @@ type Props = {
   /** What a screen reader calls the line, when its placeholder doesn't say (a line being changed has none). */
   label?: string;
   /**
-   * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open: a line on the list being
-   * changed in place, its mark the row's own box, unticked.
+   * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open and ticked: a line on the
+   * list being changed in place, its mark the row's own box as it is (a ticked one keeps its check; only its words lose
+   * the line through them while they are written in).
    */
-  mark?: 'add' | 'open';
+  mark?: 'add' | 'open' | 'ticked';
   /**
    * The rest of a suggested name, after what was typed, in a faint color behind the caret, with a "tab" key after it
    * (only with a real keyboard; web).
@@ -135,7 +136,7 @@ export function ListLine({
   return (
     // Hovered like the rows above it, as one more line of the list
     <View style={styles.line} {...hoverGroup.row('pill')}>
-      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={false} />}</View>
+      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={kind === 'ticked'} />}</View>
       <View style={styles.text}>
         {ghost ? (
           // Behind the field: what was typed, unseen, so the rest of the name starts where the typing ends

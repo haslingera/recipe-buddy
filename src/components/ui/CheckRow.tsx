@@ -108,7 +108,9 @@ export function CheckRow({
     // Mark and text are one block, centered in the row, with the mark beside the first line: a label that wraps grows
     // downwards and the mark stays at its top
     <View style={styles.line}>
-      <View style={{ marginTop: ((small ? smallLine : line) - mark) / 2 }}>
+      {/* Centred on the first line. A mark taller than the line (the small row's 23px line) reaches as far into the room
+          below as above, so the block is as tall as the line and the row exactly its height (36, like a `ListLine`) */}
+      <View style={{ marginTop: (lineHeight - mark) / 2, marginBottom: Math.min(0, (lineHeight - mark) / 2) }}>
         <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
       </View>
       <View style={styles.content}>

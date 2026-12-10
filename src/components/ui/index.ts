@@ -65,7 +65,7 @@ export { Splitter } from './Splitter';
 export { SideNav, filterGroup, matchesQuery, type SideNavGroup, type SideNavItem } from './SideNav';
 export { type ControlSize } from './size';
 export { StarRating } from './StarRating';
-export { SuggestionCard, type SuggestionCardRow } from './SuggestionCard';
+export { SuggestionCard, suggestionCardHeight, type SuggestionCardRow } from './SuggestionCard';
 export { SwipeAway } from './SwipeAway';
 export { Stepper } from './Stepper';
 export { Text } from './Text';

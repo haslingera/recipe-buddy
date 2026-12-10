@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, motion, radius, spacing } from '@/theme';
@@ -64,6 +64,10 @@ type Props = {
   swap?: boolean;
   /** The items it starts with arrive too, for a list that appears where something else was. */
   arrive?: boolean;
+  /** Rooms open and close in `quickRoomTime` instead: for something the person folds open and shut on purpose and
+   * often (the grocery list's ticked items), where the usual time feels slow. Not for things that come and go by
+   * themselves, which keep the one time so two at once move as one. */
+  quick?: boolean;
 };
 
 /**
@@ -74,7 +78,7 @@ type Props = {
  * removed item stays mounted (the same one, not a copy) until it has gone, so the list's owner removes it right away,
  * as usual. Space between items belongs inside a node, so it moves along; never switch it on and off around the list.
  */
-export function Presence({ items, swap = false, arrive = false }: Props) {
+export function Presence({ items, swap = false, arrive = false, quick = false }: Props) {
   const reduce = useInstant();
   // Only the items of the first render just show: one that comes back later under the same key (a grocery unticked
   // again) arrives like any other, or it would appear at once while what it replaces is still closing
@@ -106,6 +110,7 @@ export function Presence({ items, swap = false, arrive = false }: Props) {
           item={item}
           enters={!initial.has(item.key) && !item.still}
           leaving={item.leaving}
+          time={quick ? quickRoomTime : roomTime}
           onGone={() => setLeaving((list) => list.filter((other) => other.key !== item.key))}
         />
       ))}
@@ -122,12 +127,37 @@ const clip = { overflow: Platform.OS === 'web' ? 'clip' : 'hidden', marginHorizo
 // Slow enough to follow, with a gentle start and a gentle end, so it never reads as a jump
 export const roomTime = motion.base;
 export const roomCurve = Easing.bezier(0.4, 0, 0.2, 1);
+// The shorter time of a `quick` list
+export const quickRoomTime = 170;
 // How long the content takes to fade in or out within that time
 const fadeTime = motion.fast + 20;
 
-type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; onGone: () => void };
+// Arriving items not yet measured, across every list: an item leaving in the same update (a row unticked out of one
+// list into another) waits for them, so its room closes as theirs open, frame for frame, and what is below stays put.
+// An arriving item can only start once its height is known, which takes a frame or more
+const unmeasured = new Set<object>();
+const started = new Set<() => void>();
+function arrivalStarted(token: object) {
+  if (!unmeasured.delete(token) || unmeasured.size) return;
+  const waiting = [...started];
+  started.clear();
+  waiting.forEach((run) => run());
+}
+/** Runs `run` once no arriving item is still waiting to be measured: now, or when the last one starts. */
+function afterArrivals(run: () => void) {
+  if (!unmeasured.size) {
+    run();
+    return () => {};
+  }
+  started.add(run);
+  return () => {
+    started.delete(run);
+  };
+}
 
-function Item({ item, enters, leaving, onGone }: ItemProps) {
+type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: number; onGone: () => void };
+
+function Item({ item, enters, leaving, time, onGone }: ItemProps) {
   const reduce = useInstant();
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
@@ -138,6 +168,18 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
   const measured = height > 0;
   // Fixed when it arrives
   const [openFrom] = useState(() => item.openFrom ?? 0);
+  // Known to the items leaving in the same update before their effects run (layout effects run first)
+  const [token] = useState(() => ({}));
+  useLayoutEffect(() => {
+    if (!enters || reduce || entered || leaving) return;
+    unmeasured.add(token);
+    // Never holds the others up for long: one that isn't measured in time lets them go
+    const late = setTimeout(() => arrivalStarted(token), 2 * roomTime);
+    return () => {
+      clearTimeout(late);
+      arrivalStarted(token);
+    };
+  }, [enters, reduce, entered, leaving, token]);
 
   // What waits for the room to be open (a field to focus), run once it is
   const open = entered || reduce;
@@ -162,6 +204,8 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
   }));
 
   useEffect(() => {
+    // Only one on its way in holds the others up: once it goes, is shown at once or is already in, it lets them go
+    if (leaving || reduce || entered) arrivalStarted(token);
     if (leaving || reduce) return;
     if (entered) {
       // Also after coming back while it was on its way out
@@ -178,13 +222,14 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
     const timing = (value: Animated.Value, duration: number, delay: number, easing: (t: number) => number) =>
       Animated.timing(value, { toValue: 1, duration, delay, easing, useNativeDriver: false });
     const arrive = Animated.parallel([
-      timing(room, roomTime, 0, roomCurve),
+      timing(room, time, 0, roomCurve),
       // The content waits until there is somewhere to go
-      timing(solid, fadeTime, 40, Easing.out(Easing.quad)),
+      timing(solid, Math.min(fadeTime, time), 40 * (time / roomTime), Easing.out(Easing.quad)),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
+    arrivalStarted(token);
     return () => arrive.stop();
-  }, [leaving, entered, reduce, measured, room, solid]);
+  }, [leaving, entered, reduce, measured, room, solid, time, token]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -192,14 +237,18 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       Animated.timing(value, { toValue: 0, duration, easing, useNativeDriver: false });
     const go = Animated.parallel([
       // Two things only: the room closes over the whole time, and what is in it fades a little ahead of it
-      timing(room, roomTime, roomCurve),
-      timing(solid, fadeTime, Easing.out(Easing.quad)),
+      timing(room, time, roomCurve),
+      timing(solid, Math.min(fadeTime, time), Easing.out(Easing.quad)),
     ]);
-    go.start(({ finished }) => finished && onGone());
-    return () => go.stop();
+    // Together with what arrives in the same update (see `afterArrivals`)
+    const cancel = afterArrivals(() => go.start(({ finished }) => finished && onGone()));
+    return () => {
+      cancel();
+      go.stop();
+    };
     // onGone is new on every render; the item goes once
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaving, room, solid]);
+  }, [leaving, room, solid, time]);
 
   // At rest it is a plain box without a fixed height or a transform, so the content can grow and text stays crisp
   const moving = (!entered && !reduce) || leaving;
@@ -209,19 +258,26 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       // What is on its way out can't be used any more
       pointerEvents={leaving ? 'none' : 'auto'}
       aria-hidden={leaving || undefined}
-      // Only the room opens and closes; the content is never clipped, which would cut off focus rings
-      // The room opens and closes. An arriving item is never clipped, which would cut off its focus ring; a leaving one
-      // is, or what closes in from below would slide across it, text over text
+      // The web raises the item with keyboard focus over the others, so its focus ring isn't painted over (WebStyles)
+      {...(Platform.OS === 'web' ? ({ dataSet: { presenceItem: 'true' } } as object) : {})}
+      // The room opens and closes, and while it moves what is in it is clipped to it: an arriving item would otherwise be
+      // drawn over what is still below it (a row unticked back into the list, over the add line), a leaving one under
+      // what closes in from below, text over text. A field in it takes the focus only once its room is open
+      // (`useArrival`), so the clip never cuts off a focus ring
       style={[
         item.raised ? styles.raised : null,
         moving ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
-        leaving ? clip : null,
+        moving ? clip : null,
       ]}
     >
       <Animated.View
         style={
           moving
-            ? { opacity: solid }
+            ? {
+                opacity: solid,
+                // Centred in its room while the room moves, so it opens and closes round its middle
+                transform: [{ translateY: room.interpolate({ inputRange: [0, 1], outputRange: [((leaving ? 0 : openFrom) - height) / 2, 0] }) }],
+              }
             : null
         }
       >

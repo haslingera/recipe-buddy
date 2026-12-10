@@ -1814,6 +1814,11 @@ function ListWritingPlayground() {
           <ListLine value={`400 g ${name}`} onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
         </View>
       </Specimen>
+      <Specimen name='ListLine mark="ticked" (a ticked row being changed: it keeps its check, its words without the line through them)'>
+        <View style={styles.narrow}>
+          <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
+        </View>
+      </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
         <View style={styles.narrow}>
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
@@ -1834,10 +1839,10 @@ function ListWritingPlayground() {
       <Specimen name="Keycap (after the faint rest of a name: Tab takes it)">
         <Keycap label={t('groceries.keyTab')} />
       </Specimen>
-      <Specimen name="FoldLine (a full-width 44px line, hovered as one; pressing it shows or hides, its words say which; the action inside at its end, always there)">
+      <Specimen name="FoldLine (a small Toggle that shows or hides a part of the list, its switch lined up with the rows’ marks; the action at its end, always there)">
         <View style={styles.narrow}>
           <FoldLine
-            label={t(open ? 'groceries.hideTicked' : 'groceries.showTicked', { count: 3 })}
+            label={t('groceries.tickedOff', { count: 3 })}
             open={open}
             onToggle={() => setOpen((current) => !current)}
             action={{ label: t('groceries.clearTicked'), onPress: noop }}

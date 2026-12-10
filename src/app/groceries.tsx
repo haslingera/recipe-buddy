@@ -4,13 +4,13 @@ import { Animated, Keyboard, Platform, StyleSheet, View, type StyleProp, type Vi
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
+  Appear,
   CheckRow,
   ChipDock,
   Divider,
   FoldLine,
   HeaderActions,
   IconButton,
-  lineCardStart,
   ListLine,
   type ListLineRef,
   Menu,
@@ -20,7 +20,6 @@ import {
   roomTime,
   rowButtonGap,
   Screen,
-  SuggestionCard,
   SwipeAway,
   Toast,
   toastRoom,
@@ -62,6 +61,9 @@ export default function GroceriesScreen() {
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
+  // The rows there as the person opens what was ticked off: they come in one after the other (a row that comes later
+  // opens its own room instead)
+  const [unfolded, setUnfolded] = useState<readonly string[]>([]);
   const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
@@ -76,7 +78,32 @@ export default function GroceriesScreen() {
   // Kept on while shopping: only while this page is the one in front
   useStayAwake(focused);
 
-  const { items, rows, add, tick, edit, remove, restore } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  const { items, rows: listed, add, tick, edit, remove, restore } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  // A row's key holds its name, so a changed line would come back as a different row: the old one fading out and a new
+  // one in. A changed row keeps the key it had for the rest of the visit, so it stays the same row (unless the change
+  // made it part of a row that was there already, which keeps its own)
+  const [renamed, setRenamed] = useState<readonly { id: string; key: string; others: ReadonlySet<string> }[]>([]);
+  useFocusEffect(useCallback(() => () => setRenamed([]), []));
+  const rows = useMemo(() => {
+    if (!listed || !renamed.length) return listed;
+    // Never a key another row has now (one added later under the old name)
+    const now = new Set([...listed.open, ...listed.ticked].map((row) => row.key));
+    const section = (key: string) => key.split('|')[0];
+    const keyOf = (row: GroceryRow) => {
+      const kept = [...renamed]
+        .reverse()
+        .find(
+          (entry) =>
+            row.items.some((item) => item.id === entry.id) &&
+            // Still in the part of the list it was changed in (ticked off and folded is another row)
+            section(entry.key) === section(row.key) &&
+            !entry.others.has(row.key) &&
+            (entry.key === row.key || !now.has(entry.key)),
+        );
+      return kept ? { ...row, key: kept.key } : row;
+    };
+    return { ...listed, open: listed.open.map(keyOf), ticked: listed.ticked.map(keyOf) };
+  }, [listed, renamed]);
   const history = useBoughtBefore();
   const dictionary = useMemo(() => dictionaryIn(language), [language]);
 
@@ -94,16 +121,11 @@ export default function GroceriesScreen() {
   // The atlas's scenes: a few letters typed, or a name that is on the list already
   const [line, setLine] = useState(() => (atlasScene('typing') ? (language === 'de' ? 'hafer' : 'oa') : atlasScene('onList') ? (language === 'de' ? 'Mil' : 'mil') : ''));
   // A line just added, still shown until its row is there (see `addLine`); what it says isn't being written any more
-  const [handedOver, setHandedOver] = useState<{ text: string; items: number; rows: number } | null>(null);
+  const [handedOver, setHandedOver] = useState<{ text: string; items: number; rows: number; quick: boolean } | null>(null);
   const writing = handedOver ? '' : line;
   const [change, setChange] = useState('');
   // The suggestions under a line show once something was typed or deleted in it, not on just landing there
   const [typedHere, setTypedHere] = useState(() => atlasScene('typing') || atlasScene('onList'));
-  const [highlight, setHighlight] = useState<number | null>(0);
-  // Whether the highlight was moved on purpose (arrows, mouse): only then Return takes it instead of what was typed
-  const [picked, setPicked] = useState(false);
-  // Escape closes the card under a line first, then leaves the line; typing opens it again
-  const [cardClosed, setCardClosed] = useState(false);
   // How tall the chips on the keyboard are, for the page to keep that room at its end
   const [chipHeight, setChipHeight] = useState(0);
   const newLine = useRef<ListLineRef>(null);
@@ -145,12 +167,12 @@ export default function GroceriesScreen() {
   const suggestions: LineSuggestions = useMemo(() => {
     const empty = { rows: [], tab: null, ghost: '' };
     if (!items || !active || !typedHere) return empty;
+    // With a real keyboard only the first longer name shows, as the faint rest of the line that Tab takes; the chips on
+    // an on-screen keyboard show them all
     if (active === 'new') return lineSuggestions(history, dictionary, written(writing), items);
     if (!editing) return empty;
-    const found = lineSuggestions(history, dictionary, written(change), items, { editing: editing.name });
-    // Nothing to show when all it offers is the line as it was
-    return found.rows.length === 1 && found.rows[0].source === 'typed' && change === rowText(editing) ? empty : found;
-  }, [items, active, typedHere, history, dictionary, writing, change, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+    return lineSuggestions(history, dictionary, written(change), items, { editing: editing.name });
+  }, [items, active, typedHere, history, dictionary, writing, change, editing]);
 
   const typeIn = (next: string) => {
     // Typing on before the added row is there: the line takes only what was typed after the added text
@@ -159,9 +181,6 @@ export default function GroceriesScreen() {
       next = next.startsWith(handedOver.text) ? next.slice(handedOver.text.length) : next;
     }
     setTypedHere(true);
-    setCardClosed(false);
-    setHighlight(0);
-    setPicked(false);
     if (active === 'new') setLine(next);
     else setChange(next);
   };
@@ -179,6 +198,8 @@ export default function GroceriesScreen() {
   // The rows there were before a line was added: the new row arrives where the line was, solid, and the line moves on
   const [writtenOver, setWrittenOver] = useState<ReadonlySet<string> | null>(null);
   const [lineMoves, setLineMoves] = useState(0);
+  // When the last line was added, to tell a run of quick additions
+  const lastAdded = useRef(0);
   // (`handedOver`, above:) a line just added keeps showing what was written until its row is on the list (saving
   // takes a frame or two), and only then empties and moves on, so the row takes its place without a frame where
   // neither is there
@@ -186,8 +207,9 @@ export default function GroceriesScreen() {
   if (handedOver && itemCount > handedOver.items) {
     setHandedOver(null);
     setLine('');
-    // A new row: the line's room opens under it; added up onto a row already there: the line only empties
-    if (open.length > handedOver.rows) setLineMoves((count) => count + 1);
+    // A new row: the line's room opens under it; added up onto a row already there: the line only empties. In a run
+    // of quick additions the row arrives above the line instead (see `addLine`), which glides down and stays in sight
+    if (open.length > handedOver.rows && !handedOver.quick) setLineMoves((count) => count + 1);
   }
   useEffect(() => {
     if (!handedOver) return;
@@ -208,13 +230,17 @@ export default function GroceriesScreen() {
   const addLine = (text: string) => {
     const parts = parseIngredientLine(text);
     if (!parts.name) return;
-    setWrittenOver(new Set(open.map((row) => row.key)));
-    setHandedOver({ text, items: itemCount, rows: open.length });
+    // One addition: the row takes the line's place and the line's room opens under it (mock A). Right after another
+    // one (typing fast), the line is already where one types next: the row arrives above it, its room opening like any
+    // row's, so the line glides down a row at a time and never goes out of sight or jumps
+    const now = sinceStart();
+    const quick = now - lastAdded.current < quickAdds;
+    lastAdded.current = now;
+    setWrittenOver(quick ? null : new Set(open.map((row) => row.key)));
+    setHandedOver({ text, items: itemCount, rows: open.length, quick });
     setLine(text);
     add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
     setTypedHere(false);
-    setHighlight(0);
-    setPicked(false);
   };
   const removeRows = (gone: GroceryRow[]) => {
     if (!gone.length) return;
@@ -242,8 +268,6 @@ export default function GroceriesScreen() {
     activate(row.key);
     setChange(rowText(row));
     setTypedHere(false);
-    setHighlight(0);
-    setPicked(false);
   };
   // The line being changed is saved as it is: emptied, it is removed, without a toast (the person just cleared it)
   // Lines emptied and removed: they close empty, as they were left, rather than showing their old name on the way out
@@ -252,19 +276,31 @@ export default function GroceriesScreen() {
     setCleared((current) => new Set([...current, row.key]));
     remove([row]);
   };
-  const saveChange = () => {
+  // What a changed row says until its save comes back: shown at once, so leaving the line (Tab on to the add line,
+  // Return, the arrows) never shows the old words for a moment. Dropped as soon as the list changes, the save with it
+  const [saving, setSaving] = useState<{ items: typeof items; rows: ReadonlyMap<string, { name: string; amount: number | null; unit: string }> } | null>(null);
+  if (saving && saving.items !== items) setSaving(null);
+  const saveChange = (text = change) => {
     if (!editing) return;
-    const parts = parseIngredientLine(change);
+    const parts = parseIngredientLine(text);
     if (!parts.name) clearAway(editing);
-    else if (change.trim() !== rowText(editing)) edit(editing, { name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit });
+    else if (text.trim() !== rowText(editing)) {
+      // The row keeps its first item (`editGroceries`), and with it its key on screen
+      const id = editing.items[0].id;
+      const others = new Set([...(listed?.open ?? []), ...(listed?.ticked ?? [])].filter((row) => !row.items.some((item) => item.id === id)).map((row) => row.key));
+      setRenamed((current) => [...current, { id, key: editing.key, others }]);
+      const name = savedName(parts.name, parts.amount);
+      setSaving((current) => ({ items, rows: new Map(current?.items === items ? current.rows : []).set(editing.key, { name, amount: parts.amount, unit: parts.unit }) }));
+      edit(editing, { name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit });
+    }
   };
-  // The rows one can move through with the arrows: those still to buy, not those crossed off in place
-  const writable = open.filter((row) => !row.ticked);
+  // The rows one can move through with the arrows: every row of the list, those crossed off in place too (a crossed-off
+  // row is changed like any other and keeps its check)
+  const writable = open;
   const goTo = (target: GroceryRow | 'new' | null) => {
     if (target === 'new') {
       activate('new');
       setTypedHere(false);
-      setHighlight(0);
       newLine.current?.focus();
     } else if (target) startEditing(target);
   };
@@ -300,20 +336,19 @@ export default function GroceriesScreen() {
     // Changing a line: the suggestion goes into it, and the line stays open to go on
     setChange(entry.source === 'typed' ? change : withSuggestion(written(change), entry.name, language));
     setTypedHere(false);
-    setHighlight(0);
   };
   const onReturn = () => {
     if (active === 'new') {
-      if (!line.trim()) {
+      // What was just added and is still shown while its row arrives counts as nothing written: Return again doesn't
+      // add it twice
+      if (!writing.trim()) {
         // Nothing written: the keyboard goes
         newLine.current?.blur();
         Keyboard.dismiss();
         return;
       }
-      if (picked && highlight !== null && shown[highlight]) return take(highlight);
-      return addLine(line);
+      return addLine(writing);
     }
-    if (picked && highlight !== null && shown[highlight] && shown[highlight].source !== 'typed') return take(highlight);
     // On the last line Return moves on to the empty line, saving this one. In the middle of the list it does nothing:
     // the caret stays where it is (↑ and ↓, a click elsewhere or Escape leave the line)
     const last = writable[writable.length - 1];
@@ -324,6 +359,15 @@ export default function GroceriesScreen() {
   };
   const onTab = () => {
     if (suggestions.tab === null || !shown.length) return active !== 'new';
+    // On the empty line Tab adds the name at once. Changing a row, the name goes into the line, which stays open; on
+    // the last row it is saved so and the writing moves on to the empty line after it, as Return does there
+    const entry = shown[suggestions.tab];
+    const last = writable[writable.length - 1];
+    if (editing && last && editing.key === last.key && entry) {
+      saveChange(entry.source === 'typed' ? change : withSuggestion(written(change), entry.name, language));
+      goTo('new');
+      return true;
+    }
     take(suggestions.tab);
     return true;
   };
@@ -336,21 +380,6 @@ export default function GroceriesScreen() {
     setTypedHere(false);
   };
   const onArrow = (direction: 'up' | 'down') => {
-    // In an open card the arrows move its highlight; past its top they go back to the line's own words
-    if (keyboard === 'physical' && shown.length && !cardClosed) {
-      const now = highlight ?? -1;
-      const next = direction === 'down' ? Math.min(shown.length - 1, now + 1) : now - 1;
-      if (direction === 'up' && now <= 0) {
-        if (active === 'new' || typedHere) {
-          setHighlight(0);
-          return true;
-        }
-      } else {
-        setHighlight(next);
-        setPicked(true);
-        return true;
-      }
-    }
     step(direction);
     return true;
   };
@@ -403,48 +432,6 @@ export default function GroceriesScreen() {
     setTypedHere(true);
   }
 
-  // The card under a line, with a real keyboard: Return takes the highlighted row, Tab the suggestion
-  const cardSpot = useRef<ComponentRef<typeof View>>(null);
-  const showCard = keyboard === 'physical' && shown.length > 0 && !cardClosed && !handedOver;
-  // The card floats out of its line; the page keeps that much room at its end, so it can be scrolled clear of the bar.
-  // The room only grows while a line is being written in (the card shrinks as the typing narrows it down, and closes
-  // between two items), so the page doesn't scroll up and down with each letter or each item; it closes when the line
-  // is left
-  const [cardHeight, setCardHeight] = useState(0);
-  const [cardRoom, setCardRoom] = useState(0);
-  if (active === null && cardRoom !== 0) setCardRoom(0);
-  else if (showCard && cardHeight > cardRoom) setCardRoom(cardHeight);
-  // Make room: a card opening near the bottom glides the page up until it clears the tab bar (web, a real keyboard)
-  useEffect(() => {
-    if (!showCard || Platform.OS !== 'web') return;
-    // Once the card and the room for it are laid out
-    const frame = requestAnimationFrame(() => {
-      const node = cardSpot.current as unknown as HTMLElement | null;
-      node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [showCard, active, cardRoom]);
-  const cardFor = () => (
-    <View ref={cardSpot} style={styles.cardSpot} onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)} {...(Platform.OS === 'web' ? ({ dataSet: { cardSpot: 'true' } } as object) : {})}>
-      <SuggestionCard
-        label={t('groceries.suggestions')}
-        rows={shown.map((entry, index) => ({
-          key: `${entry.source}:${entry.name}`,
-          label: entry.source === 'typed' ? entry.name : shownIngredientName(entry.name, false),
-          match: entry.match,
-          onList: entry.onList,
-          note: entry.onList ? t('groceries.onListNote') : undefined,
-        }))}
-        highlighted={highlight}
-        onHighlight={(index) => {
-          setHighlight(index);
-          setPicked(true);
-        }}
-        onPick={take}
-      />
-    </View>
-  );
-
   const row = (entry: GroceryRow) => {
     if (editing?.key === entry.key)
       return {
@@ -454,7 +441,7 @@ export default function GroceriesScreen() {
           <View style={styles.writing}>
             <ListLine
               ref={rowLine}
-              mark="open"
+              mark={entry.ticked ? 'ticked' : 'open'}
               autoFocus
               value={change}
               onChangeText={typeIn}
@@ -468,9 +455,8 @@ export default function GroceriesScreen() {
               onFill={onFill}
               onArrow={onArrow}
               onBackspaceEmpty={onBackspaceEmpty}
-              // Escape closes the card, then leaves the line as it was
+              // Escape leaves the line as it was
               onEscape={() => {
-                if (showCard) return setCardClosed(true);
                 activate(null);
                 rowLine.current?.blur();
               }}
@@ -481,11 +467,11 @@ export default function GroceriesScreen() {
                 activate(null);
               }}
             />
-            {showCard ? cardFor() : null}
           </View>
         ),
       };
-    const amount = groceryQuantity(entry, language);
+    const shownAs = saving?.rows.get(entry.key) ?? entry;
+    const amount = groceryQuantity(shownAs, language);
     return {
       key: entry.key,
       still: writtenOver !== null && !writtenOver.has(entry.key),
@@ -499,7 +485,7 @@ export default function GroceriesScreen() {
             size="small"
             valueWeight="regular"
             value={cleared.has(entry.key) ? undefined : amount || undefined}
-            label={cleared.has(entry.key) ? '' : shownIngredientName(entry.name, Boolean(amount))}
+            label={cleared.has(entry.key) ? '' : shownIngredientName(shownAs.name, Boolean(amount))}
             checked={entry.ticked}
             onChange={(checked) => toggle(entry, checked)}
             onLongPress={() => startEditing(entry)}
@@ -561,10 +547,7 @@ export default function GroceriesScreen() {
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
-          if (activeNow.current !== 'new') {
-            activate('new');
-            setHighlight(0);
-          }
+          if (activeNow.current !== 'new') activate('new');
         }}
         onBlur={() => {
           if (activeNow.current === 'new') activate(null);
@@ -575,12 +558,10 @@ export default function GroceriesScreen() {
         onArrow={onArrow}
         onBackspaceEmpty={onBackspaceEmpty}
         onEscape={() => {
-          if (showCard) return setCardClosed(true);
           activate(null);
           newLine.current?.blur();
         }}
       />
-      {active === 'new' && showCard ? cardFor() : null}
     </LineRoom>
   );
 
@@ -605,9 +586,12 @@ export default function GroceriesScreen() {
                     <View style={styles.fold}>
                       <Divider tight />
                       <FoldLine
-                        label={t(tickedOpen ? 'groceries.hideTicked' : 'groceries.showTicked', { count: rows.ticked.length })}
+                        label={t('groceries.tickedOff', { count: rows.ticked.length })}
                         open={tickedOpen}
-                        onToggle={() => setTickedOpen((current) => !current)}
+                        onToggle={() => {
+                          setUnfolded(tickedOpen ? [] : rows.ticked.map((entry) => entry.key));
+                          setTickedOpen(!tickedOpen);
+                        }}
                         action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
                       />
                     </View>
@@ -617,9 +601,34 @@ export default function GroceriesScreen() {
             : []
         }
       />
-      <Presence items={tickedOpen ? rows.ticked.map(row) : []} />
+      {/* What was ticked off opens and closes as one piece, like a drawer: one edge closes over it from below, rather than
+          every row closing its own room at once (each mark cut through at the same moment). Inside, a row that comes
+          or goes while it is open (unticked, sent back up) opens and closes on its own */}
+      <Presence
+        quick
+        items={
+          tickedOpen && rows.ticked.length
+            ? [
+                {
+                  key: 'ticked',
+                  node: (
+                    <View>
+                      <Presence
+                        items={rows.ticked.map((entry) => {
+                          const item = row(entry);
+                          const at = unfolded.indexOf(entry.key);
+                          // One after the other from the top, each dropping into place from the line above
+                          return at < 0 ? item : { ...item, node: <Appear delay={at * unfoldStep} distance={-4} duration={motion.fast}>{item.node}</Appear> };
+                        })}
+                      />
+                    </View>
+                  ),
+                },
+              ]
+            : []
+        }
+      />
       {compact || anchored ? <ToastRoom shown={removed !== null && !writingOnScreen} /> : null}
-      <CardRoom height={cardRoom} />
     </>
   );
 
@@ -665,6 +674,15 @@ export default function GroceriesScreen() {
   );
 }
 
+// How long after the row above each ticked row comes in, as they unfold
+const unfoldStep = 25;
+
+
+// Additions closer than this are a run, typed one after the other: while the line's room would still be opening
+const quickAdds = 2 * roomTime;
+/** Milliseconds, for telling how close two additions were (only called from a key or a tap, never while drawing). */
+const sinceStart = () => Date.now();
+
 /**
  * The empty line's place: each time a line is added (`moves` counts up), the written line has just become the row above
  * it, and the empty line's room opens under that row instead of the line jumping down. Its content is clipped while the
@@ -680,31 +698,39 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
   const inner = useRef<ComponentRef<typeof View>>(null);
   if (moves !== seen) {
     setSeen(moves);
-    // iOS and Android: React Native's own animation (the browser's below)
-    if (Platform.OS !== 'web' && !reduce && height > 0) setOpening(true);
+    // iOS and Android: React Native's own animation (the browser's below). Added again while the room still opens
+    // (typing fast): the line is simply there, rather than hidden again under each new row
+    if (Platform.OS !== 'web' && !reduce && height > 0) setOpening(!opening);
   }
   // The browser: its own animation, started before the frame in which the row appears is drawn, so that very frame
   // already shows the room closed (a JavaScript-driven one started a frame or two late, and the line was gone meanwhile)
   const started = useRef(moves);
+  const running = useRef<Animation[]>([]);
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || moves === started.current) return;
     started.current = moves;
     const box = outer.current as unknown as HTMLElement | null;
     const content = inner.current as unknown as HTMLElement | null;
     const full = content?.offsetHeight ?? 0;
-    if (reduce || !box || !content || !full) return;
+    // Added again while the room still opens (typing fast): the line is simply there, under the newest row, rather than
+    // hidden again by each one, with the earlier animations' ends undoing the clip of the later ones (a flicker)
+    const busy = running.current.some((animation) => animation.playState === 'running');
+    for (const animation of running.current) animation.cancel();
+    running.current = [];
+    if (reduce || busy || !box || !content || !full) return;
     const timing = { duration: roomTime, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' };
     box.style.overflow = 'hidden';
     const grow = box.animate([{ height: '0px' }, { height: `${full}px` }], timing);
     // The line stays centred in its growing room, as a row centres what it holds: it comes down from the row above
     // while it is uncovered from its middle, not cut off at its foot (the approved add, mock A)
-    content.animate(
+    const fade = content.animate(
       [
         { opacity: 0, transform: `translateY(${-full / 2}px)` },
         { opacity: 1, transform: 'translateY(0px)' },
       ],
       timing,
     );
+    running.current = [grow, fade];
     const done = () => {
       box.style.overflow = '';
     };
@@ -728,22 +754,6 @@ function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<
   );
 }
 
-/** The room kept at the page's end for the card under a line: it opens at once (the card is there) and glides shut. */
-function CardRoom({ height }: { height: number }) {
-  const reduce = useReduceMotion();
-  const [room] = useState(() => new Animated.Value(height));
-  useEffect(() => {
-    if (reduce || height > 0) {
-      room.setValue(height);
-      return;
-    }
-    const close = Animated.timing(room, { toValue: 0, duration: roomTime, easing: roomCurve, useNativeDriver: false });
-    close.start();
-    return () => close.stop();
-  }, [height, reduce, room]);
-  return <Animated.View style={{ height: room }} />;
-}
-
 /** The room the page keeps above the tab bar while the Undo toast shows on a phone: it opens and closes like a row's. */
 function ToastRoom({ shown }: { shown: boolean }) {
   const room = useToggleValue(shown, motion.base);
@@ -754,7 +764,6 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   // A line being written, with its card floating over what comes after it
   writing: { zIndex: 2 },
-  cardSpot: { position: 'absolute', top: '100%', start: lineCardStart, zIndex: 3 },
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },
   // The space above the hairline is inside the item, so it opens and closes with it
   fold: { paddingTop: spacing.s, gap: spacing.xs },

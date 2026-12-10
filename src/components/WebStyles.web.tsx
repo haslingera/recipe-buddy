@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { colors, floating, pageWidth, radius, spacing } from '@/theme';
+import { colors, pageWidth, radius } from '@/theme';
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 
@@ -52,13 +52,19 @@ body {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
 }
-/* A line that is one button with another inside it (FoldLine): the ring goes round the whole line */
-[data-fold-line="true"] > :focus-visible:not(:has(*:focus-visible)):first-child {
+/* A row of a list that ticks as a whole, with buttons in it (CheckRow with trailing): the ring goes round the whole
+   row, its rounded corners and its buttons included, not round the part that ticks */
+[data-hover-row="pill"] > [role="checkbox"]:focus-visible {
   outline: none;
 }
-[data-fold-line="true"]:has(> :first-child:focus-visible) {
+[data-hover-row="pill"]:has(> [role="checkbox"]:focus-visible) {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
+}
+/* A ring reaches into the items above and below. React Native Web makes every view its own layer (z-index 0), so the
+   items after it would be painted over it: the item with the keyboard's focus goes on top (Presence) */
+[data-presence-item="true"]:has(:focus-visible) {
+  z-index: 1;
 }
 [data-focus-ring="inset"]:focus-visible {
   outline-offset: ${ring.insetOffset}px;
@@ -102,10 +108,6 @@ textarea:focus-visible {
   outline: none;
   border-color: ${colors.accent} !important;
   box-shadow: 0 0 0 4px ${colors.accent}33;
-}
-/* The grocery list's suggestion card: scrolled into view clear of the floating tab bar */
-[data-card-spot="true"] {
-  scroll-margin-bottom: ${floating.barHeightWide + floating.bottom + spacing.m}px;
 }
 /* ListLine: a line on a list being written; the caret is enough, no frame or ring */
 textarea[data-list-line="true"]:focus-visible,

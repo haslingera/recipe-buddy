@@ -50,7 +50,7 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
         row.items.map((item) => item.id),
         ticked,
       );
-      if (ticked && row.items.every((item) => !item.recipeId)) remember([row]);
+      if (ticked && row.items.every((item) => !item.recipeId)) remember([row], { added: false });
     },
     [repository],
   );
@@ -97,9 +97,9 @@ function readHistory(): BoughtBefore {
 }
 
 /** Puts things into the history of what was bought before (also used by the screen atlas's made-up list). */
-export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[]) {
+export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[], options?: { added?: boolean }) {
   if (!items.length) return;
-  history = rememberBought(readHistory(), items);
+  history = rememberBought(readHistory(), items, options);
   try {
     localStorage.setItem(historyKey, JSON.stringify(history));
   } catch {

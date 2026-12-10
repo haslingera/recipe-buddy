@@ -1060,6 +1060,30 @@ test('writing a line on the list: what was typed first, then the names that go o
   assert.deepEqual(names(dum), ['t:dumplings', 'd:Frozen dumplings']);
   assert.equal(dum.tab, 0);
   assert.equal(dum.ghost, '');
+  // A plain name comes before the longer ones it begins, also when those were bought before; nothing else moves
+  const bread = lineSuggestions([{ name: 'Bread rolls', unit: '' }, { name: 'Breadcrumbs', unit: '' }, { name: 'Brie', unit: '' }], ['Bread', 'Broccoli'], line('br'), [], { limit: 4 });
+  assert.deepEqual(names(bread), ['t:br', 'd:Bread', 'h:Bread rolls', 'h:Breadcrumbs']);
+  assert.equal(bread.ghost, 'ead');
+  // Exactly a name already: Tab still finishes the first longer one (Return adds what was typed)
+  const bre = lineSuggestions([{ name: 'Bre', unit: '' }], ['Bread'], line('bre'), []);
+  assert.deepEqual(names(bre), ['h:Bre', 'd:Bread']);
+  assert.equal(bre.tab, 1);
+  assert.equal(bre.ghost, 'ad');
+  // Tab finishes what was added most often (twice or more), and the next one when that is on the list already
+  let often = rememberBought([], [{ name: 'Mince', unit: 'g' }]);
+  for (let week = 0; week < 3; week++) often = rememberBought(often, [{ name: 'Milk', unit: 'l' }]);
+  often = rememberBought(often, [{ name: 'Mint', unit: '' }]);
+  assert.deepEqual(often.map((entry) => [entry.name, entry.times]), [['Mint', 1], ['Milk', 3], ['Mince', 1]]);
+  // Ticking off moves it to the front without counting it
+  assert.equal(rememberBought(often, [{ name: 'Milk', unit: 'l' }], { added: false })[0].times, 3);
+  const mi = lineSuggestions(often, [], line('mi'), []);
+  assert.equal(mi.rows[mi.tab].name, 'Milk');
+  assert.equal(mi.ghost, 'lk');
+  const miListed = lineSuggestions(often, ['Milk'], line('mi'), [grocery('Milk', 1, 'l')]);
+  assert.equal(miListed.rows[miListed.tab].name, 'Mint');
+  // Bought once outranks nothing: the plain name still comes first
+  assert.equal(lineSuggestions([{ name: 'Bread rolls', unit: '', times: 1 }], ['Bread'], line('bre'), []).ghost, 'ad');
+  assert.equal(lineSuggestions([{ name: 'Bread rolls', unit: '', times: 4 }], ['Bread'], line('bre'), []).ghost, 'ad rolls');
   // Not a typo
   assert.deepEqual(names(lineSuggestions(history, dictionary, line('tomatos'), [])), ['t:tomatos']);
   assert.deepEqual(names(lineSuggestions(history, dictionary, line('xq'), [])), ['t:xq']);
@@ -1069,9 +1093,13 @@ test('writing a line on the list: what was typed first, then the names that go o
   // Nothing typed: nothing (the card opens once something is)
   assert.deepEqual(lineSuggestions(history, dictionary, line('  '), []), { rows: [], tab: null, ghost: '' });
 
-  // Changing a line: nothing while it is its own name; no names that are on the list already
-  assert.deepEqual(lineSuggestions(history, dictionary, line('1 l milk'), [grocery('milk', 1, 'l')], { editing: 'milk' }).rows, []);
-  assert.deepEqual(names(lineSuggestions(history, dictionary, line('1 l mi'), [grocery('milk', 1, 'l')], { editing: 'milk' })), ['t:1 l mi', 'h:Oat milk']);
+  // Changing a line: its own name is offered like any other (not as on the list); no other names on the list already
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('1 l milk'), [grocery('milk', 1, 'l')], { editing: 'milk' })), ['d:Milk', 'h:Oat milk']);
+  // Other names on the list are left out; its own name is offered again (a letter deleted by mistake), not as on the list
+  const own = lineSuggestions(history, [...dictionary, 'Mint'], line('1 l mi'), [grocery('milk', 1, 'l'), grocery('mint', null, '')], { editing: 'milk' });
+  assert.deepEqual(names(own), ['t:1 l mi', 'd:Milk', 'h:Oat milk']);
+  assert.equal(own.rows[1].onList, false);
+  assert.equal(own.ghost, 'lk');
 });
 
 test('ticked rows stay in place while the list is open, the newest at the end', async () => {

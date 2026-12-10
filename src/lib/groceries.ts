@@ -153,24 +153,32 @@ export function onList(name: string, items: GroceryItem[]): boolean {
   return items.some((item) => item.tickedAt === null && nameKey(item.name) === key);
 }
 
-/** Things bought before, kept on the device for the suggestions: the last one first, with the amount last bought. */
-export type BoughtBefore = { name: string; unit: string; amount?: number | null }[];
+/**
+ * Things bought before, kept on the device for the suggestions: the last one first, with the amount last bought and how
+ * many times it was added (missing in what was kept before the count: once).
+ */
+export type BoughtBefore = { name: string; unit: string; amount?: number | null; times?: number }[];
 
 // Everything added by hand stays a suggestion, until it is forgotten (`forgetBought`)
 const historySize = 300;
 
-/** The history with these things in front (each name once, the newest spelling and unit kept). */
+/**
+ * The history with these things in front (each name once, the newest spelling and unit kept). `added` counts them as
+ * added once more (typed in or picked); without it (ticked off) they only move to the front.
+ */
 export function rememberBought(
   history: BoughtBefore,
   items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[],
+  { added = true }: { added?: boolean } = {},
 ): BoughtBefore {
   const next = [...history];
   for (const item of items) {
     const name = item.name.trim();
     if (!name) continue;
     const at = next.findIndex((entry) => nameKey(entry.name) === nameKey(name));
+    const before = at >= 0 ? (next[at].times ?? 1) : 0;
     if (at >= 0) next.splice(at, 1);
-    next.unshift({ name, unit: item.unit, amount: item.amount ?? null });
+    next.unshift({ name, unit: item.unit, amount: item.amount ?? null, times: Math.max(1, before + (added ? 1 : 0)) });
   }
   return next.slice(0, historySize);
 }
@@ -354,8 +362,9 @@ export type LineSuggestions = {
  * The suggestions while writing a line on the grocery list. Names never bring an amount; an amount typed before the
  * name stays with whatever is chosen. What was typed comes first, as typed (Return adds it), unless it is exactly a
  * name; then the names that start with it or have a word that does (history first, then the dictionary), then names
- * it misses by a typo. Changing a line on the list (`editing`, its name before the change) leaves out what is on the
- * list already, and shows nothing while the only suggestion is the line's own name.
+ * it misses by a typo. Tab (and the grey rest after the caret) finishes the first name that goes on from what was typed,
+ * even when what was typed is a name already. Changing a line on the list (`editing`, its name before the change) leaves out what is on the
+ * list already but its own name.
  */
 export function lineSuggestions(
   history: BoughtBefore,
@@ -386,26 +395,58 @@ export function lineSuggestions(
     fromDictionary.some((other) => other !== entry && loose(other.name).startsWith(loose(entry.name)));
   // Then names with a later word that starts with it (Frozen dumplings for "dum"): offered, but never Tab's, which only
   // finishes a name after the caret. No near misses
-  found = [
+  found = beforeLonger([
     ...found.filter((entry) => starts(entry) && entry.source === 'history'),
     ...fromDictionary.filter(plain),
     ...fromDictionary.filter((entry) => !plain(entry)),
     ...found.filter((entry) => !starts(entry)),
-  ].slice(0, limit);
+  ]).slice(0, limit);
   if (editing !== null) {
-    // Renaming a line into something already on the list makes no sense; its own name is not a suggestion
-    found = found.filter((entry) => !entry.onList && loose(entry.name) !== editing);
-    if (loose(term) === editing) return { rows: [], tab: null, ghost: '' };
+    // Renaming a line into something else already on the list makes no sense. Its own name is offered, as not on the
+    // list: a letter deleted by mistake ("Mil" from Milk) is put back with Tab
+    found = found
+      .filter((entry) => !entry.onList || loose(entry.name) === editing)
+      .map((entry) => (loose(entry.name) === editing ? { ...entry, onList: false } : entry));
   }
 
   const exact = found.some((entry) => loose(entry.name) === loose(term));
   const rows: LineSuggestion[] = exact ? found : [{ name: text.trim(), source: 'typed', match: null, onList: false }, ...found.slice(0, limit - 1)];
-  // Tab finishes the first name that starts with what was typed; with none, it adds what was typed, like Return
-  const tab = rows.findIndex((entry) => entry.source !== 'typed' && starts(entry));
+  // Tab finishes a name that goes on from what was typed, also when that is a name already ("bre", remembered from a
+  // slip, still offers Bread; "milk" Milk chocolate): Return is there to add exactly what was typed. Of those, the one
+  // added most often that isn't on the list ("mi" finishes Milk, added every week, and Mince once Milk is on the
+  // list); added often means at least twice, so one purchase doesn't outrank a plain name (Bread before Bread rolls
+  // bought once). The first in the order above among equals, and the first on the list when all are. With none, Tab
+  // adds the name typed, or what was typed, like Return
+  const often = (entry: LineSuggestion) => {
+    if (entry.source !== 'history') return 0;
+    const times = history.find((bought) => loose(bought.name) === loose(entry.name))?.times ?? 1;
+    return times >= 2 ? times : 0;
+  };
+  const goesOn = rows.map((entry, index) => ({ entry, index })).filter(({ entry }) => entry.source !== 'typed' && starts(entry) && loose(entry.name) !== loose(term));
+  const free = goesOn.filter(({ entry }) => !entry.onList);
+  const best = free.reduce<{ entry: LineSuggestion; index: number } | null>((top, next) => (!top || often(next.entry) > often(top.entry) ? next : top), null);
+  const longer = best ? best.index : (goesOn[0]?.index ?? -1);
+  const tab = longer >= 0 ? longer : rows.findIndex((entry) => entry.source !== 'typed' && starts(entry));
   const target = tab >= 0 ? tab : 0;
   const name = rows[target].name;
   const ghost = rows[target].source !== 'typed' ? name.slice(term.length) : '';
   return { rows, tab: target, ghost };
+}
+
+/**
+ * The same names, each plain name moved up to just before the first longer one it begins, whichever came first: Bread
+ * from the dictionary before Bread rolls bought before, so "bre" offers (and Tab finishes) Bread. Nothing else moves:
+ * what was bought before still comes before the dictionary's other names.
+ */
+function beforeLonger(list: LineSuggestion[]): LineSuggestion[] {
+  const ordered: LineSuggestion[] = [];
+  for (const entry of list) {
+    const name = loose(entry.name);
+    const at = ordered.findIndex((other) => loose(other.name).startsWith(name) && loose(other.name) !== name);
+    if (at < 0) ordered.push(entry);
+    else ordered.splice(at, 0, entry);
+  }
+  return ordered;
 }
 
 /**
