@@ -24,7 +24,6 @@ import {
   Toast,
   useCompact,
   useRegisterBarActions,
-  useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
 import { pageBarDefaults } from '@/components/navigation/headerButtons';
@@ -47,7 +46,6 @@ export default function CookbookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
-  const visit = useScreenVisit();
   const { all } = useCookbooks();
   const { collections, userId } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
@@ -186,7 +184,6 @@ export default function CookbookScreen() {
         <RowList
           items={shown}
           keyOf={(recipe) => recipe.id}
-          replay={visit}
           renderItem={(recipe) => (
             <RecipeRow
               recipe={recipe}

@@ -18,7 +18,6 @@ import {
   Toast,
   useCompact,
   useRegisterBarActions,
-  useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
@@ -36,7 +35,6 @@ import type { Cookbook, Recipe } from '@/types/recipe';
 export default function CookbooksScreen() {
   const { t } = useLanguage();
   const repository = useRecipeRepository();
-  const visit = useScreenVisit();
   const { cookbooks, collectionId } = useCookbooks();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [creating, setCreating] = useState(false);
@@ -138,7 +136,6 @@ export default function CookbooksScreen() {
         <RowList
           items={cookbooks}
           keyOf={(cookbook) => cookbook.id}
-          replay={visit}
           renderItem={(cookbook) => (
             <CookbookRow
               cookbook={cookbook}

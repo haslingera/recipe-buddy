@@ -28,7 +28,6 @@ import {
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
-  useScreenVisit,
   SheetPresence,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
@@ -143,7 +142,6 @@ export default function RecipeListScreen() {
   }, [repository]);
 
   useFocusEffect(load);
-  const visit = useScreenVisit();
   // The list has no back button
   const collapsing = useCollapsingTitle({ back: false });
   useEffect(() => repository.subscribe(load), [repository, load]);
@@ -229,8 +227,6 @@ export default function RecipeListScreen() {
           <RowList
             items={shown}
             keyOf={(recipe) => recipe.id}
-            // Rows come in one after the other each time the list shows
-            replay={visit}
             renderItem={(recipe) => (
               <RecipeRow
                 recipe={recipe}
