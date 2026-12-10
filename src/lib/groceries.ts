@@ -375,13 +375,14 @@ export function lineSuggestions(
   const fromDictionary = found.filter((entry) => starts(entry) && entry.source !== 'history');
   const plain = (entry: LineSuggestion) =>
     fromDictionary.some((other) => other !== entry && loose(other.name).startsWith(loose(entry.name)));
+  // Then names with a later word that starts with it (Frozen dumplings for "dum"): offered, but never Tab's, which only
+  // finishes a name after the caret. No near misses
   found = [
     ...found.filter((entry) => starts(entry) && entry.source === 'history'),
     ...fromDictionary.filter(plain),
     ...fromDictionary.filter((entry) => !plain(entry)),
+    ...found.filter((entry) => !starts(entry)),
   ].slice(0, limit);
-  // Only names that go on from what was typed, so each can be finished there: not those with a later word that starts
-  // with it (Frozen dumplings for "dum"), nor near misses
   if (editing !== null) {
     // Renaming a line into something already on the list makes no sense; its own name is not a suggestion
     found = found.filter((entry) => !entry.onList && loose(entry.name) !== editing);
@@ -390,10 +391,11 @@ export function lineSuggestions(
 
   const exact = found.some((entry) => loose(entry.name) === loose(term));
   const rows: LineSuggestion[] = exact ? found : [{ name: text.trim(), source: 'typed', match: null, onList: false }, ...found.slice(0, limit - 1)];
-  const tab = rows.findIndex((entry) => entry.source !== 'typed');
+  // Tab finishes the first name that starts with what was typed; with none, it adds what was typed, like Return
+  const tab = rows.findIndex((entry) => entry.source !== 'typed' && starts(entry));
   const target = tab >= 0 ? tab : 0;
   const name = rows[target].name;
-  const ghost = rows[target].source !== 'typed' && loose(name).startsWith(loose(term)) ? name.slice(term.length) : '';
+  const ghost = rows[target].source !== 'typed' ? name.slice(term.length) : '';
   return { rows, tab: target, ghost };
 }
 

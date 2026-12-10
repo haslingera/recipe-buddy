@@ -1038,7 +1038,7 @@ test('writing a line on the list: what was typed first, then the names that go o
   // An unknown word: only itself, which Tab takes too
   assert.deepEqual(lineSuggestions(history, dictionary, line('quark'), []), { rows: [{ name: 'quark', source: 'typed', match: null, onList: false }], tab: 0, ghost: '' });
   // Exactly a name: no row of its own for what was typed
-  assert.deepEqual(names(lineSuggestions(history, dictionary, line('milk'), [])), ['d:Milk']);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('milk'), [])), ['d:Milk', 'h:Oat milk']);
   // An amount stays with the line and searches by the name
   const chi = lineSuggestions(history, dictionary, line('2 chi'), []);
   assert.deepEqual(names(chi), ['t:2 chi', 'd:Chickpeas', 'd:Chili']);
@@ -1047,9 +1047,16 @@ test('writing a line on the list: what was typed first, then the names that go o
   assert.equal(withSuggestion(line('500 g zwi'), 'Zwiebeln', 'de'), '500 g Zwiebeln');
   assert.equal(withSuggestion(line('ba'), 'Bananas', 'en'), 'Bananas');
   // On the list already: marked (Tab adds nothing there)
-  assert.deepEqual(lineSuggestions(history, dictionary, line('mi'), [grocery('milk', null, '')]).rows.map((row) => [row.name, row.onList]), [['mi', false], ['Milk', true]]);
-  // Only names that go on from what was typed, each one Tab can finish: not a later word (Oat milk for "mil"), not a typo
-  assert.deepEqual(names(lineSuggestions(history, dictionary, line('mil'), [])), ['t:mil', 'd:Milk']);
+  assert.deepEqual(lineSuggestions(history, dictionary, line('mi'), [grocery('milk', null, '')]).rows.map((row) => [row.name, row.onList]), [['mi', false], ['Milk', true], ['Oat milk', false]]);
+  // Names with a later word that starts with it come after, but Tab only finishes one that starts with it
+  const mil = lineSuggestions(history, dictionary, line('mil'), []);
+  assert.deepEqual(names(mil), ['t:mil', 'd:Milk', 'h:Oat milk']);
+  assert.equal(mil.tab, 1);
+  const dum = lineSuggestions([], ['Frozen dumplings'], line('dumplings'), []);
+  assert.deepEqual(names(dum), ['t:dumplings', 'd:Frozen dumplings']);
+  assert.equal(dum.tab, 0);
+  assert.equal(dum.ghost, '');
+  // Not a typo
   assert.deepEqual(names(lineSuggestions(history, dictionary, line('tomatos'), [])), ['t:tomatos']);
   assert.deepEqual(names(lineSuggestions(history, dictionary, line('xq'), [])), ['t:xq']);
   assert.equal(typoDistance('bnanas', 'bananas'), 1);
@@ -1060,7 +1067,7 @@ test('writing a line on the list: what was typed first, then the names that go o
 
   // Changing a line: nothing while it is its own name; no names that are on the list already
   assert.deepEqual(lineSuggestions(history, dictionary, line('1 l milk'), [grocery('milk', 1, 'l')], { editing: 'milk' }).rows, []);
-  assert.deepEqual(names(lineSuggestions(history, dictionary, line('1 l mi'), [grocery('milk', 1, 'l')], { editing: 'milk' })), ['t:1 l mi']);
+  assert.deepEqual(names(lineSuggestions(history, dictionary, line('1 l mi'), [grocery('milk', 1, 'l')], { editing: 'milk' })), ['t:1 l mi', 'h:Oat milk']);
 });
 
 test('ticked rows stay in place while the list is open, the newest at the end', async () => {
