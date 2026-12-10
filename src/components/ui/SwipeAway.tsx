@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, PanResponder, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, motion } from '@/theme';
 
@@ -15,6 +15,8 @@ type Props = {
   removeLabel: string;
   /** Off while the row is being written in, so the text can be selected. */
   enabled?: boolean;
+  /** Shows it held at a fixed place, for the atlas and the catalog: uncovered short of the threshold, or past it. */
+  preview?: 'held' | 'ready';
 };
 
 // How far a finger moves sideways before it is a swipe and not a tap or a scroll, and how much more sideways than down
@@ -25,20 +27,28 @@ const threshold = 1 / 3;
 const flick = -0.5;
 // The bin fades in over the first part of the way
 const binIn = 48;
+// A drag that starts this near the screen's right edge is the system's back gesture, not a swipe
+const edge = 24;
+// The threshold's change: quick to arrive, settling softly
+const snap = Easing.bezier(0.2, 0.9, 0.3, 1);
+
+// What the last touch on the web was: a mouse drags to select text, it doesn't swipe (it has the cross on hover)
+let lastPointer = 'touch';
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      lastPointer = event.pointerType;
+    },
+    true,
+  );
+}
 const binGrow = 1.08;
 // The row and its shape reach past the content's edges as a row does (CheckRow small: 6 on the left, 14 on the right)
 const start = 6;
 const end = 14;
 const corners = 15;
 
-/**
- * A row that is removed by swiping it to the left. Behind it is a rounded shape in the pressed beige, with the bin in
- * the middle of the part the row has uncovered; the row turns the hover beige while it is held. Past a third of its
- * width the bin grows a little and the phone gives a light tick (a lighter one back under it): letting go then slides
- * the row off (`motion.fast`, easing in) while the shape stretches across and fades, and `onRemove` is called. Short of
- * it, the row springs back (`motion.back`). The threshold's change runs on one value (90ms), so the drag never makes
- * the bin jump. With reduced motion it goes at once.
- */
 /**
  * The gesture of one row, made once and kept: what it keeps between its events (the row's width, whether it is past the
  * threshold, where the finger was when the swipe was claimed, the newest handler) lives in this closure, so a render in
@@ -55,22 +65,41 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
   const setReady = (on: boolean) => {
     if (on === past) return;
     past = on;
-    if (on) haptics.select();
-    else haptics.tap();
+    if (on) haptics.tap();
+    else haptics.select();
     if (reduce) ready.setValue(on ? 1 : 0);
-    else Animated.timing(ready, { toValue: on ? 1 : 0, duration: motion.quick, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    else Animated.timing(ready, { toValue: on ? 1 : 0, duration: motion.quick, easing: snap, useNativeDriver: false }).start();
   };
 
+  // Once the page has had time to close the row's room, a row that is still (or again) there comes back into place
+  const settle = () =>
+    setTimeout(() => {
+      dx.setValue(0);
+      gone.setValue(0);
+      ready.setValue(0);
+    }, motion.base + motion.quick);
   const remove = () => {
-    if (reduce) return onRemove();
+    if (reduce) {
+      onRemove();
+      settle();
+      return;
+    }
     Animated.parallel([
-      Animated.timing(dx, { toValue: -width - end, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(dx, { toValue: -width * 1.1 - end, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: false }),
       Animated.timing(gone, { toValue: 1, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-    ]).start(() => onRemove());
+    ]).start(() => {
+      onRemove();
+      settle();
+    });
   };
 
   const responder = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, gesture) => Math.abs(gesture.dx) > claim && Math.abs(gesture.dx) > sideways * Math.abs(gesture.dy) && gesture.dx < 0,
+    onMoveShouldSetPanResponderCapture: (_, gesture) =>
+      // Not before the row has been measured: its threshold would be nothing
+      width > 0 &&
+      lastPointer !== 'mouse' &&
+      gesture.x0 < Dimensions.get('window').width - edge &&
+      Math.abs(gesture.dx) > claim && Math.abs(gesture.dx) > sideways * Math.abs(gesture.dy) && gesture.dx < 0,
     onPanResponderGrant: (_, gesture) => {
       from = gesture.dx;
       setHeld(true);
@@ -119,12 +148,13 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
  * it, the row springs back (`motion.back`). The threshold's change runs on one value (90ms), so the drag never makes
  * the bin jump. With reduced motion it goes at once.
  */
-export function SwipeAway({ children, onRemove, removeLabel, enabled = true }: Props) {
+export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview }: Props) {
   const reduce = useReduceMotion();
-  const [dx] = useState(() => new Animated.Value(0));
-  const [ready] = useState(() => new Animated.Value(0));
+  // A preview stands still a little short of a third of a phone's row, or past it
+  const [dx] = useState(() => new Animated.Value(preview === 'ready' ? -150 : preview === 'held' ? -84 : 0));
+  const [ready] = useState(() => new Animated.Value(preview === 'ready' ? 1 : 0));
   const [gone] = useState(() => new Animated.Value(0));
-  const [held, setHeld] = useState(false);
+  const [held, setHeld] = useState(!!preview);
   const [swipe] = useState(() => createSwipe(dx, ready, gone, setHeld));
   useEffect(() => {
     swipe.update({ reduce, onRemove });
@@ -146,7 +176,11 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true }: P
       {...(Platform.OS === 'web' ? ({ style: { touchAction: 'pan-y' } } as object) : {})}
     >
       {/* The shape behind the row, with the bin in the middle of what the row has uncovered */}
-      <Animated.View pointerEvents="none" style={[styles.shape, { opacity: gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
+      <Animated.View
+        pointerEvents="none"
+        // Only there while the row has moved: a row fading as a whole mustn't show beige through it (Android)
+        style={[styles.shape, { opacity: Animated.multiply(uncovered.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }]}
+      >
         <Animated.View style={[styles.bin, { width: uncovered, opacity: shown }]}>
           <Animated.View
             style={{

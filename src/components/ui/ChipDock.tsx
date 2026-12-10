@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
-import { motion, spacing } from '@/theme';
+import { motion, pagePadding, spacing } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { Appear, useReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { useDockedAtBottom } from './floating';
 import { Scrim } from './Scrim';
@@ -37,9 +37,10 @@ export function ChipDock({ options, selectedKeys, onSelect, above, onHeight }: P
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Scrim id="chipDockScrim" />
         </View>
-        <View style={styles.chips}>
+        {/* The chips fade in as the keyboard comes (`motion.fast`); with reduced motion they just show */}
+        <Appear distance={0} duration={motion.fast} style={styles.chips}>
           <ChoiceChips options={options} selectedKeys={selectedKeys} onSelect={onSelect} scroll keepKeyboard />
-        </View>
+        </Appear>
       </View>
     </View>
   );
@@ -51,9 +52,30 @@ export function ChipDock({ options, selectedKeys, onSelect, above, onHeight }: P
     );
   }
   if (Platform.OS === 'android') return <AndroidDock>{row}</AndroidDock>;
+  return <WebDock>{row}</WebDock>;
+}
+
+/**
+ * Web: a phone's browser may only shrink what is visible for its keyboard (iOS Safari) and leave the page as tall as it
+ * was, so the chips rise by what the keyboard covers of the page's bottom.
+ */
+function WebDock({ children }: { children: ReactNode }) {
+  const [covered, setCovered] = useState(0);
+  useEffect(() => {
+    const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
+    if (!viewport) return;
+    const measure = () => setCovered(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)));
+    measure();
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, []);
   return (
-    <View style={styles.overlay} pointerEvents="box-none">
-      {row}
+    <View style={[styles.overlay, { bottom: covered }]} pointerEvents="box-none">
+      {children}
     </View>
   );
 }
@@ -90,5 +112,5 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   band: { paddingTop: spacing.l, paddingBottom: spacing.s },
   // As far in from the sides as the page's content; the chips scroll on to the window's edges
-  chips: { paddingHorizontal: 20, minHeight: 36 },
+  chips: { paddingHorizontal: pagePadding, minHeight: 36 },
 });

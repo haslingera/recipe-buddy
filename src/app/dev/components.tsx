@@ -1759,8 +1759,11 @@ function ComposerPlayground() {
 function ListWritingPlayground() {
   const { t } = useLanguage();
   const [line, setLine] = useState('');
-  const [rows, setRows] = useState(() => [t('catalog.sampleIngredient'), t('catalog.sampleLongIngredient')]);
-  const [done, setDone] = useState<string[]>([]);
+  const [rows, setRows] = useState(() => [
+    { id: 1, name: t('catalog.sampleIngredient') },
+    { id: 2, name: t('catalog.sampleLongIngredient') },
+  ]);
+  const [done, setDone] = useState<number[]>([]);
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
   const [dock, setDock] = useState(false);
@@ -1768,11 +1771,11 @@ function ListWritingPlayground() {
   const name = t('catalog.sampleIngredient');
   const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
   const add = (text: string) => {
-    if (text.trim()) setRows((current) => [...current, text.trim()]);
+    if (text.trim()) setRows((current) => [...current, { id: Math.max(0, ...current.map((row) => row.id)) + 1, name: text.trim() }]);
     setLine('');
   };
   const cardRows = [
-    { key: 'typed', label: typed || 'ba', icon: PlusIcon, keys: [t('groceries.keyReturn')] },
+    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase(), icon: PlusIcon, keys: [t('groceries.keyReturn')] },
     { key: 'name', label: name, icon: ClockIcon, match: [0, Math.min(2, name.length)] as [number, number], keys: [t('groceries.keyTab')] },
     { key: 'on', label: t('tabs.groceries'), icon: CheckIcon, onList: true, note: t('groceries.onListNote') },
   ];
@@ -1781,13 +1784,13 @@ function ListWritingPlayground() {
       <Specimen name="ListLine (the empty line at the end of a list: a dashed box with a plus, no frame or ring, only the caret; Return adds what was typed, Tab or → at the end takes the faint rest of a name; Backspace on the empty line goes to the line above)">
         <View style={styles.narrow}>
           {rows.map((row) => (
-            <SwipeAway key={row} removeLabel={t('groceries.removeItem')} onRemove={() => setRows((current) => current.filter((other) => other !== row))}>
+            <SwipeAway key={row.id} removeLabel={t('groceries.removeItem')} onRemove={() => setRows((current) => current.filter((other) => other.id !== row.id))}>
               <CheckRow
                 size="small"
-                label={row}
+                label={row.name}
                 valueWeight="regular"
-                checked={done.includes(row)}
-                onChange={(checked) => setDone((current) => (checked ? [...current, row] : current.filter((other) => other !== row)))}
+                checked={done.includes(row.id)}
+                onChange={(checked) => setDone((current) => (checked ? [...current, row.id] : current.filter((other) => other !== row.id)))}
               />
             </SwipeAway>
           ))}
@@ -1796,6 +1799,7 @@ function ListWritingPlayground() {
             onChangeText={setLine}
             placeholder={rows.length ? t('groceries.addLine') : t('groceries.emptyLine')}
             ghost={ghost}
+            tabLabel={t('groceries.keyTab')}
             onReturn={() => add(line)}
             onTab={() => {
               if (!ghost) return false;
@@ -1807,7 +1811,7 @@ function ListWritingPlayground() {
       </Specimen>
       <Specimen name='ListLine mark="open" (a line on the list being changed in place: its own box, unticked)'>
         <View style={styles.narrow}>
-          <ListLine value="500 g flour" onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
+          <ListLine value={`400 g ${name}`} onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
         </View>
       </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
@@ -1815,8 +1819,14 @@ function ListWritingPlayground() {
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
         </View>
       </Specimen>
-      <Specimen name="SwipeAway (above: swipe a row to the left; past a third the bin grows and the phone ticks, letting go slides it off; short of it, it springs back)">
-        <Text variant="hint">{t('catalog.sampleLongIngredient')}</Text>
+      <Specimen name='SwipeAway preview="held" · "ready" (swipe a row above to the left; past a third the bin grows and the phone ticks, letting go slides it off; short of it, it springs back)'>
+        <View style={styles.narrow}>
+          {(['held', 'ready'] as const).map((preview) => (
+            <SwipeAway key={preview} preview={preview} enabled={false} removeLabel={t('groceries.removeItem')} onRemove={noop}>
+              <CheckRow size="small" valueWeight="regular" label={name} checked={false} onChange={noop} />
+            </SwipeAway>
+          ))}
+        </View>
       </Specimen>
       <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first with return, the completion with tab, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
         <SuggestionCard rows={cardRows} highlighted={highlighted} onHighlight={setHighlighted} onPick={setHighlighted} label={t('groceries.suggestions')} />

@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { colors, fonts, radius, shadow, spacing } from '@/theme';
+import { colors, fonts, motion, radius, shadow, spacing } from "@/theme";
 
-import type { Icon } from './icons';
-import { Keycap } from './Keycap';
-import { Text } from './Text';
+import { Appear } from "./Appear";
+import type { Icon } from "./icons";
+import { Keycap } from "./Keycap";
+import { Text } from "./Text";
 
 export type SuggestionCardRow = {
   key: string;
@@ -38,62 +39,91 @@ type Props = {
  * suggestion with its icon, the typed part semibold and the keys that take it. The highlighted row is what Return takes;
  * ↑ and ↓ move it (the screen does). Pressing a row takes it without taking the focus from the line.
  */
-export function SuggestionCard({ rows, highlighted, onHighlight, onPick, label }: Props) {
-  const [moved, setMoved] = useState(false);
+export function SuggestionCard({
+  rows,
+  highlighted,
+  onHighlight,
+  onPick,
+  label,
+}: Props) {
+  // A movement counts for the rows it happened over: a new list opening under a resting mouse keeps its highlight
+  const shown = rows.map((row) => row.key).join("\n");
+  const [movedOver, setMovedOver] = useState<string | null>(null);
+  const moved = movedOver === shown;
   if (!rows.length) return null;
   return (
-    <View
-      style={styles.card}
-      accessibilityRole="menu"
-      accessibilityLabel={label}
-      // The line keeps the focus while a row is pressed (web: a press would otherwise move it away first)
-      {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
-      {...(Platform.OS === 'web' ? ({ onPointerMove: () => setMoved(true) } as object) : {})}
-    >
-      {rows.map((row, index) => {
-        const IconComponent = row.icon;
-        const chosen = index === highlighted;
-        return (
-          <Pressable
-            key={row.key}
-            accessibilityRole="menuitem"
-            accessibilityState={{ selected: chosen }}
-            focusable={false}
-            onHoverIn={() => {
-              if (moved) onHighlight(index);
-            }}
-            onPress={() => onPick(index)}
-            style={(state) => [styles.row, (chosen || state.pressed) && styles.chosen]}
-          >
-            <IconComponent size={18} color={row.onList ? colors.green : colors.muted} />
-            <Text style={styles.label} numberOfLines={1}>
-              {row.match ? (
-                <>
-                  {row.label.slice(0, row.match[0])}
-                  <Text style={styles.matched}>{row.label.slice(row.match[0], row.match[1])}</Text>
-                  {row.label.slice(row.match[1])}
-                </>
-              ) : (
-                row.label
-              )}
-            </Text>
-            {row.note ? (
-              <Text style={styles.note} color={colors.green}>
-                {row.note}
+    // Opens rising 4px as it fades in (`motion.fast`); with reduced motion it just shows
+    <Appear distance={4} duration={motion.fast}>
+      <View
+        style={styles.card}
+        accessibilityRole="menu"
+        accessibilityLabel={label}
+        // The line keeps the focus while a row is pressed (web: a press would otherwise move it away first)
+        {...(Platform.OS === "web"
+          ? ({
+              onMouseDown: (event: { preventDefault: () => void }) =>
+                event.preventDefault(),
+            } as object)
+          : {})}
+        {...(Platform.OS === "web"
+          ? ({ onPointerMove: () => setMovedOver(shown) } as object)
+          : {})}
+      >
+        {rows.map((row, index) => {
+          const IconComponent = row.icon;
+          const chosen = index === highlighted;
+          return (
+            <Pressable
+              key={row.key}
+              accessibilityRole="menuitem"
+              accessibilityState={{ selected: chosen }}
+              focusable={false}
+              onHoverIn={() => {
+                if (moved) onHighlight(index);
+              }}
+              onPress={() => onPick(index)}
+              style={(state) => [
+                styles.row,
+                (chosen || state.pressed) && styles.chosen,
+              ]}
+            >
+              <IconComponent
+                size={18}
+                color={row.onList ? colors.green : colors.muted}
+              />
+              <Text style={styles.label} numberOfLines={1}>
+                {row.match ? (
+                  <>
+                    {row.label.slice(0, row.match[0])}
+                    <Text style={styles.matched}>
+                      {row.label.slice(row.match[0], row.match[1])}
+                    </Text>
+                    {row.label.slice(row.match[1])}
+                  </>
+                ) : (
+                  row.label
+                )}
               </Text>
-            ) : null}
-            {row.keys?.map((key) => <Keycap key={key} label={key} />)}
-          </Pressable>
-        );
-      })}
-    </View>
+              {row.note ? (
+                <Text style={styles.note} color={colors.green}>
+                  {row.note}
+                </Text>
+              ) : null}
+              {row.keys?.map((key) => (
+                <Keycap key={key} label={key} />
+              ))}
+            </Pressable>
+          );
+        })}
+      </View>
+    </Appear>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     width: 320,
-    maxWidth: '100%',
+    maxWidth: "100%",
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -102,9 +132,27 @@ const styles = StyleSheet.create({
     ...shadow.raised,
   },
   // A rounded row inside the card's corners: the card's 20 less its 5 of padding
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 10, borderRadius: radius.medium - 5 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 40,
+    paddingHorizontal: 10,
+    borderRadius: radius.medium - 5,
+  },
   chosen: { backgroundColor: colors.pressedFill },
-  label: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.text },
+  label: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.text,
+  },
   matched: { fontFamily: fonts.bodySemiBold },
-  note: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 18, marginEnd: spacing.xs },
+  note: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 14,
+    lineHeight: 18,
+    marginEnd: spacing.xs,
+  },
 });

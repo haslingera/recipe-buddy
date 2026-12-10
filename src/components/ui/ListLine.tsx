@@ -29,6 +29,8 @@ type Props = {
    * (only with a real keyboard; web).
    */
   ghost?: string;
+  /** The name printed on the key after the ghost, e.g. "tab" (from the translations). */
+  tabLabel?: string;
   /** Return (Enter): the keyboard stays up for the next line. */
   onReturn?: () => void;
   /** Tab, or → at the end of the text; return true to keep the focus here. */
@@ -57,6 +59,7 @@ export function ListLine({
   placeholder,
   mark: kind = 'add',
   ghost,
+  tabLabel = '',
   onReturn,
   onTab,
   onArrow,
@@ -111,7 +114,7 @@ export function ListLine({
               <Text style={styles.hidden}>{value}</Text>
               {ghost}
             </Text>
-            <Keycap label="tab" />
+            {tabLabel ? <Keycap label={tabLabel} /> : null}
           </View>
         ) : null}
         <TextInput
@@ -124,7 +127,7 @@ export function ListLine({
           cursorColor={colors.accent}
           autoFocus={autoFocus}
           autoCorrect={false}
-          autoCapitalize="sentences"
+          autoCapitalize="none"
           onFocus={onFocus}
           onBlur={onBlur}
           onSelectionChange={(event) => {
@@ -143,11 +146,17 @@ export function ListLine({
   );
 }
 
+// Ten even dashes round the box: its outline (22 square, corners 8) is 4 × 6 straight + 2π × 8 round
+const outline = 4 * (22 - 2 * 8) + 2 * Math.PI * 8;
+const period = outline / 10;
+const dashes = `${period * 0.55} ${period * 0.45}`;
+const dashOffset = period * 0.275;
+
 /** The empty line's mark: a dashed box with a plus, as wide and round as a row's box. */
 function AddMark() {
   return (
     <Svg width={mark} height={mark} viewBox="0 0 24 24">
-      <Rect x={1} y={1} width={22} height={22} rx={8} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray="5.5 4.5" strokeDashoffset={2.75} />
+      <Rect x={1} y={1} width={22} height={22} rx={8} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray={dashes} strokeDashoffset={dashOffset} />
       <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={1.9} strokeLinecap="round" />
     </Svg>
   );
@@ -170,8 +179,8 @@ const styles = StyleSheet.create({
   },
   mark: { width: mark, height: mark },
   text: { flex: 1, justifyContent: 'center' },
-  input: { padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
+  input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
   ghostRow: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed },
+  ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed, includeFontPadding: false },
   hidden: { color: 'transparent' },
 });

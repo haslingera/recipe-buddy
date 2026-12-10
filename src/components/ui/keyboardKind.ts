@@ -14,20 +14,34 @@ export type KeyboardKind = 'screen' | 'physical';
 // about a second. If none does, a real keyboard is attached, and it stays `physical` until one does again
 let noScreenKeyboard = false;
 const listeners = new Set<() => void>();
-const waitForKeyboard = 1000;
+const waitForKeyboard = 900;
 // How much of the window a keyboard on the screen takes at least
-const shrunk = 0.85;
+const shrunk = 120;
 
 function watch() {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // How tall the window is without a keyboard: some browsers shrink the whole page for one, not only what is visible
+  let tallest = window.innerHeight;
+  const typing = () => {
+    const active = document.activeElement as HTMLElement | null;
+    return !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+  };
+  window.addEventListener('resize', () => {
+    if (!typing()) tallest = window.innerHeight;
+    else tallest = Math.max(tallest, window.innerHeight);
+  });
+  window.addEventListener('orientationchange', () => {
+    tallest = 0;
+  });
   window.addEventListener('focusin', (event) => {
     const target = event.target as HTMLElement | null;
     if (!target || !(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (document.activeElement !== target) return;
-      const none = (window.visualViewport?.height ?? window.innerHeight) > window.innerHeight * shrunk;
+      tallest = Math.max(tallest, window.innerHeight);
+      const none = tallest - (window.visualViewport?.height ?? window.innerHeight) < shrunk;
       if (none === noScreenKeyboard) return;
       noScreenKeyboard = none;
       listeners.forEach((listener) => listener());

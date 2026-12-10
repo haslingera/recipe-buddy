@@ -5,7 +5,7 @@ import { colors, fonts } from '@/theme';
 import { Text } from './Text';
 
 type Props = {
-  /** The key's name as printed on it, e.g. "return" or "tab" (not translated: the keys say it in English). */
+  /** The key's name as printed on it, from the translations: "return" / "Eingabe", "tab" / "Tab". */
   label: string;
 };
 
