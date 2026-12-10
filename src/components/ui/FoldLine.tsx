@@ -1,122 +1,102 @@
-import { useEffect, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { colors, fonts, motion, radius, spacing } from "@/theme";
+import { colors, fonts } from "@/theme";
 
-import { withTap } from "./haptics";
-import { instantPress, interaction } from "./interaction";
-import { fillStyle, useFills } from "./surface";
-import { Text } from "./Text";
 import { Button } from "./Button";
+import { withTap } from "./haptics";
+import { hoverGroup, instantPress, interaction } from "./interaction";
 import { controlMetrics } from "./size";
-import { useToggleValue } from "./useToggleValue";
+import { fillStyle, SurfaceContext, useFills } from "./surface";
+import { Tappable } from "./Tappable";
+import { Text } from "./Text";
 
 type Props = {
-  /** What the line says, e.g. "Ticked off · 3". */
+  /** What the line says, e.g. "Show ticked off items · 3"; it says what a press does, so it changes as it opens. */
   label: string;
   open: boolean;
   onToggle: () => void;
-  /** The action at the end, e.g. "Clear": it comes with what unfolds, and goes as it folds. */
+  /** The action at its end, e.g. "Clear": always there, folded or not. */
   action?: { label: string; onPress: () => void };
 };
 
 /**
- * The line that folds a part of a list away, e.g. what was ticked off: the whole line (44px) is one button that shows
- * or hides it, with the set's down caret whose three points glide into an up caret as it opens (`motion.base`), rather
- * than turning. An action can sit at its end while it is open, as an accent word with its own 44px room, e.g. "Clear",
- * fading in and out with it. The text starts where the rows' text starts.
+ * The line that folds a part of a list away, e.g. what was ticked off. Built like the list's rows with buttons in them:
+ * a full-width 44px line, hovered as one shape across its whole width, the line itself a button that shows or hides
+ * (its words say which), and an action inside it at its end, a small text button (e.g. "Clear"). Its text starts on
+ * the content's edge, where the rows' boxes start.
  */
 export function FoldLine({ label, open, onToggle, action }: Props) {
   const fills = useFills();
-  const turn = useToggleValue(open, motion.base);
-  const [turned, setTurned] = useState(open ? 1 : 0);
-  useEffect(() => {
-    const id = turn.addListener(({ value }) => setTurned(value));
-    return () => turn.removeListener(id);
-  }, [turn]);
   return (
-    <View style={styles.line}>
+    <View {...hoverGroup.row("pill")} style={styles.line}>
       <Pressable
         {...instantPress}
         accessibilityRole="button"
         aria-expanded={open}
         accessibilityLabel={label}
         onPress={withTap(onToggle)}
-        style={styles.press}
+        // The web shows the hover on the whole line (`hoverGroup`); pressed, and where there is no hover, the press
+        // shows on the part pressed
+        style={(state) => [
+          styles.press,
+          Platform.OS === "web" && !state.pressed
+            ? null
+            : fillStyle(interaction(state), fills),
+        ]}
       >
-        {(state) => (
-          <View style={[styles.toggle, fillStyle(interaction(state), fills)]}>
-            <Text style={styles.label} color={colors.muted} numberOfLines={1}>
-              {label}
-            </Text>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-              <Path
-                fill="none"
-                stroke={colors.muted}
-                strokeWidth={1.9}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                // The ends drop as the middle rises: down becomes up through a flat line, never a turn
-                d={caret(turned)}
-              />
-            </Svg>
-          </View>
-        )}
+        <Text style={styles.label} color={colors.muted} numberOfLines={1}>
+          {label}
+        </Text>
       </Pressable>
       {action ? (
-        <Animated.View
-          style={styles.action}
-          pointerEvents={open ? "auto" : "none"}
-          aria-hidden={!open || undefined}
-        >
-          <Animated.View style={{ opacity: turn }}>
+        // Like the buttons in a row: they take the darker fill on the hovered line
+        <SurfaceContext.Provider value="filled">
+          {/* A button keeps to the top of what holds it: centred in the line here */}
+          <View style={styles.action}>
             <Button
               variant="text"
               size="small"
               label={action.label}
               onPress={action.onPress}
             />
-          </Animated.View>
-        </Animated.View>
+          </View>
+        </SurfaceContext.Provider>
       ) : null}
     </View>
   );
 }
 
-/**
- * The set's Alt Arrow Down ("M19 9L12 15L5 9") at 0, and the same three points mirrored at 1. Drawn from the value
- * rather than through an animated path, which would hand the browser's path an attribute it doesn't know.
- */
-function caret(progress: number) {
-  const ends = 9 + 6 * progress;
-  const middle = 15 - 6 * progress;
-  return `M19 ${ends}L12 ${middle}L5 ${ends}`;
-}
-
-// Shaped like a small text button (its height, side padding, gap and pill corners), in a 44px line for the finger
+// 44px, the room a finger needs; the rows' room before their box (6px), so the text starts on the content's edge
 const height = 44;
+const room = 6;
 const button = controlMetrics("small");
+// The button sits as far in from the line's end as from its top and bottom, its corners concentric with the line's
+const inset = (height - button.height) / 2;
+const corner = 15;
 
 const styles = StyleSheet.create({
-  // Pulled out by the buttons' padding, so the text lines up with the rows and the action ends at the content's edge
   line: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "stretch",
     minHeight: height,
-    marginHorizontal: -button.padding,
+    marginStart: -room,
+    paddingEnd: inset,
+    // Its hover ends where the rows' hover ends
+    marginEnd: -Tappable.inset,
+    borderTopLeftRadius: corner,
+    borderBottomLeftRadius: corner,
+    borderTopRightRadius: button.height / 2 + inset,
+    borderBottomRightRadius: button.height / 2 + inset,
   },
-  // The whole 44px line takes the press; what shows it (hover, pressed) is the button-sized pill inside
-  press: { flex: 1, alignSelf: "stretch", justifyContent: "center" },
-  toggle: {
-    // As wide as its words and caret, like a text button
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: button.height,
-    gap: spacing.s,
-    paddingHorizontal: button.padding,
-    borderRadius: radius.pill,
+  // The whole line but the action takes the press
+  press: {
+    flex: 1,
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingStart: room,
+    borderTopLeftRadius: corner,
+    borderBottomLeftRadius: corner,
   },
   action: { alignSelf: "center" },
   label: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },

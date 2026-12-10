@@ -314,9 +314,13 @@ export default function GroceriesScreen() {
       return addLine(line);
     }
     if (picked && highlight !== null && shown[highlight] && shown[highlight].source !== 'typed') return take(highlight);
-    saveChange();
-    activate(null);
-    rowLine.current?.blur();
+    // On the last line Return moves on to the empty line, saving this one. In the middle of the list it does nothing:
+    // the caret stays where it is (↑ and ↓, a click elsewhere or Escape leave the line)
+    const last = writable[writable.length - 1];
+    if (editing && last && editing.key === last.key) {
+      saveChange();
+      goTo('new');
+    }
   };
   const onTab = () => {
     if (suggestions.tab === null || !shown.length) return active !== 'new';
@@ -427,7 +431,6 @@ export default function GroceriesScreen() {
         rows={shown.map((entry, index) => ({
           key: `${entry.source}:${entry.name}`,
           label: entry.source === 'typed' ? entry.name : shownIngredientName(entry.name, false),
-          icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
           match: entry.match,
           onList: entry.onList,
           note: entry.onList ? t('groceries.onListNote') : undefined,
@@ -602,7 +605,7 @@ export default function GroceriesScreen() {
                     <View style={styles.fold}>
                       <Divider tight />
                       <FoldLine
-                        label={t('groceries.tickedOff', { count: rows.ticked.length })}
+                        label={t(tickedOpen ? 'groceries.hideTicked' : 'groceries.showTicked', { count: rows.ticked.length })}
                         open={tickedOpen}
                         onToggle={() => setTickedOpen((current) => !current)}
                         action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}

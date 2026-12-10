@@ -4,14 +4,11 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { colors, fonts, motion, radius, shadow, spacing } from "@/theme";
 
 import { Appear } from "./Appear";
-import type { Icon } from "./icons";
 import { Text } from "./Text";
 
 export type SuggestionCardRow = {
   key: string;
   label: string;
-  /** clock: bought before; plus: a name to add (or what was typed); check (green): on the list already. */
-  icon: Icon;
   /** The part of the label that matches what was typed, shown semibold. */
   match?: [start: number, end: number] | null;
   /** A short green note at the end, e.g. "on the list". */
@@ -67,7 +64,6 @@ export function SuggestionCard({
           : {})}
       >
         {rows.map((row, index) => {
-          const IconComponent = row.icon;
           const chosen = index === highlighted;
           return (
             <Pressable
@@ -84,10 +80,6 @@ export function SuggestionCard({
                 (chosen || state.pressed) && styles.chosen,
               ]}
             >
-              <IconComponent
-                size={18}
-                color={colors.muted}
-              />
               <Text style={styles.label} numberOfLines={1}>
                 {row.match ? (
                   <>
