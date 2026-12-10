@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
   Appear,
@@ -10,15 +11,18 @@ import {
   FoldLine,
   HeaderActions,
   IconButton,
+  lineCardStart,
   ListLine,
   type ListLineRef,
   Menu,
   PageHeader,
   Presence,
+  rowButtonGap,
   Screen,
   SuggestionCard,
   SwipeAway,
   Toast,
+  toastRoom,
   useCompact,
   useKeyboardKind,
   useScreenVisit,
@@ -36,9 +40,6 @@ import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
 import { motion, spacing } from '@/theme';
-
-// The room the page keeps at its end for the Undo toast on a phone, so it never covers the empty line
-const toastRoom = 64;
 
 /**
  * The grocery list, written like a note on the fridge: the rows still to buy, then an empty line that is always there
@@ -78,6 +79,12 @@ export default function GroceriesScreen() {
 
   // Which line is being written in: the empty one at the end ('new'), a row by its key, or none
   const [active, setActive] = useState<string | null>(null);
+  // The same, for a line's blur: a line left because the writing moved on (Return, the arrows, Escape) isn't saved again
+  const activeNow = useRef<string | null>(null);
+  const activate = (next: string | null) => {
+    activeNow.current = next;
+    setActive(next);
+  };
   const [line, setLine] = useState(() => (atlasScene('typing') ? 'oa' : ''));
   const [change, setChange] = useState('');
   // The suggestions under a line show once something was typed or deleted in it, not on just landing there
@@ -89,8 +96,6 @@ export default function GroceriesScreen() {
   const [chipHeight, setChipHeight] = useState(0);
   const newLine = useRef<ListLineRef>(null);
   const rowLine = useRef<ListLineRef>(null);
-  // Set while a line is left without saving (Escape), so its blur doesn't save it after all
-  const cancelled = useRef(false);
 
   // Removed, with Undo for a while
   const [removed, setRemoved] = useState<{ rows: GroceryRow[] } | null>(null);
@@ -129,6 +134,16 @@ export default function GroceriesScreen() {
     else setChange(next);
   };
 
+  // The keyboard put away without leaving the line (Android's back): the writing ends, and the line is saved
+  useEffect(() => {
+    if (keyboard !== 'screen' || Platform.OS === 'web') return;
+    const hide = KeyboardEvents.addListener('keyboardDidHide', () => {
+      newLine.current?.blur();
+      rowLine.current?.blur();
+    });
+    return () => hide.remove();
+  }, [keyboard]);
+
   // ---- Changing the list ----
 
   const addLine = (text: string) => {
@@ -143,7 +158,11 @@ export default function GroceriesScreen() {
   const removeRows = (gone: GroceryRow[]) => {
     if (!gone.length) return;
     remove(gone);
-    setRemoved({ rows: gone });
+    // Removed while Undo still shows: it brings back both
+    setRemoved((current) => {
+      const earlier = (current?.rows ?? []).filter((row) => !gone.some((next) => next.key === row.key));
+      return { rows: [...earlier, ...gone] };
+    });
   };
   const undo = () => {
     if (!removed) return;
@@ -159,7 +178,7 @@ export default function GroceriesScreen() {
   // ---- Moving between lines ----
 
   const startEditing = (row: GroceryRow) => {
-    setActive(row.key);
+    activate(row.key);
     setChange(rowText(row));
     setTypedHere(false);
     setHighlight(0);
@@ -176,7 +195,7 @@ export default function GroceriesScreen() {
   const writable = open.filter((row) => !row.ticked);
   const goTo = (target: GroceryRow | 'new' | null) => {
     if (target === 'new') {
-      setActive('new');
+      activate('new');
       setTypedHere(false);
       setHighlight(0);
       newLine.current?.focus();
@@ -224,7 +243,7 @@ export default function GroceriesScreen() {
     }
     if (picked && highlight !== null && shown[highlight] && shown[highlight].source !== 'typed') return take(highlight);
     saveChange();
-    setActive(null);
+    activate(null);
     rowLine.current?.blur();
   };
   const onTab = () => {
@@ -306,7 +325,8 @@ export default function GroceriesScreen() {
   const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
   if (shownEditing && writable[0]) {
     setShownEditing(false);
-    startEditing(writable[0]);
+    // Only for the picture: set without the blur bookkeeping, which can't be touched while drawing
+    setActive(writable[0].key);
     setChange(`${rowText(writable[0]).slice(0, -2)}`);
     setTypedHere(true);
   }
@@ -365,19 +385,14 @@ export default function GroceriesScreen() {
               onBackspaceEmpty={onBackspaceEmpty}
               // Escape leaves the line as it was
               onEscape={() => {
-                cancelled.current = true;
-                setActive(null);
+                activate(null);
                 rowLine.current?.blur();
               }}
               onBlur={() => {
-                // Leaving the line saves it (a press in its card keeps the focus, so it doesn't count)
-                if (cancelled.current) {
-                  cancelled.current = false;
-                  return;
-                }
-                if (active !== entry.key) return;
+                // Leaving the line saves it, unless the writing already moved on (a press in its card keeps the focus)
+                if (activeNow.current !== entry.key) return;
                 saveChange();
-                setActive(null);
+                activate(null);
               }}
             />
             {showCard ? cardFor() : null}
@@ -458,13 +473,13 @@ export default function GroceriesScreen() {
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
-          if (active !== 'new') {
-            setActive('new');
+          if (activeNow.current !== 'new') {
+            activate('new');
             setHighlight(0);
           }
         }}
         onBlur={() => {
-          if (active === 'new') setActive(null);
+          if (activeNow.current === 'new') activate(null);
         }}
         onReturn={onReturn}
         onTab={onTab}
@@ -566,8 +581,8 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   // A line being written, with its card floating over what comes after it
   writing: { zIndex: 2 },
-  cardSpot: { position: 'absolute', top: '100%', start: 30, zIndex: 3 },
-  rowButtons: { flexDirection: 'row', gap: 2 },
+  cardSpot: { position: 'absolute', top: '100%', start: lineCardStart, zIndex: 3 },
+  rowButtons: { flexDirection: 'row', gap: rowButtonGap },
   // The space above the hairline is inside the item, so it opens and closes with it
   fold: { paddingTop: spacing.s, gap: spacing.xs },
 });

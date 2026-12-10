@@ -179,6 +179,9 @@ function AddMark() {
 const room = 6;
 const height = mark + 2 * room;
 
+/** Where a SuggestionCard under a line starts, from the line's start: its rows' text lines up with the line's text. */
+export const lineCardStart = 30;
+
 const styles = StyleSheet.create({
   line: {
     flexDirection: 'row',
