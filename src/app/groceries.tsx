@@ -79,16 +79,20 @@ export default function GroceriesScreen() {
 
   // Which line is being written in: the empty one at the end ('new'), a row by its key, or none
   const [active, setActive] = useState<string | null>(null);
+  // Which end the list grows from follows the kind of keyboard, but never while a line is written: the page would jump
+  const [anchored, setAnchored] = useState(keyboard === 'screen');
+  if (active === null && anchored !== (keyboard === 'screen')) setAnchored(keyboard === 'screen');
   // The same, for a line's blur: a line left because the writing moved on (Return, the arrows, Escape) isn't saved again
   const activeNow = useRef<string | null>(null);
   const activate = (next: string | null) => {
     activeNow.current = next;
     setActive(next);
   };
-  const [line, setLine] = useState(() => (atlasScene('typing') ? 'oa' : ''));
+  // The atlas's scenes: a few letters typed, or a name that is on the list already
+  const [line, setLine] = useState(() => (atlasScene('typing') ? (language === 'de' ? 'hafer' : 'oa') : atlasScene('onList') ? (language === 'de' ? 'Mil' : 'mil') : ''));
   const [change, setChange] = useState('');
   // The suggestions under a line show once something was typed or deleted in it, not on just landing there
-  const [typedHere, setTypedHere] = useState(() => atlasScene('typing'));
+  const [typedHere, setTypedHere] = useState(() => atlasScene('typing') || atlasScene('onList'));
   const [highlight, setHighlight] = useState<number | null>(0);
   // Whether the highlight was moved on purpose (arrows, mouse): only then Return takes it instead of what was typed
   const [picked, setPicked] = useState(false);
@@ -144,11 +148,30 @@ export default function GroceriesScreen() {
     return () => hide.remove();
   }, [keyboard]);
 
+  // The rows there were before a line was added: the new row arrives where the line was, solid, and the line moves on
+  const [writtenOver, setWrittenOver] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    if (!writtenOver) return;
+    const timer = setTimeout(() => setWrittenOver(null), motion.base * 2);
+    return () => clearTimeout(timer);
+  }, [writtenOver]);
+  // A row already on the list shakes a little instead of being added again
+  const [nudged, setNudged] = useState<{ key: string; count: number } | null>(null);
+  const nudge = (name: string) => {
+    const found = open.find((row) => !row.ticked && onList(name, row.items));
+    if (!found) return false;
+    setNudged((current) => ({ key: found.key, count: (current?.count ?? 0) + 1 }));
+    return true;
+  };
+
   // ---- Changing the list ----
 
   const addLine = (text: string) => {
     const parts = parseIngredientLine(text);
     if (!parts.name) return;
+    // On the list already and no amount to add up: nothing is added twice
+    if (parts.amount === null && nudge(parts.name)) return;
+    setWrittenOver(new Set(open.map((row) => row.key)));
     add([{ name: parts.name, amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }]);
     setLine('');
     setTypedHere(false);
@@ -221,7 +244,10 @@ export default function GroceriesScreen() {
     if (active === 'new') {
       if (entry.source === 'typed') return addLine(line);
       // On the list already: nothing is added twice, unless an amount was typed, which adds up
-      if (entry.onList && written(line).amount === null) return;
+      if (entry.onList && written(line).amount === null) {
+        nudge(entry.name);
+        return;
+      }
       addLine(withSuggestion(written(line), entry.name, language));
       return;
     }
@@ -280,7 +306,8 @@ export default function GroceriesScreen() {
   };
   const onBackspaceEmpty = () => {
     if (active === 'new') {
-      goTo(writable[writable.length - 1] ?? null);
+      // With a real keyboard only: on a phone an extra Backspace mustn't open the last item
+      if (keyboard === 'physical') goTo(writable[writable.length - 1] ?? null);
       return;
     }
     if (!editing) return;
@@ -302,8 +329,8 @@ export default function GroceriesScreen() {
     const entry = chipEntries[index];
     if (!entry) return;
     if (active === 'new' && !line.trim()) return addLine(entry.name);
-    // On the list already: tapping it takes it off, as before
-    if (active === 'new' && entry.onList && items) {
+    // On the list already: tapping it takes it off, as before, unless an amount was typed, which adds up
+    if (active === 'new' && entry.onList && items && written(line).amount === null) {
       removeRows(open.filter((row) => !row.ticked && onList(entry.name, row.items)));
       return;
     }
@@ -334,14 +361,20 @@ export default function GroceriesScreen() {
   // The card under a line, with a real keyboard: Return takes the highlighted row, Tab the suggestion
   const cardSpot = useRef<ComponentRef<typeof View>>(null);
   const showCard = keyboard === 'physical' && shown.length > 0;
+  // The card floats out of its line; the page keeps that much room at its end, so it can be scrolled clear of the bar
+  const [cardHeight, setCardHeight] = useState(0);
   // Make room: a card opening near the bottom glides the page up until it clears the tab bar (web, a real keyboard)
   useEffect(() => {
     if (!showCard || Platform.OS !== 'web') return;
-    const node = cardSpot.current as unknown as HTMLElement | null;
-    node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-  }, [showCard, shown.length, active]);
+    // Once the card and the room for it are laid out
+    const frame = requestAnimationFrame(() => {
+      const node = cardSpot.current as unknown as HTMLElement | null;
+      node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showCard, shown.length, active, cardHeight]);
   const cardFor = () => (
-    <View ref={cardSpot} style={styles.cardSpot} {...(Platform.OS === 'web' ? ({ dataSet: { cardSpot: 'true' } } as object) : {})}>
+    <View ref={cardSpot} style={styles.cardSpot} onLayout={(event) => setCardHeight(event.nativeEvent.layout.height)} {...(Platform.OS === 'web' ? ({ dataSet: { cardSpot: 'true' } } as object) : {})}>
       <SuggestionCard
         label={t('groceries.suggestions')}
         rows={shown.map((entry, index) => ({
@@ -367,6 +400,7 @@ export default function GroceriesScreen() {
     if (editing?.key === entry.key)
       return {
         key: entry.key,
+        raised: true,
         node: (
           <View style={styles.writing}>
             <ListLine
@@ -402,8 +436,10 @@ export default function GroceriesScreen() {
     const amount = groceryQuantity(entry, language);
     return {
       key: entry.key,
+      opaque: writtenOver !== null && !writtenOver.has(entry.key),
       node: (
         <SwipeAway
+          nudge={nudged?.key === entry.key ? nudged.count : 0}
           removeLabel={t('groceries.removeItem')}
           onRemove={() => removeRows([entry])}
           preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
@@ -436,7 +472,6 @@ export default function GroceriesScreen() {
 
   if (!rows) return null;
   const any = open.length + rows.ticked.length > 0;
-  const anchored = keyboard === 'screen';
   const writingOnScreen = keyboard === 'screen' && active !== null;
 
   const menu = (
@@ -463,10 +498,12 @@ export default function GroceriesScreen() {
   );
 
   const emptyLine = (
-    <View style={styles.writing}>
+    // Over what follows only while it is written in: a row's card above must float over it
+    <View style={active === 'new' ? styles.writing : null}>
       <ListLine
         ref={newLine}
-        autoFocus={atlasScene('typing')}
+        // With a real keyboard the list is ready to write in as it opens; on a phone it waits for a tap
+        autoFocus={atlasScene('typing') || atlasScene('onList') || (keyboard === 'physical' && !atlasScene('editing'))}
         value={line}
         onChangeText={typeIn}
         placeholder={any ? t('groceries.addLine') : t('groceries.emptyLine')}
@@ -486,6 +523,10 @@ export default function GroceriesScreen() {
         onFill={onFill}
         onArrow={onArrow}
         onBackspaceEmpty={onBackspaceEmpty}
+        onEscape={() => {
+          activate(null);
+          newLine.current?.blur();
+        }}
       />
       {active === 'new' && showCard ? cardFor() : null}
     </View>
@@ -525,7 +566,8 @@ export default function GroceriesScreen() {
         }
       />
       <Presence items={tickedOpen ? rows.ticked.map(row) : []} />
-      {compact ? <ToastRoom shown={removed !== null && !writingOnScreen} /> : null}
+      {compact || anchored ? <ToastRoom shown={removed !== null && !writingOnScreen} /> : null}
+      <View style={{ height: showCard ? cardHeight : 0 }} />
     </>
   );
 

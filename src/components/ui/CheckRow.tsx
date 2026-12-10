@@ -159,7 +159,12 @@ export function CheckRow({
         <Pressable {...press} style={styles.checkPart}>
           {content}
         </Pressable>
-        {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
+        {trailing ? (
+          <SurfaceContext.Provider value="filled">
+            {/* Row-sized buttons are taller than a small row's line: they reach into its room rather than making it taller */}
+            {trailingSize === 'row' ? <View style={{ marginVertical: -Math.max(0, rowButton - lineHeight) / 2 }}>{trailing}</View> : trailing}
+          </SurfaceContext.Provider>
+        ) : null}
       </View>
     );
   }
@@ -259,6 +264,8 @@ const trailingRow = {
 // The line heights of the text, default and small
 const line = 24;
 const smallLine = 23;
+// The height of an `IconButton size="row"`
+const rowButton = 28;
 
 const styles = StyleSheet.create({
   row: {

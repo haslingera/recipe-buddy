@@ -79,6 +79,15 @@ export function ListLine({
 }: Props) {
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
   const [caretAtEnd, setCaretAtEnd] = useState(true);
+  // Landing in a line puts the caret at its end, to go on writing (a text field on its own puts it at the start)
+  const [place, setPlace] = useState<{ start: number; end: number } | undefined>(undefined);
+  const caretToEnd = (event: { nativeEvent: unknown; target?: unknown }) => {
+    const length = value.length;
+    if (Platform.OS === 'web') {
+      const node = (event.target ?? (event.nativeEvent as { target?: unknown }).target) as { setSelectionRange?: (start: number, end: number) => void } | undefined;
+      node?.setSelectionRange?.(length, length);
+    } else setPlace({ start: length, end: length });
+  };
 
   const onKeyPress = (event: TextInputKeyPressEvent) => {
     const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
@@ -141,9 +150,15 @@ export function ListLine({
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="none"
-          onFocus={onFocus}
+          onFocus={(event) => {
+            caretToEnd(event);
+            onFocus?.();
+          }}
           onBlur={onBlur}
+          selection={place}
           onSelectionChange={(event) => {
+            // Placed once; from then on the caret is the person's
+            if (place) setPlace(undefined);
             setCaretAtEnd(event.nativeEvent.selection.start >= value.length);
           }}
           submitBehavior="submit"

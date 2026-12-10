@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { colors, pageWidth, radius } from '@/theme';
+import { colors, floating, pageWidth, radius, spacing } from '@/theme';
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 
@@ -97,7 +97,7 @@ textarea:focus-visible {
 }
 /* The grocery list's suggestion card: scrolled into view clear of the floating tab bar */
 [data-card-spot="true"] {
-  scroll-margin-bottom: 120px;
+  scroll-margin-bottom: ${floating.barHeightWide + floating.bottom + spacing.m}px;
 }
 /* ListLine: a line on a list being written; the caret is enough, no frame or ring */
 textarea[data-list-line="true"]:focus-visible,

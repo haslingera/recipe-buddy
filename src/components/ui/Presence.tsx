@@ -32,6 +32,10 @@ export type PresenceItem = {
   node: ReactNode;
   /** Shows without arriving: it was there already in another shape, e.g. the row made of the line just typed. */
   still?: boolean;
+  /** Arrives without fading: its room opens, and what is in it is there at once (it was written in the line just now). */
+  opaque?: boolean;
+  /** Stacks over the items after it, for something that floats out of it (the suggestions under a line). */
+  raised?: boolean;
   /**
    * Shown behind the item only while it goes, for one without a box of its own (a row of text): it then fades and
    * shrinks as one solid thing, like a field does.
@@ -130,7 +134,9 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
-  const [solid] = useState(() => new Animated.Value(start));
+  // Fixed when it arrives
+  const [opaque] = useState(() => Boolean(item.opaque));
+  const [solid] = useState(() => new Animated.Value(opaque ? 1 : start));
   const [height, setHeight] = useState(0);
   const [entered, setEntered] = useState(!enters);
   const measured = height > 0;
@@ -178,11 +184,11 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
     const arrive = Animated.parallel([
       timing(room, roomTime, 0, roomCurve),
       // The content waits until there is somewhere to go
-      timing(solid, fadeTime, 40, Easing.out(Easing.quad)),
+      ...(opaque ? [] : [timing(solid, fadeTime, 40, Easing.out(Easing.quad))]),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
     return () => arrive.stop();
-  }, [leaving, entered, reduce, measured, room, solid]);
+  }, [leaving, entered, reduce, measured, room, solid, opaque]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -211,6 +217,7 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
       // The room opens and closes. An arriving item is never clipped, which would cut off its focus ring; a leaving one
       // is, or what closes in from below would slide across it, text over text
       style={[
+        item.raised ? styles.raised : null,
         moving ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
         leaving ? clip : null,
       ]}
@@ -233,5 +240,6 @@ function Item({ item, enters, leaving, onGone }: ItemProps) {
 }
 
 const styles = StyleSheet.create({
+  raised: { zIndex: 1 },
   box: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, backgroundColor: colors.hoverFill },
 });

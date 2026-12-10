@@ -210,13 +210,14 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
 
 const groceryNames = {
   de: {
-    typed: ['2 l Milch', 'Kaffeebohnen', '1 Bund Petersilie'],
+    // The last is long, to see a name wrap beside its box
+    typed: ['2 l Milch', 'Kaffeebohnen', '1 Bund Petersilie', 'Glutenfreie Vollkorn-Dinkelspaghetti vom Wochenmarkt'],
     ticked: ['Brot', '6 Eier', 'Butter'],
     many: ['Äpfel', '500 g Joghurt', 'Haferflocken', 'Spülmittel', '3 Zitronen', 'Parmesan', '1 kg Kartoffeln', 'Basilikum', 'Reis', 'Tomaten'],
     before: ['Haferdrink', 'Bananen', 'Klopapier', 'Olivenöl', 'Zitronen', 'Parmesan', 'Reis', 'Milch', 'Mehl'],
   },
   en: {
-    typed: ['2 l milk', 'Coffee beans', '1 bunch parsley'],
+    typed: ['2 l milk', 'Coffee beans', '1 bunch parsley', 'Gluten-free wholegrain spelt spaghetti from the market'],
     ticked: ['Bread', '6 eggs', 'Butter'],
     many: ['Apples', '500 g yoghurt', 'Oats', 'Washing-up liquid', '3 lemons', 'Parmesan', '1 kg potatoes', 'Basil', 'Rice', 'Tomatoes'],
     before: ['Oat milk', 'Bananas', 'Toilet paper', 'Olive oil', 'Lemons', 'Parmesan', 'Rice', 'Milk', 'Flour'],
