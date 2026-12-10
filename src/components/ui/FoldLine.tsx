@@ -1,86 +1,45 @@
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { colors, fonts, motion } from "@/theme";
-
-import { withTap } from "./haptics";
-import { CaretDownIcon } from "./icons";
-import { instantPress, interaction } from "./interaction";
-import { fillStyle, useFills } from "./surface";
-import { Text } from "./Text";
-import { TextLink } from "./TextLink";
-import { useToggleValue } from "./useToggleValue";
+import { Button } from "./Button";
+import { controlMetrics } from "./size";
+import { Toggle } from "./Toggle";
 
 type Props = {
-  /** What the line says, e.g. "Ticked off · 3". */
+  /** What the switch says, e.g. "Show ticked off items · 3". It stays the same, on or off. */
   label: string;
   open: boolean;
   onToggle: () => void;
-  /** The action at the end, e.g. "Clear": shown folded or not. */
+  /** The action at its end, e.g. "Clear": always there, folded or not. */
   action?: { label: string; onPress: () => void };
 };
 
 /**
- * The line that folds a part of a list away, e.g. what was ticked off: the whole line (44px) is one button that shows
- * or hides it, with a caret that turns over as it opens (`motion.base`). An action can sit at its end, as an accent
- * word with its own 44px room, e.g. "Clear". The text starts where the rows' text starts.
+ * The line that folds a part of a list away, e.g. what was ticked off: a small `Toggle` at the start, its switch lined
+ * up with the rows' marks, and an action at the end, a small text button (e.g. "Clear") whose words end where the list
+ * does. The switch is on while the part shows.
  */
 export function FoldLine({ label, open, onToggle, action }: Props) {
-  const fills = useFills();
-  const turn = useToggleValue(open, motion.base, open, true);
   return (
     <View style={styles.line}>
-      <Pressable
-        {...instantPress}
-        accessibilityRole="button"
-        aria-expanded={open}
-        accessibilityLabel={label}
-        onPress={withTap(onToggle)}
-        style={(state) => [styles.toggle, fillStyle(interaction(state), fills)]}
-      >
-        <Text style={styles.label} color={colors.muted} numberOfLines={1}>
-          {label}
-        </Text>
-        <Animated.View
-          style={{
-            transform: [
-              {
-                rotate: turn.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ["0deg", "180deg"],
-                }),
-              },
-            ],
-          }}
-        >
-          <CaretDownIcon size={18} color={colors.muted} />
-        </Animated.View>
-      </Pressable>
-      {action ? (
-        <TextLink standalone label={action.label} onPress={action.onPress} />
-      ) : null}
+      <View style={styles.toggle}>
+        <Toggle size="small" label={label} value={open} onChange={onToggle} />
+      </View>
+      {action ? <Button variant="text" size="small" label={action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }
 
-const height = 44;
-const corners = 15;
+// As tall as a default control; the action's words end where the list does, past it by the button's own padding
+const metrics = controlMetrics("default");
+const button = controlMetrics("small");
 
 const styles = StyleSheet.create({
-  // Pulled out by the toggle's padding, so its text lines up with the rows' and the action ends at the content's edge
   line: {
     flexDirection: "row",
-    alignItems: "stretch",
-    minHeight: height,
-    marginStart: -6,
-    marginEnd: -14,
-  },
-  toggle: {
-    flex: 1,
-    flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 6,
-    borderRadius: corners,
+    alignSelf: "stretch",
+    minHeight: metrics.height,
+    marginEnd: -button.padding,
   },
-  label: { fontFamily: fonts.body, fontSize: 15, lineHeight: 20 },
+  toggle: { flex: 1, alignItems: "flex-start" },
 });

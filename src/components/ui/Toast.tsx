@@ -171,6 +171,9 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
   );
 }
 
+/** The room a page keeps above the tab bar for a toast on a phone, so it covers nothing at the page's end. */
+export const toastRoom = 64;
+
 const styles = StyleSheet.create({
   place: { position: 'absolute', start: 0, end: 0, bottom: spacing.xl, alignItems: 'center', paddingHorizontal: spacing.l },
   toast: {

@@ -13,20 +13,29 @@ name: Crash tour
     visible: "Add recipe"
     timeout: 30000
 
-# Grocery list: add an item, tick it
+# Grocery list: write an item into the empty line, cross it off, swipe it away and bring it back with Undo
 - tapOn: "Grocery list"
 - extendedWaitUntil:
-    visible: "Nothing on the list"
+    visible: "What do you need?"
     timeout: 10000
-- tapOn: "Add item"
-- extendedWaitUntil:
-    visible: "Item, e.g. 500 g flour"
-    timeout: 5000
+- tapOn: "What do you need?"
 - inputText: "Milk"
-- tapOn: "Add"
-- tapOn: "Done"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Milk"
+    timeout: 5000
+# Return on the empty line puts the keyboard away (hideKeyboard presses back, which would leave the list when no
+# on-screen keyboard is up, as on this emulator)
+- pressKey: Enter
 - tapOn: "Milk"
-- assertVisible: "Ticked off · 1.*"
+- swipe:
+    from: "Milk"
+    direction: LEFT
+- extendedWaitUntil:
+    visible: "Undo"
+    timeout: 5000
+- tapOn: "Undo"
+- assertVisible: "Milk"
 
 # Cookbooks: make one and open it
 - tapOn: "Cookbooks"

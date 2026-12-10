@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { controlHeight, floating, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
+import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
 import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
@@ -240,12 +241,13 @@ export type FloatingKind = 'bar' | 'action';
 
 /**
  * True while the on-screen keyboard is up, when the floating controls step aside so they don't ride up on top of it.
- * On iOS and Android the keyboard says so itself. A browser doesn't, so on a touch device a focused text input stands
+ * On iOS and Android the keyboard says so itself. A browser doesn't, so on a touch device the window being covered stands
  * for it; with a mouse and a real keyboard nothing is covered and this stays false.
  */
 export function useKeyboardShown(): boolean {
   const touch = useHasTouch();
-  const [shown, setShown] = useState(() => Platform.OS === 'web' && typing(document.activeElement));
+  const webUp = useScreenKeyboardUp();
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -266,41 +268,22 @@ export function useKeyboardShown(): boolean {
         clearTimeout(recheck);
       };
     }
-    const onFocusIn = (event: FocusEvent) => setShown(typing(event.target));
-    // The focus may move straight to another field, so look at where it went
-    const onFocusOut = (event: FocusEvent) => setShown(typing(event.relatedTarget));
-    const recheck = () => setShown(typing(document.activeElement));
-    document.addEventListener('focusin', onFocusIn);
-    document.addEventListener('focusout', onFocusOut);
-    rechecks.add(recheck);
-    return () => {
-      document.removeEventListener('focusin', onFocusIn);
-      document.removeEventListener('focusout', onFocusOut);
-      rechecks.delete(recheck);
-    };
+    // The browser: `useScreenKeyboardUp` reads it from the window being covered
+    return undefined;
   }, []);
 
   // A browser with a mouse and a real keyboard has nothing to cover
-  return Platform.OS === 'web' ? touch && shown : shown;
+  return Platform.OS === 'web' ? touch && webUp : shown;
 }
 
 // How long after the last sheet went the keyboard is asked about again: its way down is over by then
 const sheetGoneSettle = 400;
 
 // A browser says nothing when the focused field is removed from the page, so whatever removes one says so here
-const rechecks = new Set<() => void>();
-
 /** A focused text field was just removed (web): the keyboard checks again where the focus is. */
 export function focusedFieldRemoved() {
   // A moment later, so what came in its place (an add button that was hidden meanwhile) is listening by then
-  setTimeout(() => rechecks.forEach((recheck) => recheck()));
-}
-
-/** A text input in the browser, where typing brings up a touch device's keyboard. */
-function typing(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-  );
+  setTimeout(recheckScreenKeyboard);
 }
 
 // Something docked at the bottom of the window (the `Composer`) takes the floating controls' place while it is open,

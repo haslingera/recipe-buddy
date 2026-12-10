@@ -5,11 +5,13 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { colors, textStyles } from '@/theme';
 
 import { CheckMark } from './CheckRow';
-import { noAutofill, oneLine, oneLineStyle } from './interaction';
+import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { Keycap } from './Keycap';
 import { Text } from './Text';
 
-type FieldRef = ComponentRef<typeof TextInput>;
+/** The line's text field, to focus or blur it. */
+export type ListLineRef = ComponentRef<typeof TextInput>;
+type FieldRef = ListLineRef;
 
 /** What a key did on the line: `true` when the screen used it, so the field does nothing more with it. */
 type Handled = boolean | void;
@@ -19,11 +21,14 @@ type Props = {
   onChangeText: (text: string) => void;
   /** Accessible name and, while empty, the faint text in the line ("Add…", "What do you need?"). */
   placeholder: string;
+  /** What a screen reader calls the line, when its placeholder doesn't say (a line being changed has none). */
+  label?: string;
   /**
-   * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open: a line on the list being
-   * changed in place, its mark the row's own box, unticked.
+   * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open and ticked: a line on the
+   * list being changed in place, looking as the row does: a ticked one keeps its check, and its words stay crossed out
+   * and muted while they are written in.
    */
-  mark?: 'add' | 'open';
+  mark?: 'add' | 'open' | 'ticked';
   /**
    * The rest of a suggested name, after what was typed, in a faint color behind the caret, with a "tab" key after it
    * (only with a real keyboard; web).
@@ -33,10 +38,14 @@ type Props = {
   tabLabel?: string;
   /** Return (Enter): the keyboard stays up for the next line. */
   onReturn?: () => void;
-  /** Tab, or → at the end of the text; return true to keep the focus here. */
+  /** Tab; return true to keep the focus here. */
   onTab?: () => Handled;
+  /** → at the end of the text while a ghost shows: put the ghost into the line (nothing is added). */
+  onFill?: () => void;
   /** ↑ or ↓; return true when the screen moved somewhere (or through a list), so the caret stays. */
   onArrow?: (direction: 'up' | 'down') => Handled;
+  /** Escape (a real keyboard): leave the line without changing it. */
+  onEscape?: () => void;
   /** Backspace on an empty line (pressed, not held down). */
   onBackspaceEmpty?: () => void;
   onFocus?: () => void;
@@ -57,13 +66,16 @@ export function ListLine({
   value,
   onChangeText,
   placeholder,
+  label,
   mark: kind = 'add',
   ghost,
   tabLabel = '',
   onReturn,
   onTab,
+  onFill,
   onArrow,
   onBackspaceEmpty,
+  onEscape,
   onFocus,
   onBlur,
   autoFocus,
@@ -71,21 +83,39 @@ export function ListLine({
 }: Props) {
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
   const [caretAtEnd, setCaretAtEnd] = useState(true);
+  // Landing in a line puts the caret at its end, to go on writing (a text field on its own puts it at the start)
+  const [place, setPlace] = useState<{ start: number; end: number } | undefined>(undefined);
+  const caretToEnd = (event: { nativeEvent: unknown; target?: unknown }) => {
+    const length = value.length;
+    if (Platform.OS === 'web') {
+      const node = (event.target ?? (event.nativeEvent as { target?: unknown }).target) as { setSelectionRange?: (start: number, end: number) => void } | undefined;
+      node?.setSelectionRange?.(length, length);
+    } else setPlace({ start: length, end: length });
+  };
 
   const onKeyPress = (event: TextInputKeyPressEvent) => {
     const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
     const { key } = native;
     if (native.metaKey || native.ctrlKey || native.altKey) return;
+    if (key === 'Escape' && onEscape) {
+      onEscape();
+      event.preventDefault();
+      return;
+    }
     if (key === 'Backspace') {
       // A held key deletes letters, never the line before it
-      if (!value && !native.repeat) onBackspaceEmpty?.();
+      if (!value && !native.repeat && onBackspaceEmpty) {
+        onBackspaceEmpty();
+        // The key is spent: the line it moves to keeps its last letter
+        event.preventDefault();
+      }
       return;
     }
     const handled =
       key === 'Tab' && !native.shiftKey
         ? onTab?.()
-        : key === 'ArrowRight' && ghost && caretAtEnd
-          ? onTab?.()
+        : key === 'ArrowRight' && ghost && caretAtEnd && onFill
+          ? (onFill(), true)
           : key === 'ArrowUp'
             ? onArrow?.('up')
             : key === 'ArrowDown'
@@ -104,8 +134,9 @@ export function ListLine({
   };
 
   return (
-    <View style={styles.line}>
-      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={false} />}</View>
+    // Hovered like the rows above it, as one more line of the list
+    <View style={styles.line} {...hoverGroup.row('pill')}>
+      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={kind === 'ticked'} />}</View>
       <View style={styles.text}>
         {ghost ? (
           // Behind the field: what was typed, unseen, so the rest of the name starts where the typing ends
@@ -121,16 +152,22 @@ export function ListLine({
           ref={ref}
           value={value}
           placeholder={placeholder}
-          accessibilityLabel={placeholder}
+          accessibilityLabel={label ?? placeholder}
           placeholderTextColor={colors.borderStrongPressed}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="none"
-          onFocus={onFocus}
+          onFocus={(event) => {
+            caretToEnd(event);
+            onFocus?.();
+          }}
           onBlur={onBlur}
+          selection={place}
           onSelectionChange={(event) => {
+            // Placed once; from then on the caret is the person's
+            if (place) setPlace(undefined);
             setCaretAtEnd(event.nativeEvent.selection.start >= value.length);
           }}
           submitBehavior="submit"
@@ -139,7 +176,7 @@ export function ListLine({
           {...oneLine(field)}
           // The caret is enough: no frame or ring on the web (WebStyles)
           {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
-          style={[textStyles.body, styles.input, oneLineStyle]}
+          style={[textStyles.body, styles.input, oneLineStyle, kind === 'ticked' && styles.crossed]}
         />
       </View>
     </View>
@@ -166,6 +203,9 @@ function AddMark() {
 const room = 6;
 const height = mark + 2 * room;
 
+/** Where a SuggestionCard under a line starts, from the line's start: its rows' text lines up with the line's text. */
+export const lineCardStart = 30;
+
 const styles = StyleSheet.create({
   line: {
     flexDirection: 'row',
@@ -176,9 +216,13 @@ const styles = StyleSheet.create({
     marginStart: -room,
     paddingEnd: 14,
     marginEnd: -14,
+    // A row's corners (`CheckRow`): its box's 9 plus the room around it, so the hover has the same shape
+    borderRadius: 9 + room,
   },
   mark: { width: mark, height: mark },
   text: { flex: 1, justifyContent: 'center' },
+  // A ticked row's words, as `CheckRow` shows them
+  crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
   ghostRow: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 6 },
   ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed, includeFontPadding: false },

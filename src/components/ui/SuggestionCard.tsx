@@ -4,21 +4,15 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { colors, fonts, motion, radius, shadow, spacing } from "@/theme";
 
 import { Appear } from "./Appear";
-import type { Icon } from "./icons";
-import { Keycap } from "./Keycap";
 import { Text } from "./Text";
 
 export type SuggestionCardRow = {
   key: string;
   label: string;
-  /** clock: bought before; plus: a name to add (or what was typed); check (green): on the list already. */
-  icon: Icon;
   /** The part of the label that matches what was typed, shown semibold. */
   match?: [start: number, end: number] | null;
   /** A short green note at the end, e.g. "on the list". */
   note?: string;
-  /** Keys that take this row, shown as keycaps at its end ("return", "tab"). */
-  keys?: string[];
   /** Shown green: on the list already. */
   onList?: boolean;
 };
@@ -32,12 +26,15 @@ type Props = {
   onPick: (index: number) => void;
   /** Accessible name of the list. */
   label: string;
+  /** Above its line (no room under it): the rows run upwards, the first (and so the highlight Return starts on)
+   * nearest the line at the bottom, and it opens dropping towards the line rather than rising. */
+  above?: boolean;
 };
 
 /**
  * Suggestions in a small card under a line being written, with a real keyboard (`useKeyboardKind` physical): a row per
- * suggestion with its icon, the typed part semibold and the keys that take it. The highlighted row is what Return takes;
- * ↑ and ↓ move it (the screen does). Pressing a row takes it without taking the focus from the line.
+ * suggestion with its icon, the typed part semibold, or over it where there is no room under it, running upwards. The
+ * highlighted row is what Return takes; ↑ and ↓ move it (the screen does, the other way round when it is above). Pressing a row takes it without taking the focus from the line.
  */
 export function SuggestionCard({
   rows,
@@ -45,6 +42,7 @@ export function SuggestionCard({
   onHighlight,
   onPick,
   label,
+  above = false,
 }: Props) {
   // A movement counts for the rows it happened over: a new list opening under a resting mouse keeps its highlight
   const shown = rows.map((row) => row.key).join("\n");
@@ -52,10 +50,10 @@ export function SuggestionCard({
   const moved = movedOver === shown;
   if (!rows.length) return null;
   return (
-    // Opens rising 4px as it fades in (`motion.fast`); with reduced motion it just shows
-    <Appear distance={4} duration={motion.fast}>
+    // Opens moving 4px towards its line as it fades in (`motion.fast`); with reduced motion it just shows
+    <Appear distance={above ? -4 : 4} duration={motion.fast}>
       <View
-        style={styles.card}
+        style={[styles.card, above && styles.upwards]}
         accessibilityRole="menu"
         accessibilityLabel={label}
         // The line keeps the focus while a row is pressed (web: a press would otherwise move it away first)
@@ -70,7 +68,6 @@ export function SuggestionCard({
           : {})}
       >
         {rows.map((row, index) => {
-          const IconComponent = row.icon;
           const chosen = index === highlighted;
           return (
             <Pressable
@@ -87,10 +84,6 @@ export function SuggestionCard({
                 (chosen || state.pressed) && styles.chosen,
               ]}
             >
-              <IconComponent
-                size={18}
-                color={row.onList ? colors.green : colors.muted}
-              />
               <Text style={styles.label} numberOfLines={1}>
                 {row.match ? (
                   <>
@@ -105,13 +98,10 @@ export function SuggestionCard({
                 )}
               </Text>
               {row.note ? (
-                <Text style={styles.note} color={colors.green}>
+                <Text style={styles.note} color={colors.muted}>
                   {row.note}
                 </Text>
               ) : null}
-              {row.keys?.map((key) => (
-                <Keycap key={key} label={key} />
-              ))}
             </Pressable>
           );
         })}
@@ -120,7 +110,18 @@ export function SuggestionCard({
   );
 }
 
+// A row and the card's padding round them
+const rowHeight = 40;
+const padding = 5;
+
+/** How tall the card is with this many rows, e.g. to decide whether it fits under a line or goes above it. */
+export function suggestionCardHeight(rows: number) {
+  return rows * rowHeight + 2 * padding + 2 * StyleSheet.hairlineWidth;
+}
+
 const styles = StyleSheet.create({
+  // Rows bottom to top; the first stays first for a screen reader
+  upwards: { flexDirection: "column-reverse" },
   card: {
     width: 320,
     maxWidth: "100%",
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     borderRadius: radius.medium,
-    padding: 5,
+    padding,
     ...shadow.raised,
   },
   // A rounded row inside the card's corners: the card's 20 less its 5 of padding
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    minHeight: 40,
+    minHeight: rowHeight,
     paddingHorizontal: 10,
     borderRadius: radius.medium - 5,
   },

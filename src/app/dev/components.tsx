@@ -1775,9 +1775,9 @@ function ListWritingPlayground() {
     setLine('');
   };
   const cardRows = [
-    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase(), icon: PlusIcon, keys: [t('groceries.keyReturn')] },
-    { key: 'name', label: name, icon: ClockIcon, match: [0, Math.min(2, name.length)] as [number, number], keys: [t('groceries.keyTab')] },
-    { key: 'on', label: t('tabs.groceries'), icon: CheckIcon, onList: true, note: t('groceries.onListNote') },
+    { key: 'typed', label: typed || name.slice(0, 2).toLowerCase() },
+    { key: 'name', label: name, match: [0, Math.min(2, name.length)] as [number, number] },
+    { key: 'on', label: t('tabs.groceries'), onList: true, note: t('groceries.onListNote') },
   ];
   return (
     <>
@@ -1814,6 +1814,11 @@ function ListWritingPlayground() {
           <ListLine value={`400 g ${name}`} onChangeText={noop} placeholder={t('groceries.addLine')} mark="open" />
         </View>
       </Specimen>
+      <Specimen name='ListLine mark="ticked" (a ticked row being changed: it keeps its check and its crossed-out, muted words)'>
+        <View style={styles.narrow}>
+          <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
+        </View>
+      </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
         <View style={styles.narrow}>
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
@@ -1828,16 +1833,13 @@ function ListWritingPlayground() {
           ))}
         </View>
       </Specimen>
-      <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first with return, the completion with tab, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
+      <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first, then the completion Tab takes, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
         <SuggestionCard rows={cardRows} highlighted={highlighted} onHighlight={setHighlighted} onPick={setHighlighted} label={t('groceries.suggestions')} />
       </Specimen>
-      <Specimen name="Keycap">
-        <View style={styles.rowButtons}>
-          <Keycap label={t('groceries.keyReturn')} />
-          <Keycap label={t('groceries.keyTab')} />
-        </View>
+      <Specimen name="Keycap (after the faint rest of a name: Tab takes it)">
+        <Keycap label={t('groceries.keyTab')} />
       </Specimen>
-      <Specimen name="FoldLine (the whole line shows or hides; the caret turns over; the action at its end has its own 44px room)">
+      <Specimen name="FoldLine (a small Toggle that shows or hides a part of the list, its switch lined up with the rows’ marks; the action at its end, always there)">
         <View style={styles.narrow}>
           <FoldLine
             label={t('groceries.tickedOff', { count: 3 })}

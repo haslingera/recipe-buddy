@@ -52,6 +52,20 @@ body {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
 }
+/* A row of a list that ticks as a whole, with buttons in it (CheckRow with trailing): the ring goes round the whole
+   row, its rounded corners and its buttons included, not round the part that ticks */
+[data-hover-row="pill"] > [role="checkbox"]:focus-visible {
+  outline: none;
+}
+[data-hover-row="pill"]:has(> [role="checkbox"]:focus-visible) {
+  outline: ${ring.width}px solid ${colors.accent};
+  outline-offset: ${ring.offset}px;
+}
+/* A ring reaches into the items above and below. React Native Web makes every view its own layer (z-index 0), so the
+   items after it would be painted over it: the item with the keyboard's focus goes on top (Presence) */
+[data-presence-item="true"]:has(:focus-visible) {
+  z-index: 1;
+}
 [data-focus-ring="inset"]:focus-visible {
   outline-offset: ${ring.insetOffset}px;
   border-radius: ${frameInnerRadius}px;

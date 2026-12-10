@@ -151,9 +151,12 @@ const entries: [en: string, de: string][] = [
   ['Silverskin onions', 'Perlzwiebeln'], ['Coconut cream', 'Kokoscreme'], ['Tomato sauce', 'Tomatensauce'], ['Pizza sauce', 'Pizzasauce'], ['Gravy granules', 'Bratensoße'],
   ['Beef stock', 'Rinderbrühe'], ['Fish stock', 'Fischfond'], ['Dashi', 'Dashi'], ['Miso paste', 'Misopaste'], ['Nori', 'Nori-Algen'],
   ['Kombu', 'Kombu'], ['Wakame', 'Wakame'], ['Panko', 'Pankomehl'], ['Croutons', 'Croûtons'], ['Granola', 'Granola'],
-  ['Porridge oats', 'Zarte Haferflocken'], ['Rice cakes', 'Reiswaffeln'], ['Popcorn kernels', 'Popcornmais'], ['Tortilla chips', 'Tortillachips'], ['Salted peanuts', 'Gesalzene Erdnüsse'],
+  ['Porridge oats', 'Zarte Haferflocken'], ['Popcorn kernels', 'Popcornmais'], ['Tortilla chips', 'Tortillachips'], ['Salted peanuts', 'Gesalzene Erdnüsse'],
   ['Trail mix', 'Studentenfutter'], ['Dried figs', 'Getrocknete Feigen'], ['Dried mango', 'Getrocknete Mango'], ['Medjool dates', 'Medjool-Datteln'], ['Olive tapenade', 'Tapenade'],
   ['Hummus', 'Hummus'], ['Baby food', 'Babynahrung'], ['Protein powder', 'Proteinpulver'],
+  // Sweets and snacks
+  ['Chewing gum', 'Kaugummi'], ['Gummy bears', 'Gummibärchen'], ['Sweets', 'Bonbons'], ['Liquorice', 'Lakritz'], ['Cereal bars', 'Müsliriegel'],
+  ['Peanut puffs', 'Erdnussflips'], ['Chocolate bars', 'Schokoriegel'], ['Marshmallows', 'Marshmallows'], ['Mints', 'Pfefferminzbonbons'],
   // More oils, vinegar and seasonings
   ['Avocado oil', 'Avocadoöl'], ['Coconut oil', 'Kokosöl'], ['Walnut oil', 'Walnussöl'], ['Pumpkin seed oil', 'Kürbiskernöl'], ['Linseed oil', 'Leinöl'],
   ['Truffle oil', 'Trüffelöl'], ['Frying oil', 'Frittieröl'], ['Cooking spray', 'Backspray'], ['Apple cider vinegar', 'Apfelessig'], ['Red wine vinegar', 'Rotweinessig'],
@@ -197,6 +200,11 @@ const entries: [en: string, de: string][] = [
   ['Hand cream', 'Handcreme'], ['Lip balm', 'Lippenpflege'], ['Cotton pads', 'Wattepads'], ['Cotton buds', 'Wattestäbchen'], ['Plasters', 'Pflaster'],
   ['Painkillers', 'Schmerztabletten'], ['Tampons', 'Tampons'], ['Sanitary pads', 'Binden'], ['Nappies', 'Windeln'], ['Baby wipes', 'Feuchttücher'],
   ['Cat food', 'Katzenfutter'], ['Dog food', 'Hundefutter'], ['Cat litter', 'Katzenstreu'], ['Flowers', 'Blumen'],
+  // The plain words, for when the kind doesn't matter ("cheese", not which one)
+  ['Cheese', 'Käse'], ['Meat', 'Fleisch'], ['Fish', 'Fisch'], ['Cold cuts', 'Wurst'], ['Juice', 'Saft'], ['Wine', 'Wein'],
+  ['Fruit', 'Obst'], ['Vegetables', 'Gemüse'], ['Salad', 'Salat'], ['Beef', 'Rindfleisch'], ['Nuts', 'Nüsse'],
+  ['Cereal', 'Frühstücksflocken'], ['Oil', 'Öl'], ['Herbs', 'Kräuter'], ['Spices', 'Gewürze'], ['Wraps', 'Wraps'],
+  ['Stock', 'Brühe'], ['Beans', 'Bohnen'], ['Pepper', 'Pfeffer'],
 ];
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));

@@ -108,7 +108,9 @@ export function CheckRow({
     // Mark and text are one block, centered in the row, with the mark beside the first line: a label that wraps grows
     // downwards and the mark stays at its top
     <View style={styles.line}>
-      <View style={{ marginTop: ((small ? smallLine : line) - mark) / 2 }}>
+      {/* Centred on the first line. A mark taller than the line (the small row's 23px line) reaches as far into the room
+          below as above, so the block is as tall as the line and the row exactly its height (36, like a `ListLine`) */}
+      <View style={{ marginTop: (lineHeight - mark) / 2, marginBottom: Math.min(0, (lineHeight - mark) / 2) }}>
         <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
       </View>
       <View style={styles.content}>
@@ -156,10 +158,27 @@ export function CheckRow({
             marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
         ]}
       >
-        <Pressable {...press} style={styles.checkPart}>
+        <Pressable
+          {...press}
+          // Reaches out over the row's room above, below and before it: the whole row ticks, not just its middle
+          style={[
+            styles.checkPart,
+            {
+              marginVertical: -(trailingRow[trailingSize].height - lineHeight) / 2,
+              paddingVertical: (trailingRow[trailingSize].height - lineHeight) / 2,
+              marginStart: -trailingRow[trailingSize].room,
+              paddingStart: trailingRow[trailingSize].room,
+            },
+          ]}
+        >
           {content}
         </Pressable>
-        {trailing ? <SurfaceContext.Provider value="filled">{trailing}</SurfaceContext.Provider> : null}
+        {trailing ? (
+          <SurfaceContext.Provider value="filled">
+            {/* Row-sized buttons are taller than a small row's line: they reach into its room rather than making it taller */}
+            {trailingSize === 'row' ? <View style={{ marginVertical: -Math.max(0, rowButton - lineHeight) / 2 }}>{trailing}</View> : trailing}
+          </SurfaceContext.Provider>
+        ) : null}
       </View>
     );
   }
@@ -259,6 +278,8 @@ const trailingRow = {
 // The line heights of the text, default and small
 const line = 24;
 const smallLine = 23;
+// The height of an `IconButton size="row"`
+const rowButton = 28;
 
 const styles = StyleSheet.create({
   row: {

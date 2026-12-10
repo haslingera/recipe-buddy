@@ -10,8 +10,11 @@ import { forgetBought, groceryRows, rememberBought, type BoughtBefore, type Groc
 // overview shows. Signed out there is one, on the device. Something put on it before signing in (no collection yet)
 // shows on the list shown until sync puts it there.
 
-/** The list shown, as rows, and what changes it. Reloads whenever the repository changes. */
-export function useGroceries() {
+/**
+ * The list shown, as rows, and what changes it. Reloads whenever the repository changes. `options` as `groceryRows`:
+ * the order of the rows still to buy, and the items ticked during this visit that stay where they were.
+ */
+export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
   const repository = useRecipeRepository();
   const { userId, choice, newRecipeCollection } = useCollections();
   const [all, setAll] = useState<GroceryItem[] | null>(null);
@@ -28,7 +31,8 @@ export function useGroceries() {
     () => (all && shownId ? all.filter((item) => item.collectionId === null || item.collectionId === shownId) : all),
     [all, shownId],
   );
-  const rows = useMemo(() => (items ? groceryRows(items, userId) : null), [items, userId]);
+  const { order, keepInPlace } = options;
+  const rows = useMemo(() => (items ? groceryRows(items, userId, { order, keepInPlace }) : null), [items, userId, order, keepInPlace]);
   const collectionId = newRecipeCollection?.id ?? null;
 
   const add = useCallback(
@@ -46,7 +50,7 @@ export function useGroceries() {
         row.items.map((item) => item.id),
         ticked,
       );
-      if (ticked && row.items.every((item) => !item.recipeId)) remember([row]);
+      if (ticked && row.items.every((item) => !item.recipeId)) remember([row], { added: false });
     },
     [repository],
   );
@@ -93,9 +97,9 @@ function readHistory(): BoughtBefore {
 }
 
 /** Puts things into the history of what was bought before (also used by the screen atlas's made-up list). */
-export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[]) {
+export function remember(items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[], options?: { added?: boolean }) {
   if (!items.length) return;
-  history = rememberBought(readHistory(), items);
+  history = rememberBought(readHistory(), items, options);
   try {
     localStorage.setItem(historyKey, JSON.stringify(history));
   } catch {

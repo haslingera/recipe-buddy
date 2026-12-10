@@ -24,8 +24,12 @@ export type GroceryRow = {
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase();
 
-function rowKey(item: Pick<GroceryItem, 'name' | 'unit' | 'amount'>, ticked: boolean) {
-  return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}`;
+// Items of one name share a row, so amounts add up ("200 g flour" onto "500 g flour" is 700 g) and a recipe's salt
+// joins the salt already there. Written by hand without an amount, each is a line of its own: writing "Milk" again
+// puts a second Milk on the list, as on paper
+function rowKey(item: Pick<GroceryItem, 'id' | 'name' | 'unit' | 'amount' | 'recipeId'>, ticked: boolean) {
+  const own = item.amount === null && !item.recipeId ? `|${item.id}` : '';
+  return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}${own}`;
 }
 
 /** Items added together (a recipe's ingredients) are a millisecond apart: closer than this, they are one addition. */
@@ -106,8 +110,16 @@ export function groceryRows(
   const keep = options.keepInPlace;
   const inPlace = (row: GroceryRow) => !row.ticked || Boolean(keep && row.items.every((item) => keep.has(item.id)));
   const order = options.order === 'newestLast' ? newestLast : newestFirst;
+  const open = order(all.filter(inPlace));
+  // A row crossed off in place keeps the key it had while still to buy, so it stays the same row (ticking it doesn't
+  // take it out and put it back); unless a row still to buy has that name too
+  const taken = new Set(open.filter((row) => !row.ticked).map((row) => row.key));
+  for (const row of open) {
+    const before = row.key.replace(/^ticked\|/, 'open|');
+    if (row.ticked && !taken.has(before)) row.key = before;
+  }
   return {
-    open: order(all.filter(inPlace)),
+    open,
     ticked: all.filter((row) => !inPlace(row)).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
   };
 }
@@ -141,24 +153,32 @@ export function onList(name: string, items: GroceryItem[]): boolean {
   return items.some((item) => item.tickedAt === null && nameKey(item.name) === key);
 }
 
-/** Things bought before, kept on the device for the suggestions: the last one first, with the amount last bought. */
-export type BoughtBefore = { name: string; unit: string; amount?: number | null }[];
+/**
+ * Things bought before, kept on the device for the suggestions: the last one first, with the amount last bought and how
+ * many times it was added (missing in what was kept before the count: once).
+ */
+export type BoughtBefore = { name: string; unit: string; amount?: number | null; times?: number }[];
 
 // Everything added by hand stays a suggestion, until it is forgotten (`forgetBought`)
 const historySize = 300;
 
-/** The history with these things in front (each name once, the newest spelling and unit kept). */
+/**
+ * The history with these things in front (each name once, the newest spelling and unit kept). `added` counts them as
+ * added once more (typed in or picked); without it (ticked off) they only move to the front.
+ */
 export function rememberBought(
   history: BoughtBefore,
   items: (Pick<GroceryItem, 'name' | 'unit'> & { amount?: number | null })[],
+  { added = true }: { added?: boolean } = {},
 ): BoughtBefore {
   const next = [...history];
   for (const item of items) {
     const name = item.name.trim();
     if (!name) continue;
     const at = next.findIndex((entry) => nameKey(entry.name) === nameKey(name));
+    const before = at >= 0 ? (next[at].times ?? 1) : 0;
     if (at >= 0) next.splice(at, 1);
-    next.unshift({ name, unit: item.unit, amount: item.amount ?? null });
+    next.unshift({ name, unit: item.unit, amount: item.amount ?? null, times: Math.max(1, before + (added ? 1 : 0)) });
   }
   return next.slice(0, historySize);
 }
@@ -264,18 +284,23 @@ export function grocerySuggestions(
   const fromHistory: Omit<GrocerySuggestion, 'onList'>[] = ranked(history)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: matchIn(entry.name) }));
-  // An entry ranks by the best of its names; it is suggested under its own
+  // An entry ranks by the best of its names, and is suggested under the name that fits what is being typed: "cook"
+  // offers Cookies, not Biscuits; "Erdä" Erdäpfel, not Kartoffeln. Its own name wins a tie
   const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] } : word));
+  const capital = (name: string) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
   const fromDictionary: Omit<GrocerySuggestion, 'onList'>[] = words
     .map((entry, index) => {
-      const fits = [entry.name, ...entry.also].map(rank).filter((value) => value >= 0);
-      return { entry, index, rank: fits.length ? Math.min(...fits) : -1 };
+      let best = { name: entry.name, rank: rank(entry.name) };
+      for (const other of entry.also) {
+        const value = rank(other);
+        if (value >= 0 && (best.rank < 0 || value < best.rank)) best = { name: capital(other), rank: value };
+      }
+      return { name: best.name, index, rank: best.rank };
     })
     .filter((candidate) => candidate.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((candidate) => candidate.entry)
-    .filter((entry) => fresh(entry.name))
-    .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
+    .filter((candidate) => fresh(candidate.name))
+    .map((candidate) => ({ name: candidate.name, unit: '', amount: null, source: 'dictionary', match: matchIn(candidate.name) }));
   // Exactly what was typed comes first (green when it is on the list already), so it shows before Return whether it is
   const all = [...fromHistory, ...fromDictionary];
   const exact = all.findIndex((entry) => loose(entry.name) === text);
@@ -308,9 +333,6 @@ export function typoDistance(a: string, b: string, limit = 2): number {
   return previous[b.length];
 }
 
-/** How many typos a word of this length forgives: none in very short words, one in short ones, two in longer ones. */
-const forgiven = (length: number) => (length < 3 ? 0 : length < 7 ? 1 : 2);
-
 /** A row under the line (or a chip on the keyboard) while writing on the list. */
 export type LineSuggestion = {
   /** The name to put on the list; for the typed row, the text as written (with its amount). */
@@ -340,8 +362,9 @@ export type LineSuggestions = {
  * The suggestions while writing a line on the grocery list. Names never bring an amount; an amount typed before the
  * name stays with whatever is chosen. What was typed comes first, as typed (Return adds it), unless it is exactly a
  * name; then the names that start with it or have a word that does (history first, then the dictionary), then names
- * it misses by a typo. Changing a line on the list (`editing`, its name before the change) leaves out what is on the
- * list already, and shows nothing while the only suggestion is the line's own name.
+ * it misses by a typo. Tab (and the grey rest after the caret) finishes the first name that goes on from what was typed,
+ * even when what was typed is a name already. Changing a line on the list (`editing`, its name before the change) leaves out what is on the
+ * list already but its own name.
  */
 export function lineSuggestions(
   history: BoughtBefore,
@@ -356,52 +379,74 @@ export function lineSuggestions(
   if (!loose(term)) return { rows: [], tab: null, ghost: '' };
   const editing = options.editing === undefined ? null : loose(options.editing);
 
-  let found = grocerySuggestions(history, dictionary, term, items, [], limit).map((entry): LineSuggestion => ({
+  // More than are shown, so a plain name further down the dictionary isn't cut before it is put first
+  let found = grocerySuggestions(history, dictionary, term, items, [], limit * 4).map((entry): LineSuggestion => ({
     name: entry.name,
     source: entry.source,
     match: entry.match,
     onList: entry.onList,
   }));
   // Names that start with it before those with a later word that does (Milk before Oat milk), history first in each
-  found = [...found.filter((entry) => loose(entry.name).startsWith(loose(term))), ...found.filter((entry) => !loose(entry.name).startsWith(loose(term)))];
-  // Near misses, after the names that start with what was typed
-  const tolerance = forgiven(loose(term).length);
-  if (tolerance && found.length < limit) {
-    const taken = new Set(found.map((entry) => loose(entry.name)));
-    const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] as string[] } : word));
-    const candidates: { name: string; source: 'history' | 'dictionary'; forms: string[] }[] = [
-      ...history.map((entry) => ({ name: entry.name, source: 'history' as const, forms: [entry.name] })),
-      ...words.map((entry) => ({ name: entry.name, source: 'dictionary' as const, forms: [entry.name, ...entry.also] })),
-    ];
-    const key = loose(term);
-    const near = candidates
-      .map((candidate, index) => {
-        // The whole name, or as much of it as was typed, so a typo is forgiven while the word is still being written
-        const distances = candidate.forms.flatMap((form) => [loose(form), loose(form).slice(0, key.length)].map((each) => typoDistance(key, each, tolerance)));
-        return { candidate, index, distance: Math.min(...distances) };
-      })
-      .filter((each) => each.distance <= tolerance)
-      .sort((a, b) => a.distance - b.distance || a.index - b.index);
-    for (const { candidate } of near) {
-      if (found.length >= limit) break;
-      if (taken.has(loose(candidate.name))) continue;
-      taken.add(loose(candidate.name));
-      found.push({ name: candidate.name, source: candidate.source, match: null, onList: onList(candidate.name, items), near: true });
-    }
-  }
+  // and among the dictionary's, a plain name before the longer ones it begins (Cheese before Cheese slices, Käse before
+  // Käsescheiben), whatever their place in the dictionary
+  const starts = (entry: LineSuggestion) => loose(entry.name).startsWith(loose(term));
+  const fromDictionary = found.filter((entry) => starts(entry) && entry.source !== 'history');
+  const plain = (entry: LineSuggestion) =>
+    fromDictionary.some((other) => other !== entry && loose(other.name).startsWith(loose(entry.name)));
+  // Then names with a later word that starts with it (Frozen dumplings for "dum"): offered, but never Tab's, which only
+  // finishes a name after the caret. No near misses
+  found = beforeLonger([
+    ...found.filter((entry) => starts(entry) && entry.source === 'history'),
+    ...fromDictionary.filter(plain),
+    ...fromDictionary.filter((entry) => !plain(entry)),
+    ...found.filter((entry) => !starts(entry)),
+  ]).slice(0, limit);
   if (editing !== null) {
-    // Renaming a line into something already on the list makes no sense; its own name is not a suggestion
-    found = found.filter((entry) => !entry.onList && loose(entry.name) !== editing);
-    if (loose(term) === editing) return { rows: [], tab: null, ghost: '' };
+    // Renaming a line into something else already on the list makes no sense. Its own name is offered, as not on the
+    // list: a letter deleted by mistake ("Mil" from Milk) is put back with Tab
+    found = found
+      .filter((entry) => !entry.onList || loose(entry.name) === editing)
+      .map((entry) => (loose(entry.name) === editing ? { ...entry, onList: false } : entry));
   }
 
   const exact = found.some((entry) => loose(entry.name) === loose(term));
   const rows: LineSuggestion[] = exact ? found : [{ name: text.trim(), source: 'typed', match: null, onList: false }, ...found.slice(0, limit - 1)];
-  const tab = rows.findIndex((entry) => entry.source !== 'typed');
+  // Tab finishes a name that goes on from what was typed, also when that is a name already ("bre", remembered from a
+  // slip, still offers Bread; "milk" Milk chocolate): Return is there to add exactly what was typed. Of those, the one
+  // added most often that isn't on the list ("mi" finishes Milk, added every week, and Mince once Milk is on the
+  // list); added often means at least twice, so one purchase doesn't outrank a plain name (Bread before Bread rolls
+  // bought once). The first in the order above among equals, and the first on the list when all are. With none, Tab
+  // adds the name typed, or what was typed, like Return
+  const often = (entry: LineSuggestion) => {
+    if (entry.source !== 'history') return 0;
+    const times = history.find((bought) => loose(bought.name) === loose(entry.name))?.times ?? 1;
+    return times >= 2 ? times : 0;
+  };
+  const goesOn = rows.map((entry, index) => ({ entry, index })).filter(({ entry }) => entry.source !== 'typed' && starts(entry) && loose(entry.name) !== loose(term));
+  const free = goesOn.filter(({ entry }) => !entry.onList);
+  const best = free.reduce<{ entry: LineSuggestion; index: number } | null>((top, next) => (!top || often(next.entry) > often(top.entry) ? next : top), null);
+  const longer = best ? best.index : (goesOn[0]?.index ?? -1);
+  const tab = longer >= 0 ? longer : rows.findIndex((entry) => entry.source !== 'typed' && starts(entry));
   const target = tab >= 0 ? tab : 0;
   const name = rows[target].name;
-  const ghost = rows[target].source !== 'typed' && loose(name).startsWith(loose(term)) ? name.slice(term.length) : '';
+  const ghost = rows[target].source !== 'typed' ? name.slice(term.length) : '';
   return { rows, tab: target, ghost };
+}
+
+/**
+ * The same names, each plain name moved up to just before the first longer one it begins, whichever came first: Bread
+ * from the dictionary before Bread rolls bought before, so "bre" offers (and Tab finishes) Bread. Nothing else moves:
+ * what was bought before still comes before the dictionary's other names.
+ */
+function beforeLonger(list: LineSuggestion[]): LineSuggestion[] {
+  const ordered: LineSuggestion[] = [];
+  for (const entry of list) {
+    const name = loose(entry.name);
+    const at = ordered.findIndex((other) => loose(other.name).startsWith(name) && loose(other.name) !== name);
+    if (at < 0) ordered.push(entry);
+    else ordered.splice(at, 0, entry);
+  }
+  return ordered;
 }
 
 /**

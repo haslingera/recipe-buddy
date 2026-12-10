@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Appear, Button, Card, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text, useScreenVisit } from '@/components/ui';
+import { Button, Card, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
 import { ClockIcon, XIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -16,7 +16,6 @@ import { colors, spacing } from '@/theme';
  */
 export default function GrocerySuggestionsScreen() {
   const { t, language } = useLanguage();
-  const visit = useScreenVisit();
   const history = useBoughtBefore();
 
   async function clearAll() {
@@ -34,7 +33,7 @@ export default function GrocerySuggestionsScreen() {
       <Stack.Screen options={{ title: t('grocerySuggestions.title') }} />
       <PageHeader title={t('grocerySuggestions.title')} />
       {history.length ? (
-        <Appear replay={visit} style={styles.blocks}>
+        <View style={styles.blocks}>
           <Text variant="hint">{t('grocerySuggestions.lead')}</Text>
           <View>
             <Presence
@@ -66,7 +65,7 @@ export default function GrocerySuggestionsScreen() {
             />
           </View>
           <Button variant="secondary" size="small" fit label={t('grocerySuggestions.forgetAll')} onPress={clearAll} />
-        </Appear>
+        </View>
       ) : (
         <Card>
           <EmptyState icon={ClockIcon} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />

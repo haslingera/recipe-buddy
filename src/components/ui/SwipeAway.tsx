@@ -17,6 +17,8 @@ type Props = {
   enabled?: boolean;
   /** Shows it held at a fixed place, for the atlas and the catalog: uncovered short of the threshold, or past it. */
   preview?: 'held' | 'ready';
+  /** Counts up to nudge the row: it shakes 3px right, 3px left and back (250 ms), saying "this one is here already". */
+  nudge?: number;
 };
 
 // How far a finger moves sideways before it is a swipe and not a tap or a scroll, and how much more sideways than down
@@ -148,7 +150,7 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
  * it, the row springs back (`motion.back`). The threshold's change runs on one value (90ms), so the drag never makes
  * the bin jump. With reduced motion it goes at once.
  */
-export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview }: Props) {
+export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview, nudge = 0 }: Props) {
   const reduce = useReduceMotion();
   // A preview stands still a little short of a third of a phone's row, or past it
   const [dx] = useState(() => new Animated.Value(preview === 'ready' ? -150 : preview === 'held' ? -84 : 0));
@@ -159,6 +161,13 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
   useEffect(() => {
     swipe.update({ reduce, onRemove });
   }, [swipe, reduce, onRemove]);
+  useEffect(() => {
+    if (!nudge || reduce) return;
+    const to = (toValue: number, duration: number) => Animated.timing(dx, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
+    const shake = Animated.sequence([to(3, 60), to(-3, 110), to(0, 80)]);
+    shake.start();
+    return () => shake.stop();
+  }, [nudge, reduce, dx]);
 
   const uncovered = Animated.multiply(dx, -1);
   const shown = uncovered.interpolate({ inputRange: [0, binIn], outputRange: [0, 1], extrapolate: 'clamp' });
