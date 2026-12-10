@@ -1184,3 +1184,12 @@ test('cooking progress', () => {
   assert.ok(hasProgress({ ticks: {}, servings: null, cooking: true }));
   assert.ok(!hasProgress({ ticks: { 2: false }, servings: null, cooking: false }));
 });
+
+test('a plain name comes before longer ones that start with it', async () => {
+  const { lineSuggestions } = await import('../src/lib/groceries.ts');
+  const { dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  for (const [language, typed, plain] of [['en', 'chees', 'Cheese'], ['de', 'käs', 'Käse'], ['en', 'juic', 'Juice']]) {
+    const found = lineSuggestions([], dictionaryIn(language), { text: typed, amount: null, name: typed }, []);
+    assert.equal(found.rows[found.tab].name, plain, `${typed} → ${found.rows.map((row) => row.name).join(', ')}`);
+  }
+});

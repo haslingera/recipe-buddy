@@ -356,14 +356,26 @@ export function lineSuggestions(
   if (!loose(term)) return { rows: [], tab: null, ghost: '' };
   const editing = options.editing === undefined ? null : loose(options.editing);
 
-  let found = grocerySuggestions(history, dictionary, term, items, [], limit).map((entry): LineSuggestion => ({
+  // More than are shown, so a plain name further down the dictionary isn't cut before it is put first
+  let found = grocerySuggestions(history, dictionary, term, items, [], limit * 4).map((entry): LineSuggestion => ({
     name: entry.name,
     source: entry.source,
     match: entry.match,
     onList: entry.onList,
   }));
   // Names that start with it before those with a later word that does (Milk before Oat milk), history first in each
-  found = [...found.filter((entry) => loose(entry.name).startsWith(loose(term))), ...found.filter((entry) => !loose(entry.name).startsWith(loose(term)))];
+  // and among the dictionary's, a plain name before the longer ones it begins (Cheese before Cheese slices, Käse before
+  // Käsescheiben), whatever their place in the dictionary
+  const starts = (entry: LineSuggestion) => loose(entry.name).startsWith(loose(term));
+  const fromDictionary = found.filter((entry) => starts(entry) && entry.source !== 'history');
+  const plain = (entry: LineSuggestion) =>
+    fromDictionary.some((other) => other !== entry && loose(other.name).startsWith(loose(entry.name)));
+  found = [
+    ...found.filter((entry) => starts(entry) && entry.source === 'history'),
+    ...fromDictionary.filter(plain),
+    ...fromDictionary.filter((entry) => !plain(entry)),
+    ...found.filter((entry) => !starts(entry)),
+  ].slice(0, limit);
   // Near misses, after the names that start with what was typed
   const tolerance = forgiven(loose(term).length);
   if (tolerance && found.length < limit) {

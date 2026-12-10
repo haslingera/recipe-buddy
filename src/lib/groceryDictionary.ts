@@ -197,6 +197,11 @@ const entries: [en: string, de: string][] = [
   ['Hand cream', 'Handcreme'], ['Lip balm', 'Lippenpflege'], ['Cotton pads', 'Wattepads'], ['Cotton buds', 'Wattestäbchen'], ['Plasters', 'Pflaster'],
   ['Painkillers', 'Schmerztabletten'], ['Tampons', 'Tampons'], ['Sanitary pads', 'Binden'], ['Nappies', 'Windeln'], ['Baby wipes', 'Feuchttücher'],
   ['Cat food', 'Katzenfutter'], ['Dog food', 'Hundefutter'], ['Cat litter', 'Katzenstreu'], ['Flowers', 'Blumen'],
+  // The plain words, for when the kind doesn't matter ("cheese", not which one)
+  ['Cheese', 'Käse'], ['Meat', 'Fleisch'], ['Fish', 'Fisch'], ['Cold cuts', 'Wurst'], ['Juice', 'Saft'], ['Wine', 'Wein'],
+  ['Fruit', 'Obst'], ['Vegetables', 'Gemüse'], ['Salad', 'Salat'], ['Beef', 'Rindfleisch'], ['Nuts', 'Nüsse'],
+  ['Cereal', 'Frühstücksflocken'], ['Oil', 'Öl'], ['Herbs', 'Kräuter'], ['Spices', 'Gewürze'], ['Wraps', 'Wraps'],
+  ['Stock', 'Brühe'], ['Beans', 'Bohnen'], ['Pepper', 'Pfeffer'],
 ];
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));
