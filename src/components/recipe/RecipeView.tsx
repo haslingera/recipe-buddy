@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Appear, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useScreenVisit, SheetPresence } from '@/components/ui';
+import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, SheetPresence } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -87,7 +87,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
   const editable = mine?.editable ?? false;
-  const visit = useScreenVisit();
   const unitSystem = useUnitSystem();
   // A computer copies the list (as does a browser with no share sheet). The button's icon answers with a check for a
   // moment, and a toast says what was copied for a little longer
@@ -426,15 +425,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
-  // The page's blocks come in one after the other each time it shows, as the overview's rows do. A block that isn't
-  // there gets no frame, which would still take the gap
-  const arrive = (index: number, block: ReactNode) =>
-    block ? (
-      // Large blocks, so they rise less than the overview's rows
-      <Appear replay={visit} delay={index * 40} distance={6}>
-        {block}
-      </Appear>
-    ) : null;
+  // The page shows at once, its blocks with it (no entrance on arriving: it was in the way when moving between pages).
+  // A block that isn't there gets no frame, which would still take the gap
+  const arrive = (_index: number, block: ReactNode) => (block ? <View>{block}</View> : null);
 
   return (
     <>

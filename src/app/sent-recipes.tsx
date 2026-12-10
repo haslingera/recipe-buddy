@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SentLinkSheet } from '@/components/recipe/SentLinkSheet';
-import { Card, EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, useScreenVisit, SheetPresence } from '@/components/ui';
+import { Card, EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, SheetPresence } from '@/components/ui';
 import { LinkIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -19,7 +19,6 @@ import { spacing } from '@/theme';
 export default function SentRecipesScreen() {
   const { t, language } = useLanguage();
   const account = useAccount();
-  const visit = useScreenVisit();
   const { links, problem, reload } = useSentLinks(account.status === 'signedIn');
   const [open, setOpen] = useState<SentLink | null>(null);
 
@@ -40,7 +39,6 @@ export default function SentRecipesScreen() {
           <RowList
             items={links}
             keyOf={(link) => link.id}
-            replay={visit}
             renderItem={(link) => (
               <MediaRow
                 title={link.title}
