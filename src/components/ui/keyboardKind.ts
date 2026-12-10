@@ -10,23 +10,50 @@ import { useHasTouch } from './interaction';
  */
 export type KeyboardKind = 'screen' | 'physical';
 
-// A touch device on the web: after a text field gets the focus, a keyboard on the screen takes part of the window within
-// about a second. If none does, a real keyboard is attached, and it stays `physical` until one does again
+// On the web the browser doesn't say which keyboard there is, so it is read from what happens. A keyboard on the screen
+// takes part of the window while a field is focused: that means `screen`. Keys a real keyboard sends (letters, Tab,
+// arrows; an on-screen keyboard sends its letters as "composition", key code 229) while nothing covers the window
+// mean `physical`. A focus alone decides nothing: a field can be focused with no keyboard coming (a page that just
+// opened, Android's back putting the keyboard away), and guessing from that switched a phone to the computer layout
 let noScreenKeyboard = false;
 const listeners = new Set<() => void>();
+// Whether a keyboard on the screen is up (web). From a field's focus it counts as up for a while, as the keyboard is on
+// its way; once the window was seen covered, it counts as up exactly while it is
+let screenKeyboardUp = false;
+const upListeners = new Set<() => void>();
 const waitForKeyboard = 900;
 // How much of the window a keyboard on the screen takes at least
 const shrunk = 120;
+
+const typingIn = (element: EventTarget | null | undefined) => {
+  const node = element as HTMLElement | null | undefined;
+  return !!node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || !!node.isContentEditable);
+};
+
+function setKind(none: boolean) {
+  if (none === noScreenKeyboard) return;
+  noScreenKeyboard = none;
+  listeners.forEach((listener) => listener());
+}
+
+function setUp(up: boolean) {
+  if (up === screenKeyboardUp) return;
+  screenKeyboardUp = up;
+  upListeners.forEach((listener) => listener());
+}
+
+/** A focused field was removed from the page (a browser says nothing then): the keyboard counts as gone. */
+export function recheckScreenKeyboard() {
+  if (typeof document !== 'undefined' && !typingIn(document.activeElement)) setUp(false);
+}
 
 function watch() {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   // How tall the window is without a keyboard: some browsers shrink the whole page for one, not only what is visible
   let tallest = window.innerHeight;
-  const typing = () => {
-    const active = document.activeElement as HTMLElement | null;
-    return !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-  };
+  const typing = () => typingIn(document.activeElement);
+  const covered = () => tallest - (window.visualViewport?.height ?? window.innerHeight) >= shrunk;
   window.addEventListener('resize', () => {
     if (!typing()) tallest = window.innerHeight;
     else tallest = Math.max(tallest, window.innerHeight);
@@ -34,35 +61,52 @@ function watch() {
   window.addEventListener('orientationchange', () => {
     tallest = 0;
   });
-  // A keyboard on the screen put away (Android's back, the keyboard's own button) leaves the field focused in a browser,
-  // so the page would go on as if writing: no tab bar, the chips still up. Once one was seen and it has gone, the field
-  // is left too, as in the app
-  let keyboardSeen = false;
+  // Seen covered since the focus: from then on the window says whether the keyboard is up. Put away (Android's back,
+  // the keyboard's own button), it leaves the field focused, as the browser does: the page goes back to reading (the
+  // tab bar returns, the chips go) and a tap on the field brings the keyboard back. Nothing takes the focus away here:
+  // a field blurred while its keyboard went down was focused again by Chrome, and the keyboard came back by itself
+  let seen = false;
   window.visualViewport.addEventListener('resize', () => {
     if (!typing()) {
-      keyboardSeen = false;
+      seen = false;
       return;
     }
-    const covered = tallest - (window.visualViewport?.height ?? window.innerHeight) >= shrunk;
-    if (covered) keyboardSeen = true;
-    else if (keyboardSeen) {
-      keyboardSeen = false;
-      (document.activeElement as HTMLElement | null)?.blur();
+    if (covered()) {
+      seen = true;
+      setUp(true);
+      setKind(false);
+    } else if (seen) {
+      seen = false;
+      setUp(false);
     }
   });
   window.addEventListener('focusin', (event) => {
-    const target = event.target as HTMLElement | null;
-    if (!target || !(target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    if (!typingIn(event.target)) return;
     clearTimeout(timer);
+    seen = covered();
+    setUp(!noScreenKeyboard || seen);
+    // No keyboard came: nothing is covered (a field focused by the page, or a real keyboard)
     timer = setTimeout(() => {
-      if (document.activeElement !== target) return;
-      tallest = Math.max(tallest, window.innerHeight);
-      const none = tallest - (window.visualViewport?.height ?? window.innerHeight) < shrunk;
-      if (none === noScreenKeyboard) return;
-      noScreenKeyboard = none;
-      listeners.forEach((listener) => listener());
+      if (document.activeElement === event.target && !covered()) setUp(false);
     }, waitForKeyboard);
   });
+  window.addEventListener('focusout', (event) => {
+    if (typingIn(event.relatedTarget)) return;
+    clearTimeout(timer);
+    seen = false;
+    setUp(false);
+  });
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!typing() || covered() || event.isComposing || event.keyCode === 229) return;
+      if (event.key.length === 1 || event.key === 'Tab' || event.key.startsWith('Arrow')) {
+        setKind(true);
+        setUp(false);
+      }
+    },
+    { capture: true },
+  );
 }
 watch();
 
@@ -71,6 +115,22 @@ function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener);
   };
+}
+
+function subscribeUp(listener: () => void) {
+  upListeners.add(listener);
+  return () => {
+    upListeners.delete(listener);
+  };
+}
+
+/** Web: whether a keyboard on the screen is up (see `screenKeyboardUp`). Always false elsewhere; ask the keyboard there. */
+export function useScreenKeyboardUp(): boolean {
+  return useSyncExternalStore(
+    subscribeUp,
+    () => screenKeyboardUp,
+    () => false,
+  );
 }
 
 /** See `KeyboardKind`. Always `screen` on iOS and Android. */

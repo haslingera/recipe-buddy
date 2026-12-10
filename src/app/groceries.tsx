@@ -27,6 +27,7 @@ import {
   toastRoom,
   useCompact,
   useKeyboardKind,
+  useKeyboardShown,
   useReduceMotion,
   useScreenVisit,
 } from '@/components/ui';
@@ -56,6 +57,7 @@ export default function GroceriesScreen() {
   const compact = useCompact();
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
+  const keyboardUp = useKeyboardShown();
   // The empty line takes the focus on open only where there's a mouse and no touch screen: on a phone
   // a caret without a keyboard (and the tab bar stepping aside for it) would be in the way
   const { t, language } = useLanguage();
@@ -535,7 +537,9 @@ export default function GroceriesScreen() {
 
   if (!rows) return null;
   const any = open.length + rows.ticked.length > 0;
-  const writingOnScreen = keyboard === 'screen' && active !== null;
+  // Writing on a phone: a line is being written and its keyboard is up (put away with Android's back, the line keeps
+  // its focus while the page goes back to reading: the tab bar returns, the chips go)
+  const writingOnScreen = keyboard === 'screen' && active !== null && keyboardUp;
 
   const menu = (
     <Menu
