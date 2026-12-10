@@ -276,18 +276,23 @@ export function grocerySuggestions(
   const fromHistory: Omit<GrocerySuggestion, 'onList'>[] = ranked(history)
     .filter((entry) => fresh(entry.name))
     .map((entry) => ({ name: entry.name, unit: entry.unit, amount: entry.amount ?? null, source: 'history', match: matchIn(entry.name) }));
-  // An entry ranks by the best of its names; it is suggested under its own
+  // An entry ranks by the best of its names, and is suggested under the name that fits what is being typed: "cook"
+  // offers Cookies, not Biscuits; "Erdä" Erdäpfel, not Kartoffeln. Its own name wins a tie
   const words = dictionary.map((word) => (typeof word === 'string' ? { name: word, also: [] } : word));
+  const capital = (name: string) => name.charAt(0).toLocaleUpperCase() + name.slice(1);
   const fromDictionary: Omit<GrocerySuggestion, 'onList'>[] = words
     .map((entry, index) => {
-      const fits = [entry.name, ...entry.also].map(rank).filter((value) => value >= 0);
-      return { entry, index, rank: fits.length ? Math.min(...fits) : -1 };
+      let best = { name: entry.name, rank: rank(entry.name) };
+      for (const other of entry.also) {
+        const value = rank(other);
+        if (value >= 0 && (best.rank < 0 || value < best.rank)) best = { name: capital(other), rank: value };
+      }
+      return { name: best.name, index, rank: best.rank };
     })
     .filter((candidate) => candidate.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((candidate) => candidate.entry)
-    .filter((entry) => fresh(entry.name))
-    .map((entry) => ({ name: entry.name, unit: '', amount: null, source: 'dictionary', match: matchIn(entry.name) }));
+    .filter((candidate) => fresh(candidate.name))
+    .map((candidate) => ({ name: candidate.name, unit: '', amount: null, source: 'dictionary', match: matchIn(candidate.name) }));
   // Exactly what was typed comes first (green when it is on the list already), so it shows before Return whether it is
   const all = [...fromHistory, ...fromDictionary];
   const exact = all.findIndex((entry) => loose(entry.name) === text);
