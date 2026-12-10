@@ -6,7 +6,8 @@ import { controlHeight, pagePadding, pageTopPadding, pageWidth, spacing } from '
 
 import { Button } from './Button';
 import { Scrim } from './Scrim';
-import { setPageCoveredBottom } from './scrollContext';
+import { useKeyboardShown } from './floating';
+import { usePageScroll, type PageScroll } from './scrollContext';
 import { Text } from './Text';
 import { useCompact } from './useCompact';
 
@@ -34,14 +35,17 @@ type Props = {
  * the window's bottom edge to the button's top) so the page scrolls on behind it, and above the keyboard while it is up;
  * from 640px at the top of the page, on the title's line at the content's right edge, staying there while the page
  * scrolls. The page leaves room for it with `usePageSubmitRoom` (its end on a phone, the title's line from 640px). On
- * iOS and Android a focused field is kept above it (`setPageCoveredBottom`), as the system only keeps one clear of the
- * keyboard.
+ * iOS and Android a focused field is kept above it, as the system only keeps one clear of the keyboard: the page passes
+ * it as its `Screen`'s `over`, and it tells that page how much of it it covers (`coverBottom` of `usePageScroll`). On
+ * the keyboard it leaves out the room for the home indicator, which the keyboard covers, like the `Composer`.
  */
 export function PageSubmit({ label, onPress, busy, hint, error, placement = 'page', compact: forceCompact, onLayout, ref }: Props) {
   const layoutCompact = useCompact();
   const compact = forceCompact ?? layoutCompact;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const keyboard = useKeyboardShown();
+  const page = usePageScroll();
   const inline = placement === 'inline';
 
   if (compact) {
@@ -52,13 +56,13 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
         </View>
         <View
           pointerEvents="box-none"
-          onLayout={inline ? undefined : (event) => coverPage(event.nativeEvent.layout.height)}
-          style={[styles.band, { paddingBottom: spacing.m + (inline ? 0 : insets.bottom) }]}
+          onLayout={inline ? undefined : (event) => coverPage(page, event.nativeEvent.layout.height)}
+          style={[styles.band, { paddingBottom: spacing.m + (inline || keyboard ? 0 : insets.bottom) }]}
         >
           {error ? <Text variant="error">{error}</Text> : null}
           <Button ref={ref} label={label} onPress={onPress} busy={busy} disabled={busy} />
         </View>
-        <Uncover />
+        {inline ? null : <Uncover page={page} />}
       </View>
     );
   }
@@ -92,13 +96,13 @@ export function useTitleRoom() {
 }
 
 // The browser keeps a focused field in view by itself, above its keyboard and clear of what floats over the page
-function coverPage(height: number) {
-  if (Platform.OS !== 'web') setPageCoveredBottom(height);
+function coverPage(page: PageScroll | null, height: number) {
+  if (Platform.OS !== 'web') page?.coverBottom(height);
 }
 
-/** Once the button is gone, nothing covers the page any more. */
-function Uncover() {
-  useEffect(() => () => coverPage(0), []);
+/** Once the button is gone, nothing covers its page any more. */
+function Uncover({ page }: { page: PageScroll | null }) {
+  useEffect(() => () => coverPage(page, 0), [page]);
   return null;
 }
 

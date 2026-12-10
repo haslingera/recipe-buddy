@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
@@ -40,6 +40,11 @@ type Props = ScrollViewProps & {
   docked?: number;
   /** While several rows of the page's list are selected: Select all and Cancel take the add action's place (`SelectionControls`). */
   selection?: SelectionProps | null;
+  /**
+   * What floats over the page after its scroll view and belongs to it (a form's `PageSubmit`): it shares the page's
+   * scroll context (`usePageScroll`), so it can say how much of this page it covers.
+   */
+  over?: ReactNode;
 };
 
 export function Screen({
@@ -52,6 +57,7 @@ export function Screen({
   liftWithKeyboard = false,
   docked = 0,
   selection,
+  over,
   children,
   ...props
 }: Props) {
@@ -77,24 +83,29 @@ export function Screen({
   return (
     <>
       {collapsing.bar}
-      <Scroller
-        {...liftProps}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: pageTopPadding(width, titleInContent) },
-          floating && { paddingBottom: layout.room(floating) },
-          anchor === 'end' && styles.atEnd,
-          contentContainerStyle,
-        ]}
-        {...pageScroll}
-        {...collapsing.scrollProps}
-        {...props}
-      >
-        {collapsing.wrap(children)}
-        {liftWithKeyboard && !lifting ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
-      </Scroller>
+      {collapsing.wrap(
+        <>
+          <Scroller
+            {...liftProps}
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: pageTopPadding(width, titleInContent) },
+              floating && { paddingBottom: layout.room(floating) },
+              anchor === 'end' && styles.atEnd,
+              contentContainerStyle,
+            ]}
+            {...pageScroll}
+            {...collapsing.scrollProps}
+            {...props}
+          >
+            {children}
+            {liftWithKeyboard && !lifting ? <DockedRoom height={Math.max(0, docked ? docked + spacing.l - room : 0)} /> : null}
+          </Scroller>
+          {over}
+        </>,
+      )}
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );

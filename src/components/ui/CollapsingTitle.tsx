@@ -73,6 +73,7 @@ export function useCollapsingTitle({
   // Until when the page follows its end as it grows (something was just added there, see `endKey`)
   const followUntil = useRef(0);
   const listeners = useRef(new Set<() => void>());
+  const covered = useRef(0);
   const pageScroll = useRef<PageScroll>({
     offset: () => offset.current,
     scrollTo: (y, animated = false) => {
@@ -90,6 +91,10 @@ export function useCollapsingTitle({
     subscribe: (listener) => {
       listeners.current.add(listener);
       return () => listeners.current.delete(listener);
+    },
+    coveredBottom: () => covered.current,
+    coverBottom: (height) => {
+      covered.current = height;
     },
   });
   const [watched, setWatched] = useState<Watched | null>(null);

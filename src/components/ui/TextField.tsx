@@ -16,7 +16,7 @@ import { keyOf, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { caret } from './caret';
 import { Field } from './Field';
 import { Presence, roomCurve, roomTime, useArrival } from './Presence';
-import { pageCoveredBottom, usePageScroll } from './scrollContext';
+import { usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
 import { Text } from './Text';
 
@@ -248,7 +248,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
       page.frame().then((frame) => {
         if (gone || !frame) return;
         node.measureInWindow((_x, top, _width, height) => {
-          const below = top + height + spacing.m - (frame.top + frame.height - pageCoveredBottom());
+          const below = top + height + spacing.m - (frame.top + frame.height - page.coveredBottom());
           if (below > 0) page.scrollTo(page.offset() + below, !reduce);
         });
       });
