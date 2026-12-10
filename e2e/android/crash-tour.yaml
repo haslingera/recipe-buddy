@@ -21,7 +21,12 @@ name: Crash tour
 - tapOn: "What do you need?"
 - inputText: "Milk"
 - pressKey: Enter
-- hideKeyboard
+- extendedWaitUntil:
+    visible: "Milk"
+    timeout: 5000
+# Return on the empty line puts the keyboard away (hideKeyboard presses back, which would leave the list when no
+# on-screen keyboard is up, as on this emulator)
+- pressKey: Enter
 - tapOn: "Milk"
 - swipe:
     from: "Milk"
