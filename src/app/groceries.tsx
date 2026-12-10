@@ -4,7 +4,6 @@ import { Animated, Keyboard, Platform, StyleSheet, View, type StyleProp, type Vi
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
-  Appear,
   CheckRow,
   ChipDock,
   Divider,
@@ -29,7 +28,6 @@ import {
   useKeyboardKind,
   useKeyboardShown,
   useReduceMotion,
-  useScreenVisit,
 } from '@/components/ui';
 import { CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
@@ -61,8 +59,6 @@ export default function GroceriesScreen() {
   // The empty line takes the focus on open only where there's a mouse and no touch screen: on a phone
   // a caret without a keyboard (and the tab bar stepping aside for it) would be in the way
   const { t, language } = useLanguage();
-  const visit = useScreenVisit();
-
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
@@ -644,7 +640,7 @@ export default function GroceriesScreen() {
         {/* On a phone the list grows from the bottom, where the thumb is: the empty line right above the tab bar. The
             list keeps its place in the tree either way, so a line being written keeps the focus if that changes */}
         {anchored ? <View style={styles.grow} /> : null}
-        <Appear replay={visit}>{list}</Appear>
+        {list}
       </Screen>
       {writingOnScreen ? (
         <ChipDock
