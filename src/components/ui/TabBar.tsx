@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
 
@@ -68,8 +68,7 @@ const sink = 96;
 /**
  * The app's tab bar: a rounded bar floating over the bottom of the page, the page scrolling on behind it, with a
  * translucent gradient in the page's color behind it so content fades out before it reaches the bar. From 640px it is only as wide
- * as its tabs, starts on the content's left edge (the same side padding as the page; centered from 900px) with the page's add button right
- * beside it, each tab a label beside its icon. On a phone it spans the window `floating.side` in from its edges, each
+ * as its tabs and centered in the window, with the page's add button at the top of the page, each tab a label beside its icon. On a phone it spans the window `floating.side` in from its edges, each
  * tab an icon above its label, with the add button above it on the right. The selected tab sits in a beige pill, a step
  * darker than a hovered one.
  *
@@ -111,8 +110,6 @@ export function TabBar({
   const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base);
   const scrolled = useFloatingCondensed();
   const compact = forceCompact ?? layout.compact;
-  // From 900px (desktop) the bar is centered; from 640px to there it starts on the content's left edge
-  const centered = useWindowDimensions().width >= 900;
   const placed = placement === 'floating';
   // The actions keep their labels: there is no other way to tell them apart
   const condensed = !actions && (forceCondensed ?? (placed ? scrolled : false));
@@ -364,7 +361,7 @@ export function TabBar({
             {content}
           </View>
         ) : (
-          <View style={[styles.rowWide, centered && styles.rowCentered]} pointerEvents="box-none">
+          <View style={styles.rowWide} pointerEvents="box-none">
             {content}
           </View>
         )}
@@ -477,7 +474,7 @@ const styles = StyleSheet.create({
   // accessibility tree (and so out of TalkBack and the flow tests), and the add button, the row above and the toast sit
   // above the bar
   dock: { position: 'absolute', top: 0, justifyContent: 'flex-end' },
-  // From 640px: a column as wide as the page's content, so the bar starts on its left edge
+  // From 640px: a column as wide as the page's content, with the bar centered in it
   dockWide: { left: 0, right: 0, alignItems: 'center' },
   rowWide: {
     width: '100%',
@@ -485,9 +482,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: pagePadding,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: floating.gap,
   },
-  rowCentered: { justifyContent: 'center' },
   rowCompact: { flexDirection: 'row', alignItems: 'center' },
   addAbove: { position: 'absolute', right: 0, zIndex: 1 },
   // The row above the bar, as wide as it on a phone and as the page's content from 640px
