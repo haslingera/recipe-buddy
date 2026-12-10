@@ -18,6 +18,25 @@ settle() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
   adb shell input keyevent KEYCODE_HOME || true
 }
+# The app's own crashes in a log (logcat's threadtime format: date, time, pid, tid, level, tag: message), printed with
+# up to 20 lines of their stack. A FATAL EXCEPTION counts only if the line after it names the app's process: the
+# emulator's own apps can crash too (more so after a snapshot start), and that is not the app's fault. Matched by the
+# process name rather than logcat's --pid, as the pid changes when the app starts again. A JavascriptException comes
+# only from a React Native app, so from this one, unless it is inside another process's crash.
+app_crashes() {
+  awk -v app="com.ahaslinger.recipebuddy" '
+    / FATAL EXCEPTION/ { pid = $3; head[pid] = $0; state[pid] = "head"; next }
+    state[$3] == "head" && /Process: / {
+      if (index($0, "Process: " app ",") || index($0, "Process: " app ":")) {
+        state[$3] = "ours"; shown[$3] = 0; print head[$3]; print
+      } else state[$3] = "other"
+      next
+    }
+    state[$3] == "ours" && $6 ~ /^AndroidRuntime/ { if (++shown[$3] <= 20) print; next }
+    state[$3] == "other" && $6 ~ /^AndroidRuntime/ { next }
+    /JavascriptException/ { print }
+  ' "$1"
+}
 sleep 10
 settle
 failed=()
@@ -32,13 +51,16 @@ for flow in "$flows"/[!_]*.yaml; do
   adb logcat -c || true
   if (cd "$out" && maestro test --test-output-dir "$out" "$flow"); then passed=true; fi
   # What the app logged (warnings and errors from JavaScript, crashes)
-  adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1 || true
-  # A crash fails the flow even when the screen it ended on looked fine: a native crash, or a JavaScript error nothing
-  # caught (which ends the app in a release build)
-  if grep -q -E "FATAL EXCEPTION|JavascriptException" "$out/logcat.txt"; then
+  adb logcat -d -v threadtime -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1 || true
+  # A crash of the app fails the flow even when the screen it ended on looked fine: a native crash, or a JavaScript
+  # error nothing caught (which ends the app in a release build). Another process's crash is only mentioned.
+  crashes=$(app_crashes "$out/logcat.txt")
+  if [ -n "$crashes" ]; then
     echo "::error::$name: the app crashed"
-    grep -A20 -E "FATAL EXCEPTION|JavascriptException" "$out/logcat.txt" | head -60
+    echo "$crashes" | head -60
     passed=false
+  elif grep -q "FATAL EXCEPTION" "$out/logcat.txt"; then
+    echo "::notice::$name: another process on the emulator crashed (not the app), see logcat.txt"
   fi
   if ! $passed; then
     # In the job's log too, as its artifacts may not be at hand: what the app logged, and the texts on the screen

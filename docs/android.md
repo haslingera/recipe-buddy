@@ -46,7 +46,10 @@ The flows:
   the tour** in the same pull request.
 - **A crash fails it even when the screen looked fine:** `run.sh` installs the APK, runs every flow not starting with
   `_` once, and then reads the app's log: a native crash (`FATAL EXCEPTION`) or a JavaScript error nothing caught
-  (`JavascriptException`, which ends a release app) fails the run, with the log printed. There is no second attempt (it
+  (`JavascriptException`, which ends a release app) fails the run, with the stack printed. Only the app's own crashes
+  count: a `FATAL EXCEPTION` whose next line names another process (`Process: …`, the emulator's own apps, which
+  misbehave after a snapshot start) is only mentioned as a notice. It is matched by the process name rather than
+  `logcat --pid`, as the pid changes when the app starts again. There is no second attempt (it
   would double the time of every failure): look at why, and if it was the emulator, add the label again. A stop that
   fails now and then is made steadier, never just skipped.
 - **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
