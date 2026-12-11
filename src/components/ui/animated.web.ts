@@ -37,24 +37,37 @@ const resolve = StyleSheet as unknown as (styles: unknown) => [string | undefine
  * Sets the inline part of the current style on the element: what React would have set had it rendered the view again.
  * Only for an element whose animated props are all style; anything else returns false and is rendered again.
  */
-function write(element: unknown, node: Node, style: unknown): boolean {
+function write(element: unknown, node: Node): element is HTMLElement | SVGElement {
   if (typeof HTMLElement === 'undefined' || !(element instanceof HTMLElement || element instanceof SVGElement)) return false;
   const animated = node.__getAnimatedValue();
   for (const key in animated) if (key !== 'style') return false;
+  apply(element, currentStyle(node));
+  return true;
+}
+
+/** The style a node renders with now, merged as createAnimatedComponent merges it. */
+function currentStyle(node: Node) {
+  const value = node.__getValue();
+  return [value.style, (value.passthroughAnimatedPropExplicitValues as Props | undefined)?.style];
+}
+
+/** Sets every key of the style's inline part on the element. */
+function apply(element: HTMLElement | SVGElement, style: unknown) {
   const [, inline] = resolve(style);
-  if (!inline) return true;
+  if (!inline) return;
   for (const key in inline) {
     const value = inline[key];
     const text = value == null ? '' : String(value);
     if (key.startsWith('--')) element.style.setProperty(key, text);
     else (element.style as unknown as Record<string, string>)[key] = text;
   }
-  return true;
 }
 
 function useAnimatedProps(props: Props): [Props, (instance: unknown) => void] {
   const [, scheduleUpdate] = useReducer((count: number) => count + 1, 0);
   const onUpdateRef = useRef<(() => void) | null>(null);
+  // The element frames were written to since React last rendered the view, if any
+  const written = useRef<HTMLElement | SVGElement | null>(null);
   // The ref is read when a frame comes, not while rendering
   // eslint-disable-next-line react-hooks/refs
   const node = useMemo<Node>(() => new AnimatedProps(props, () => onUpdateRef.current?.()), [props]);
@@ -64,10 +77,8 @@ function useAnimatedProps(props: Props): [Props, (instance: unknown) => void] {
     (instance: unknown) => {
       node.setNativeView(instance);
       onUpdateRef.current = () => {
-        // The style the view would render with now, merged as createAnimatedComponent merges it
-        const value = node.__getValue();
-        const passthrough = (value.passthroughAnimatedPropExplicitValues as Props | undefined)?.style;
-        if (!write(instance, node, [value.style, passthrough])) scheduleUpdate();
+        if (write(instance, node)) written.current = instance;
+        else scheduleUpdate();
       };
       const target = getEventTarget(instance);
       const events: [string, { __attach(target: unknown, name: string): void; __detach(target: unknown, name: string): void }][] = [];
@@ -86,6 +97,14 @@ function useAnimatedProps(props: Props): [Props, (instance: unknown) => void] {
     [props, node],
   );
   const callbackRef = useRefEffect(refEffect);
+  // After React has rendered the view, the element shows what it rendered: React writes only what changed since its
+  // own last render, so a value written here in between (a room half closed) would otherwise stay, e.g. when the view
+  // swaps its animated style for a plain one that equals what React rendered last
+  useLayoutEffect(() => {
+    if (!written.current) return;
+    apply(written.current, currentStyle(node));
+    written.current = null;
+  });
   return [{ ...node.__getValue(), collapsable: false }, callbackRef];
 }
 

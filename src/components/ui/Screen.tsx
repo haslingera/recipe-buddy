@@ -137,13 +137,17 @@ function WindowGlide({ on, children }: { on: boolean; children: ReactNode }) {
     let seen = element.getBoundingClientRect().bottom;
     // Measured once a frame at most, when the browser lays the page out anyway: measuring on every scroll event and every
     // change of size (a list being built as its page opens) made the browser lay the page out again each time
+    // (A ResizeObserver reports after the page was laid out and after that frame's callbacks, so it measures at once:
+    // waiting a frame there could miss the content's own change of size before the next resize)
     let pending = 0;
+    const measure = () => {
+      cancelAnimationFrame(pending);
+      pending = 0;
+      seen = element.getBoundingClientRect().bottom - gliding();
+    };
     const look = () => {
       if (pending) return;
-      pending = requestAnimationFrame(() => {
-        pending = 0;
-        seen = element.getBoundingClientRect().bottom - gliding();
-      });
+      pending = requestAnimationFrame(measure);
     };
     const resized = () => {
       // Still on its way from an earlier change (Brave: the keyboard goes, then the toolbar at the bottom comes back,
@@ -162,9 +166,9 @@ function WindowGlide({ on, children }: { on: boolean; children: ReactNode }) {
     };
     const settled = () => {
       element.style.transition = '';
-      look();
+      measure();
     };
-    const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
+    const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
     sized?.observe(element);
     window.addEventListener('resize', resized);
     window.addEventListener('scroll', look, true);

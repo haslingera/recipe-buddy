@@ -677,11 +677,6 @@ const quickAdds = 2 * roomTime;
 /** Milliseconds, for telling how close two additions were (only called from a key or a tap, never while drawing). */
 const sinceStart = () => Date.now();
 
-/**
- * The empty line's place: each time a line is added (`moves` counts up), the written line has just become the row above
- * it, and the empty line's room opens under that row instead of the line jumping down. Its content is clipped while the
- * room opens, so nothing overlaps what is below.
- */
 type RowAction = 'tick' | 'untick' | 'edit' | 'remove';
 
 type GroceryRowViewProps = {
@@ -726,6 +721,11 @@ const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name
   );
 });
 
+/**
+ * The empty line's place: each time a line is added (`moves` counts up), the written line has just become the row above
+ * it, and the empty line's room opens under that row instead of the line jumping down. Its content is clipped while the
+ * room opens, so nothing overlaps what is below.
+ */
 function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<ViewStyle>; children: ReactNode }) {
   const reduce = useReduceMotion();
   const [room] = useState(() => new Animated.Value(1));
