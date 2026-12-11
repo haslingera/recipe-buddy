@@ -161,6 +161,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
           { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
           { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
+          { key: 'allTicked', label: 'groceriesAllTicked', path: '/groceries', scene: 'allTicked' },
           { key: 'inserting', label: 'groceriesInserting', path: '/groceries', scene: 'inserting' },
           { key: 'crossedOff', label: 'groceriesCrossedOff', path: '/groceries', scene: 'crossedOff' },
           { key: 'swipe', label: 'groceriesSwipe', path: '/groceries', scene: 'swipe' },

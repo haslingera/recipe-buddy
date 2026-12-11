@@ -839,6 +839,9 @@ function Catalog() {
             />
           </Card>
         </Specimen>
+        <Specimen name="EmptyState inline">
+          <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.focus')}>

@@ -30,7 +30,7 @@ import {
   useKeyboardShown,
   useReduceMotion,
 } from '@/components/ui';
-import { BasketIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useToggleValue } from '@/components/ui/useToggleValue';
 import { useLanguage } from '@/i18n';
@@ -484,12 +484,15 @@ export default function GroceriesScreen() {
 
   // ---- What is shown ----
 
-  // The atlas's scenes that need the list: the second row crossed off in place, the second row removed with Undo
-  const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo') }));
-  if ((scenes.crossedOff || scenes.undo) && writable[1]) {
-    setScenes({ crossedOff: false, undo: false });
+  // The atlas's scenes that need the list: the second row crossed off in place, the second row removed with Undo,
+  // every row ticked off as on a later visit (not kept in place)
+  const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo'), allTicked: atlasScene('allTicked') }));
+  if ((scenes.crossedOff || scenes.undo || scenes.allTicked) && writable[1]) {
+    setScenes({ crossedOff: false, undo: false, allTicked: false });
     if (scenes.crossedOff) toggle(writable[1], true);
     if (scenes.undo) removeRows([writable[1]]);
+    // In one write, so the picture doesn't wait on a row at a time
+    if (scenes.allTicked) tick({ ...writable[0], items: writable.flatMap((entry) => entry.items) }, true);
   }
   const swipeScene = atlasScene('swipeReady') ? 'ready' : atlasScene('swipe') ? 'held' : undefined;
 
@@ -543,7 +546,7 @@ export default function GroceriesScreen() {
               // A line being changed and emptied says nothing: it isn't a new line, and leaving it removes it
               placeholder=""
               label={t('groceries.edit', { name: entry.name })}
-              ghost={keyboardUp ? undefined : suggestions.ghost || undefined}
+              ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
               tabLabel={t('groceries.keyTab')}
               onReturn={onReturn}
               onTab={onTab}
@@ -623,7 +626,7 @@ export default function GroceriesScreen() {
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}
         noHover
-        ghost={!keyboardUp && active === 'new' ? suggestions.ghost || undefined : undefined}
+        ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
           if (activeNow.current !== 'new') activate('new');
@@ -658,7 +661,7 @@ export default function GroceriesScreen() {
           onChangeText={typeIn}
           placeholder=""
           label={t('groceries.newItem')}
-          ghost={!keyboardUp && active === 'insert' ? suggestions.ghost || undefined : undefined}
+          ghost={keyboard === 'physical' && active === 'insert' ? suggestions.ghost || undefined : undefined}
           tabLabel={t('groceries.keyTab')}
           onFocus={() => {
             if (activeNow.current !== 'insert') activate('insert');
@@ -754,9 +757,15 @@ export default function GroceriesScreen() {
           },
         ]
       : [];
+  // Everything on the list ticked off (on a later visit: rows ticked now stay where they are): one quiet line says so
+  // above the switch, and goes the same way as the empty card as soon as something is to buy again
+  const doneLine =
+    items && items.length > 0 && open.length === 0
+      ? [{ key: 'done', node: <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} /> }]
+      : [];
   const list = (
     <>
-      <Presence items={[...emptyCard, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
+      <Presence items={[...emptyCard, ...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
       <Presence items={[...tickedLine, ...tickedItems]} quick />
       {/* The docked line's room at the end, and Undo's while it shows above the line */}
       <ToastRoom shown={removed !== null} />
