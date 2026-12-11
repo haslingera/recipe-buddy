@@ -2,38 +2,17 @@
 
 The owner uses the Android app every day. The web build is what Claude sees most easily, but a web check alone is
 never enough: anything that touches the keyboard, gestures, scrolling, text layout, Reanimated, notifications or a
-native library is tried on Android before the change is handed over. The split: the emulator in CI catches crashes
-(below), the owner tries how it looks and feels on the phone.
+native library is tried on Android before the change is handed over. The split: the crash tour on an emulator catches
+crashes when it is run (below), the owner tries how it looks and feels on the phone.
 
 ## Checking a branch on Android: Maestro
 
-Android is checked with [Maestro](https://maestro.dev) flows run on an Android emulator in GitHub Actions
-(`.github/workflows/android-checks.yml`, its own workflow as it runs at other times than `checks.yml`). Their one job is to catch
-crashes: the app is in daily use, and a crash is what the owner can't afford and can't easily trace. Everything else
-(keyboard, scrolling, motion, how it looks) the owner tries on the phone. The flows don't run on every push, as a run
-takes a while (and cost the account's Actions minutes while the repository was private: the free plan's 2,000 a month
-ran out in a day). On a
-pull request that changes the app's code or its flows (not one that only changes `docs/` or Markdown) they run:
-
-- once it is **ready**: opened ready for review, or a draft marked ready for review;
-- each time the label **`android`** is added to it. Further pushes don't start them, so after pushing fixes, remove the
-  label and add it again (or start them by hand) for another run;
-- when started by hand (Actions › Android checks › Run workflow, on the branch).
-
-So keep a pull request a draft while still pushing to it, and ask for a run with the label when it is worth one. There
-is no nightly run either.
-
-A run reuses what didn't change, so a typical one takes about 10 minutes instead of 30:
-
-- **The app** is built in full on the runner (`expo prebuild`, then Gradle, x86_64 only, over-the-air updates off; no
-  EAS build, about 20 minutes) only when its native fingerprint or its bundled images and fonts changed. That APK is
-  kept in the Actions cache. Otherwise the branch's JavaScript is bundled as Hermes bytecode (`expo export:embed`,
-  about a minute), put into the kept APK and signed again, which is what a phone gets from an over-the-air update.
-  Starting the run by hand with "full build" ticked always builds in full.
-- **The emulator** (API 34, Pixel 6) is kept as a booted snapshot in the cache and starts in seconds.
-- Caches made on `main` are what pull requests find, so each push to `main` that changes the app runs the workflow
-  without the flows: it builds the APK when the fingerprint or the assets changed (else it only bundles, a few
-  minutes) and makes the emulator snapshot when there is none.
+Android has [Maestro](https://maestro.dev) flows (`e2e/android/`) whose one job is to catch crashes: the app is in daily
+use, and a crash is what the owner can't afford and can't easily trace. Everything else (keyboard, scrolling, motion,
+how it looks) the owner tries on the phone. They no longer run in GitHub Actions (the owner's call: a run took long and
+was mostly ignored); they are run by hand on an emulator, with an APK built for it only when the owner asks
+(`npx expo prebuild --platform android`, then Gradle; `android/` is generated and never committed), through
+`bash e2e/android/run.sh <apk> <results folder>`.
 
 The flows:
 
@@ -50,15 +29,11 @@ The flows:
   count: a `FATAL EXCEPTION` whose next line names another process (`Process: …`, the emulator's own apps, which
   misbehave after a snapshot start) is only mentioned as a notice. It is matched by the process name rather than
   `logcat --pid`, as the pid changes when the app starts again. There is no second attempt (it
-  would double the time of every failure): look at why, and if it was the emulator, add the label again. A stop that
+  would double the time of every failure): look at why, and if it was the emulator, run it again. A stop that
   fails now and then is made steadier, never just skipped.
-- **Where the results end up:** the run's artifact `android-flows` (14 days): a folder per flow with a
-  screenshot at each `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own
-  output (the screen at the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes). Look at them as you would at `ui:shoot` sheets; download them with
-  `gh api repos/haslingera/recipe-buddy/actions/runs/<run>/artifacts`.
-- **Screenshots to look at:** a flow's `takeScreenshot` named `look-…` is printed into the job log even when the
-  flow passes (base64 between `--- <flow>: screenshot …` and `--- <flow>: end of screenshot`), for what a check can't
-  judge, like the Save button on the keyboard. On a failure every screenshot of the flow is printed.
+- **Where the results end up:** the results folder given to `run.sh`: a folder per flow with a screenshot at each
+  `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own output (the screen at
+  the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes).
 - **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
   matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
   on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
@@ -68,9 +43,7 @@ The flows:
   grocery panel where a real keyboard's Return keeps it open: tap the round + instead. Swipe a sideways row with
   `start`/`end` percentages. Maestro grants every permission when it launches the app; to see the app ask, launch with
   `permissions: { notifications: unset }`.
-- A red Android job means not done, like any other check.
-
-It runs on GitHub's runners on purpose, like the web deploy: no Expo sandbox, no EAS build, no Expo CI/CD minutes.
+- A failing crash tour means not done. It never runs in an Expo sandbox or as an EAS build.
 
 ## Pitfalls the web doesn't show
 

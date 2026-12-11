@@ -21,23 +21,22 @@ The flow tests (`e2e/*.spec.ts`, Playwright) click through what a person does in
 and computer (1280px) width: writing a recipe, servings and ticks that survive a reload, cooking mode and a timer, notes,
 editing with the unsaved-changes question, deleting, the grocery list, search, the tabs and cookbooks. Each test starts
 on an empty device, signed out, and fails on any error the page logs. They start their own web app on port 8090 (no
-file watching), and results go to the system's temp folder. In CI they run against the built web app instead
-(`E2E_BUILD=1`: `expo export`, then `expo serve`), because a dev server compiling each page on its first visit is too
-slow on GitHub's runners and made tests time out; set `E2E_BUILD=1` locally to test the built app the same way. A new or changed flow gets its test in the same pull
-request. GitHub runs them with the typecheck, lint and unit tests on every pull request (`.github/workflows/checks.yml`);
-a failed run keeps the report as an artifact.
+file watching), and results go to the system's temp folder. With `E2E_BUILD=1` they run against the built web app instead
+(`expo export`, then `expo serve`), which is faster when a dev server compiling each page on its first visit makes
+tests time out. A new or changed flow gets its test in the same pull
+request. They run on the computer only (`npm run e2e`), not in GitHub Actions, which runs only the typecheck, lint and
+unit tests (`.github/workflows/checks.yml`) and the web deploy: the flow tests took long there and were mostly ignored.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
-Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator in GitHub Actions); see `docs/android.md`.
+Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator, run by hand); see `docs/android.md`.
 
 ## Sync and sharing: two people on the preview
 
 `e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the
 link and B joins, a recipe A writes shows up for B, B renames it and A sees the new title, B puts its ingredients on
-the shared grocery list and A ticks one off, which B sees. It runs on each pull request's preview right after it is
-deployed (`.github/workflows/web-deploy.yml`, job "Flow tests with two people"), as the preview has test login. Each
-run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
+the shared grocery list and A ticks one off, which B sees. It runs by hand against a pull request's preview, which
+has test login (no longer in GitHub Actions). Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
 deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
 `E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
 sync, sharing or the grocery list adds to it in the same pull request.
@@ -62,12 +61,9 @@ of memory after a few dozen. When it stops answering anyway, the tools start it 
 
 ## What changed on other screens
 
-On every pull request the job "Screen atlas (what looks different)" in `.github/workflows/checks.yml` shoots every
-atlas state at 390 and 1280px (English, the first screen of each) from the built web app and compares them with the
-same shots of `main` (kept in the Actions cache by each push to `main`). Its job summary lists the states that look
-different, new or gone, and any console errors or anything sticking out; the artifact `screen-atlas-diff` has
-before | after | difference for each. A difference is not a failure, as a change is often meant: look at every one
-and make sure it is the change the pull request is about, not a screen it moved by accident.
+To see whether a change moved a screen it wasn't about, shoot the atlas on `main` and on the branch (`ui:shoot`) and
+compare the two folders with `ui:diff` (above). Look at every difference and make sure it is the change the pull
+request is about. (This no longer runs in GitHub Actions.)
 
 ## Run the app
 
