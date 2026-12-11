@@ -11,7 +11,7 @@ npm test
 `npm test` runs the pure logic (`scripts/recipeImport.test.mjs`: importers, grocery rows, tabs and more). It also fails
 when a route in `src/app` is missing from the screen atlas.
 
-## Before a pull request is done
+## Flow tests (only when asked)
 
 ```bash
 npm run e2e
@@ -24,8 +24,9 @@ on an empty device, signed out, and fails on any error the page logs. They start
 file watching), and results go to the system's temp folder. With `E2E_BUILD=1` they run against the built web app instead
 (`expo export`, then `expo serve`), which is faster when a dev server compiling each page on its first visit makes
 tests time out. A new or changed flow gets its test in the same pull
-request. They run on the computer only (`npm run e2e`), not in GitHub Actions, which runs only the typecheck, lint and
-unit tests (`.github/workflows/checks.yml`) and the web deploy: the flow tests took long there and were mostly ignored.
+request. They don't run by default, neither in GitHub Actions (which runs only the typecheck, lint and unit tests,
+`.github/workflows/checks.yml`, and the web deploy) nor on the computer: only when the owner asks, as they take long
+and were mostly ignored.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
@@ -35,8 +36,8 @@ Android has flows of its own (`e2e/android/*.yaml`, Maestro on an emulator, run 
 
 `e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the
 link and B joins, a recipe A writes shows up for B, B renames it and A sees the new title, B puts its ingredients on
-the shared grocery list and A ticks one off, which B sees. It runs by hand against a pull request's preview, which
-has test login (no longer in GitHub Actions). Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
+the shared grocery list and A ticks one off, which B sees. Like the flow tests it runs only when the owner asks, by hand
+against a pull request's preview, which has test login. Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
 deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
 `E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
 sync, sharing or the grocery list adds to it in the same pull request.
@@ -63,7 +64,7 @@ of memory after a few dozen. When it stops answering anyway, the tools start it 
 
 To see whether a change moved a screen it wasn't about, shoot the atlas on `main` and on the branch (`ui:shoot`) and
 compare the two folders with `ui:diff` (above). Look at every difference and make sure it is the change the pull
-request is about. (This no longer runs in GitHub Actions.)
+request is about. Not run by default: only when the owner asks.
 
 ## Run the app
 

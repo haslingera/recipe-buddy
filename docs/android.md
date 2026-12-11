@@ -9,8 +9,9 @@ crashes when it is run (below), the owner tries how it looks and feels on the ph
 
 Android has [Maestro](https://maestro.dev) flows (`e2e/android/`) whose one job is to catch crashes: the app is in daily
 use, and a crash is what the owner can't afford and can't easily trace. Everything else (keyboard, scrolling, motion,
-how it looks) the owner tries on the phone. They no longer run in GitHub Actions (the owner's call: a run took long and
-was mostly ignored); they are run by hand on an emulator, with an APK built for it only when the owner asks
+how it looks) the owner tries on the phone. They don't run by default, neither in GitHub Actions nor on the computer (the
+owner's call: a run took long and was mostly ignored): only when the owner asks, by hand on an emulator, with an APK
+built for it
 (`npx expo prebuild --platform android`, then Gradle; `android/` is generated and never committed), through
 `bash e2e/android/run.sh <apk> <results folder>`.
 
