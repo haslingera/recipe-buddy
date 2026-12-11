@@ -28,10 +28,13 @@ name: Crash tour
 # Return on the empty docked line puts the keyboard away (hideKeyboard presses back, which would leave the list when no
 # on-screen keyboard is up, as on this emulator)
 - pressKey: Enter
+- takeScreenshot: groceries-before-tap
 - tapOn: "Milk"
+- takeScreenshot: groceries-after-tap
 - swipe:
     from: "Milk"
     direction: LEFT
+- takeScreenshot: groceries-after-swipe
 - extendedWaitUntil:
     visible: "Undo"
     timeout: 5000
