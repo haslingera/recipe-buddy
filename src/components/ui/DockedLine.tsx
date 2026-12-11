@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow } from '@/theme';
@@ -9,6 +9,8 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { Animated } from './animated';
+import { useWindowWidth } from './useCompact';
 
 type Props = {
   /** The line itself: a `ListLine` (mark `add`). It stays mounted wherever the dock is, so it keeps the focus. */
@@ -42,7 +44,7 @@ type Props = {
  */
 export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, onHeight }: Props) {
   const layout = useFloatingLayout();
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
   const rest = layout.bottom + layout.barHeight + floating.lineGap;
   const [chipsHeight, setChipsHeight] = useState(0);

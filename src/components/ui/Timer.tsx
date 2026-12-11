@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors, floating, fonts, motion, radius, shadow, spacing } from '@/theme';
@@ -14,6 +14,7 @@ import { roomCurve } from './Presence';
 import { insetFocusRing } from './focusRing';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 /**
  * How far a timer has come, as a ring that fills clockwise in mustard (information from the app). On the accent (a

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, photoBannerHeight, radius, spacing } from '@/theme';
 
@@ -12,6 +12,7 @@ import { instantPress, interaction } from './interaction';
 import { Photo } from './Photo';
 import { fillStyle } from './surface';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   /** The photo (a file or web address, or a bundled image), or null for none yet. */

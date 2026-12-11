@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 /** Whether items just appear and vanish, without their room opening: with reduced motion. */
 function useInstant() {

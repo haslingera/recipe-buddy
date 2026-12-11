@@ -165,10 +165,11 @@ export async function pickStates(names) {
  * The address that opens a state the way the atlas does: /dev/frame fills the profile with the made-up recipes and
  * moves on to the screen. Signed out, as test login only exists on previews and the `dev` alias.
  */
-export function frameUrl(base, { screen, state }, { lang = 'en', data = 'some' } = {}) {
+export function frameUrl(base, { screen, state }, { lang = 'en', data = 'some', profile } = {}) {
   const shown = state.data ?? (state.needsRecipes && data === 'none' ? 'some' : data);
   const params = new URLSearchParams({
-    testProfile: `atlas-out-${shown}-${lang}`,
+    // `profile` gives a fresh profile, for a tool that changes the data (ui:perf ticks groceries)
+    testProfile: profile ?? `atlas-out-${shown}-${lang}`,
     atlasLang: lang,
     data: shown,
     screen: screen.key,

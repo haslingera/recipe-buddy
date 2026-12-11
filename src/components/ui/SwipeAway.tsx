@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Dimensions, Easing, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Dimensions, Easing, PanResponder, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, motion } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { TrashIcon } from './icons';
+import { Animated } from './animated';
 
 type Props = {
   children: ReactNode;

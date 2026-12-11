@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
@@ -17,9 +17,10 @@ import {
   PageHeader,
   pageScroll,
   RowList,
-  SelectionControls,
   selectionBarOptions,
+  SelectionControls,
   type SelectionProps,
+  SheetPresence,
   Text,
   TextField,
   TextLink,
@@ -28,7 +29,7 @@ import {
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
-  SheetPresence,
+  useWindowWidth,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
@@ -48,7 +49,7 @@ import { colors, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spaci
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const compact = useCompact();
   const floating = useFloatingLayout();
   const repository = useRecipeRepository();
@@ -138,13 +139,15 @@ export default function RecipeListScreen() {
   };
 
   const load = useCallback(() => {
-    repository.list().then(setStored);
+    // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
+    // the ones shown are kept then, so the whole list isn't rendered again for nothing
+    repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next)));
   }, [repository]);
 
   useFocusEffect(load);
   // The list has no back button
   const collapsing = useCollapsingTitle({ back: false });
-  useEffect(() => repository.subscribe(load), [repository, load]);
+  useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
   const addRecipe = () => {
     setPendingCookbook(null);

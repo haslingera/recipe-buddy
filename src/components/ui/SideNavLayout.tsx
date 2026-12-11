@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { pagePadding, spacing } from '@/theme';
 
@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { Panes } from './Panes';
 import { Sheet, SheetPresence } from './Sheet';
 import { SideNav } from './SideNav';
+import { useWindowWidth } from './useCompact';
 
 /** From this window width the index stays beside the page; narrower, a button opens it in a sheet. */
 export const sideNavFrom = 900;
@@ -33,7 +34,7 @@ type Props = {
  * there; on a narrow one the page starts with a button that opens the index.
  */
 export function SideNavLayout({ nav, browseLabel, closeLabel, resizeLabel, aside, asideResizeLabel, storageKey, children }: Props) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const [open, setOpen] = useState(false);
 
   if (width >= sideNavFrom) {

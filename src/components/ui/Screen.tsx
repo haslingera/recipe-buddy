@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -11,6 +11,8 @@ import { FloatingAction, SelectionControls, type SelectionProps } from './Floati
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
+import { Animated } from './animated';
+import { useWindowWidth } from './useCompact';
 
 /**
  * Scrollable screen content with the standard padding and spacing between blocks. The page itself does not animate:
@@ -56,7 +58,7 @@ export function Screen({
   ...props
 }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const layout = useFloatingLayout();
   const collapsing = useCollapsingTitle({ glideKey });
 

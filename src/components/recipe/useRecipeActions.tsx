@@ -66,7 +66,7 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
         setStored(list);
       });
     count();
-    return repository.subscribe(count);
+    return repository.subscribe(count, 'recipes');
   }, [repository]);
 
   useEffect(() => {

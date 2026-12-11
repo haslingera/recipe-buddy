@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Easing, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 type Props = {
   /** How far along, from 0 to 1. */
