@@ -9,6 +9,7 @@
 // --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, add
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
+// --profile    also save a CPU profile of each run (<scenario>-<run>.cpuprofile, opens in Chrome's DevTools)
 // --dpr        the screen's pixel ratio (default 1; a phone's is 2.6 or so, which makes paint count far more here)
 // --against    an earlier results.json: the report shows the change against it
 // --dist       an exported build to reuse (from an earlier run's out folder); default: exports the current code
@@ -257,6 +258,11 @@ async function measure(browser, base, name, index) {
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await startRecording(page);
+  if (args.profile) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+    await cdp.send('Profiler.start');
+  }
   const before = await metrics(cdp);
   const started = Date.now();
   let failed = null;
@@ -268,6 +274,10 @@ async function measure(browser, base, name, index) {
   await page.waitForTimeout(scenario.after);
   const after = await metrics(cdp);
   const recorded = await stopRecording(page);
+  if (args.profile) {
+    const { profile } = await cdp.send('Profiler.stop');
+    writeFileSync(join(dir, `${name}-${index + 1}.cpuprofile`), JSON.stringify(profile));
+  }
   const wall = Date.now() - started;
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await context.close();
