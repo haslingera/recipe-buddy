@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { pagePadding, pageTopPadding, spacing } from '@/theme';
 
+import { useBarCopy } from './BarCopy';
 import { Button } from './Button';
 import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
@@ -27,7 +28,7 @@ type Props = {
  * A page's add action ("Add recipe", "Add cookbook", "Add item"). It is the kit's own `Button` (the default size, with
  * its plus and what it adds) until the page scrolls down, when it condenses to a small round plus (`IconButton filled`,
  * the label is its accessible name). From 640px it sits at the top of the page, on the title's line at the content's
- * right edge, and stays there while the page scrolls; on a phone it sits at the bottom, above the tab bar and
+ * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, above the tab bar and
  * right-aligned, which is easier to reach, where it keeps the default size while the page scrolls: the label folds
  * away and a round plus of the same height stays (`fullSize`): the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
  * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
@@ -59,6 +60,8 @@ const titleAlign = 0;
 
 function TopAction({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
   const condensed = useFloatingCondensed();
+  // A small copy in the navigation bar once the title has scrolled away
+  useBarCopy({ label, onPress, icon });
   return (
     <TopPlace>
       <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
@@ -66,13 +69,14 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
   );
 }
 
-/** On the title's line at the content's right edge, where the add button sits from 640px. */
+/**
+ * On the title's line at the content's right edge, where the add button sits from 640px. It is part of the page: the
+ * page puts it in its scroll view's content (`Screen` does), so it scrolls away with the title.
+ */
 function TopPlace({ children }: { children: ReactNode }) {
   const width = useWindowWidth();
-  // The content is a centered column on a wide window: the button ends on its right edge
-  const right = Math.max(0, (width - pageWidth) / 2) + pagePadding;
   return (
-    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right }]}>
+    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pagePadding }]}>
       {children}
     </View>
   );

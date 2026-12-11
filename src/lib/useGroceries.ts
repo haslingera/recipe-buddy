@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { useRecipeRepository } from '@/db';
-import type { GroceryInput, GroceryItem } from '@/types/recipe';
+import type { GroceryInput, GroceryItem, GroceryPlace } from '@/types/recipe';
 
 import { useCollections } from './collections';
 import { forgetBought, groceryRows, rememberBought, type BoughtBefore, type GroceryRow } from './groceries';
@@ -35,12 +35,14 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
   const rows = useMemo(() => (items ? groceryRows(items, userId, { order, keepInPlace }) : null), [items, userId, order, keepInPlace]);
   const collectionId = newRecipeCollection?.id ?? null;
 
+  /** Puts things on the list: at the end, or between two rows (`place`). Returns the items made. */
   const add = useCallback(
-    async (inputs: GroceryInput[]) => {
-      if (!inputs.length) return;
-      await repository.addGroceries(inputs, collectionId);
+    async (inputs: GroceryInput[], place?: GroceryPlace) => {
+      if (!inputs.length) return [];
+      const added = await repository.addGroceries(inputs, collectionId, place);
       // Typed in or picked: offered again next time. A recipe's ingredients never are ("small carrots" isn't what one adds)
       remember(inputs.filter((input) => !input.recipeId));
+      return added;
     },
     [repository, collectionId],
   );

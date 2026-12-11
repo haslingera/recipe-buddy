@@ -28,7 +28,7 @@ import {
   Card,
   CheckRow,
   Composer,
-  ChipDock,
+  DockedLine,
   FoldLine,
   Keycap,
   ListLine,
@@ -1766,7 +1766,8 @@ function ListWritingPlayground() {
   const [done, setDone] = useState<number[]>([]);
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
-  const [dock, setDock] = useState(false);
+  // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
+  const [dock, setDock] = useState<'off' | 'rest' | 'chips'>('off');
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
   const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
@@ -1849,18 +1850,31 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="ChipDock (on a phone, riding on the on-screen keyboard: one row of chips on the tab bar's fade, no container; it takes the tab bar's place)">
-        <Button variant="secondary" size="small" label={dock ? t('catalog.hideChipDock') : t('catalog.showChipDock')} onPress={() => setDock((current) => !current)} />
-        {dock ? (
-          <ChipDock
-            options={[
-              { key: 'a', label: name, icon: ClockIcon },
-              { key: 'b', label: t('tabs.groceries'), icon: PlusIcon },
-              { key: 'c', label: t('catalog.sampleLongIngredient'), icon: ClockIcon },
-            ]}
-            selectedKeys={['b']}
-            onSelect={noop}
-          />
+      <Specimen name="DockedLine (the add line docked above the tab bar on the bar's paper, on every device; on an on-screen keyboard it rides on it with chips over it and the fade behind; here it stays put, as no keyboard covers the window)">
+        <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
+          <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
+          {dock !== 'off' ? (
+            <Button variant="secondary" size="small" label={dock === 'chips' ? t('catalog.dockedLineRest') : t('catalog.dockedLineChips')} onPress={() => setDock((current) => (current === 'chips' ? 'rest' : 'chips'))} />
+          ) : null}
+        </View>
+        {dock !== 'off' ? (
+          <DockedLine
+            onKeyboard={dock === 'chips'}
+            chips={
+              dock === 'chips'
+                ? {
+                    options: [
+                      { key: 'a', label: name, icon: ClockIcon },
+                      { key: 'b', label: t('tabs.groceries'), icon: PlusIcon },
+                      { key: 'c', label: t('catalog.sampleLongIngredient'), icon: ClockIcon },
+                    ],
+                    onSelect: noop,
+                  }
+                : undefined
+            }
+          >
+            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
+          </DockedLine>
         ) : null}
       </Specimen>
     </>

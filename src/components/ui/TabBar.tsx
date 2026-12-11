@@ -9,8 +9,10 @@ import {
   useRowToast,
   useFloatingAside,
   useSheetIsUp,
+  setFloatingCondensing,
   useFloatingCondensed,
   useFloatingLayout,
+  setFloatingBarWidth,
   useKeyboardShown,
   type BarAction,
   type FloatingActionSpec,
@@ -47,6 +49,11 @@ type Props = {
   compact?: boolean;
   /** Condensed, as while the page scrolls down, wherever it is shown, as in the catalog. Floating, the page's scrolling decides. */
   condensed?: boolean;
+  /**
+   * Floating only: scrolling a page down condenses the bar and the page's add button, scrolling back up expands them
+   * (`trackFloatingScroll`). Off by default: they stay as they are while one scrolls.
+   */
+  condenseOnScroll?: boolean;
   /** Floating only: whether the current page has the bar. Without, the bar and its add button slide down and fade out. */
   visible?: boolean;
   /**
@@ -87,6 +94,7 @@ export function TabBar({
   placement = 'floating',
   compact: forceCompact,
   condensed: forceCondensed,
+  condenseOnScroll = false,
   visible: onPage = true,
   actions,
   above,
@@ -114,6 +122,9 @@ export function TabBar({
   const placed = placement === 'floating';
   // The actions keep their labels: there is no other way to tell them apart
   const condensed = !actions && (forceCondensed ?? (placed ? scrolled : false));
+  useEffect(() => {
+    if (placed) setFloatingCondensing(condenseOnScroll);
+  }, [placed, condenseOnScroll]);
 
   const folded = useToggleValue(condensed);
   const shown = useToggleValue(visible, motion.base, visible, true);
@@ -158,6 +169,8 @@ export function TabBar({
     <View
       accessibilityRole="tablist"
       style={[styles.bar, compact ? styles.barCompact : styles.barWide, !placed && compact && styles.stretch]}
+      // From 640px its labels decide its width, which a line docked above it takes (`DockedLine`)
+      onLayout={placed && !compact ? (event) => setFloatingBarWidth(event.nativeEvent.layout.width) : undefined}
     >
       {tabs.map((tab) => {
         const on = tab.key === selected;
