@@ -188,17 +188,23 @@ function AndroidLift({ rest, on, children }: { rest: number; on: boolean; childr
  * window's bottom is the keyboard's top) or only what is visible (iOS Safari: the keyboard covers the page's bottom).
  */
 function WebLift({ rest, on, children }: { rest: number; on: boolean; children: ReactNode }) {
-  // The line's place is counted from the bottom of the window as tall as it is without a keyboard (`height`), and only
-  // that glides: above the tab bar, or on the keyboard's top. The column itself sits `rest` above the window's bottom,
-  // and when the window shrinks or grows for the keyboard (the browser's own jump) that is made up for in the same
-  // frame (`base`, set as the window changes, before React renders), so the line never lands past its place and then
-  // drops back into it, nor dips into the tab bar on the way down
+  // The line's place is counted from the bottom of the window as tall as it is without a keyboard (`height`); the
+  // column itself sits `rest` above the window's bottom (`base` makes up the difference). A browser that shrinks the
+  // whole window for its keyboard (Chrome on Android) does it in one jump, after its keys have slid up: the line goes
+  // with that jump, to its place on the keyboard (or back above the tab bar), in the same frame, set as the window
+  // changes and before React renders. It never glides from where it was then: it would land past its place and drop
+  // back, and for a moment the focused line would be outside the window, which the browser answers by scrolling the
+  // whole page to it. Only a keyboard that covers the page without shrinking it (iOS Safari) is glided to
   const [base] = useState(() => new Animated.Value(rest));
+  const [height] = useState(() => new Animated.Value(rest));
   const restNow = useRef(rest);
   // What the keyboard covers of the page, and how much the window shrank for it (both 0 until it is there: before
   // that the line stays where it is rather than dipping behind the tab bar)
   const [keyboard, setKeyboard] = useState({ covered: 0, shrunk: 0 });
   const shrunkNow = useRef(0);
+  // When the window last jumped: what follows from it in the next renders (the keyboard counted as up or down) is set
+  // at once too, rather than glided
+  const jumpedAt = useRef(-Infinity);
   useLayoutEffect(() => {
     restNow.current = rest;
     base.setValue(rest + shrunkNow.current);
@@ -212,11 +218,16 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
       const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
       tallest = typing ? Math.max(tallest, window.innerHeight) : window.innerHeight;
       const shrunk = tallest - window.innerHeight;
+      const covered = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
       if (shrunk !== shrunkNow.current) {
         shrunkNow.current = shrunk;
+        jumpedAt.current = performance.now();
         base.setValue(restNow.current + shrunk);
+        // Where it will most likely be once React has rendered (a keyboard up for a field: on it); corrected then, at once
+        height.stopAnimation();
+        height.setValue(shrunk >= thinKeyboard ? covered + shrunk + floating.keyboardGap : restNow.current + shrunk);
       }
-      setKeyboard({ covered: Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)), shrunk });
+      setKeyboard({ covered, shrunk });
     };
     measure();
     viewport.addEventListener('resize', measure);
@@ -227,18 +238,19 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
       viewport.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
     };
-  }, [base]);
+  }, [base, height]);
   const up = on && keyboard.covered + keyboard.shrunk >= thinKeyboard;
   const reduce = useReduceMotion();
   // Where it is meant to be: on the keyboard, or above the tab bar of the window as it is now
   const target = up ? keyboard.covered + keyboard.shrunk + floating.keyboardGap : rest + keyboard.shrunk;
-  const [height] = useState(() => new Animated.Value(target));
   const wasUp = useRef(up);
   useEffect(() => {
     const moving = up || wasUp.current;
     wasUp.current = up;
-    // Away from the keyboard (a window resized while typing with a real one) it just stays above the tab bar
-    if (reduce || !moving) {
+    // Away from the keyboard (a window resized while typing with a real one), or just after the window jumped, it is
+    // simply there
+    if (reduce || !moving || performance.now() - jumpedAt.current < jumpTime) {
+      height.stopAnimation();
       height.setValue(target);
       return;
     }
@@ -253,6 +265,9 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
     </Animated.View>
   );
 }
+
+// How long after the window jumped for a keyboard what follows from it still counts as part of that jump
+const jumpTime = 400;
 
 // From 640px the chips keep to the line's width without scrolling (a mouse can't see a row scroll): the first few, whole
 const wideChips = 3;
