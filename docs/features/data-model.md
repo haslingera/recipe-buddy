@@ -7,6 +7,8 @@ One recipe (`src/types/recipe.ts`). Screens only talk to `useRecipeRepository()`
 - `src/db/index.tsx`: SQLite for iOS and Android (`recipes.ts`, `migrations.ts`)
 - `src/db/index.web.tsx`: IndexedDB for the web; other open tabs are notified of changes via `BroadcastChannel`
 
+Screens follow changes through `subscribe(listener, only?)`: every write tells the listeners what it touched (`RepositoryChange`: `'groceries'` for the grocery list, `'recipes'` for recipes and everything around them; a change sync makes of everything, like dropping what an account no longer has, is both), in both implementations and through the `BroadcastChannel` to other tabs. A screen listens only to what it shows (the overview, cookbooks, recipe page, sharing and the recipe actions to `'recipes'`, the grocery list to `'groceries'`; sync to everything), so ticking a grocery doesn't load every recipe again. The overview keeps the recipes it shows when loading them again finds nothing changed.
+
 Any change to the data model must be made in both implementations. Fields of a recipe:
 
 - `id` (UUID), `title`, `description`, `servings`, `prepTime`, `cookTime` (minutes)

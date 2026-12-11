@@ -2,10 +2,10 @@ import * as Crypto from 'expo-crypto';
 import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -71,7 +71,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const twoColumns = width >= twoColumnsFrom;
 
   const [title, setTitle] = useState(initial?.title ?? '');

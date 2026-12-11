@@ -39,7 +39,7 @@ export default function RecipeDetailScreen() {
   }, [repository, id]);
 
   useFocusEffect(load);
-  useEffect(() => repository.subscribe(load), [repository, load]);
+  useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
   // The screen atlas can open it with a sheet open (see src/lib/atlas/frame.web.ts)
   const { openForAtlas } = actions;
   useEffect(() => {

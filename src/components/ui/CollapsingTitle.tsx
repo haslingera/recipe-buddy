@@ -13,7 +13,6 @@ import {
 import {
   Platform,
   StyleSheet,
-  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -33,6 +32,7 @@ import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
+import { useWindowWidth } from './useCompact';
 
 type ViewHandle = ComponentRef<typeof View>;
 type Watched = { title: string; ref: RefObject<ViewHandle | null> };
@@ -68,7 +68,7 @@ export function useCollapsingTitle({
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef(0);
   const offset = useRef(0);
