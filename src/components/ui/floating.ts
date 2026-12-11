@@ -42,6 +42,31 @@ export function useFloatingLayout() {
   };
 }
 
+// How wide the tab bar is from 640px, where its labels decide it: a line docked above it is as wide (`DockedLine`)
+let wideBarWidth = 0;
+const barWidthListeners = new Set<() => void>();
+
+/** The tab bar says how wide it is from 640px (`TabBar`). */
+export function setFloatingBarWidth(width: number) {
+  if (Math.abs(width - wideBarWidth) < 0.5) return;
+  wideBarWidth = width;
+  barWidthListeners.forEach((listener) => listener());
+}
+
+/** How wide the tab bar is from 640px, or 0 before it was laid out. */
+export function useFloatingBarWidth(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      barWidthListeners.add(listener);
+      return () => {
+        barWidthListeners.delete(listener);
+      };
+    },
+    () => wideBarWidth,
+    () => 0,
+  );
+}
+
 // Whether timer chips sit above the bar (`TabBar above`), which pages leave room for at their end too
 let chipsShown = false;
 const chipListeners = new Set<() => void>();
@@ -70,11 +95,23 @@ function setCondensed(next: boolean) {
   actionListeners.forEach((listener) => listener());
 }
 
+// Whether scrolling condenses the bar and the add button at all (`TabBar condenseOnScroll`): off for now, as the bar
+// changing height while one scrolls was distracting
+let condensing = false;
+
+/** Turns condensing on scroll on or off (`TabBar condenseOnScroll`). Off, the bar and the add button stay expanded. */
+export function setFloatingCondensing(on: boolean) {
+  condensing = on;
+  extreme = 0;
+  if (!on) setCondensed(false);
+}
+
 /**
  * A page's scroll position, for the bar and the add button to condense. Scrolling down condenses them, scrolling back up
  * a little or being near the top expands them. Nothing in a page's scroll view needs to call this but `useCollapsingTitle`.
  */
 export function trackFloatingScroll(offset: number) {
+  if (!condensing) return;
   // The page moved by itself (its content changed size, as when cooking mode makes the steps larger), not the person
   if (Date.now() < settlingUntil) {
     extreme = offset;
@@ -239,6 +276,9 @@ export function useFloatingActionSpec(): FloatingActionSpec | null {
 /** Which floating controls a page has under it: the tab bar, or the tab bar with an add button beside it. */
 export type FloatingKind = 'bar' | 'action';
 
+/** Shorter than this, what comes up for a field is the bar a real keyboard leaves on the screen, not a keyboard to type on. */
+export const thinKeyboard = 120;
+
 /**
  * True while the on-screen keyboard is up, when the floating controls step aside so they don't ride up on top of it.
  * On iOS and Android the keyboard says so itself. A browser doesn't, so on a touch device the window being covered stands
@@ -252,7 +292,8 @@ export function useKeyboardShown(): boolean {
   useEffect(() => {
     if (Platform.OS !== 'web') {
       // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
-      const show = KeyboardEvents.addListener('keyboardWillShow', () => setShown(true));
+      // A real keyboard attached to an iPad or a phone leaves only a thin bar on the screen: that counts as none
+      const show = KeyboardEvents.addListener('keyboardWillShow', (event) => setShown(event.height >= thinKeyboard));
       const hide = KeyboardEvents.addListener('keyboardWillHide', () => setShown(false));
       // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
       // which left the tab bar away for good: once the last sheet has gone, ask the app's own window

@@ -106,7 +106,7 @@ const smallRow = controlMetrics('small').height;
 const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon };
 const rowButtonRadius = 15 - rowInset;
 
-/** The space between row-sized buttons side by side at a row's end (the pencil and the cross). */
+/** The space between row-sized buttons side by side at a row's end. */
 export const rowButtonGap = 2;
 
 const styles = StyleSheet.create({

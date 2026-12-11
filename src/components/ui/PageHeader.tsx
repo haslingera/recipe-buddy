@@ -14,13 +14,15 @@ type Props = {
   forceShow?: boolean;
   /** A control right beside the title (the page's "⋯" menu). On a phone, where the title is in the navigation bar, the page puts it there instead. */
   trailing?: ReactNode;
+  /** A control at the far end of the title's line, the content's right edge (a form's Save button from 640px). */
+  action?: ReactNode;
 };
 
 /**
  * The large title of a page, in the content (the navigation bar above it stays without a title; on a phone the title is in the bar instead and this renders nothing). Put it first in the
  * content, with `spacing.m` between the content's blocks, so every page has the same room under its title.
  */
-export function PageHeader({ title, titleMenu, forceShow, trailing }: Props) {
+export function PageHeader({ title, titleMenu, forceShow, trailing, action }: Props) {
   const { width } = useWindowDimensions();
   const compact = useCompact();
 
@@ -32,6 +34,7 @@ export function PageHeader({ title, titleMenu, forceShow, trailing }: Props) {
     <View style={[styles.header, { minHeight: controlHeight + bottom, paddingBottom: bottom }]}>
       {/* The catalog's specimens are not the catalog's own title */}
       <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
+      {action}
     </View>
   );
 }

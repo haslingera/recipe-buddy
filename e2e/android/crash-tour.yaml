@@ -13,7 +13,8 @@ name: Crash tour
     visible: "Add recipe"
     timeout: 30000
 
-# Grocery list: write an item into the empty line, cross it off, swipe it away and bring it back with Undo
+# Grocery list: write an item into the line docked above the tab bar, cross it off, swipe it away and bring it back
+# with Undo
 - tapOn: "Grocery list"
 - extendedWaitUntil:
     visible: "What do you need?"
@@ -24,7 +25,7 @@ name: Crash tour
 - extendedWaitUntil:
     visible: "Milk"
     timeout: 5000
-# Return on the empty line puts the keyboard away (hideKeyboard presses back, which would leave the list when no
+# Return on the empty docked line puts the keyboard away (hideKeyboard presses back, which would leave the list when no
 # on-screen keyboard is up, as on this emulator)
 - pressKey: Enter
 - tapOn: "Milk"
@@ -36,6 +37,26 @@ name: Crash tour
     timeout: 5000
 - tapOn: "Undo"
 - assertVisible: "Milk"
+# A second item goes to the top, over Milk
+- tapOn: "What do you need?"
+- inputText: "Eggs"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Eggs"
+    timeout: 5000
+- pressKey: Enter
+# Holding a row changes it in place; Return saves it and opens a new line under it (Eggs isn't the last row), where an
+# item goes in its place. Return on that line empty closes it and puts the keyboard away. Butter is then ticked off,
+# for the switch later
+- longPressOn: "Eggs"
+- pressKey: Enter
+- inputText: "Butter"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Butter"
+    timeout: 5000
+- pressKey: Enter
+- tapOn: "Butter"
 
 # Cookbooks: make one and open it
 - tapOn: "Cookbooks"
@@ -143,6 +164,13 @@ name: Crash tour
 - takeScreenshot: look-cooking
 # The timer's chip on another tab leads back to its step
 - tapOn: "Grocery list"
+# What was ticked off (Butter) is behind a switch after the list; switched on, it opens below the switch
+- scrollUntilVisible:
+    element: "Show ticked off items.*"
+    direction: DOWN
+- tapOn: "Show ticked off items.*"
+- assertVisible: "Butter"
+- tapOn: "Show ticked off items.*"
 - tapOn: ".*step 1, .*"
 - assertVisible: "of 11 minutes"
 - tapOn: "Recipes"

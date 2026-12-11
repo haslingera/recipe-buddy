@@ -132,7 +132,7 @@ export default function ScreenAtlas() {
   const screen = found?.screen;
   const state = found?.state;
   // A state about a recipe is shown with some, even with "None" chosen
-  const data: AtlasData = state?.needsRecipes && choice.data === 'none' ? 'some' : choice.data;
+  const data: AtlasData = state?.data ?? (state?.needsRecipes && choice.data === 'none' ? 'some' : choice.data);
   const profile =
     choice.account === 'shared' ? 'lena' : choice.account === 'twoSets' ? 'max' : `atlas-${choice.account}-${data}-${choice.language}`;
 

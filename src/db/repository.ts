@@ -1,4 +1,4 @@
-import type { Cookbook, CookbookInput, GroceryInput, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
+import type { Cookbook, CookbookInput, GroceryInput, GroceryItem, GroceryPlace, Recipe, RecipeInput } from '@/types/recipe';
 
 /** A picked photo, already cropped to 4:3: a file on iOS and Android, a blob address on the web. */
 export type PhotoFile = { uri: string };
@@ -41,14 +41,17 @@ export type RecipeRepository = {
   removeCookbook: (id: string, withRecipes: boolean) => Promise<void>;
   /** Every item on the grocery lists, of every collection (screens show the one of the collection shown). */
   listGroceries: () => Promise<GroceryItem[]>;
-  /** Puts items on the list of a collection (null while signed out). */
-  addGroceries: (items: GroceryInput[], collectionId: string | null) => Promise<void>;
+  /**
+   * Puts items on the list of a collection (null while signed out): at the end, or between two rows (`place`). Returns
+   * the items made.
+   */
+  addGroceries: (items: GroceryInput[], collectionId: string | null, place?: GroceryPlace) => Promise<GroceryItem[]>;
   /** Ticks items off, or puts them back on the list. */
   tickGroceries: (ids: string[], ticked: boolean) => Promise<void>;
   /** Takes items off the list for good. */
   removeGroceries: (ids: string[]) => Promise<void>;
   /**
-   * Puts removed items back as they were (Undo): with their ids, names, amounts, ticks and when they were added, so they
+   * Puts removed items back as they were (Undo): with their ids, names, amounts, ticks and positions, so they
    * return to their place in the list. Counts as a change, so sync brings them back on other devices too.
    */
   restoreGroceries: (items: GroceryItem[]) => Promise<void>;

@@ -157,6 +157,11 @@ export const floating = {
   /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
   side: 12,
   bottom: 14,
+  /** Room between the tab bar and a line docked above it (`DockedLine`), and between that line and the on-screen keyboard. */
+  lineGap: 6,
+  keyboardGap: 8,
+  /** Width of a docked line from 640px (on a phone it spans the window as the bar does). */
+  lineWidth: 520,
 };
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */

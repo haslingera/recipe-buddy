@@ -166,7 +166,7 @@ export async function pickStates(names) {
  * moves on to the screen. Signed out, as test login only exists on previews and the `dev` alias.
  */
 export function frameUrl(base, { screen, state }, { lang = 'en', data = 'some' } = {}) {
-  const shown = state.needsRecipes && data === 'none' ? 'some' : data;
+  const shown = state.data ?? (state.needsRecipes && data === 'none' ? 'some' : data);
   const params = new URLSearchParams({
     testProfile: `atlas-out-${shown}-${lang}`,
     atlasLang: lang,
@@ -198,8 +198,8 @@ export async function openState(page, base, item, options) {
   await page.waitForURL((url) => !url.pathname.startsWith('/dev/frame'), { timeout: 90000 }).catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await settle(page);
-  if (item.state.scroll === 'end') {
-    await scrollTo(page, 'end');
+  if (item.state.scroll) {
+    await scrollTo(page, item.state.scroll === 'end' ? 'end' : 0);
     await settle(page);
   }
 }

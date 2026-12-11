@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="Mock of the grocery list with the add line docked at the bottom on phones, above the tab bar and on the keyboard while writing; the page opens at the top everywhere, the newest item first; ticked items open below an inline switch.">
+<title>Grocery list: the add line docked on phones (mock)</title>
+<style>
+:root{--accent:#B23F25;--bg:#F5EDE0;--border:#E4D5BE;--strong:#CDB99B;--green:#3E5A3B;--muted:#6B5645;--surface:#FBF6EC;--text:#2A1D16;--track:#E9DCC6;--hover:#F1E8D6;--pad:20px;--sans:'Source Sans 3',system-ui,sans-serif;--serif:'Playfair Display',Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E9DCC6;color:var(--text);font:16px/1.5 var(--sans)}
+.intro,.notes{max-width:1100px;margin:0 auto;padding:28px 24px 8px}
+.intro h1{font:600 32px/1.15 var(--serif);margin:8px 0 10px}
+.intro p,.notes li{max-width:76ch}
+.tag{display:inline-block;background:var(--accent);color:var(--bg);padding:2px 10px;border-radius:8px;font-weight:600;font-size:14px}
+.shots{display:flex;flex-wrap:wrap;gap:32px;padding:20px 24px 32px;justify-content:center;align-items:flex-start}
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:14px;color:var(--muted);max-width:420px}
+figcaption b{color:var(--text)}
+figcaption button{font:600 13px var(--sans);border:1px solid var(--strong);background:var(--surface);border-radius:999px;padding:3px 10px;cursor:pointer;margin-top:6px}
+.frame{position:relative;background:var(--bg);overflow:hidden;border-radius:28px;box-shadow:0 20px 50px rgba(42,29,22,.18)}
+.frame.wide{border-radius:12px}
+.bar{position:absolute;left:0;right:0;top:0;height:52px;background:var(--bg);z-index:4;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);font:600 17px var(--sans)}
+.wide .bar{height:44px;font-size:15px}
+.page{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:52px var(--pad) 0;scroll-behavior:auto}
+.wide .page{padding-top:44px}
+.page::-webkit-scrollbar{display:none}
+.content{min-height:100%;display:flex;flex-direction:column;max-width:860px;margin:0 auto;padding-bottom:var(--room)}
+.phone{--room:84px}.wide{--room:76px}
+.title{font:600 34px/1.1 var(--serif);margin:28px 0 14px;display:flex;align-items:center;gap:12px}
+.title span{font:600 16px var(--sans);letter-spacing:1px}
+.grow{flex:1 0 12px}
+.row{position:relative;display:flex;align-items:center;gap:12px;height:36px;cursor:pointer;user-select:none;margin:0 -14px 0 -6px;padding:0 14px 0 6px;border-radius:15px}
+.mouse .row:hover{background:var(--hover)}
+.row .txt{flex:1}
+.x{width:28px;height:28px;border-radius:11px;display:grid;place-items:center;color:var(--muted);visibility:hidden;flex:none}
+.x+.x{margin-left:-10px}.row .x:last-child{margin-right:-10px}
+.mouse .row:hover .x{visibility:visible}.x:hover{background:var(--track)}
+.row .edit{flex:1;border:0;background:transparent;font:16px var(--sans);color:var(--text);outline:none;padding:0;min-width:0}
+.row.editing{background:none!important}
+.box{width:24px;height:24px;border-radius:9px;border:1.9px solid var(--strong);flex:none;display:grid;place-items:center}
+.row.done .box{background:var(--green);border-color:var(--green)}
+.row.done .box::after{content:'';width:9px;height:5px;border:2px solid var(--bg);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.row.done .txt{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(107,86,69,.6)}
+.amt{color:var(--muted)}
+.empty{background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:64px 32px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;margin-top:4px}
+.empty b{font:600 19px var(--sans)}
+.empty p{margin:0;font-size:15px;line-height:21px;color:var(--muted);max-width:300px}
+.add{display:flex;align-items:center;gap:12px;height:36px;color:var(--muted)}
+.add .box{border-style:dashed;color:var(--strong);font-size:16px;line-height:1}
+/* The divider: a hairline with its label and Clear on one line */
+.divider{display:flex;align-items:center;gap:12px;height:36px;margin:6px 0}
+.divider .lbl{font:600 15px var(--sans);color:var(--text);white-space:nowrap;cursor:pointer}
+.divider .line{flex:1;height:1px;background:var(--border)}
+.divider .clear{font:600 15px/20px var(--sans);color:var(--accent);cursor:pointer;height:36px;display:flex;align-items:center;padding:0 14px;margin:0 -14px 0 -12px;border-radius:999px}
+.divider .clear:hover{background:var(--hover)}
+.tabs{position:absolute;left:12px;right:12px;bottom:14px;z-index:5;height:56px;border-radius:999px;background:var(--surface);box-shadow:0 6px 24px rgba(42,29,22,.12);display:flex;align-items:center;justify-content:space-around;font-size:12px;color:var(--muted)}
+.wide .tabs{left:50%;right:auto;transform:translateX(-50%);width:520px;height:46px;font-size:14px}
+.tabs .sel{background:var(--track);color:var(--accent);padding:6px 14px;border-radius:999px;font-weight:600}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,rgba(245,237,224,.6));z-index:4;pointer-events:none}
+.notes h2{font:600 22px var(--serif);margin:20px 0 8px}
+/* The switch inside the divider (Toggle size small) */
+.sw{width:48px;height:30px;border-radius:999px;background:var(--strong);position:relative;flex:none;cursor:pointer;transition:background 200ms ease}
+.sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(42,29,22,.25);transition:transform 200ms cubic-bezier(.33,1,.68,1)}
+.sw.on{background:var(--green)}.sw.on::after{transform:translateX(18px)}
+.divider:hover .sw:not(:hover){}
+.sw:hover,.divider .lbl:hover~.sw{filter:brightness(.94)}
+/* The ticked rows' room: opens and closes (Presence quick, 170 ms), rows fade in one after the other */
+.drawer{overflow:hidden;transition:height 170ms cubic-bezier(.45,0,.55,1);padding:0 14px 0 6px;margin:0 -14px 0 -6px}
+.drawer .row{opacity:0;transform:translateY(var(--from));transition:opacity 150ms cubic-bezier(.33,1,.68,1),transform 150ms cubic-bezier(.33,1,.68,1)}
+.wide .drawer{--from:-4px}.phone .drawer{--from:4px}
+.drawer.shown .row{opacity:1;transform:none}
+.drawer.leaving .row{opacity:0;transform:translateY(var(--from));transition-duration:90ms;transition-timing-function:cubic-bezier(.32,0,.67,0)}
+/* Alignment guides */
+.guides .content{position:relative}
+.guide{display:none;position:absolute;top:0;bottom:0;width:0;border-left:1px dashed;z-index:3;pointer-events:none}
+.guides .guide{display:block}
+.guide.ink{border-color:#2D7FF9}.guide.shape{border-color:#E0457B}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer .row,.drawer.leaving .row,.sw,.sw::after{transition:none}}
+
+.phone{--room:150px}
+/* The docked add line: a ListLine on the tab bar's paper, floating just above the tab bar; on the keyboard while writing */
+.dock{position:absolute;left:12px;right:12px;z-index:6;bottom:76px;transition:bottom 250ms cubic-bezier(.33,1,.68,1)}
+.addbar{height:48px;border-radius:999px;background:var(--surface);box-shadow:0 6px 24px rgba(42,29,22,.12);display:flex;align-items:center;gap:12px;padding:0 18px 0 14px;cursor:text}
+.addbar .box{border-style:dashed;color:var(--strong);font-size:16px;line-height:1;flex:none}
+.addbar input{flex:1;border:0;background:transparent;font:16px var(--sans);color:var(--text);outline:none;padding:0;min-width:0}
+.addbar input::placeholder{color:var(--muted)}
+.chips{display:flex;gap:8px;overflow:hidden;height:0;opacity:0;transition:height 250ms cubic-bezier(.45,0,.55,1),margin 250ms cubic-bezier(.45,0,.55,1),opacity 150ms;margin-bottom:0}
+.typing .chips{height:36px;opacity:1;margin-bottom:8px}
+.chip{height:36px;border-radius:999px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;padding:0 14px;font:600 14px var(--sans);white-space:nowrap;cursor:pointer}
+.chip.on{color:var(--muted)}
+.tabs{transition:transform 250ms cubic-bezier(.33,1,.68,1),opacity 200ms}
+.soft.writing .tabs{transform:translateY(90px);opacity:0}
+.wide.soft.writing .tabs{transform:translate(-50%,90px)}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:290px;background:#D3CABC;z-index:7;transform:translateY(100%);transition:transform 250ms cubic-bezier(.33,1,.68,1);display:grid;grid-template-rows:repeat(4,1fr);gap:9px;padding:10px 4px 40px}
+.kbd div{display:flex;gap:6px;justify-content:center}
+.kbd span{background:#FBF8F2;border-radius:6px;flex:0 0 32px;display:grid;place-items:center;font:20px system-ui;color:#333;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.kbd span.w{flex:1 1 auto;max-width:180px;font-size:15px}
+.soft.writing .kbd{transform:none}
+.wide .kbd{height:330px}
+.soft.writing .dock{bottom:298px}
+.wide .dock{left:50%;right:auto;width:520px;transform:translateX(-50%);bottom:66px}
+.wide.soft.writing .dock{bottom:338px}
+.wide{--room:160px}
+/* The tab bar's fade behind the line and the chips, so the list scrolls away under them */
+.dock::before{content:'';position:absolute;left:-12px;right:-12px;top:-24px;bottom:-300px;background:linear-gradient(rgba(245,237,224,0),var(--bg) 24px);z-index:-1;opacity:0;transition:opacity 200ms}
+.soft.writing .dock::before{opacity:1}
+.addbar .field{flex:1;position:relative;display:flex;align-items:center;min-width:0}
+.ghost{position:absolute;left:0;top:50%;transform:translateY(-50%);font:16px var(--sans);white-space:pre;pointer-events:none;color:transparent;display:flex;align-items:center;gap:8px}
+.ghost b{font-weight:400;color:rgba(107,86,69,.55)}
+.ghost kbd{font:600 11px var(--sans);color:var(--muted);border:1px solid var(--strong);border-radius:5px;padding:1px 5px;background:var(--bg)}
+.orderbar{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--muted);margin-top:6px}
+.orderbar a{font:600 13px var(--sans);border:1px solid var(--strong);background:var(--surface);border-radius:999px;padding:3px 12px;color:var(--text);text-decoration:none}
+.orderbar a.sel{background:var(--green);color:var(--bg);border-color:var(--green)}
+.fresh{animation:room 250ms cubic-bezier(.45,0,.55,1)}
+@keyframes room{from{height:0;opacity:0}to{height:36px;opacity:1}}
+.ipad .title{font-size:40px}
+.ipad .content{max-width:680px}
+</style>
+</head>
+<body>
+<div class="intro">
+  <span class="tag">Mock for your pick</span>
+  <h1>Grocery list: the add line docked, on every device</h1>
+  <p>One list, laid out the same on every device: the title, what's still to buy, and "Show ticked off items" with the ticked rows opening below it. The page always opens at the top, so the large title is always there. The add line floats at the bottom of the window, just above the tab bar, on the tab bar's paper, on a phone, an iPad and a computer alike. It is always one tap or one click away, however long the list.</p>
+  <p>While you write with an on-screen keyboard (phone, iPad), the line rides on the keyboard, the chips sit above it, and the tab bar steps aside. With a real keyboard (computer, or an iPad with one attached) nothing moves: the tab bar stays, and there are no chips: the rest of a name shows faintly in the line with "tab", which is the one way to complete it.</p>
+  <p>Try it: tap or click "Add…", type and press Return (on the computer frame try "mi", then Tab). Tap the page to stop writing. The two buttons below switch where the newest item goes; try both.</p>
+  <div class="orderbar">Newest item: <a href="?order=first" id="o-first">first, under the title (decided)</a><a href="?order=last" id="o-last">last, right above the line</a></div>
+  <p style="font-size:14px;color:var(--muted)">References: Apple Reminders on iPhone ("New Reminder" at the bottom, by the thumb); Messages and Things 3's quick entry (writing at the bottom, riding on the keyboard); Linear's and Slack's composers on a computer, always at the bottom of the window.</p>
+</div>
+<div class="shots" id="shots"></div>
+<div class="notes">
+  <h2>How it behaves</h2>
+  <ul>
+    <li><b>Same everywhere:</b> title, rows to buy, the switch line, the ticked rows below it when switched on. Nothing is mirrored and the page never opens at its end.</li>
+    <li><b>The add line</b> floats at the bottom of the window, 6px above the tab bar, as wide as the tab bar (full width on a phone, the bar's 520px from 640px). The list's end keeps room for it, so the last row and the switch scroll clear of it.</li>
+    <li><b>On-screen keyboard</b> (decided each time the line is focused, by whether the keyboard comes up): the line rides on the keyboard, the chips' row opens above it, and the tab bar slides away. Tapping the page or putting the keyboard away brings the tab bar back.</li>
+    <li><b>Real keyboard:</b> nothing moves. The tab bar stays, and the rest of a suggested name shows faintly in the line with "tab", as now. ↑ from the line goes into the last row. Backspace on the empty line does nothing.</li>
+    <li><b>Where the newest goes</b> (yours to pick, the buttons above):
+      <ul>
+        <li><i>First:</i> under the title. The list reads like a note on the fridge and opens with what you added last. If the top is out of view when you add, the page glides there so you see it arrive, which is far from the line on a tall window.</li>
+        <li><i>Last:</i> right above the line. What you just added is always next to where you typed, as in Messages. The page glides to the end when you start writing, and opens at the top otherwise.</li>
+      </ul></li>
+    <li><b>Ticking:</b> pressing anywhere on a row ticks it, on every device, with a mouse too.</li>
+    <li><b>Changing a row:</b> with a mouse, the pencil that shows on hover beside the X turns the row's words into its line in place. Return or clicking away saves it, Escape leaves it as it was. On touch, holding a row does the same (right-click in this mock). Return while changing a row opens a line under it, as built, to add between rows; the last row's too, since the docked line adds at the top. In a row's line no chip repeats what was typed.</li>
+  </ul>
+  <h2>Motion</h2>
+  <table style="border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)">
+    <tr><th style="text-align:left;padding:8px">What</th><th style="text-align:left;padding:8px">How</th><th style="text-align:left;padding:8px">Reduced motion</th></tr>
+    <tr><td style="padding:8px">On-screen keyboard comes up</td><td style="padding:8px">The line rides up with the keyboard, frame by frame on iOS and Android (as the chips do now). The tab bar slides down and fades as it does for a sheet (<code>useSheetUp</code>'s move). The chips' row opens its room above the line (250 ms), so the line itself stays on the keyboard.</td><td style="padding:8px">At once</td></tr>
+    <tr><td style="padding:8px">Adding</td><td style="padding:8px">The new row's room opens where it goes and it fades in (<code>Presence</code>, 250 ms). If that place is out of view, the page glides there first (<code>scrollTo</code> animated).</td><td style="padding:8px">At once</td></tr>
+    <tr><td style="padding:8px">Ticked rows</td><td style="padding:8px">As built: room there at once, rows come in one after the other below the switch (150 ms, 10 ms apart); folding, they go from the bottom up, then the room closes (170 ms).</td><td style="padding:8px">At once</td></tr>
+  </table>
+  <h2>Build map</h2>
+  <table style="border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)">
+    <tr><th style="text-align:left;padding:8px">Piece</th><th style="text-align:left;padding:8px">Kit</th></tr>
+    <tr><td style="padding:8px">The docked add line</td><td style="padding:8px"><span style="color:var(--accent);font-weight:600">New: <code>DockedLine</code></span> holds a <code>ListLine mark="add"</code> on the tab bar's paper (surface, pill, the bar's shadow), floating above the tab bar's room and as wide as the bar. Chips (<code>ChoiceChips</code>) open above it only on an on-screen keyboard, riding up with it; with a real keyboard Tab completes instead. Replaces <code>ChipDock</code>. A press anywhere on the paper focuses the line; no hover. Catalog first, all states (rest, on the keyboard with chips).</td></tr>
+    <tr><td style="padding:8px">Rows</td><td style="padding:8px"><code>CheckRow size="small"</code>, the whole row ticking again everywhere. With a mouse: <code>trailing</code> the pencil and the X (<code>IconButton size="row"</code>, <code>rowButtonGap</code> between), shown on hover; the X's strokes on the content's edge, the buttons ending with the row's hover. <span style="color:var(--accent);font-weight:600">Removed:</span> <code>CheckRow onTextPress</code> (added in this pull request, nothing else uses it).</td></tr>
+    <tr><td style="padding:8px">Page</td><td style="padding:8px"><code>Screen</code> without <code>anchor="end"</code> on every device. The list's end keeps the docked line's room (<code>useFloatingLayout</code>).</td></tr>
+    <tr><td style="padding:8px">Empty list</td><td style="padding:8px"><code>EmptyState</code> in a <code>Card</code> (kit, as the list had before), the basket, "Nothing on the list" and its line, under the title with the docked line below as everywhere. It is a <code>Presence</code> item: as the first item comes it fades and its room closes (250 ms, <code>roomCurve</code>) while the row's room opens; with reduced motion it is gone at once. Atlas: <code>groceries.empty</code>.</td></tr>
+    <tr><td style="padding:8px">Order</td><td style="padding:8px">Decided: first, at the very top (<code>positionBetween('', first)</code>), so the list never runs away from where one adds. Added while scrolled down, the page glides back to the top (<code>Screen glideKey</code>).</td></tr>
+    <tr><td style="padding:8px">Which keyboard</td><td style="padding:8px">The line is docked everywhere. Riding on the keyboard and the tab bar stepping aside come only with an on-screen keyboard (the chips too: with a real keyboard there are none, Tab completes; on an iPad from 640px the first three, whole, as wide as the line), decided per focus by whether it came up (the window shrinking on the web, <code>KeyboardEvents</code> on iOS and Android, a thin bar counting as none).</td></tr>
+    <tr><td style="padding:8px">Removed</td><td style="padding:8px">The add line in the list (under the title, at the end), the mirrored phone order, <code>anchor="end"</code> on the list, the hold-the-end change.</td></tr>
+    <tr><td style="padding:8px">Atlas</td><td style="padding:8px"><code>groceries.writing</code> (phone, keyboard up, the line docked on it) added; <code>groceries.longList</code> opens at the top.</td></tr>
+    <tr><td style="padding:8px">Android</td><td style="padding:8px">The line riding the keyboard on iOS and Android uses what <code>ChipDock</code> uses now (<code>liftWithKeyboard</code>). To check on the phone: no gap or jump between the line and the keyboard, and the back gesture putting the keyboard away brings the tab bar back.</td></tr>
+  </table>
+</div>
+<script>
+const order=new URLSearchParams(location.search).get('order')==='last'?'last':'first';
+document.getElementById('o-'+order).classList.add('sel');
+const items=['2 Onions','500 g Flour','Butter','1 l Milk','6 Eggs','Salt','Pepper','Olive oil','200 g Feta','Spinach','Lemons','Garlic','Basil','Tomatoes','Rice','Yogurt','Honey','Oats','Carrots','Parmesan'];
+const itemsDe=['2 Zwiebeln','500 g Mehl','Butter','1 l Milch','6 Eier','Salz','Pfeffer','Olivenöl','200 g Feta','Spinat','Zitronen','Knoblauch'];
+const names=['Milk','Mint','Mustard','Minced meat','Oat milk','Milk chocolate','Bread','Coffee beans','Bananas','Cocoa','Carrots','Cheese'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchHere=matchMedia('(hover: none)').matches;
+function make({w,h,kind,count,ticked,caption,de,on,writing,scrolled}){
+  const phone=kind==='phone',soft=kind!=='computer',mouse=kind==='computer';
+  const fig=document.createElement('figure');
+  const T=de?{none:'Die Liste ist leer',noneText:'Setz die Zutaten eines Rezepts darauf oder tipp ein, was du brauchst.',title:'Einkaufsliste',add:'Was brauchst du?',show:'Abgehakte anzeigen',clear:'Löschen',tabs:['Rezepte','Kochbücher','Einkaufsliste','Einstellungen']}:{none:'Nothing on the list',noneText:'Put the ingredients of a recipe on it, or type in what you need.',title:'Grocery list',add:'What do you need?',show:'Show ticked off items',clear:'Clear',tabs:['Recipes','Cookbooks','Grocery list','Settings']};
+  const keys=['qwertyuiop','asdfghjkl','zxcvbnm'].map(r=>'<div>'+[...r].map(c=>'<span>'+c+'</span>').join('')+'</div>').join('')+'<div><span class="w">space</span><span class="w" style="max-width:80px">return</span></div>';
+  fig.innerHTML=`<div class="frame ${phone?'phone':'wide'} ${soft?'soft':''} ${mouse?'mouse':''}" style="width:${w}px;height:${h}px">
+    <div class="bar"><span class="bt" style="opacity:0;transition:opacity .15s">${phone?T.title:''}</span><span style="letter-spacing:1px">${phone?'•••':''}</span></div>
+    <div class="page"><div class="content"></div></div>
+    <div class="dock"><div class="chips"></div><div class="addbar"><span class="box">+</span><span class="field"><input placeholder="${T.add}" enterkeyhint="done"><span class="ghost"></span></span></div></div>
+    ${soft?`<div class="kbd">${keys}</div>`:''}
+    <div class="tabs">${T.tabs.map((t,i)=>`<span${i===2?' class="sel"':''}>${t}</span>`).join('')}</div>
+  </div><figcaption>${caption}</figcaption>`;
+  document.getElementById('shots').appendChild(fig);
+  const frame=fig.querySelector('.frame'),page=fig.querySelector('.page'),content=fig.querySelector('.content');
+  const list=de?itemsDe:items;
+  const S={open:list.slice(0,count),done:list.slice(count,count+ticked),on:!!on,fresh:null};
+  if(order==='last')S.open.reverse();
+  const pencil='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 5.6l4 4M4 20l1-4.6L15.6 4.8a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.6 19 4 20z"/></svg>';
+  const cross='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M19 5L5 19M19 19L5 5"/></svg>';
+  const row=(t,done)=>{const m=t.match(/^([\d.,]+\s?(?:g|l|kg|ml)?)\s(.*)$/);return `<div class="row ${done?'done':''} ${!done&&S.fresh===t?'fresh':''}" data-t="${t}"><span class="box"></span><span class="txt">${m?`<span class="amt">${m[1]}</span> ${m[2]}`:t}</span>${mouse?`<span class="x pen" title="Edit">${pencil}</span><span class="x del" title="Remove">${cross}</span>`:''}</div>`};
+  function render(){
+    const line=S.done.length?`<div class="divider"><span class="sw ${S.on?'on':''}"></span><span class="lbl">${T.show} · ${S.done.length}</span><span class="line"></span><span class="clear">${T.clear}</span></div>`:'';
+    const drawer=S.done.length?`<div class="drawer ${S.on?'shown':''}" style="height:${S.on?'auto':'0px'}">${S.done.map(t=>row(t,true)).join('')}</div>`:'';
+    // Nothing on the list at all: the empty card, as before; it goes as the first item comes
+    const empty=!S.open.length&&!S.done.length?`<div class="empty"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6851 21H14.3158C16.5656 21 17.6906 21 18.5044 20.3646C19.3181 19.7292 19.591 18.6379 20.1366 16.4552C20.9946 13.0234 21.4236 11.3075 20.5227 10.1538C19.6219 9 17.8532 9 14.3158 9H9.6851C6.14769 9 4.37899 9 3.47816 10.1538C2.57733 11.3075 3.0063 13.0234 3.86425 16.4552C4.40992 18.6379 4.68275 19.7292 5.49654 20.3646C6.31032 21 7.43525 21 9.6851 21Z"/><path d="M19.4601 9.39865L18.7892 6.89465C18.5152 5.89005 18.3783 5.38775 18.0974 5.00946C17.8176 4.63273 17.4374 4.34234 17.0003 4.17152C16.5615 4 16.0408 4 14.9996 4M4.53897 9.39861L5.20996 6.89465C5.48389 5.89005 5.62085 5.38775 5.90178 5.00946C6.18156 4.63273 6.56172 4.34234 6.99879 4.17152C7.43765 4 7.95829 4 8.99957 4"/><path d="M10 5H14C14.5523 5 15 4.55228 15 4C15 3.44772 14.5523 3 14 3H10C9.44772 3 9 3.44772 9 4C9 4.55228 9.44772 5 10 5Z"/><path d="M8 13V17M16 13V17M12 13V17"/></svg><b>${T.none}</b><p>${T.noneText}</p></div>`:'';
+    content.innerHTML=`<div class="title">${T.title} <span>•••</span></div>${empty}${S.open.map(t=>row(t,false)).join('')}${line}${drawer}`;
+    S.fresh=null;
+  }
+  render();
+  page.addEventListener('scroll',()=>{fig.querySelector('.bt').style.opacity=page.scrollTop>40?1:0});
+  const step=10;
+  content.addEventListener('click',e=>{
+    if(e.target.closest('.sw')||e.target.classList.contains('lbl')){
+      const d=content.querySelector('.drawer'),sw=content.querySelector('.sw');S.on=!S.on;sw.classList.toggle('on',S.on);const rows=[...d.querySelectorAll('.row')];
+      if(reduce){d.style.height=S.on?'auto':'0px';d.classList.toggle('shown',S.on);return}
+      if(S.on){d.classList.remove('leaving');d.style.transition='none';d.style.height='auto';d.offsetHeight;d.style.transition='';rows.forEach((r,i)=>r.style.transitionDelay=(i*step)+'ms');requestAnimationFrame(()=>d.classList.add('shown'))}
+      else{[...rows].reverse().forEach((r,i)=>r.style.transitionDelay=(i*step)+'ms');d.classList.add('leaving');d.classList.remove('shown');setTimeout(()=>{if(S.on)return;d.style.height=d.scrollHeight+'px';d.offsetHeight;d.style.height='0px';setTimeout(()=>d.classList.remove('leaving'),200)},rows.length*step+90)}
+      return;
+    }
+    if(e.target.closest('.clear')){S.done=[];render();return}
+    const r=e.target.closest('.row');if(!r||r.classList.contains('editing'))return;const t=r.dataset.t;
+    if(e.target.closest('.del')){S.open=S.open.filter(x=>x!==t);S.done=S.done.filter(x=>x!==t);render();return}
+    if(e.target.closest('.pen')){edit(r);return}
+    // The whole row ticks (and unticks), with a mouse too
+    r.classList.toggle('done');
+  });
+  // The pencil: the row's words become its line, in place; Return or leaving saves, Escape keeps it as it was
+  function edit(r){
+    const t=r.dataset.t,txt=r.querySelector('.txt');r.classList.add('editing');r.querySelectorAll('.x').forEach(x=>x.remove());
+    txt.outerHTML=`<input class="edit" value="${t}">`;const f=r.querySelector('.edit');f.focus();f.setSelectionRange(t.length,t.length);
+    let done=false;const finish=save=>{if(done)return;done=true;const v=f.value.trim();if(save&&v&&v!==t){const L=S.open.includes(t)?S.open:S.done;L[L.indexOf(t)]=v}else if(save&&!v){S.open=S.open.filter(x=>x!==t)}render()};
+    f.addEventListener('keydown',e=>{if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false)});f.addEventListener('blur',()=>finish(true));
+  }
+  if(!mouse)content.addEventListener('contextmenu',e=>{const r=e.target.closest('.row');if(r){e.preventDefault();edit(r)}});
+  const input=fig.querySelector('input'),chips=fig.querySelector('.chips'),ghost=fig.querySelector('.ghost');
+  const onList=n=>S.open.some(t=>t.toLowerCase().endsWith(n.toLowerCase()));
+  const matches=v=>v?names.filter(n=>n.toLowerCase().startsWith(v)||n.toLowerCase().includes(' '+v)):['Bread','Coffee beans','Bananas'];
+  function hints(){
+    const v=input.value.trim().toLowerCase();
+    chips.innerHTML=matches(v).slice(0,3).map(n=>`<span class="chip">${n}</span>`).join('');
+    if(soft){ghost.innerHTML='';return}
+    const next=v&&names.find(n=>n.toLowerCase().startsWith(v)&&n.toLowerCase()!==v&&!onList(n));
+    ghost.innerHTML=next?`${input.value}<b>${next.slice(v.length)}</b><kbd>tab</kbd>`:'';ghost.dataset.name=next||'';
+  }
+  // Where the newest goes, and getting it into view
+  function place(text){
+    const go=()=>{order==='last'?S.open.push(text):S.open.unshift(text);S.fresh=text;render();if(order==='last')page.scrollTop=page.scrollHeight};
+    const target=order==='last'?page.scrollHeight-page.clientHeight:0;
+    if(Math.abs(page.scrollTop-target)>4&&!reduce){page.scrollTo({top:target,behavior:'smooth'});setTimeout(go,280)}else go();
+  }
+  function write(on){
+    frame.classList.toggle('writing',on&&!(touchHere&&soft));
+    // The chips come only with an on-screen keyboard; with a real one Tab completes the name instead
+    frame.classList.toggle('typing',on&&soft);
+    if(on){hints();if(order==='last'&&!reduce)setTimeout(()=>page.scrollTo({top:page.scrollHeight,behavior:'smooth'}),soft?260:0)}
+  }
+  function add(text){text=text.trim();if(!text)return;input.value='';hints();place(text)}
+  input.addEventListener('focus',()=>write(true));
+  // A press anywhere on the line's paper writes in it
+  frame.querySelector('.addbar').addEventListener('mousedown',e=>{if(e.target!==input){e.preventDefault();input.focus()}});
+  input.addEventListener('blur',()=>write(false));
+  input.addEventListener('input',hints);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();add(input.value)}
+    if(e.key==='Tab'&&!soft&&ghost.dataset.name){e.preventDefault();add(ghost.dataset.name)}
+    if(e.key==='Escape')input.blur();
+  });
+  chips.addEventListener('mousedown',e=>{const c=e.target.closest('.chip');if(c){e.preventDefault();add(c.textContent)}});
+  page.addEventListener('mousedown',e=>{if(!e.target.closest('.sw,.lbl,.clear,.row'))input.blur()});
+  if(writing){input.value=writing;requestAnimationFrame(()=>{frame.classList.add('writing');hints()})}
+  requestAnimationFrame(()=>{page.scrollTop=scrolled==='end'?page.scrollHeight:0});
+}
+make({w:390,h:780,kind:'phone',count:14,ticked:3,caption:'<b>Phone, long list.</b> Opens at the top with the title; the add line is docked by your thumb.'});
+make({w:390,h:780,kind:'phone',count:6,ticked:3,writing:'mil',caption:'<b>Phone, writing.</b> The line rides on the keyboard, the chips above it, and the tab bar steps aside.'});
+make({w:390,h:780,kind:'phone',count:14,ticked:4,on:true,scrolled:'end',caption:'<b>Phone, scrolled to the end, ticked shown.</b> The list ends clear of the docked line.'});
+make({w:390,h:780,kind:'phone',count:5,ticked:3,de:true,caption:'<b>Phone, German, short list.</b>'});
+make({w:390,h:780,kind:'phone',count:0,ticked:0,caption:'<b>Phone, empty list.</b> The card from before, until the first item is added.'});
+make({w:820,h:900,kind:'ipad',count:12,ticked:3,caption:'<b>iPad, on-screen keyboard.</b> The same as a phone, at the tab bar\'s width. With a keyboard attached it behaves like the computer.'});
+make({w:1100,h:700,kind:'computer',count:12,ticked:3,writing:'mi',caption:'<b>Computer.</b> The line stays put and the tab bar stays; the rest of a name shows faintly with "tab". Hover a row for the pencil and the X; a click anywhere else on it ticks it.'});
+</script>
+</body>
+</html>
