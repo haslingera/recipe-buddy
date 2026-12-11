@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { Appear, useReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
@@ -34,8 +34,8 @@ type Props = {
 /**
  * A page's add line docked at the bottom of the window, on every device: a `ListLine` on the tab bar's paper (surface,
  * pill, the bar's shadow), floating `floating.lineGap` above the tab bar and as wide as it (the window less its sides on
- * a phone, `floating.lineWidth` from 640px). While an on-screen keyboard is up it rides on it, the chips' row opening its
- * room above the line on the fade the tab bar has; the tab bar steps aside. With a real keyboard nothing moves, and any
+ * a phone, `floating.lineWidth` from 640px). While an on-screen keyboard is up it rides on it, the chips' row above the
+ * line coming with it, on the fade the tab bar has; the tab bar steps aside. With a real keyboard nothing moves, and any
  * chips open above the line where it is. On iOS it
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
@@ -74,6 +74,10 @@ export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, o
             ? [
                 {
                   key: 'chips',
+                  // On the keyboard they come with the line as one piece, like a keyboard's own suggestions: their room is
+                  // there at once and they fade in as the line rises (a room of their own opening on the way would be a
+                  // second movement). Elsewhere their room opens above the line where it is
+                  still: onKeyboard,
                   node: (
                     <View
                       // On a phone they scroll on to the window's edge; from 640px they keep to the line's width
@@ -83,7 +87,9 @@ export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, o
                       // and the chips would go with the keyboard before the press arrived)
                       {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
                     >
-                      <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard />
+                      <Appear distance={0} duration={motion.fast}>
+                        <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard />
+                      </Appear>
                     </View>
                   ),
                 },
@@ -180,9 +186,21 @@ function AndroidLift({ rest, on, children }: { rest: number; on: boolean; childr
  * window's bottom is the keyboard's top) or only what is visible (iOS Safari: the keyboard covers the page's bottom).
  */
 function WebLift({ rest, on, children }: { rest: number; on: boolean; children: ReactNode }) {
+  // The line's place is counted from the bottom of the window as tall as it is without a keyboard (`height`), and only
+  // that glides: above the tab bar, or on the keyboard's top. The column itself sits `rest` above the window's bottom,
+  // and when the window shrinks or grows for the keyboard (the browser's own jump) that is made up for in the same
+  // frame (`base`, set as the window changes, before React renders), so the line never lands past its place and then
+  // drops back into it, nor dips into the tab bar on the way down
+  const [base] = useState(() => new Animated.Value(rest));
+  const restNow = useRef(rest);
   // What the keyboard covers of the page, and how much the window shrank for it (both 0 until it is there: before
   // that the line stays where it is rather than dipping behind the tab bar)
   const [keyboard, setKeyboard] = useState({ covered: 0, shrunk: 0 });
+  const shrunkNow = useRef(0);
+  useLayoutEffect(() => {
+    restNow.current = rest;
+    base.setValue(rest + shrunkNow.current);
+  }, [base, rest]);
   useEffect(() => {
     const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
     if (!viewport) return;
@@ -191,7 +209,12 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
       // Without a field in focus there is no keyboard: the window is as tall as it is (turned, resized)
       const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
       tallest = typing ? Math.max(tallest, window.innerHeight) : window.innerHeight;
-      setKeyboard({ covered: Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)), shrunk: tallest - window.innerHeight });
+      const shrunk = tallest - window.innerHeight;
+      if (shrunk !== shrunkNow.current) {
+        shrunkNow.current = shrunk;
+        base.setValue(restNow.current + shrunk);
+      }
+      setKeyboard({ covered: Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)), shrunk });
     };
     measure();
     viewport.addEventListener('resize', measure);
@@ -202,9 +225,26 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
       viewport.removeEventListener('scroll', measure);
       window.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [base]);
   const up = on && keyboard.covered + keyboard.shrunk >= thinKeyboard;
-  const translateY = useLift(rest, up ? keyboard.covered + floating.keyboardGap : null);
+  const reduce = useReduceMotion();
+  // Where it is meant to be: on the keyboard, or above the tab bar of the window as it is now
+  const target = up ? keyboard.covered + keyboard.shrunk + floating.keyboardGap : rest + keyboard.shrunk;
+  const [height] = useState(() => new Animated.Value(target));
+  const wasUp = useRef(up);
+  useEffect(() => {
+    const moving = up || wasUp.current;
+    wasUp.current = up;
+    // Away from the keyboard (a window resized while typing with a real one) it just stays above the tab bar
+    if (reduce || !moving) {
+      height.setValue(target);
+      return;
+    }
+    const glide = Animated.timing(height, { toValue: target, duration: motion.base, easing: roomCurve, useNativeDriver: false });
+    glide.start();
+    return () => glide.stop();
+  }, [target, up, reduce, height]);
+  const translateY = Animated.subtract(base, height);
   return (
     <Animated.View pointerEvents="box-none" style={{ paddingBottom: rest, transform: [{ translateY }] }}>
       {children}
