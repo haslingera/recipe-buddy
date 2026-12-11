@@ -45,9 +45,11 @@ export function inAtlasFrame(): boolean {
   return framed;
 }
 
-// A state about the end of a long page (the band under a sent recipe): once the page has its content, every scroller of
-// the frame goes to its end, for a few seconds while the page is still filling, and never against the person scrolling.
-if (framed && search?.get('atlasScroll') === 'end' && typeof document !== 'undefined') {
+// A state about the end of a long page (the band under a sent recipe), or the start of one that opens at its end: once
+// the page has its content, every scroller of the frame goes there, for a few seconds while the page is still filling,
+// and never against the person scrolling.
+const atlasScroll = search?.get('atlasScroll');
+if (framed && (atlasScroll === 'end' || atlasScroll === 'start') && typeof document !== 'undefined') {
   let stop = false;
   const stopNow = () => {
     stop = true;
@@ -59,7 +61,7 @@ if (framed && search?.get('atlasScroll') === 'end' && typeof document !== 'undef
     if (stop || tries > 16) return clearInterval(timer);
     if (tries < 4) return;
     for (const element of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
-      if (element.scrollHeight > element.clientHeight + 50 && getComputedStyle(element).overflowY !== 'visible') element.scrollTop = element.scrollHeight;
+      if (element.scrollHeight > element.clientHeight + 50 && getComputedStyle(element).overflowY !== 'visible') element.scrollTop = atlasScroll === 'end' ? element.scrollHeight : 0;
     }
   }, 500);
 }

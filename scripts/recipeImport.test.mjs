@@ -648,7 +648,7 @@ test('where the app is', () => {
   assert.deepEqual(page(placeOf(undefined)), [null, undefined, 0]);
 });
 
-const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');
+const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions, positionBetween, addedTimes, rowPosition } = await import('../src/lib/groceries.ts');
 
 const grocery = (name, amount, unit, extra = {}) => ({
   id: `${name}-${amount}-${extra.createdAt ?? ''}`,
@@ -667,16 +667,15 @@ const grocery = (name, amount, unit, extra = {}) => ({
 
 test('grocery rows add up the same thing', () => {
   const { open, ticked } = groceryRows([
-    grocery('Flour', 500, 'g', { recipeTitle: 'Bread' }),
+    grocery('Flour', 500, 'g', { recipeId: 'bread', recipeTitle: 'Bread' }),
     grocery('milk', null, ''),
-    grocery('flour ', 200, 'g', { recipeTitle: 'Pancakes', createdAt: '2026-12-01T11:00:00.000Z' }),
+    grocery('flour ', 200, 'g', { recipeId: 'pancakes', recipeTitle: 'Pancakes', createdAt: '2026-12-01T11:00:00.000Z' }),
     grocery('Flour', 1, 'kg'),
     grocery('Eggs', 2, '', { tickedAt: '2026-12-02T10:00:00.000Z' }),
     grocery('eggs', 4, '', { createdAt: '2026-12-01T12:00:00.000Z' }),
     grocery('Milk', null, '', { addedBy: 'lena', createdAt: '2026-12-01T13:00:00.000Z' }),
   ], 'me');
-  // The last added on top. Written by hand without an amount, each milk is a line of its own (as on paper); with
-  // amounts, the same thing adds up
+  // The last added on top. Written by hand, each milk is a line of its own (as on paper); a recipe's flour adds up
   assert.deepEqual(open.map((row) => [row.name, row.amount, row.unit, row.items.length]), [
     ['Milk', null, '', 1],
     ['eggs', 4, '', 1],
@@ -688,6 +687,66 @@ test('grocery rows add up the same thing', () => {
   assert.deepEqual(open[0].addedBy, ['lena']);
   // Ticked off ones are a row of their own
   assert.deepEqual(ticked.map((row) => [row.name, row.amount]), [['Eggs', 2]]);
+});
+
+test('grocery rows written by hand never add up, a recipe\'s do', () => {
+  const { open } = groceryRows([
+    grocery('Flour', 500, 'g', { id: 'a', createdAt: '2026-12-01T10:00:00.000Z' }),
+    grocery('flour', 200, 'g', { id: 'b', createdAt: '2026-12-01T11:00:00.000Z' }),
+    grocery('Flour', 300, 'g', { id: 'c', recipeId: 'bread', recipeTitle: 'Bread', createdAt: '2026-12-01T12:00:00.000Z' }),
+    grocery('Flour', 100, 'g', { id: 'd', recipeId: 'cake', recipeTitle: 'Cake', createdAt: '2026-12-01T13:00:00.000Z' }),
+  ], null, { order: 'newestLast' });
+  assert.deepEqual(open.map((row) => [row.name, row.amount]), [['Flour', 500], ['flour', 200], ['Flour', 400]]);
+});
+
+test('a position between two others', () => {
+  const sorted = (list) => [...list].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const a = '2026-12-01T10:00:00.000Z';
+  const b = '2026-12-01T10:00:00.001Z';
+  // Neighbours, a prefix, far apart, and many written into one gap, always above and below the same way
+  for (const [above, below] of [[a, b], [a, a + 'P'], [a, '2026-12-09T10:00:00.000Z'], ['2026-12-01T10W', '2026-12-01T10X']]) {
+    let low = above;
+    for (let i = 0; i < 60; i++) {
+      const between = positionBetween(low, below);
+      assert.ok(low < between && between < below, `${low} < ${between} < ${below}`);
+      low = between;
+    }
+    let high = below;
+    for (let i = 0; i < 60; i++) {
+      const between = positionBetween(above, high);
+      assert.ok(above < between && between < high, `${above} < ${between} < ${high}`);
+      high = between;
+    }
+  }
+  // Written anywhere, many times: each lands exactly where it was written, and the list stays in order
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const list = [a, '2026-12-01T11:00:00.000Z', '2026-12-02T09:30:00.000Z'];
+  for (let i = 0; i < 400; i++) {
+    const at = Math.floor(random() * list.length);
+    const made = positionBetween(list[at], list[at + 1] ?? null);
+    list.splice(at + 1, 0, made);
+    assert.deepEqual(sorted(list), list);
+    assert.ok(!made.endsWith('!'));
+  }
+  assert.ok(Math.max(...list.map((p) => p.length)) < 120);
+  // A row's position is its last item's; an item without one is where it was added
+  assert.equal(rowPosition({ items: [grocery('x', null, '', { position: 'b' }), grocery('y', null, '', { position: 'c' })] }), 'c');
+  assert.equal(rowPosition({ items: [grocery('x', null, '', { createdAt: a })] }), a);
+  // Added between two rows: one after another, all between; at the end, where they were added
+  const placed = addedTimes(3, Date.parse(a), { after: a, before: b });
+  assert.deepEqual(sorted([a, b, ...placed.map((t) => t.position)]), [a, ...placed.map((t) => t.position), b]);
+  assert.deepEqual(addedTimes(2, Date.parse(a)).map((t) => t.position), [a, b]);
+  assert.deepEqual(addedTimes(1, Date.parse(b), { after: a, before: null }).map((t) => t.position), [b]);
+});
+
+test('grocery rows in their place, also one written between two', () => {
+  const { open } = groceryRows([
+    grocery('Salt', null, '', { id: 's', createdAt: '2026-12-01T10:00:00.000Z' }),
+    grocery('Cocoa', null, '', { id: 'c', createdAt: '2026-12-01T11:00:00.000Z' }),
+    grocery('Eggs', null, '', { id: 'e', createdAt: '2026-12-02T10:00:00.000Z', position: positionBetween('2026-12-01T10:00:00.000Z', '2026-12-01T11:00:00.000Z') }),
+  ], null, { order: 'newestLast' });
+  assert.deepEqual(open.map((row) => row.name), ['Salt', 'Eggs', 'Cocoa']);
 });
 
 test('grocery rows added together keep their order', () => {

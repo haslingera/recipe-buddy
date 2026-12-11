@@ -101,6 +101,8 @@ type RemoteGrocery = {
   recipe_id: string | null;
   recipe_title: string | null;
   ticked_at: string | null;
+  /** Null from a server that doesn't have positions yet. */
+  position: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -231,6 +233,7 @@ async function uploadGroceries(store: SyncStore, touched: Touched) {
       p_recipe_id: item.recipeId,
       p_recipe_title: item.recipeTitle,
       p_ticked_at: item.tickedAt,
+      p_position: item.position,
       p_created_at: item.createdAt,
       p_updated_at: item.updatedAt,
       p_deleted_at: item.deletedAt,
@@ -264,6 +267,7 @@ async function downloadGroceries(store: SyncStore, userId: string) {
         recipeTitle: row.recipe_title,
         addedBy: row.user_id,
         tickedAt: row.ticked_at ? iso(row.ticked_at) : null,
+        position: row.position ?? iso(row.created_at),
         createdAt: iso(row.created_at),
         updatedAt: iso(row.updated_at),
         deletedAt: row.deleted_at ? iso(row.deleted_at) : null,

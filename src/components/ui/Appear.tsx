@@ -1,11 +1,21 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 
 import { motion } from '@/theme';
 import { Animated } from './animated';
 
-/** Whether the person asked their device to reduce motion. Animations then jump to their end state. */
+/**
+ * Inside it, motion jumps to its end as with reduced motion: for a part of the app nobody can see, such as a tab while
+ * another is shown (its tab's layout sets it), so what changes there on leaving is already in place on coming back.
+ */
+export const MotionUnseen = createContext(false);
+
+/**
+ * Whether animations should jump to their end state: the person asked their device to reduce motion, or nobody can see
+ * them (`MotionUnseen`).
+ */
 export function useReduceMotion(): boolean {
+  const unseen = useContext(MotionUnseen);
   const [reduce, setReduce] = useState(() =>
     Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false,
   );
@@ -20,7 +30,7 @@ export function useReduceMotion(): boolean {
     };
   }, []);
 
-  return reduce;
+  return reduce || unseen;
 }
 
 type Props = {
@@ -32,34 +42,40 @@ type Props = {
   duration?: number;
   /** Plays again whenever this changes, e.g. each time a screen comes back into view. The content stays mounted. */
   replay?: number;
+  /** Fades back out and moves the same way (after `delay`), from wherever it is: for content folded away before its room closes. */
+  leaving?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Fades its content in and lets it rise a little when it first shows, and again whenever `replay` changes. */
-export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, style }: Props) {
+export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, leaving = false, style }: Props) {
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(reduce ? 1 : 0));
 
-  // Back to the start first; the effect below, which runs after this one, then plays it
+  // Back to the start first when `replay` changes; the effect below, which runs after this one, then plays it. Motion
+  // coming back (a tab shown again) plays nothing: what is there already stays as it is
+  const played = useRef(replay);
   useEffect(() => {
+    if (played.current === replay) return;
+    played.current = replay;
     if (!reduce) progress.setValue(0);
   }, [replay, reduce, progress]);
 
   useEffect(() => {
     if (reduce) {
-      progress.setValue(1);
+      progress.setValue(leaving ? 0 : 1);
       return;
     }
     const animation = Animated.timing(progress, {
-      toValue: 1,
+      toValue: leaving ? 0 : 1,
       duration,
       delay,
-      easing: Easing.out(Easing.cubic),
+      easing: leaving ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();
     return () => animation.stop();
-  }, [reduce, progress, delay, duration, replay]);
+  }, [reduce, progress, delay, duration, replay, leaving]);
 
   return (
     <Animated.View

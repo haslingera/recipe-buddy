@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { GroceryInput, GroceryItem } from '@/types/recipe';
+import { addedTimes } from '@/lib/groceries';
+import type { GroceryInput, GroceryItem, GroceryPlace } from '@/types/recipe';
 
 import type { SyncGroceryItem } from './repository';
 
@@ -17,6 +18,7 @@ type GroceryRow = {
   added_by: string | null;
   ticked_at: string | null;
   collection_id: string | null;
+  position: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -35,6 +37,7 @@ function toItem(row: GroceryRow): GroceryItem {
     addedBy: row.added_by,
     tickedAt: row.ticked_at,
     collectionId: row.collection_id,
+    position: row.position ?? row.created_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -44,12 +47,12 @@ function toSyncItem(row: GroceryRow): SyncGroceryItem {
   return { ...toItem(row), deletedAt: row.deleted_at };
 }
 
-const columns = `(id, name, amount, unit, recipe_id, recipe_title, added_by, ticked_at, collection_id, created_at, updated_at,
-  deleted_at, changed, on_account)`;
+const columns = `(id, name, amount, unit, recipe_id, recipe_title, added_by, ticked_at, collection_id, position, created_at,
+  updated_at, deleted_at, changed, on_account)`;
 
 async function insert(db: SQLiteDatabase, item: SyncGroceryItem, changed: 0 | 1, onAccount: 0 | 1, replace = false) {
   await db.runAsync(
-    `INSERT ${replace ? 'OR REPLACE ' : ''}INTO groceries ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT ${replace ? 'OR REPLACE ' : ''}INTO groceries ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     item.id,
     item.name,
     item.amount,
@@ -59,6 +62,7 @@ async function insert(db: SQLiteDatabase, item: SyncGroceryItem, changed: 0 | 1,
     item.addedBy,
     item.tickedAt,
     item.collectionId,
+    item.position,
     item.createdAt,
     item.updatedAt,
     item.deletedAt,
@@ -68,24 +72,34 @@ async function insert(db: SQLiteDatabase, item: SyncGroceryItem, changed: 0 | 1,
 }
 
 export async function listGroceries(db: SQLiteDatabase): Promise<GroceryItem[]> {
-  const rows = await db.getAllAsync<GroceryRow>('SELECT * FROM groceries WHERE deleted_at IS NULL ORDER BY created_at');
+  // The screens put them in order (`groceryRows`), as plain text, which SQLite's own order is too
+  const rows = await db.getAllAsync<GroceryRow>(
+    'SELECT * FROM groceries WHERE deleted_at IS NULL ORDER BY COALESCE(position, created_at)',
+  );
   return rows.map(toItem);
 }
 
-export async function addGroceries(db: SQLiteDatabase, items: GroceryInput[], collectionId: string | null) {
-  const start = Date.now();
+export async function addGroceries(
+  db: SQLiteDatabase,
+  items: GroceryInput[],
+  collectionId: string | null,
+  place?: GroceryPlace,
+): Promise<GroceryItem[]> {
+  const times = addedTimes(items.length, Date.now(), place);
+  const added = items.map((input, index) => ({
+    ...input,
+    id: Crypto.randomUUID(),
+    addedBy: null,
+    tickedAt: null,
+    collectionId,
+    position: times[index].position,
+    createdAt: times[index].createdAt,
+    updatedAt: times[index].createdAt,
+  }));
   await db.withTransactionAsync(async () => {
-    for (const [index, input] of items.entries()) {
-      // A millisecond apart, so the list keeps the order they were added in
-      const now = new Date(start + index).toISOString();
-      await insert(
-        db,
-        { ...input, id: Crypto.randomUUID(), addedBy: null, tickedAt: null, collectionId, createdAt: now, updatedAt: now, deletedAt: null },
-        1,
-        0,
-      );
-    }
+    for (const item of added) await insert(db, { ...item, deletedAt: null }, 1, 0);
   });
+  return added;
 }
 
 export async function tickGroceries(db: SQLiteDatabase, ids: string[], ticked: boolean) {

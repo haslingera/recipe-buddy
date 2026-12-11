@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { pageStackOptions, tabPage, useBarTitle } from '@/components/navigation/pageStack';
+import { MotionUnseen } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 
 // Each tab's stack starts on its own page; a page opened from a link starts above it, so back leads there. The groups
@@ -44,10 +45,12 @@ export default function TabStack({ segment }: { segment: string }) {
     [segment, t, barTitle],
   );
 
-  if (Platform.OS !== 'web') return stack;
+  // While hidden, what changes in it (ticked groceries going behind their switch as the list is left) moves at once
+  const unseen = <MotionUnseen.Provider value={!focused}>{stack}</MotionUnseen.Provider>;
+  if (Platform.OS !== 'web') return unseen;
   // A hidden tab keeps its layout on the web (see `detachInactiveScreens` in the tabs' layout): it is only not drawn,
   // which also takes it out of reach of a tap, the keyboard and a screen reader
-  return <View style={[styles.tab, !focused && styles.hidden]}>{stack}</View>;
+  return <View style={[styles.tab, !focused && styles.hidden]}>{unseen}</View>;
 }
 
 const styles = StyleSheet.create({

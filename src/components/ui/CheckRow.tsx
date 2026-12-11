@@ -275,6 +275,8 @@ const trailingRow = {
   small: { height: rowHeight, room: rowRoom },
   row: { height: smallRowHeight, room: (smallRowHeight - mark) / 2 },
 };
+/** Above and below a row's mark in a list of `trailingSize="row"` rows: half the step between two marks. */
+export const rowMarkRoom = trailingRow.row.room;
 // The line heights of the text, default and small
 const line = 24;
 const smallLine = 23;

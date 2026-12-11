@@ -1,13 +1,13 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
-export { Appear, useReduceMotion } from './Appear';
+export { Appear, MotionUnseen, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
-export { CheckMark, CheckRow } from './CheckRow';
-export { ChipDock } from './ChipDock';
+export { CheckMark, CheckRow, rowMarkRoom } from './CheckRow';
+export { DockedLine } from './DockedLine';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
@@ -46,7 +46,7 @@ export { Menu, type MenuAction } from './Menu';
 export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
-export { PageSubmit, usePageSubmitRoom, useTitleRoom } from './PageSubmit';
+export { PageSubmit, usePageSubmitRoom } from './PageSubmit';
 export { Panes } from './Panes';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';

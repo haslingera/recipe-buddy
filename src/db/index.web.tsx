@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie';
 import * as Crypto from 'expo-crypto';
 import type { ReactNode } from 'react';
 
+import { addedTimes } from '@/lib/groceries';
 import { profiled } from '@/lib/testProfile';
 import type { Cookbook, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
@@ -85,6 +86,18 @@ function getDatabase(): RecipeDatabase {
     database
       .version(6)
       .stores({ recipes: 'id, updatedAt, changed', images: 'id', cookbooks: 'id, changed', groceries: 'id, changed' });
+    // Where a grocery item is in the list, so one can be written between two rows; until now, when it was added
+    database
+      .version(7)
+      .stores({ recipes: 'id, updatedAt, changed', images: 'id', cookbooks: 'id, changed', groceries: 'id, changed' })
+      .upgrade((transaction) =>
+        transaction
+          .table<StoredGrocery>('groceries')
+          .toCollection()
+          .modify((item) => {
+            item.position ||= item.createdAt;
+          }),
+      );
   }
   return database;
 }
@@ -152,11 +165,12 @@ function toCookbook({ deletedAt, changed, onAccount, ...cookbook }: StoredCookbo
 }
 
 function toGrocery({ deletedAt, changed, onAccount, ...item }: StoredGrocery): GroceryItem {
-  return item;
+  // Stored before there were positions (and not yet through version 7): where it was, by when it was added
+  return { ...item, position: item.position || item.createdAt };
 }
 
 function toSyncGrocery({ changed, onAccount, ...item }: StoredGrocery): SyncGroceryItem {
-  return item;
+  return { ...item, position: item.position || item.createdAt };
 }
 
 function toSyncCookbook({ changed, onAccount, ...cookbook }: StoredCookbook): SyncCookbook {
@@ -342,27 +356,22 @@ const repository: RecipeRepository = {
   listGroceries: async () =>
     (await getDatabase().groceries.toArray())
       .filter((item) => !item.deletedAt)
-      .map(toGrocery)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-  addGroceries: async (items, collectionId) => {
-    const start = Date.now();
-    // A millisecond apart, so the list keeps the order they were added in
-    const at = (index: number) => new Date(start + index).toISOString();
-    await getDatabase().groceries.bulkAdd(
-      items.map((input, index) => ({
-        ...input,
-        id: Crypto.randomUUID(),
-        addedBy: null,
-        tickedAt: null,
-        collectionId,
-        createdAt: at(index),
-        updatedAt: at(index),
-        deletedAt: null,
-        changed: 1 as const,
-        onAccount: 0 as const,
-      })),
-    );
+      .map(toGrocery),
+  addGroceries: async (items, collectionId, place) => {
+    const times = addedTimes(items.length, Date.now(), place);
+    const added = items.map((input, index) => ({
+      ...input,
+      id: Crypto.randomUUID(),
+      addedBy: null,
+      tickedAt: null,
+      collectionId,
+      position: times[index].position,
+      createdAt: times[index].createdAt,
+      updatedAt: times[index].createdAt,
+    }));
+    await getDatabase().groceries.bulkAdd(added.map((item) => ({ ...item, deletedAt: null, changed: 1 as const, onAccount: 0 as const })));
     notify('groceries');
+    return added;
   },
   tickGroceries: async (ids, ticked) => {
     const now = new Date().toISOString();

@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 9;
+const DATABASE_VERSION = 10;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -115,6 +115,15 @@ export async function migrateDb(db: SQLiteDatabase) {
       ALTER TABLE recipes ADD COLUMN translations TEXT NOT NULL DEFAULT '{}';
     `);
     version = 9;
+  }
+
+  if (version === 9) {
+    // Where a grocery item is in the list, so one can be written between two rows; until now, when it was added
+    await db.execAsync(`
+      ALTER TABLE groceries ADD COLUMN position TEXT;
+      UPDATE groceries SET position = created_at;
+    `);
+    version = 10;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

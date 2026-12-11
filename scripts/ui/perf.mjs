@@ -115,11 +115,11 @@ const scenarios = {
     },
   },
   add: {
-    about: 'Grocery list: tapping the empty line, and the window shrinking for a phone keyboard as a browser does',
+    about: 'Grocery list: tapping the line to write in, and the window shrinking for a phone keyboard as a browser does',
     state: 'groceries.list',
     after: 1000,
     act: async (page) => {
-      await page.getByRole('textbox', { name: 'Add…' }).tap({ timeout: 5000 });
+      await page.getByRole('textbox', { name: 'What do you need?' }).tap({ timeout: 5000 });
       // Android Chrome makes the page smaller once the keyboard is up; no keyboard comes up here
       await page.waitForTimeout(120);
       const { width, height } = page.viewportSize();

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type R
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, SheetPresence, TagField, Text, TextField, type TextFieldRef, useCompact, usePageSubmitRoom, useReorder, useTitleRoom, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -722,7 +722,16 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
 
   const compact = useCompact();
   const submitRoom = usePageSubmitRoom();
-  const titleRoom = useTitleRoom();
+  const saveButtonNode = (
+    <PageSubmit
+      ref={saveButton}
+      label={saving ? t('form.saving') : submitLabel}
+      hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
+      onPress={submit}
+      busy={saving}
+      error={compact ? error : null}
+    />
+  );
 
   // Which collection it goes into, and (from 640px, where the button is at the top) a problem with saving
   const footer =
@@ -742,21 +751,11 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
       <View style={styles.flex}>
         <Screen
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
-          // The one Save button, always in reach: docked at the bottom on a phone, at the top right from 640px
-          over={
-            <PageSubmit
-              ref={saveButton}
-              label={saving ? t('form.saving') : submitLabel}
-              hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
-              onPress={submit}
-              busy={saving}
-              error={compact ? error : null}
-              onLayout={titleRoom.measure}
-            />
-          }
+          // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the
+          // title's line at the top right, scrolling with it
+          over={compact ? saveButtonNode : undefined}
         >
-          {/* The title keeps clear of the Save button beside it from 640px */}
-          <PageHeader title={heading} trailing={compact ? undefined : titleRoom.spacer} />
+          <PageHeader title={heading} action={compact ? undefined : saveButtonNode} />
           {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
               photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
               twelve, with the photo first. The description and source always span all twelve */}

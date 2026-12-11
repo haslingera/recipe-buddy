@@ -24,6 +24,7 @@ import {
 
 import { colors, pagePadding, pageWidth } from '@/theme';
 
+import { useReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
@@ -34,8 +35,6 @@ import { PageScrollContext, type PageScroll } from './scrollContext';
 import { useWindowWidth } from './useCompact';
 
 type ViewHandle = ComponentRef<typeof View>;
-// React Native Web's scroll view: its scrolling element and the element its content is laid out in
-type WebScrollHandle = { getScrollableNode?: () => HTMLElement | null; getInnerViewNode?: () => HTMLElement | null };
 type Watched = { title: string; ref: RefObject<ViewHandle | null> };
 
 /** How a large title tells its page about itself. Returns how to take that back. */
@@ -52,10 +51,6 @@ export function useTitlePassed() {
 // Where the web bar starts its title: 4px after the left slot, which holds the back button
 const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
 
-/** How near its end a page still counts as being at its end. */
-const endSlack = 4;
-/** How long a page follows its end after something was added there: while the new row's room opens. */
-const followTime = 600;
 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
@@ -67,21 +62,17 @@ const followTime = 600;
  */
 export function useCollapsingTitle({
   back = true,
-  anchorEnd = false,
-  endKey,
+  glideKey,
 }: {
   back?: boolean;
-  anchorEnd?: boolean;
-  /** For a page anchored at its end: changes whenever something is added at the end, which the page then follows. */
-  endKey?: unknown;
+  /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
+  glideKey?: unknown;
 } = {}) {
   const width = useWindowWidth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef(0);
   const offset = useRef(0);
   const content = useRef(0);
-  // Until when the page follows its end as it grows (something was just added there, see `endKey`)
-  const followUntil = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const covered = useRef(0);
   const pageScroll = useRef<PageScroll>({
@@ -136,29 +127,16 @@ export function useCollapsingTitle({
   const contentStart = Math.max(0, (width - pageWidth) / 2) + pagePadding;
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
-  // Known at once, before the scroll event says so, so the next change can tell whether the page is still at its end
-  const toEnd = () => {
-    offset.current = Math.max(0, content.current - viewport.current);
-    // A browser's end counts what is moved down for a moment (the content gliding to its place after the window changed
-    // height, `Screen`), which would scroll the page by that much at once: its end there is where the content's own
-    // layout ends, read from the page as it is now
-    const web = Platform.OS === 'web' ? (scroll.current as unknown as WebScrollHandle | null) : null;
-    const frame = web?.getScrollableNode?.();
-    const inner = web?.getInnerViewNode?.();
-    if (frame && inner) {
-      offset.current = Math.max(0, inner.offsetHeight - frame.clientHeight);
-      frame.scrollTop = offset.current;
-      return;
-    }
-    scroll.current?.scrollToEnd({ animated: false });
-  };
 
+  // Glides to the top each time `glideKey` changes (jumps there with reduced motion)
+  const reduce = useReduceMotion();
+  const glideSeen = useRef(glideKey);
   useEffect(() => {
-    if (!anchorEnd || !content.current) return;
-    followUntil.current = Date.now() + followTime;
-    offset.current = Math.max(0, content.current - viewport.current);
-    scroll.current?.scrollToEnd({ animated: false });
-  }, [anchorEnd, endKey]);
+    if (glideSeen.current === glideKey) return;
+    glideSeen.current = glideKey;
+    offset.current = 0;
+    scroll.current?.scrollTo({ y: 0, animated: !reduce });
+  }, [glideKey, reduce]);
 
   return {
     scrollProps: {
@@ -172,18 +150,11 @@ export function useCollapsingTitle({
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {
-        const atEnd = offset.current + viewport.current >= content.current - endSlack;
         viewport.current = event.nativeEvent.layout.height;
-        // A page anchored at its end stays there while it gets shorter (a phone's keyboard in a browser)
-        if (anchorEnd && atEnd) toEnd();
       },
       onContentSizeChange: (_width: number, height: number) => {
         floatingContentResized(height > viewport.current + 1);
-        // A page anchored at its end (the grocery list on a phone) opens there, and follows what is added there while
-        // its room opens, so what was just added is always in view
-        const first = !content.current;
         content.current = height;
-        if (anchorEnd && (first || Date.now() < followUntil.current)) toEnd();
       },
     },
     wrap: (children: ReactNode) => (
