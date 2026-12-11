@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
@@ -219,7 +219,12 @@ function useCheckProgress(checked: boolean, filled: boolean) {
     const id = draw.addListener(({ value }) => setDrawn(value));
     return () => draw.removeListener(id);
   }, [draw]);
+  // Where they are going (or are): a row that arrives already ticked, or isn't, doesn't animate to where it is, which
+  // would run every frame for a third of a second, for every row on the page (a render of each mark on the web)
+  const target = useRef({ fill: filled, draw: checked });
   useEffect(() => {
+    if (target.current.fill === filled && target.current.draw === checked && !reduce) return;
+    target.current = { fill: filled, draw: checked };
     if (reduce) {
       fill.setValue(filled ? 1 : 0);
       draw.setValue(checked ? 1 : 0);

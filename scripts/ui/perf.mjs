@@ -6,7 +6,7 @@
 //   npm run ui:perf -- --out <folder>                                  the baseline: every scenario, 3 runs each
 //   npm run ui:perf -- --scenarios tick,fold --against <folder>/results.json --out <folder2>
 //
-// --scenarios  comma separated, default all: scroll, navbar, tick, fold
+// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, add
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
 // --dpr        the screen's pixel ratio (default 1; a phone's is 2.6 or so, which makes paint count far more here)
@@ -85,6 +85,28 @@ const scenarios = {
       await fold.tap({ timeout: 5000 });
       await page.waitForTimeout(900);
       await fold.tap({ timeout: 5000 });
+    },
+  },
+  tabs: {
+    about: 'From the overview to the grocery list and back by the tab bar (the add button goes out and comes back)',
+    state: 'overview.list',
+    after: 900,
+    act: async (page) => {
+      await page.getByRole('tab', { name: /Grocery list/ }).tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await page.getByRole('tab', { name: /Recipes/ }).tap({ timeout: 5000 });
+    },
+  },
+  add: {
+    about: 'Grocery list: tapping the empty line, and the window shrinking for a phone keyboard as a browser does',
+    state: 'groceries.list',
+    after: 1000,
+    act: async (page) => {
+      await page.getByRole('textbox', { name: 'Add…' }).tap({ timeout: 5000 });
+      // Android Chrome makes the page smaller once the keyboard is up; no keyboard comes up here
+      await page.waitForTimeout(120);
+      const { width, height } = page.viewportSize();
+      await page.setViewportSize({ width, height: height - 330 });
     },
   },
 };

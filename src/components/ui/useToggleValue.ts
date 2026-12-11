@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform } from 'react-native';
 
 import { motion } from '@/theme';
@@ -14,22 +14,31 @@ import { useReduceMotion } from './Appear';
 export function useToggleValue(on: boolean, duration: number = motion.dock, from: boolean = on, native = false): Animated.Value {
   const reduce = useReduceMotion();
   const [value] = useState(() => new Animated.Value(from ? 1 : 0));
+  // Where it is going (or is). A timing to where the value already is would still run every frame of its duration, which
+  // on the web means a render of every animated view using it: on a page with a row per recipe, one per row and frame
+  const target = useRef(from ? 1 : 0);
+  const running = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
+    const next = on ? 1 : 0;
+    if (target.current === next && !reduce) return;
+    target.current = next;
+    running.current?.stop();
+    running.current = null;
     if (reduce) {
-      value.setValue(on ? 1 : 0);
+      value.setValue(next);
       return;
     }
-    const animation = Animated.timing(value, {
-      toValue: on ? 1 : 0,
+    running.current = Animated.timing(value, {
+      toValue: next,
       duration,
       // Arriving eases out, leaving eases in and out, so a leaving thing doesn't look hurried
       easing: on ? Easing.out(Easing.cubic) : Easing.inOut(Easing.cubic),
       useNativeDriver: native && Platform.OS !== 'web' ? true : false,
     });
-    animation.start();
-    return () => animation.stop();
+    running.current.start();
   }, [on, duration, native, reduce, value]);
+  useEffect(() => () => running.current?.stop(), []);
 
   return value;
 }
