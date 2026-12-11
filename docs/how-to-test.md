@@ -54,6 +54,12 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
   interaction recorded frame by frame (a filmstrip with times, a video) and every layout shift the browser saw.
 - `npm run ui:diff -- --before <folder> --after <folder> --out <folder>`: two `ui:shoot` folders compared, listing
   which states look different, with before | after | difference for each.
+- `npm run ui:perf -- --out <folder>`: how smoothly the web app animates on a slow phone. It plays the heavy
+  interactions (`scroll`, `navbar`, `tick`, `fold`) on a production build with the CPU 4× slower, and reports the
+  frames shown on time, the missed frames and the main thread's script, style and layout time, as the median of 3 runs.
+  Keep the first run's `results.json` and pass it as `--against` to a later run to see each change; `--dist` reuses the
+  build an earlier run exported. Headless Chromium paints without a GPU, so it measures the main thread well and paint
+  only roughly; a change that is smoother here still gets a "check on Android".
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 

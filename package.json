@@ -61,7 +61,8 @@
     "ui:motion": "node --no-warnings scripts/ui/motion.mjs",
     "ui:compare": "node --no-warnings scripts/ui/compare.mjs",
     "ui:mock-kit": "node --no-warnings scripts/ui/mock-kit.mjs",
-    "ui:diff": "node --no-warnings scripts/ui/diff.mjs"
+    "ui:diff": "node --no-warnings scripts/ui/diff.mjs",
+    "ui:perf": "node --no-warnings scripts/ui/perf.mjs"
   },
   "private": true
 }

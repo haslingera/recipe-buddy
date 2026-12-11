@@ -66,6 +66,21 @@ Check against the spec (the mock's motion notes, `docs/design/motion.md`):
 
 Web only: Reanimated on iOS and Android runs on the UI thread, and the keyboard, gestures and haptics don't exist here. Whatever you can't see here goes on the "check on Android" list in the pull request, and gets a Maestro flow as `docs/android.md` describes (CLAUDE.md, "Before calling it done").
 
+## Performance: `npm run ui:perf`
+
+For a change made to make motion smoother (or one that might make it slower: more animated values, a new scroll
+handler), measure before and after instead of judging by eye, which on this machine sees no difference:
+
+```bash
+npm run ui:perf -- --out <scratchpad>/perf-before
+npm run ui:perf -- --dist <path the report names> --against <scratchpad>/perf-before/results.json --out <scratchpad>/perf-after
+```
+
+`--dist` only for a build of the same code; after changing code leave it out, so the current code is exported. Pick
+scenarios with `--scenarios tick,fold`. A scenario is in `scripts/ui/perf.mjs`; add one there for an interaction it
+doesn't cover yet. Read the table (frames on time, missed frames, script and layout time) and the list of where the long
+frames spent their time.
+
 ## 4. Then a second look
 
 When it looks right to you, run the `ui-reviewer` agent with the mock path, the sheet and filmstrip paths and the changed files. It hasn't watched you build it, so it sees what you have stopped seeing.
