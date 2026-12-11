@@ -62,6 +62,16 @@ test('cooking mode shows what each step uses and starts a timer from a time in t
   await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();
   await expect(chip).toHaveCount(0);
 
+  // The page glides to the timer's step; the switch is pressed once it has come to rest
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const y = (await cooking.boundingBox())?.y ?? -1;
+      const still = y === last;
+      last = y;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
   await cooking.click();
   await expect(cooking).not.toBeChecked();
   expect(errors).toEqual([]);
