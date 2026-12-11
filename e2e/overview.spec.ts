@@ -45,6 +45,16 @@ test('the tabs lead to their pages', async ({ page }) => {
 test('a tab opens where it was left, and choosing it again goes to its start', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
+  // The saved recipe opens in the Recipes tab (not in a second set of tabs over the form): its tab leads to the overview
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(curry.title)).toBeVisible();
+  // A page over the tabs names the tab it goes back to
+  await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole('button', { name: 'Back to My recipes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to My recipes' }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/cookbooks');
   await page.getByRole('button', { name: 'Add cookbook' }).first().click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Weeknight dinners');

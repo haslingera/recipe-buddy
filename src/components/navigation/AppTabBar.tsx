@@ -23,7 +23,7 @@ function showTab(navigation: Navigation, place: Place, key: TabKey) {
 
 /**
  * Opens a recipe at a step, from anywhere (a timer's chip or notification): in the Recipes tab, over the overview.
- * When that recipe is already in front there, it only scrolls to the step.
+ * When that recipe is already in front, in any tab, it only scrolls to the step.
  */
 export function useOpenRecipeAt() {
   const navigation = useNavigationContainerRef();
@@ -32,7 +32,10 @@ export function useOpenRecipeAt() {
       setStepTarget(recipeId, step);
       const place = placeOf(navigation.getRootState());
       const top = place.page;
-      if (place.tab === 'recipes' && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
+      // That recipe in front, in whichever tab: it only scrolls there
+      if (place.tab && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
+      // A page over the tabs (the form) is left first, so the recipe opens in the tabs rather than over it
+      if (!place.tab && router.canDismiss()) router.dismissAll();
       router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
     },
     [navigation],

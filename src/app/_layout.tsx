@@ -1,12 +1,13 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AppTabBar } from '@/components/navigation/AppTabBar';
-import { pageStackOptions, useBarTitle } from '@/components/navigation/pageStack';
+import { pageStackOptions, tabTitle, useBarTitle } from '@/components/navigation/pageStack';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
@@ -68,7 +69,11 @@ function AppStack() {
   return (
     <Stack screenOptions={pageStackOptions}>
       {/* The four tabs, each with its own stack of pages (src/app/(tabs)/) */}
-      <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none' }} />
+      {/* Its title names "back" on the pages over it: the tab they were opened from */}
+      <Stack.Screen
+        name="(tabs)"
+        options={({ route }) => ({ headerShown: false, animation: 'none', title: tabTitle(t, getFocusedRouteNameFromRoute(route)) })}
+      />
       {/* Pages for one task or opened from outside: over the tabs, without the tab bar. These show their title in the
           bar on a phone and large in the content (PageHeader) from 640px. `title` also names "back" */}
       <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />

@@ -6,6 +6,7 @@ import { SignInSteps } from '@/components/account/SignInSteps';
 import { AvatarStack, Button, Card, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
 import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
+import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { namesLine, showCollection } from '@/lib/collections';
@@ -69,7 +70,7 @@ export default function InviteScreen() {
       router.replace(`/join?collection=${answer.data}`);
     } else {
       syncNow();
-      router.replace('/');
+      openInTabs('/');
     }
   }, [account, token, name, syncNow, repository]);
 
@@ -125,7 +126,7 @@ export default function InviteScreen() {
             label: t('invite.open'),
             onPress: () => {
               if (info.collectionId) showCollection(account.userId, info.collectionId);
-              router.replace('/');
+              openInTabs('/');
             },
           }}
         />
