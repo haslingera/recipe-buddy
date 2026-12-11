@@ -34,6 +34,8 @@ import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
 
 type ViewHandle = ComponentRef<typeof View>;
+// React Native Web's scroll view: its scrolling element and the element its content is laid out in
+type WebScrollHandle = { getScrollableNode?: () => HTMLElement | null; getInnerViewNode?: () => HTMLElement | null };
 type Watched = { title: string; ref: RefObject<ViewHandle | null> };
 
 /** How a large title tells its page about itself. Returns how to take that back. */
@@ -137,6 +139,17 @@ export function useCollapsingTitle({
   // Known at once, before the scroll event says so, so the next change can tell whether the page is still at its end
   const toEnd = () => {
     offset.current = Math.max(0, content.current - viewport.current);
+    // A browser's end counts what is moved down for a moment (the content gliding to its place after the window changed
+    // height, `Screen`), which would scroll the page by that much at once: its end there is where the content's own
+    // layout ends, read from the page as it is now
+    const web = Platform.OS === 'web' ? (scroll.current as unknown as WebScrollHandle | null) : null;
+    const frame = web?.getScrollableNode?.();
+    const inner = web?.getInnerViewNode?.();
+    if (frame && inner) {
+      offset.current = Math.max(0, inner.offsetHeight - frame.clientHeight);
+      frame.scrollTop = offset.current;
+      return;
+    }
     scroll.current?.scrollToEnd({ animated: false });
   };
 

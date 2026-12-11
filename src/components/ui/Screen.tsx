@@ -125,16 +125,25 @@ function WindowGlide({ on, children }: { on: boolean; children: ReactNode }) {
     if (Platform.OS !== 'web' || !on || reduce) return;
     const element = node.current as unknown as HTMLElement | null;
     if (!element) return;
-    // Where its end was last seen: scrolling, the window's size and the content's own size move it
+    // How far it is still moved from its place, in the middle of a glide (the transition's value now)
+    const gliding = () => {
+      const current = getComputedStyle(element).transform;
+      return current && current !== 'none' ? new DOMMatrixReadOnly(current).m42 : 0;
+    };
+    // Where its end's own place was last seen, without a glide's move: scrolling, the window's size and the content's
+    // own size move it
     let seen = element.getBoundingClientRect().bottom;
     const look = () => {
-      if (!element.style.transform) seen = element.getBoundingClientRect().bottom;
+      seen = element.getBoundingClientRect().bottom - gliding();
     };
     const resized = () => {
+      // Still on its way from an earlier change (Brave: the keyboard goes, then the toolbar at the bottom comes back,
+      // each a resize of its own): it goes on from where it is now, not from where that glide was taking it
+      const was = seen + gliding();
       element.style.transition = 'none';
       element.style.transform = '';
       const now = element.getBoundingClientRect().bottom;
-      const moved = now - seen;
+      const moved = now - was;
       seen = now;
       if (Math.abs(moved) < 2) return;
       element.style.transform = `translateY(${-moved}px)`;
