@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, photoAspectRatio, radius, spacing } from '@/theme';
 
@@ -12,6 +12,7 @@ import { controlMetrics } from './size';
 import { fillStyle, SurfaceContext } from './surface';
 import { Text } from './Text';
 import { useToggleValue } from './useToggleValue';
+import { Animated } from './animated';
 
 type Props = {
   title: string;

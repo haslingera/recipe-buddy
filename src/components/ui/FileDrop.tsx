@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, spacing } from '@/theme';
 
@@ -9,6 +9,7 @@ import { useFileDrop } from './fileDrop';
 import { DownloadSimpleIcon } from './icons';
 import { useHasTouch } from './interaction';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   /** The line in the middle where a file can be dropped, e.g. "Drop the file here". */

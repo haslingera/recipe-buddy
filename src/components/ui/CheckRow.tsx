@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
@@ -11,6 +11,7 @@ import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, SurfaceContext, useFills } from './surface';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   /** Shown before the label, e.g. a quantity "400 g"; bold unless `valueWeight` is regular. */

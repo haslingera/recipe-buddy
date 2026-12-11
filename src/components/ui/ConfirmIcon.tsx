@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+import { Easing, Platform, StyleSheet, View } from "react-native";
 
 import { motion } from "@/theme";
 
 import { useReduceMotion } from "./Appear";
 import { CheckDrawing, type Icon } from "./icons";
+import { Animated } from "./animated";
 
 type Props = {
   icon: Icon;

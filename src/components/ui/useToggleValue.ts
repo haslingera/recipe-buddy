@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform } from 'react-native';
+import { Easing, Platform } from 'react-native';
 
 import { motion } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 /**
  * A value that glides to 1 while `on` and back to 0 otherwise, quickly and without a bounce. It drives sizes and

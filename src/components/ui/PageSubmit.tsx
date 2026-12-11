@@ -1,6 +1,6 @@
 import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { controlHeight, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -13,6 +13,7 @@ import { useKeyboardShown } from './floating';
 import { usePageScroll, type PageScroll } from './scrollContext';
 import { Text } from './Text';
 import { useCompact } from './useCompact';
+import { Animated } from './animated';
 
 type Props = {
   /** "Save", "Save changes". */

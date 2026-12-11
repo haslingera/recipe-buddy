@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Keyboard, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
@@ -41,6 +41,7 @@ import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
 import { motion, spacing } from '@/theme';
+import { Animated } from '@/components/ui/animated';
 
 /**
  * The grocery list, written like a note on the fridge: the rows still to buy, then an empty line that is always there

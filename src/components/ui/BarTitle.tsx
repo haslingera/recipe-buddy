@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, motion } from '@/theme';
 
@@ -7,6 +7,7 @@ import { useReduceMotion } from './Appear';
 import { CaretDownIcon } from './icons';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 // How far the title rises while it fades in
 const rise = 6;

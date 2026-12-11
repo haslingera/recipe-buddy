@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 type Props = {
   /** How many lines of text it stands in for; the last one is shorter, like the end of a paragraph. */

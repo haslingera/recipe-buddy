@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 
 import { motion } from '@/theme';
+import { Animated } from './animated';
 
 /** Whether the person asked their device to reduce motion. Animations then jump to their end state. */
 export function useReduceMotion(): boolean {

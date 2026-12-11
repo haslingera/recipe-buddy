@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import { motion, pagePadding, spacing } from '@/theme';
@@ -8,6 +8,7 @@ import { Appear, useReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { useDockedAtBottom } from './floating';
 import { Scrim } from './Scrim';
+import { Animated } from './animated';
 
 type Props = {
   options: ChoiceOption[];
