@@ -1,22 +1,22 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
-import { useCompact } from '@/components/ui';
 import { AppTabBar } from '@/components/navigation/AppTabBar';
-import { backHeaderLeft, tabHeaderLeft } from '@/components/navigation/headerButtons';
+import { pageStackOptions, tabTitle, useBarTitle } from '@/components/navigation/pageStack';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
-import { colors, fontFiles, fonts } from '@/theme';
+import { fontFiles } from '@/theme';
 
-// Keeps the recipe list under any screen opened directly via a link, so there is always a way back to it
-export const unstable_settings = { anchor: 'index' };
+// Keeps the tabs under any page opened directly via a link, so there is always a way back to them
+export const unstable_settings = { anchor: '(tabs)' };
 
 const noSubscription = () => () => {};
 
@@ -61,52 +61,31 @@ export default function RootLayout() {
   );
 }
 
-const noTitle = () => null;
-
-// A tab's page (see src/lib/tabs.ts) isn't deeper than the one before it: no back button, no swiping back, and it
-// appears at once when its tab is chosen
-const tabPage = { headerLeft: tabHeaderLeft, headerBackVisible: false, gestureEnabled: false, animation: 'none' } as const;
-
 function AppStack() {
   useTestLogin();
   const { t } = useLanguage();
-  // A phone has the page's title in the bar; from 640px it is large in the content (PageHeader) and the bar has none
-  const barTitle = useCompact() ? undefined : noTitle;
+  const barTitle = useBarTitle();
 
   return (
-    <Stack
-      screenOptions={{
-        headerTransparent: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
-        headerBackTitleStyle: { fontFamily: fonts.body },
-        headerShadowVisible: false,
-        headerTitleAlign: 'left',
-        contentStyle: { backgroundColor: colors.background },
-        // Our back button on the web, the native one on iOS and Android (`headerButtons.tsx`)
-        headerLeft: backHeaderLeft,
-      }}
-    >
-      {/* These pages show their title in the bar on a phone and large in the content (PageHeader) from 640px. `title` also names the tab and "back" */}
-      <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />
-      <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />
-      <Stack.Screen name="groceries" options={{ title: t('groceries.title'), headerTitle: barTitle, ...tabPage }} />
+    <Stack screenOptions={pageStackOptions}>
+      {/* The four tabs, each with its own stack of pages (src/app/(tabs)/) */}
+      {/* Its title names "back" on the pages over it: the tab they were opened from */}
+      <Stack.Screen
+        name="(tabs)"
+        options={({ route }) => ({ headerShown: false, animation: 'none', title: tabTitle(t, getFocusedRouteNameFromRoute(route)) })}
+      />
+      {/* Pages for one task or opened from outside: over the tabs, without the tab bar. These show their title in the
+          bar on a phone and large in the content (PageHeader) from 640px. `title` also names "back" */}
       <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle, ...tabPage }} />
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
       {/* Its title is the collection's name, set by the page */}
       <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="credits" options={{ title: t('credits.title'), headerTitle: barTitle }} />
       <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle') }} />
-      <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />
       <Stack.Screen name="dev/screens" options={{ title: t('atlas.title') }} />
       <Stack.Screen name="dev/frame" options={{ title: '', headerShown: false }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
-      <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
     </Stack>
   );

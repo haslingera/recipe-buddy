@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { Notice, Toggle } from '@/components/ui';
 import { CameraIcon, LinkIcon, StarsIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
+import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { spaceName, useCollections } from '@/lib/collections';
 import { takePendingCookbook } from '@/lib/cookbooks';
@@ -75,7 +76,7 @@ export default function NewRecipeScreen() {
         // Started from a cookbook's page: it goes into that cookbook
         const cookbook = takePendingCookbook();
         if (cookbook) await repository.setCookbooks(id, [cookbook]);
-        router.replace(`/recipe/${id}`);
+        openInTabs(`/recipe/${id}`);
       }}
     />
   );

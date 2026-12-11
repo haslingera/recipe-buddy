@@ -51,6 +51,27 @@ test('cooking mode shows what each step uses and starts a timer from a time in t
   await expect(page.getByText(/of 5 minutes/)).toBeVisible();
   await expect(page.getByText(/^4:5\d$/).first()).toBeVisible();
 
+  // On another tab the running timer is a chip over the tab bar (the recipe stays open, out of view), and the chip
+  // leads back to its step
+  const chip = page.getByRole('button', { name: new RegExp(`^${curry.title}, step 1, .* left$`) });
+  await expect(chip).toHaveCount(0);
+  await page.getByRole('tab', { name: /^Grocery list/ }).click();
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(page.getByRole('tab', { name: 'Recipes' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();
+  await expect(chip).toHaveCount(0);
+
+  // The page glides to the timer's step; the switch is pressed once it has come to rest
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const y = (await cooking.boundingBox())?.y ?? -1;
+      const still = y === last;
+      last = y;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
   await cooking.click();
   await expect(cooking).not.toBeChecked();
   expect(errors).toEqual([]);

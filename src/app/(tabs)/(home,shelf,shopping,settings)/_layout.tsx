@@ -1,0 +1,59 @@
+import { Stack, useIsFocused } from 'expo-router';
+import { useMemo } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { pageStackOptions, tabPage, useBarTitle } from '@/components/navigation/pageStack';
+import { MotionUnseen } from '@/components/ui';
+import { useLanguage } from '@/i18n';
+
+// Each tab's stack starts on its own page; a page opened from a link starts above it, so back leads there. The groups
+// are the tabs (src/lib/tabs.ts): Recipes is "home", so it comes first in the alphabet, which is where a recipe or
+// cookbook opened from a link (or a reload) lands
+export const unstable_settings = {
+  anchor: 'index',
+  shelf: { anchor: 'cookbooks' },
+  shopping: { anchor: 'groceries' },
+  settings: { anchor: 'settings' },
+};
+
+/**
+ * One tab's stack of pages. Its own page comes first (src/app/(tabs)/(<tab>)/); a recipe and a cookbook open in
+ * whichever tab they are opened from (they are in every tab: `recipe/[id]`, `cookbook/[id]` here).
+ */
+export default function TabStack({ segment }: { segment: string }) {
+  const { t } = useLanguage();
+  const barTitle = useBarTitle();
+  const focused = useIsFocused();
+
+  // The tabs navigator renders every tab's layout again on each change of tab; the same element lets React leave the
+  // stack and its pages (a hidden tab's whole page) as they are
+  const stack = useMemo(
+    () => (
+      <Stack screenOptions={pageStackOptions}>
+        {/* A tab's own page shows its title in the bar on a phone and large in the content (PageHeader) from 640px.
+            `title` also names "back" */}
+        {segment === '(home)' && <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />}
+        {segment === '(shelf)' && <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />}
+        {segment === '(shopping)' && <Stack.Screen name="groceries" options={{ title: t('groceries.title'), headerTitle: barTitle, ...tabPage }} />}
+        {segment === '(settings)' && <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle, ...tabPage }} />}
+        {segment === '(settings)' && <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />}
+        {segment === '(settings)' && <Stack.Screen name="credits" options={{ title: t('credits.title'), headerTitle: barTitle }} />}
+        {segment === '(settings)' && <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />}
+        <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
+      </Stack>
+    ),
+    [segment, t, barTitle],
+  );
+
+  // While hidden, what changes in it (ticked groceries going behind their switch as the list is left) moves at once
+  const unseen = <MotionUnseen.Provider value={!focused}>{stack}</MotionUnseen.Provider>;
+  if (Platform.OS !== 'web') return unseen;
+  // A hidden tab keeps its layout on the web (see `detachInactiveScreens` in the tabs' layout): it is only not drawn,
+  // which also takes it out of reach of a tap, the keyboard and a screen reader
+  return <View style={[styles.tab, !focused && styles.hidden]}>{unseen}</View>;
+}
+
+const styles = StyleSheet.create({
+  tab: { flex: 1 },
+  hidden: { visibility: 'hidden' } as object,
+});
