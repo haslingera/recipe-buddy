@@ -1,6 +1,6 @@
 import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { controlHeight, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
@@ -12,7 +12,7 @@ import { Scrim } from './Scrim';
 import { useKeyboardShown } from './floating';
 import { usePageScroll, type PageScroll } from './scrollContext';
 import { Text } from './Text';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 import { Animated } from './animated';
 
 type Props = {
@@ -47,7 +47,7 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
   const layoutCompact = useCompact();
   const compact = forceCompact ?? layoutCompact;
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const keyboard = useKeyboardShown();
   const page = usePageScroll();
   const inline = placement === 'inline';

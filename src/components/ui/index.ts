@@ -79,7 +79,7 @@ export { TextLink } from './TextLink';
 export { Skeleton } from './Skeleton';
 export { Toast, toastRoom } from './Toast';
 export { Toggle } from './Toggle';
-export { useCompact } from './useCompact';
+export { useCompact, useWindowWidth } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';
 export { DragHandle, useReorder } from './reorder';
 export { StepTimer, TimeLink, TimerChips, TimerRing, type TimeLinkState, type TimerChip } from './Timer';

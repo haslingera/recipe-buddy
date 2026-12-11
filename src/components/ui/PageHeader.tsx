@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { controlHeight, spacing, titleGap } from '@/theme';
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 type Props = {
   title: string;
@@ -21,7 +21,7 @@ type Props = {
  * content, with `spacing.m` between the content's blocks, so every page has the same room under its title.
  */
 export function PageHeader({ title, titleMenu, forceShow, trailing }: Props) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const compact = useCompact();
 
   // The same height on every page, so the title sits at the same height everywhere

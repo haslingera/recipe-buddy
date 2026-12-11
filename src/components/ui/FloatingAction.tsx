@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
@@ -8,7 +8,7 @@ import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
 import { IconButton } from './IconButton';
 import { PlusIcon, type Icon } from './icons';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 type Props = {
   /** What it adds, e.g. "Add recipe". */
@@ -68,7 +68,7 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
 
 /** On the title's line at the content's right edge, where the add button sits from 640px. */
 function TopPlace({ children }: { children: ReactNode }) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   // The content is a centered column on a wide window: the button ends on its right edge
   const right = Math.max(0, (width - pageWidth) / 2) + pagePadding;
   return (

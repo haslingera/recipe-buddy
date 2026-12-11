@@ -13,7 +13,6 @@ import {
 import {
   Platform,
   StyleSheet,
-  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -32,6 +31,7 @@ import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
+import { useWindowWidth } from './useCompact';
 
 type ViewHandle = ComponentRef<typeof View>;
 // React Native Web's scroll view: its scrolling element and the element its content is laid out in
@@ -75,7 +75,7 @@ export function useCollapsingTitle({
   /** For a page anchored at its end: changes whenever something is added at the end, which the page then follows. */
   endKey?: unknown;
 } = {}) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const viewport = useRef(0);
   const offset = useRef(0);
