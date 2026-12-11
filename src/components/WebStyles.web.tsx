@@ -74,28 +74,32 @@ input:hover,
 textarea:hover {
   border-color: ${colors.borderStrong} !important;
 }
-/* One scrollbar style for the whole app: thin, with a warm thumb and no track.
+/* One scrollbar style for the whole app, where there is a mouse: thin, with a warm thumb and no track.
    Chrome and Safari get the ::-webkit-scrollbar rules, which also replace the system's overlay scrollbar on a Mac.
-   The standard properties are only for Firefox: where both are set, Chrome follows them and can keep the system bar. */
-::-webkit-scrollbar {
-  width: ${scrollbarWidth}px;
-  height: ${scrollbarWidth}px;
-  background: transparent;
-}
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background-color: ${colors.borderStrong};
-  border: 3px solid transparent;
-  background-clip: padding-box;
-  border-radius: 999px;
-}
-@supports not selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: ${colors.borderStrong} transparent;
+   The standard properties are only for Firefox: where both are set, Chrome follows them and can keep the system bar.
+   Not on a touch screen: a styled scrollbar there takes room beside the content, so a page that starts to scroll (a
+   phone's keyboard making the window short) would push everything sideways; the system's own floats over it */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: ${scrollbarWidth}px;
+    height: ${scrollbarWidth}px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: ${colors.borderStrong};
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: ${colors.borderStrong} transparent;
+    }
   }
 }
 /* A field with an error keeps its accent frame, also under the pointer */
@@ -170,6 +174,15 @@ export function WebStyles() {
     if (meta && !meta.getAttribute('content')?.includes('interactive-widget')) {
       meta.setAttribute('content', `${meta.getAttribute('content') ?? 'width=device-width, initial-scale=1'}, interactive-widget=resizes-content`);
     }
+    // The browser's own areas around the page (its bars, round the phone's gesture bar, and behind the keyboard while it
+    // slides in after the page has shrunk) take this color where the browser lets a page choose it, instead of white
+    let theme = document.querySelector('meta[name="theme-color"]');
+    if (!theme) {
+      theme = document.createElement('meta');
+      theme.setAttribute('name', 'theme-color');
+      document.head.appendChild(theme);
+    }
+    theme.setAttribute('content', colors.background);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
