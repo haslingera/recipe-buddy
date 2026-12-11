@@ -603,7 +603,7 @@ test('the screen atlas has every screen', async () => {
   const routes = files
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => /\.tsx$/.test(file) && !file.includes('+api') && !file.split('/').pop().startsWith('_'))
-    .map((file) => file.replace(/(\.web)?\.tsx$/, ''));
+    .map((file) => file.replace(/(\.web)?\.tsx$/, '').replace(/\([^/]*\)\//g, ''));
   const known = new Set([...atlasGroups.flatMap((group) => group.screens.map((screen) => screen.route)), ...atlasOwnRoutes]);
   const missing = routes.filter((route) => !known.has(route));
   assert.deepEqual(missing, [], `Add these routes to src/lib/atlas/screens.ts: ${missing.join(', ')}`);
@@ -622,42 +622,30 @@ test('the test login key', async () => {
   assert.equal(keyAccepted('correct-horse-and-more', env), false);
 });
 
-const { tabOf, stackForTab, leftPlace } = await import('../src/lib/tabs.ts');
+const { placeOf } = await import('../src/lib/tabs.ts');
 
-test('the tab a stack of pages belongs to', () => {
-  const names = (...list) => list.map((name) => ({ name }));
-  assert.equal(tabOf(names('index')), 'recipes');
-  assert.equal(tabOf(names('index', 'recipe/[id]')), 'recipes');
-  assert.equal(tabOf(names('index', 'cookbooks', 'cookbook/[id]', 'recipe/[id]')), 'cookbooks');
-  assert.equal(tabOf(names('index', 'settings', 'sharing')), 'settings');
-  // A recipe opened by link has nothing under it but the overview
-  assert.equal(tabOf(names('recipe/[id]')), 'recipes');
-});
+test('where the app is', () => {
+  const stack = (key, ...names) => ({ key, index: names.length - 1, routes: names.map((name) => ({ name, key: name })) });
+  const tabsAt = (index, states = {}) => ({
+    key: 'tabs',
+    index,
+    routes: ['(home)', '(shelf)', '(shopping)', '(settings)'].map((name) => ({ name, key: name, state: states[name] })),
+  });
+  const root = (...routes) => ({ routes: [{ name: '__root', state: { index: routes.length - 1, routes } }] });
+  const page = (place) => [place.tab, place.page?.name, place.depth];
 
-test('choosing a tab', () => {
-  const home = { name: 'index', key: 'index-1' };
-  const cookbooks = { name: 'cookbooks', key: 'cookbooks-1' };
-  const recipe = { name: 'recipe/[id]', key: 'recipe-1' };
-  // The overview keeps its place, the tab's page goes on top of it
-  assert.deepEqual(stackForTab([home, recipe], 'cookbooks'), [home, { name: 'cookbooks' }]);
-  assert.deepEqual(stackForTab([home, cookbooks, recipe], 'recipes'), [home]);
-  // Back to a tab's own page from deeper in it
-  assert.deepEqual(stackForTab([home, cookbooks, recipe], 'cookbooks'), [home, cookbooks]);
-  // Nothing to do on the tab's own page
-  assert.equal(stackForTab([home], 'recipes'), null);
-  assert.equal(stackForTab([home, cookbooks], 'cookbooks'), null);
-  // Opened by link, with no overview under it yet
-  assert.deepEqual(stackForTab([recipe], 'settings'), [{ name: 'index' }, { name: 'settings' }]);
-
-  // A tab opens where it was left, and choosing it again goes to its start
-  const left = leftPlace([home, { name: 'recipe/[id]', key: 'r1', params: { id: '7' } }]);
-  assert.deepEqual(left, { tab: 'recipes', routes: [{ name: 'index' }, { name: 'recipe/[id]', params: { id: '7' } }] });
-  const places = { recipes: left.routes };
-  const groceries = { name: 'groceries', key: 'g' };
-  assert.deepEqual(stackForTab([home, groceries], 'recipes', places), [home, { name: 'recipe/[id]', params: { id: '7' } }]);
-  assert.deepEqual(stackForTab([home, recipe], 'recipes', places), [home]);
-  // On its own page there is nothing to remember
-  assert.deepEqual(leftPlace([home, groceries]), { tab: 'groceries', routes: null });
+  // Deeper in a tab
+  const cooking = root({ name: '(tabs)', state: tabsAt(1, { '(shelf)': stack('c', 'cookbooks', 'cookbook/[id]', 'recipe/[id]') }) });
+  assert.deepEqual(page(placeOf(cooking)), ['cookbooks', 'recipe/[id]', 3]);
+  assert.equal(placeOf(cooking).stackKey, 'c');
+  assert.equal(placeOf(cooking).tabsKey, 'tabs');
+  // A tab not rendered yet is on its own page
+  assert.deepEqual(page(placeOf(root({ name: '(tabs)', state: tabsAt(2) }))), ['groceries', 'groceries', 1]);
+  // Before the tabs have a state, the app starts on Recipes
+  assert.deepEqual(page(placeOf(root({ name: '(tabs)' }))), ['recipes', 'index', 1]);
+  // A page over the tabs is in no tab
+  assert.deepEqual(page(placeOf(root({ name: '(tabs)', state: tabsAt(0) }, { name: 'add' }))), [null, 'add', 0]);
+  assert.deepEqual(page(placeOf(undefined)), [null, undefined, 0]);
 });
 
 const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions } = await import('../src/lib/groceries.ts');

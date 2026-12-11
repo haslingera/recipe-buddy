@@ -1,19 +1,19 @@
 /**
- * The places the floating tab bar leads to, each the name of its page in the root stack. There is one stack, not one
- * per tab: choosing a tab resets it to the overview with that tab's pages on top (just the overview for Recipes), so
- * a link like /recipe/123 opens the same way from anywhere and back always leads home. Like the tab bars of iOS, a tab
- * opens where it was left (the recipe being cooked), and choosing the tab already shown goes back to its start.
+ * The places the floating tab bar leads to. Each tab is a group in `src/app/(tabs)/` with its own stack of pages,
+ * starting on its own page (`route`). A tab once opened stays mounted while another is shown, so it opens again where
+ * it was left (the recipe being cooked), like the tab bars of iOS; choosing the tab already shown goes back to its
+ * start. A recipe or a cookbook opens in the tab it is opened from.
  */
 export const tabs = [
-  { key: 'recipes', route: 'index' },
-  { key: 'cookbooks', route: 'cookbooks' },
-  { key: 'groceries', route: 'groceries' },
-  { key: 'settings', route: 'settings' },
-] as const satisfies readonly { key: string; route: string }[];
+  { key: 'recipes', group: '(home)', route: 'index' },
+  { key: 'cookbooks', group: '(shelf)', route: 'cookbooks' },
+  { key: 'groceries', group: '(shopping)', route: 'groceries' },
+  { key: 'settings', group: '(settings)', route: 'settings' },
+] as const satisfies readonly { key: string; group: string; route: string }[];
 
 export type TabKey = (typeof tabs)[number]['key'];
 
-/** Tab pages: no back button and no swipe back, and they appear at once, as switching tabs isn't going deeper. */
+/** Each tab's own page, the start of its stack: no back button and no swipe back. */
 export const tabRoutes: ReadonlySet<string> = new Set(tabs.map((tab) => tab.route));
 
 /**
@@ -38,48 +38,39 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
  */
 export const pagesWithAddButton: ReadonlySet<string> = new Set(['index', 'cookbooks', 'cookbook/[id]']);
 
-type StackRoute = { name: string };
+type NavState = { key?: string; index?: number; routes?: readonly NavRoute[] };
+type NavRoute = { key?: string; name: string; params?: object; state?: NavState };
 
-/** The tab a stack of pages belongs to: the last tab page in it, or Recipes when there is none (a recipe opened by link). */
-export function tabOf(routes: readonly StackRoute[]): TabKey {
-  for (let index = routes.length - 1; index >= 0; index--) {
-    const tab = tabs.find((candidate) => candidate.route === routes[index].name);
-    if (tab) return tab.key;
-  }
-  return 'recipes';
+/** Where the app is: the page in front, and the tab it is in (null for a page over the tabs, like adding a recipe). */
+export type Place = {
+  tab: TabKey | null;
+  /** The page in front, by its route name in its stack (`groceries`, `recipe/[id]`, `add`) */
+  page: NavRoute | null;
+  /** The tabs navigator's key, to choose a tab */
+  tabsKey?: string;
+  /** The key of the shown tab's stack, to go back to its start (absent until the tab has rendered once) */
+  stackKey?: string;
+  /** How many pages the shown tab's stack holds */
+  depth: number;
+};
+
+function focused(state: NavState | undefined): NavRoute | null {
+  if (!state?.routes?.length) return null;
+  return state.routes[state.index ?? state.routes.length - 1] ?? null;
 }
 
-/** The pages above the overview a tab was left on, to open it there again. */
-export type TabPlaces<Route extends StackRoute> = Partial<Record<TabKey, Route[]>>;
-
-/** What to keep of a page to open it again: its name and what it shows, not the screen it was. */
-export function placeOf<Route extends StackRoute & { params?: object }>(route: Route): { name: string; params?: object } {
-  return route.params ? { name: route.name, params: route.params } : { name: route.name };
-}
-
-/**
- * The stack after choosing a tab: the overview (the same one, if it is there, so it keeps its place) and the tab's
- * pages on top. Another tab opens where it was left (`places`), or on its own page; the tab already shown goes back to
- * its own page. Returns null when that is already on top.
- */
-export function stackForTab<Route extends StackRoute>(
-  routes: readonly Route[],
-  key: TabKey,
-  places: TabPlaces<Route | { name: string }> = {},
-): (Route | { name: string })[] | null {
-  const route = tabs.find((tab) => tab.key === key)!.route;
-  const home = routes[0]?.name === 'index' ? routes[0] : { name: 'index' };
-  const own = route === 'index' ? [home] : [home, routes.find((other) => other.name === route) ?? { name: route }];
-  const left = key === tabOf(routes) ? null : places[key];
-  if (left?.length && left[0].name === 'index') return [home, ...left.slice(1)];
-  if (routes[routes.length - 1]?.name === route) return null;
-  return own;
-}
-
-/** What to remember of the tab being left: the pages above its own, or nothing when it is on its own page. */
-export function leftPlace<Route extends StackRoute & { params?: object }>(routes: readonly Route[]): { tab: TabKey; routes: { name: string; params?: object }[] | null } {
-  const tab = tabOf(routes);
-  const route = tabs.find((each) => each.key === tab)!.route;
-  const top = routes[routes.length - 1];
-  return { tab, routes: !top || top.name === route ? null : routes.map(placeOf) };
+/** Reads the place from the navigation state of the whole app (Expo Router's root slot holds the root stack). */
+export function placeOf(root: NavState | undefined): Place {
+  let stack = root;
+  const only = stack?.routes?.length === 1 ? stack.routes[0] : null;
+  if (only?.name === '__root' && only.state) stack = only.state;
+  const top = focused(stack);
+  if (!top) return { tab: null, page: null, depth: 0 };
+  if (top.name !== '(tabs)') return { tab: null, page: top, depth: 0 };
+  const navigator = top.state;
+  const group: NavRoute = focused(navigator) ?? { name: tabs[0].group };
+  const tab = tabs.find((each) => each.group === group.name) ?? tabs[0];
+  const pages = group.state;
+  const page = focused(pages) ?? { name: tab.route };
+  return { tab: tab.key, page, tabsKey: navigator?.key, stackKey: pages?.key, depth: pages?.routes?.length ?? 1 };
 }

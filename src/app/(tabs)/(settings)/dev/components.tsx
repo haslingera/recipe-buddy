@@ -109,7 +109,7 @@ import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
 import { colors, motion, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
-import sampleDish from '../../../assets/samples/dish.jpg';
+import sampleDish from '../../../../../assets/samples/dish.jpg';
 
 const noop = () => {};
 

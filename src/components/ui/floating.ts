@@ -347,22 +347,18 @@ export function useShowRowToast(toast: RowToast | null) {
   useEffect(() => {
     press.current = onPress;
   }, [onPress]);
-  // Only while the page is in front, so a toast (and its Undo) doesn't stay over the next page
-  const [inFront, setInFront] = useState(true);
+  // Only while the page is in front, so a toast (and its Undo) doesn't stay over the next page. A focus effect, not a
+  // state, so coming into view or leaving it doesn't render the page again
   useFocusEffect(
     useCallback(() => {
-      setInFront(true);
-      return () => setInFront(false);
-    }, []),
+      if (title === undefined || kind === undefined) return;
+      const mine: RowToast = { title, text, kind, action: actionLabel === undefined ? undefined : { label: actionLabel, onPress: () => press.current?.() } };
+      setRowToast(mine);
+      return () => {
+        if (rowToast === mine) setRowToast(null);
+      };
+    }, [title, text, kind, actionLabel]),
   );
-  useEffect(() => {
-    if (title === undefined || kind === undefined || !inFront) return;
-    const mine: RowToast = { title, text, kind, action: actionLabel === undefined ? undefined : { label: actionLabel, onPress: () => press.current?.() } };
-    setRowToast(mine);
-    return () => {
-      if (rowToast === mine) setRowToast(null);
-    };
-  }, [title, text, kind, actionLabel, inFront]);
 }
 
 /** The toast for the tab bar to show in the add button's row, or null (see `useShowRowToast`). */
@@ -441,18 +437,14 @@ function setBarActions(next: BarAction[] | null) {
  * aside); null, or leaving the page, brings the tabs back.
  */
 export function useRegisterBarActions(actions: BarAction[] | null) {
-  const [focused, setFocused] = useState(false);
+  // A focus effect, not a state, so coming into view or leaving it doesn't render the page again
   useFocusEffect(
     useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
+      if (!actions) return;
+      setBarActions(actions);
+      return () => setBarActions(null);
+    }, [actions]),
   );
-  useEffect(() => {
-    if (!focused || !actions) return;
-    setBarActions(actions);
-    return () => setBarActions(null);
-  }, [focused, actions]);
 }
 
 /** The actions the tab bar holds in place of its tabs, or null for the tabs. */
