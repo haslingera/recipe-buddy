@@ -134,8 +134,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Chromium is kept in the Actions cache per Playwright version, so a run downloads it only after an update; the
+      # system libraries it needs still come from apt each time (they live outside the cache's folder).
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Browser from the cache
+        id: browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Browser
+        if: steps.browser.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - name: Browser's system libraries
+        if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Flow tests
         run: npx playwright test -c playwright.shared.config.ts
         env:
