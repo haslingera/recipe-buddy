@@ -78,7 +78,9 @@ npm run ui:perf -- --dist <path the report names> --against <scratchpad>/perf-be
 
 `--dist` only for a build of the same code; after changing code leave it out, so the current code is exported. Pick
 scenarios with `--scenarios tick,fold`. A scenario is in `scripts/ui/perf.mjs`; add one there for an interaction it
-doesn't cover yet. Read the table (frames on time, missed frames, script and layout time) and the list of where the long
+doesn't cover yet. To find the cause of slow frames, `npm run ui:perf -- --renders --out <scratchpad>/renders` lists
+which components rendered and where the updates started (on the web every `Animated` component re-renders through React
+on each frame of a JS-driven animation, so "Anonymous in X" there is X's animated views). Read the table (frames on time, missed frames, script and layout time) and the list of where the long
 frames spent their time.
 
 ## 4. Then a second look

@@ -9,9 +9,12 @@
 // --scenarios  comma separated, default all: scroll, navbar, tick, fold
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
+// --dpr        the screen's pixel ratio (default 1; a phone's is 2.6 or so, which makes paint count far more here)
 // --against    an earlier results.json: the report shows the change against it
 // --dist       an exported build to reuse (from an earlier run's out folder); default: exports the current code
 // --dev        measure the dev server instead (port 8081, React's dev mode: much slower, only for a quick look)
+// --renders    count instead of time: which components rendered during each scenario, and where each update started
+//              (on the dev server, for the components' names; one run, CPU not slowed). Writes renders.md
 //
 // Writes report.md (read this) and results.json (keep it for --against). Headless Chromium paints without a GPU, so
 // the paint part of a frame costs more here than on a phone; the main thread's script, style and layout are what this
@@ -28,6 +31,7 @@ import { ensureServer, launch, list, openState, outDir, parseArgs, pickStates, r
 const args = parseArgs();
 const runs = Number(args.runs ?? 3);
 const cpu = Number(args.cpu ?? 4);
+const dpr = Number(args.dpr ?? 1);
 const dir = outDir(args, 'perf');
 const frameMs = 1000 / 60;
 
@@ -93,18 +97,31 @@ for (const name of chosen) {
   }
 }
 
-/** A finger swipe on the page's scroller, through the browser's own gesture, so scrolling is as on a phone. */
+/**
+ * A finger dragging the page: touches sent one by one, a move every frame, in strokes of at most 500px (a phone's
+ * screen) at `speed` px/s; positive scrolls down. Chromium's own synthesized scroll gesture holds the finger still long
+ * enough to count as a long press, which on the overview starts selecting instead of scrolling.
+ */
 async function swipe(page, distance, speed) {
   const cdp = page.__cdp;
   const { width, height } = page.viewportSize();
-  await cdp.send('Input.synthesizeScrollGesture', {
-    x: Math.round(width / 2),
-    y: Math.round(height / 2),
-    yDistance: -distance,
-    speed,
-    gestureSourceType: 'touch',
-    repeatCount: 1,
-  });
+  const x = Math.round(width / 2);
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: Math.round(y) }] });
+  let left = Math.abs(distance);
+  while (left > 0) {
+    const stroke = Math.min(500, left);
+    left -= stroke;
+    // Scrolling down, the finger moves up, from low on the screen; scrolling up, the other way
+    const from = distance > 0 ? height * 0.8 : height * 0.2;
+    const way = distance > 0 ? -1 : 1;
+    const steps = Math.max(2, Math.round(((stroke / speed) * 1000) / frameMs));
+    await touch('touchStart', from);
+    for (let step = 1; step <= steps; step += 1) {
+      await touch('touchMove', from + (way * stroke * step) / steps);
+      await page.waitForTimeout(frameMs);
+    }
+    await touch('touchEnd');
+  }
 }
 
 // --- The app to measure --------------------------------------------------------------------------------------------
@@ -200,9 +217,9 @@ async function metrics(cdp) {
 async function measure(browser, base, name, index) {
   const scenario = scenarios[name];
   const context = await browser.newContext({
-    // A common Android phone's screen; the pixel ratio stays 1, as the GPU-less paint here would otherwise dominate
+    // A common Android phone's screen; the pixel ratio stays 1 unless asked, as the GPU-less paint here would dominate
     viewport: { width: 412, height: 915 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: dpr,
     isMobile: true,
     hasTouch: true,
     locale: 'en-US',
@@ -266,6 +283,154 @@ async function measure(browser, base, name, index) {
   };
 }
 
+// --- Counting renders ------------------------------------------------------------------------------------------
+
+/**
+ * Stands in for React DevTools before the app loads: React hands every commit to it, and this counts the components
+ * that rendered in it. A subtree whose child is the one it had before bailed out as a whole and is skipped (as DevTools
+ * does); inside the rest a component rendered when it is new or did work (`PerformedWork`). Where an update started is a
+ * component that rendered while the component above it didn't: its own state changed, or a context it reads.
+ */
+function renderHook() {
+  const components = new Set([0, 1, 11, 14, 15]); // function, class, forwardRef, memo, simple memo
+  const nameOf = (fiber) => {
+    const type = fiber.type?.render ?? fiber.type?.type ?? fiber.type;
+    const own = fiber.type?.displayName || type?.displayName || type?.name;
+    if (own) return own;
+    // A component without a name (Animated's wrappers are) is named after the one that created it
+    for (let owner = fiber._debugOwner; owner; owner = owner._debugOwner) {
+      const ownerType = owner.type?.render ?? owner.type?.type ?? owner.type;
+      const ownerName = owner.type?.displayName || ownerType?.displayName || ownerType?.name;
+      if (ownerName) return `Anonymous in ${ownerName}`;
+    }
+    return 'Anonymous';
+  };
+  const add = (map, key) => (map[key] = (map[key] ?? 0) + 1);
+  window.__renders = null;
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    supportsFiber: true,
+    isDisabled: false,
+    renderers: new Map(),
+    inject(renderer) {
+      const id = this.renderers.size + 1;
+      this.renderers.set(id, renderer);
+      return id;
+    },
+    checkDCE() {},
+    onScheduleFiberRoot() {},
+    onCommitFiberUnmount() {},
+    onPostCommitFiberRoot() {},
+    onCommitFiberRoot(_id, root) {
+      const counts = window.__renders;
+      if (!counts) return;
+      counts.commits += 1;
+      let inCommit = 0;
+      const startedHere = {};
+      // [fiber, whether the nearest component above it rendered]
+      const stack = [[root.current.child, true]];
+      while (stack.length) {
+        const [first, parentRendered] = stack.pop();
+        for (let fiber = first; fiber; fiber = fiber.sibling) {
+          const before = fiber.alternate;
+          let rendered = parentRendered;
+          if (components.has(fiber.tag)) {
+            rendered = !before || (fiber.flags & 1) === 1;
+            if (rendered) {
+              const name = nameOf(fiber);
+              inCommit += 1;
+              add(counts.renders, name);
+              if (!before) add(counts.mounts, name);
+              else if (!parentRendered) {
+                add(counts.origins, name);
+                add(startedHere, name);
+              }
+            }
+          }
+          if (fiber.child && (!before || fiber.child !== before.child)) stack.push([fiber.child, rendered]);
+        }
+      }
+      counts.perCommit.push(inCommit);
+      // The biggest commits, with where they started, as those are the long frames
+      counts.biggest.push({ renders: inCommit, startedAt: startedHere });
+      counts.biggest.sort((a, b) => b.renders - a.renders);
+      counts.biggest.length = Math.min(counts.biggest.length, 3);
+    },
+  };
+}
+
+/** One run of a scenario on the dev server, counting renders instead of timing frames. */
+async function countRenders(browser, base, name) {
+  const scenario = scenarios[name];
+  const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-US' });
+  await context.addInitScript(renderHook);
+  const page = await context.newPage();
+  page.__cdp = await context.newCDPSession(page);
+  const [item] = await pickStates([scenario.state]);
+  await openState(page, base, item, { data: scenario.data ?? 'some', profile: `renders-${process.pid}-${name}` });
+  await scenario.prepare?.(page);
+  await settle(page, { max: 3000 });
+  await page.evaluate(() => (window.__renders = { commits: 0, renders: {}, mounts: {}, origins: {}, perCommit: [], biggest: [] }));
+  let failed = null;
+  try {
+    await scenario.act(page);
+  } catch (error) {
+    failed = error.message.split('\n')[0];
+  }
+  await page.waitForTimeout(scenario.after);
+  const counts = await page.evaluate(() => window.__renders);
+  await context.close();
+  return { failed, ...counts };
+}
+
+function rendersReport(all) {
+  const top = (map, count) =>
+    Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, count)
+      .map(([key, value]) => `${key} ${value}`)
+      .join(', ') || 'none';
+  const sum = (map) => Object.values(map).reduce((total, value) => total + value, 0);
+  return [
+    '# Renders during each scenario (dev server, one run)\n',
+    'Commits: how often React changed the page. Renders: components that ran. Started at: components that rendered',
+    'while the one above them didn\'t, so the update began there (their own state, or a context they read). New: mounted.\n',
+    '| Scenario | Commits | Renders | Biggest commit | New |',
+    '| --- | --- | --- | --- | --- |',
+    ...Object.entries(all).map(([name, counts]) => `| ${name} | ${counts.commits} | ${sum(counts.renders)} | ${Math.max(0, ...counts.perCommit)} | ${sum(counts.mounts)} |`),
+    '',
+    ...Object.entries(all).flatMap(([name, counts]) => [
+      `## ${name}`,
+      `- **Started at**: ${top(counts.origins, 12)}`,
+      `- **Rendered most**: ${top(counts.renders, 20)}`,
+      `- **New**: ${top(counts.mounts, 8)}`,
+      `- **Biggest commits**: ${counts.biggest.map((commit) => `${commit.renders} renders, started at ${top(commit.startedAt, 6)}`).join('; ') || 'none'}`,
+      ...(counts.failed ? [`- **Problem**: ${counts.failed}`] : []),
+      '',
+    ]),
+  ].join('\n');
+}
+
+if (args.renders) {
+  const server = await ensureServer();
+  const browser = await launch();
+  const all = {};
+  try {
+    for (const name of chosen) {
+      process.stdout.write(`${name} … `);
+      all[name] = await countRenders(browser, server.base, name);
+      console.log(`${all[name].commits} commits`);
+    }
+  } finally {
+    await browser.close();
+    await server.stop();
+  }
+  const report = rendersReport(all);
+  writeFileSync(join(dir, 'renders.md'), report);
+  writeFileSync(join(dir, 'renders.json'), JSON.stringify(all, null, 2));
+  console.log(`\n${report}\nWritten to ${dir}`);
+  process.exit(0);
+}
+
 // --- The report ----------------------------------------------------------------------------------------------------
 
 function median(values) {
@@ -326,7 +491,7 @@ const cell = (name, [key, , format, better]) => {
 };
 
 const report = [
-  `# Animation performance on the web (${args.dev ? 'dev server' : 'production build'}, CPU ${cpu}× slower, 412×915 touch)\n`,
+  `# Animation performance on the web (${args.dev ? 'dev server' : 'production build'}, CPU ${cpu}× slower, 412×915 touch at ${dpr}×)\n`,
   `Median of ${runs} runs per scenario, each on a fresh profile.${earlier ? ` Changes against ${args.against}.` : ''}`,
   'Frames on time: the share of the 60 per second that were shown. Script, style and layout: main-thread time over the',
   'whole scenario (slowed down). Layouts: how often the page was laid out; an animation of a size runs one per frame.\n',
@@ -353,5 +518,5 @@ const report = [
   args.dev ? '' : `Build: ${server.dist} (reuse with --dist)`,
 ];
 writeFileSync(join(dir, 'report.md'), report.join('\n'));
-writeFileSync(join(dir, 'results.json'), JSON.stringify({ cpu, runs, dev: !!args.dev, summary, results }, null, 2));
+writeFileSync(join(dir, 'results.json'), JSON.stringify({ cpu, dpr, runs, dev: !!args.dev, summary, results }, null, 2));
 console.log(`\n${report.join('\n')}\nWritten to ${dir}`);

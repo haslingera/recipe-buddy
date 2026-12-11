@@ -59,7 +59,9 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
   frames shown on time, the missed frames and the main thread's script, style and layout time, as the median of 3 runs.
   Keep the first run's `results.json` and pass it as `--against` to a later run to see each change; `--dist` reuses the
   build an earlier run exported. Headless Chromium paints without a GPU, so it measures the main thread well and paint
-  only roughly; a change that is smoother here still gets a "check on Android".
+  only roughly (`--dpr 2.6` paints at a phone's density); a change that is smoother here still gets a "check on Android".
+  `--renders` counts instead of times (dev server): which components rendered in each scenario, where each update
+  started and what started the biggest commits, to find what to fix before measuring the fix.
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 
