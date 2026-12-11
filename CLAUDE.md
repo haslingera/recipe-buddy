@@ -125,7 +125,7 @@ The build copies the mock; it doesn't redesign it. Follow the build map, piece b
 A change of the largest kind is done when all of this holds (the smaller kinds: what the table above names), and the pull request description says so:
 
 1. `npx tsc --noEmit`, `npm run lint` and `npm test` pass.
-2. The flow tests pass, on the computer (not in CI): `npm run e2e` (`e2e/`, about 2 minutes), and the two-people tests against the pull request's preview (`e2e/shared/`, `docs/how-to-test.md`). A new or changed flow gets its test in the same pull request: what a person does and what they then see, at phone and computer width.
+2. The flow tests pass: `npm run e2e` (`e2e/`, about 2 minutes on the computer), and the two-people tests against the pull request's preview (`e2e/shared/`, `docs/how-to-test.md`). Both also run in CI. A new or changed flow gets its test in the same pull request: what a person does and what they then see, at phone and computer width.
 3. The screens were shot and looked at, compared with the mock, and the motion was recorded where something moves. The differences that remain are listed with why.
 4. The screen atlas (`src/lib/atlas/screens.ts`) has every new state, and the docs of the part that changed are up to date.
 5. A second look: run the `ui-reviewer` agent (`.claude/agents/ui-reviewer.md`) with the mock, the screenshots and the diff, and `/code-review` for the code. Fix what they find or say why not.
@@ -133,7 +133,7 @@ A change of the largest kind is done when all of this holds (the smaller kinds: 
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs only 1 (`.github/workflows/checks.yml`) and the web deploy, on every pull request and every push to `main`; a red check means not done. The flow tests (2) run on the computer before a pull request is called done, not in Actions; the screen atlas comparison only when the owner asks. There are no automated Android tests.
+GitHub Actions runs 1 and the web flow tests on every pull request and every push to `main` (`.github/workflows/checks.yml`), and the web deploy with the two-people tests on each pull request's preview (`.github/workflows/web-deploy.yml`); a red check means not done. The screen atlas comparison runs only when the owner asks. There are no automated Android tests.
 
 ## Workflow
 

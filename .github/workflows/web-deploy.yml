@@ -118,3 +118,34 @@ jobs:
             if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             else await github.rest.issues.createComment({ owner, repo, issue_number, body });
 
+  shared-flows:
+    # Sync and sharing between two people (e2e/shared), on the preview just deployed: it has test login, so two
+    # throwaway test users of this run sign in by themselves. Its own job, so a red result doesn't look like a failed
+    # deploy. See docs/how-to-test.md.
+    name: Flow tests with two people (preview)
+    needs: deploy
+    if: github.event_name == 'pull_request' && needs.deploy.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Flow tests
+        run: npx playwright test -c playwright.shared.config.ts
+        env:
+          CI: '1'
+          E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+          E2E_RESULTS: ${{ runner.temp }}/e2e-shared
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-flow-report
+          path: ${{ runner.temp }}/e2e-shared
+          retention-days: 14

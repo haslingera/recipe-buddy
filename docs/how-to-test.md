@@ -24,8 +24,9 @@ on an empty device, signed out, and fails on any error the page logs. They start
 file watching), and results go to the system's temp folder. With `E2E_BUILD=1` they run against the built web app instead
 (`expo export`, then `expo serve`), which is faster when a dev server compiling each page on its first visit makes
 tests time out. A new or changed flow gets its test in the same pull
-request. They run on the computer before a pull request is called done (about 2 minutes), not in GitHub Actions, which
-runs only the typecheck, lint and unit tests (`.github/workflows/checks.yml`) and the web deploy.
+request. They run on the computer before a pull request is called done (about 2 minutes), and GitHub runs them with the
+typecheck, lint and unit tests on every pull request (`.github/workflows/checks.yml`); a failed run keeps the report as
+an artifact. In CI they run against the built web app (`E2E_BUILD=1`).
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
@@ -36,8 +37,8 @@ There are no automated Android tests: Android is tried on the phone from the pul
 
 `e2e/shared/*.spec.ts` (config `playwright.shared.config.ts`) tries what only two people can: A invites B with the
 link and B joins, a recipe A writes shows up for B, B renames it and A sees the new title, B puts its ingredients on
-the shared grocery list and A ticks one off, which B sees. Like the flow tests it runs on the computer before a pull
-request is called done (not in GitHub Actions), against the pull request's preview, which has test login. Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
+the shared grocery list and A ticks one off, which B sees. It runs on each pull request's preview right after it is
+deployed (`.github/workflows/web-deploy.yml`, job "Flow tests with two people"), as the preview has test login. Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
 deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
 `E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
 sync, sharing or the grocery list adds to it in the same pull request.
