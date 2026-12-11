@@ -2,49 +2,8 @@
 
 The owner uses the Android app every day. The web build is what Claude sees most easily, but a web check alone is
 never enough: anything that touches the keyboard, gestures, scrolling, text layout, Reanimated, notifications or a
-native library is tried on Android before the change is handed over. The split: the crash tour on an emulator catches
-crashes when it is run (below), the owner tries how it looks and feels on the phone.
-
-## Checking a branch on Android: Maestro
-
-Android has [Maestro](https://maestro.dev) flows (`e2e/android/`) whose one job is to catch crashes: the app is in daily
-use, and a crash is what the owner can't afford and can't easily trace. Everything else (keyboard, scrolling, motion,
-how it looks) the owner tries on the phone. They don't run by default, neither in GitHub Actions nor on the computer (the
-owner's call: a run took long and was mostly ignored): only when the owner asks, by hand on an emulator, with an APK
-built for it
-(`npx expo prebuild --platform android`, then Gradle; `android/` is generated and never committed), through
-`bash e2e/android/run.sh <apk> <results folder>`.
-
-The flows:
-
-- **The crash tour:** `e2e/android/crash-tour.yaml`, from a fresh install (`clearState`), signed out. It opens every
-  screen once and does its main action once: the grocery list (add, tick), cookbooks (make one, open it), settings (the
-  language both ways, suggestions, import, sharing, sign-in, credits), a recipe written by hand through the form
-  (`_write-recipe.yaml`, a shared step run with `runFlow`), its menu, editing it, and cooking mode with a timer whose
-  chip leads back to its step. It checks only that each screen comes up. Not in it: what needs an account, a camera or
-  a file (sync, sharing for real, photo and file import). **A new screen, or a new main action on one, gets its stop in
-  the tour** in the same pull request.
-- **A crash fails it even when the screen looked fine:** `run.sh` installs the APK, runs every flow not starting with
-  `_` once, and then reads the app's log: a native crash (`FATAL EXCEPTION`) or a JavaScript error nothing caught
-  (`JavascriptException`, which ends a release app) fails the run, with the stack printed. Only the app's own crashes
-  count: a `FATAL EXCEPTION` whose next line names another process (`Process: …`, the emulator's own apps, which
-  misbehave after a snapshot start) is only mentioned as a notice. It is matched by the process name rather than
-  `logcat --pid`, as the pid changes when the app starts again. There is no second attempt (it
-  would double the time of every failure): look at why, and if it was the emulator, run it again. A stop that
-  fails now and then is made steadier, never just skipped.
-- **Where the results end up:** the results folder given to `run.sh`: a folder per flow with a screenshot at each
-  `takeScreenshot` and a video between `startRecording` and `stopRecording`, plus Maestro's own output (the screen at
-  the failing step) and `logcat.txt`, what the app logged (JavaScript warnings and errors, crashes).
-- **Writing a flow:** tap by the visible text or the accessible name (a `Pressable`'s `accessibilityLabel`); text is
-  matched as a whole, so use `.*` around part of it. A link inside a line of text (a time in a step) can't be tapped
-  on its own: end the line with it and tap the line. `hideKeyboard` before tapping something the keyboard may cover.
-  Text with an inline icon (a time link's clock) holds a U+FFFC character where the icon is: match `.*Bake.*11 minutes.*`,
-  not `Bake 11 minutes`. Something just scrolled into view at the bottom edge sits under the floating tab bar: scroll
-  until something further down shows before tapping it. `pressKey: Enter` is a key event from adb, which closes the
-  grocery panel where a real keyboard's Return keeps it open: tap the round + instead. Swipe a sideways row with
-  `start`/`end` percentages. Maestro grants every permission when it launches the app; to see the app ask, launch with
-  `permissions: { notifications: unset }`.
-- A failing crash tour means not done. It never runs in an Expo sandbox or as an EAS build.
+native library is tried on Android before the change is handed over: the owner tries it on the phone, from the
+"check on Android" list in the pull request. There are no automated Android tests (the crash tour was dropped).
 
 ## Pitfalls the web doesn't show
 
@@ -70,7 +29,7 @@ The flows:
   ingredient" shows "Add"). A button's label is one line (`numberOfLines={1}`) and must fit; check every new label on
   Android, in German too.
 - **Nothing outside its parent.** Android leaves what sticks out of its parent view out of the accessibility tree: it
-  is drawn, but TalkBack and the flow tests can't find it. The tab bar's layer therefore reaches up to the window's top
+  is drawn, but TalkBack and UI tests can't find it. The tab bar's layer therefore reaches up to the window's top
   so the add button, the timer chips and the toast above the bar are inside it.
 
 - **Backspace on an empty field.** Some Android keyboards don't send a key event for Backspace when the field is
