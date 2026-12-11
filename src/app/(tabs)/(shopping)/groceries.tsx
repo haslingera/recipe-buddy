@@ -546,7 +546,7 @@ export default function GroceriesScreen() {
               // A line being changed and emptied says nothing: it isn't a new line, and leaving it removes it
               placeholder=""
               label={t('groceries.edit', { name: entry.name })}
-              ghost={keyboardUp ? undefined : suggestions.ghost || undefined}
+              ghost={keyboard === 'physical' ? suggestions.ghost || undefined : undefined}
               tabLabel={t('groceries.keyTab')}
               onReturn={onReturn}
               onTab={onTab}
@@ -626,7 +626,7 @@ export default function GroceriesScreen() {
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}
         noHover
-        ghost={!keyboardUp && active === 'new' ? suggestions.ghost || undefined : undefined}
+        ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
           if (activeNow.current !== 'new') activate('new');
@@ -661,7 +661,7 @@ export default function GroceriesScreen() {
           onChangeText={typeIn}
           placeholder=""
           label={t('groceries.newItem')}
-          ghost={!keyboardUp && active === 'insert' ? suggestions.ghost || undefined : undefined}
+          ghost={keyboard === 'physical' && active === 'insert' ? suggestions.ghost || undefined : undefined}
           tabLabel={t('groceries.keyTab')}
           onFocus={() => {
             if (activeNow.current !== 'insert') activate('insert');
