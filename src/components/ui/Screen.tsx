@@ -33,6 +33,12 @@ type Props = ScrollViewProps & {
   liftWithKeyboard?: boolean;
   /** With `liftWithKeyboard`: the height of what is docked on the keyboard, which the end of the content keeps clear of. */
   docked?: number;
+  /**
+   * The content is at least as tall as the window, so a block of it can sit at its end while there is room to spare
+   * (`marginTop: 'auto'` on that block; the grocery list's rows on a touch screen). Longer content scrolls as usual,
+   * from its top.
+   */
+  fillWindow?: boolean;
   /** While several rows of the page's list are selected: Select all and Cancel take the add action's place (`SelectionControls`). */
   selection?: SelectionProps | null;
   /**
@@ -50,6 +56,7 @@ export function Screen({
   glideKey,
   liftWithKeyboard = false,
   docked = 0,
+  fillWindow = false,
   selection,
   over,
   children,
@@ -88,6 +95,7 @@ export function Screen({
               styles.content,
               { paddingTop: pageTopPadding(width, titleInContent) },
               floating && { paddingBottom: layout.room(floating) },
+              fillWindow && styles.fill,
               contentContainerStyle,
             ]}
             {...pageScroll}
@@ -129,5 +137,6 @@ function DockedRoom({ shift }: { shift: number }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flexGrow: 1 },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

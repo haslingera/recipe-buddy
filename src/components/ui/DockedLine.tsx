@@ -23,11 +23,11 @@ type Props = {
    * closes when they go. A press on one leaves the focus (and the keyboard) where it is.
    */
   chips?: { options: ChoiceOption[]; selectedKeys?: string[]; onSelect: (key: string) => void };
-  /** Something that rises above the dock, e.g. an Undo toast (`Toast inBar="row"`). */
+  /** Something that rises above the dock, e.g. an Undo toast (`Toast inBar="row"`), `floating.lineGap` over the chips or the line. */
   above?: ReactNode;
   /** A press anywhere on the paper: the page focuses the line (the paper shows a text cursor). */
   onPressPaper?: () => void;
-  /** How tall the line's paper is, and the chips' row over it while it shows, for the page to keep that room at its end. */
+  /** How tall the line's paper is, and the chips' row over it with its gap to the line while it shows, for the page to keep that room at its end. */
   onHeight?: (height: { line: number; chips: number }) => void;
 };
 
@@ -67,7 +67,7 @@ export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, o
           <Scrim id="dockedLineScrim" />
         </View>
       ) : null}
-      {above ? <View pointerEvents="box-none">{above}</View> : null}
+      {above ? <View pointerEvents="box-none" style={styles.above}>{above}</View> : null}
       <Presence
         items={
           chips
@@ -219,7 +219,9 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // From the top of what floats down behind the keyboard, past the window's sides on a phone
   scrim: { position: 'absolute', top: -24, bottom: -400 },
-  chips: { paddingBottom: floating.keyboardGap },
+  // What rises above the line (Undo) and the chips over it keep the one gap of the dock to the line
+  above: { paddingBottom: floating.lineGap },
+  chips: { paddingBottom: floating.lineGap },
   chipsWide: { overflow: 'hidden' },
   // The tab bar's paper: its surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {

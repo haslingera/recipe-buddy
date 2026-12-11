@@ -75,7 +75,7 @@ const sink = 96;
 /**
  * The app's tab bar: a rounded bar floating over the bottom of the page, the page scrolling on behind it, with a
  * translucent gradient in the page's color behind it so content fades out before it reaches the bar. From 640px it is only as wide
- * as its tabs and centered in the window, with the page's add button at the top of the page, each tab a label beside its icon. On a phone it spans the window `floating.side` in from its edges, each
+ * as its tabs and centered in the window, with the page's add button at the top of the page, each tab a label beside its icon. On a phone it spans the window `pagePadding` in from its edges, each
  * tab an icon above its label, with the add button above it on the right. The selected tab sits in a beige pill, a step
  * darker than a hovered one.
  *
@@ -299,7 +299,7 @@ export function TabBar({
               bottom:
                 compact && add.spec && add.present
                   ? Animated.add(addRowBottom(folded), controlHeight + floating.gap)
-                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.side] })),
+                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.toastGap] })),
             },
           ]}
         >
@@ -307,11 +307,11 @@ export function TabBar({
         </Animated.View>
       ) : null}
       {keptToast ? (
-        // As far above the bar as the bar is from the window's sides
+        // `floating.toastGap` above the bar
         <Animated.View
           pointerEvents="box-none"
           onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.side - floating.gap) }]}
+          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.toastGap - floating.gap) }]}
         >
           <Toast
             visible={rowToast !== null}

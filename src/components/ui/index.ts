@@ -30,7 +30,7 @@ export {
   type FloatingKind,
 } from './floating';
 export { FormSection } from './FormSection';
-export { FoldLine } from './FoldLine';
+export { FoldLine, foldLineMarkRoom } from './FoldLine';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
@@ -54,7 +54,7 @@ export { PhotoCollage } from './PhotoCollage';
 export { PhotoField } from './PhotoField';
 export { PhotoTiles } from './PhotoTiles';
 export { Keycap } from './Keycap';
-export { Presence, roomCurve, roomTime, type PresenceItem } from './Presence';
+export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
@@ -77,7 +77,7 @@ export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { TextLink } from './TextLink';
 export { Skeleton } from './Skeleton';
-export { Toast, toastRoom } from './Toast';
+export { Toast, toastHeight } from './Toast';
 export { Toggle } from './Toggle';
 export { useCompact } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';

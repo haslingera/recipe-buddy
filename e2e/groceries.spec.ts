@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { collectErrors, writeRecipe } from './helpers';
 
-test('items are written into the list, each a line of its own, cross off in place, fold away under a switch and come back with Undo', async ({ page }) => {
+test('items are written into the list, each a line of its own, cross off in place, fold away under a switch and come back with Undo', async ({ page }, testInfo) => {
   const errors = collectErrors(page);
+  const touch = testInfo.project.name === 'phone';
   await page.goto('/groceries');
 
   // The list is empty: a card says so, over the line to write in with its own question; the first item takes its place
@@ -38,12 +39,19 @@ test('items are written into the list, each a line of its own, cross off in plac
   await expect(fold).toBeVisible();
   await expect(fold).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
+  // Nothing moves as the list opens: it is where it stays
   const before = await fold.boundingBox();
+  await page.waitForTimeout(400);
+  expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   await fold.click();
   await expect(fold).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
-  // The switch stays where it is: what it shows opens under it
-  expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  // What it shows opens under it. With a mouse the switch stays where it is; on a touch screen the short list rests on
+  // the line to write in, so it rises by the room the ticked row takes and the line stays where it was
+  const docked = await line.boundingBox();
+  if (touch) await expect.poll(async () => before!.y - (await fold.boundingBox())!.y).toBeCloseTo(36 + 3, 0);
+  else expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  expect((await line.boundingBox())!.y).toBeCloseTo(docked!.y, 0);
   const [flour, milk, rule] = [
     await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox(),
     await page.getByRole('checkbox', { name: 'Milk' }).boundingBox(),
@@ -263,5 +271,46 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
   await expect(page).toHaveURL(/\/groceries$/);
   await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: '800 ml coconut milk' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('on a touch screen a short list rests on the line to write in, a long one opens at its top', async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  const touch = testInfo.project.name === 'phone';
+  await page.goto('/groceries');
+  // Empty: the card is under the title, wherever the rows would go
+  const card = page.getByText('Nothing on the list');
+  await expect(card).toBeVisible();
+  expect((await card.boundingBox())!.y).toBeLessThan(300);
+
+  const line = page.getByPlaceholder('What do you need?');
+  await line.click();
+  for (const name of ['Milk', 'Eggs', 'Flour']) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Escape');
+  const rows = page.getByRole('checkbox');
+  await expect(rows).toHaveCount(3);
+  await expect(card).toHaveCount(0);
+  // The newest first; on a touch screen the last row rests just above the line, with a mouse the first is under the title
+  const last = async () => (await rows.last().boundingBox())!;
+  const docked = async () => (await line.boundingBox())!;
+  if (touch) await expect.poll(async () => (await docked()).y - ((await last()).y + (await last()).height)).toBeLessThan(40);
+  else expect((await rows.first().boundingBox())!.y).toBeLessThan(300);
+
+  // A list longer than the window opens at its top, whatever the device, and scrolls down to the line
+  await line.click();
+  for (const name of ['Salt', 'Sugar', 'Rice', 'Oats', 'Basil', 'Lemons', 'Apples', 'Pears', 'Carrots', 'Leeks', 'Tea', 'Coffee', 'Honey', 'Jam', 'Bread', 'Cheese', 'Kale', 'Limes']) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Escape');
+  await expect(rows).toHaveCount(21);
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Limes' })).toBeInViewport();
+  expect((await page.getByRole('checkbox', { name: 'Limes' }).boundingBox())!.y).toBeLessThan(200);
+  // Its end is behind the line until one scrolls down
+  expect((await rows.last().boundingBox())!.y).toBeGreaterThan((await docked()).y);
   expect(errors).toEqual([]);
 });

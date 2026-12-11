@@ -1369,6 +1369,8 @@ th{background:var(--color-background)}
 .ctl button:hover{background:var(--color-hover-fill)}
 .ctl button:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
 .mt td:first-child{white-space:nowrap}
+/* At a phone's width (and in ui:compare at 390) the frames run edge to edge, uncropped */
+@media(max-width:430px){.wrap{padding-left:0;padding-right:0}.wrap>p,.wrap>h1,.wrap>h2,.wrap>ol,.wrap>ul,.rule,figcaption,.ctl{margin-left:16px;margin-right:16px}.frame{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.pf *,.pf{transition:none!important}}
 </style>
 </head>
@@ -1444,7 +1446,7 @@ th{background:var(--color-background)}
 <tr><td>First row into an empty list</td><td>The card’s room closes at the top as the row’s opens on the line, both 250ms, <code>roomCurve</code>, starting together. Emptying the list plays it backwards.</td></tr>
 <tr><td>Reduced motion</td><td>Everything jumps to its end; the order of things stays the same.</td></tr>
 </table>
-<p style="margin-top:12px"><b>A cost you chose with C:</b> showing ticked off items moves the switch up from under your finger, by 36px per ticked row plus 6. It glides rather than jumps. With a mouse it stays put.</p>
+<p style="margin-top:12px"><b>A cost you chose with C:</b> showing ticked off items moves the switch up from under your finger, by 36px per ticked row plus 3. It glides rather than jumps. With a mouse it stays put.</p>
 </div>
 </div>
 

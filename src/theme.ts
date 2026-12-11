@@ -154,10 +154,17 @@ export const floating = {
   gap: 10,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
-  /** Room between the bar and the window's sides on a phone, and below it everywhere (plus the safe area). */
-  side: 12,
+  /**
+   * Room between the bar and a toast that rises above it. (On a phone the bar's sides are the page's own, `pagePadding`,
+   * so it lines up with what the page shows.)
+   */
+  toastGap: 12,
+  /** Room below the bar everywhere (plus the safe area). */
   bottom: 14,
-  /** Room between the tab bar and a line docked above it (`DockedLine`), and between that line and the on-screen keyboard. */
+  /**
+   * The one gap between the things at the bottom of a page with a `DockedLine`: the tab bar, the line, the chips over it,
+   * an Undo over those, and the page's last row (from its mark).
+   */
   lineGap: 6,
   keyboardGap: 8,
   /** Width of a docked line from 640px (on a phone it spans the window as the bar does). */

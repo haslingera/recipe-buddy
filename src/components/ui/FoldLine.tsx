@@ -4,7 +4,7 @@ import { colors, spacing } from "@/theme";
 
 import { Button } from "./Button";
 import { controlMetrics } from "./size";
-import { Toggle } from "./Toggle";
+import { Toggle, trackHeight } from "./Toggle";
 
 type Props = {
   /** What the switch says, e.g. "Show ticked off items · 3". It stays the same, on or off. */
@@ -36,6 +36,8 @@ export function FoldLine({ label, open, onToggle, action }: Props) {
 // As tall as a small row; the action's words end where the list does, its pill past it by the button's own padding
 const metrics = controlMetrics("small");
 const button = controlMetrics("small");
+/** Above and below the switch's track in the line: what lines its track up with something under it (like `rowMarkRoom` for a row's box). */
+export const foldLineMarkRoom = (metrics.height - trackHeight) / 2;
 
 const styles = StyleSheet.create({
   line: {

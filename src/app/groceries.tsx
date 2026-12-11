@@ -10,6 +10,7 @@ import {
   DockedLine,
   EmptyState,
   FoldLine,
+  foldLineMarkRoom,
   HeaderActions,
   IconButton,
   ListLine,
@@ -17,6 +18,7 @@ import {
   Menu,
   PageHeader,
   Presence,
+  quickRoomTime,
   roomCurve,
   roomTime,
   rowButtonGap,
@@ -24,7 +26,7 @@ import {
   Screen,
   SwipeAway,
   Toast,
-  toastRoom,
+  toastHeight,
   useCompact,
   useKeyboardKind,
   useKeyboardShown,
@@ -32,7 +34,6 @@ import {
 } from '@/components/ui';
 import { BasketIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { useToggleValue } from '@/components/ui/useToggleValue';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
@@ -289,9 +290,14 @@ export default function GroceriesScreen() {
       return { rows: [...earlier, ...gone] };
     });
   };
+  // The rows Undo is bringing back, until they are on the list again (saving takes a moment)
+  const [restoring, setRestoring] = useState<readonly GroceryRow[] | null>(null);
   const undo = () => {
     if (!removed) return;
-    restore(removed.rows);
+    const back = removed.rows;
+    // Done once they are on the list again, or once restoring has settled whatever came of it
+    restore(back).finally(() => setRestoring((current) => (current === back ? null : current)));
+    setRestoring(back);
     setRemoved(null);
   };
   const toggle = (row: GroceryRow, checked: boolean) => {
@@ -692,7 +698,7 @@ export default function GroceriesScreen() {
   const undoAction = { label: t('groceries.undo'), onPress: undo };
 
   // What was ticked off is behind a switch after the list, the ticked rows opening below it, the last ticked first. Their
-  // room is there at once and they come in one after the other from the switch down; folded, they go one after the
+  // room opens quickly and they come in one after the other from the switch down; folded, they go one after the
   // other from the far end, and only then their empty room closes
   const shownTicked = tickedOpen || folding ? rows.ticked : [];
   const tickedItems = shownTicked.map((entry, index) => {
@@ -701,9 +707,8 @@ export default function GroceriesScreen() {
     // Counted from the switch: coming in, the nearest first; going, the farthest first
     const delay = (folding ? shownTicked.length - 1 - index : at < 0 ? 0 : index) * unfoldStep;
     return {
+      // Their room opens like any row's (quickly, as the list folds), so a list resting on the line rises with it
       ...item,
-      // Unfolding, their room is there at once and they come in themselves; one that comes back later (Undo) arrives as any row
-      still: at >= 0,
       node: (
         <Appear leaving={folding} delay={delay} distance={-4} duration={folding ? motion.quick : motion.fast}>
           {item.node}
@@ -752,14 +757,36 @@ export default function GroceriesScreen() {
           },
         ]
       : [];
+  // The list's end keeps the dock's room: the last mark (a row's box, or the fold line's switch when it is last) ends
+  // one gap of the dock (`floating.lineGap`) above it, as the line is above the tab bar. The page's room for the tab bar
+  // ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. The fold line's mark sits
+  // further in than a box, so the room changes a little as the ticked rows come and go, with their room
+  const foldLast = rows.ticked.length > 0 && shownTicked.length === 0;
+  // The room the page keeps for Undo over the line opens as the removed rows leave the list and closes as Undo's rows
+  // are back, in the same update as their rooms, so on a list resting on the line the two make one move (removing
+  // and bringing back both wait for saving, Undo itself doesn't)
+  // Told by their items, not the rows' keys: a row of the same name and unit can come back by another way meanwhile
+  const onList = new Set([...rows.open, ...rows.ticked].flatMap((entry) => entry.items.map((item) => item.id)));
+  const ids = (gone: readonly GroceryRow[] | null) => (gone ?? []).flatMap((entry) => entry.items.map((item) => item.id));
+  // Removed: open once any of them has left (a second removal while Undo shows keeps it open); brought back: open
+  // until all of them are there
+  const undoRoom = ids(removed?.rows ?? null).some((id) => !onList.has(id)) || ids(restoring).some((id) => !onList.has(id));
+  const undoRows = restoring ?? removed?.rows ?? [];
+  const undoQuick = undoRows.length > 0 && undoRows.every((entry) => entry.ticked);
+  // Back on the list: done with them (or a later removal of the same rows would keep the room open)
+  if (restoring && ids(restoring).every((id) => onList.has(id))) setRestoring(null);
+  const foldMarkRoom = tickedLinePad + foldLineMarkRoom;
   const list = (
     <>
-      <Presence items={[...emptyCard, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
+      <Presence items={[...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
       <Presence items={[...tickedLine, ...tickedItems]} quick />
-      {/* The docked line's room at the end, and Undo's while it shows above the line */}
-      <ToastRoom shown={removed !== null} />
-      {/* (and the chips' over it while they show without an on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + (writingOnScreen ? 0 : dock.chips)} />
+      {/* Undo's room while it shows above the line */}
+      {/* With the ticked rows' quick time where they are the ones going or coming back, so the two still make one move */}
+      <Presence items={undoRoom ? [{ key: 'undo', node: <View style={styles.undoRoom} /> }] : []} quick={undoQuick} />
+      {/* The docked line's room at the end (and the chips' over it while they show without an on-screen keyboard; on
+          one, `Screen docked` keeps theirs) */}
+      <EndRoom height={dock.line + 2 * floating.lineGap + (writingOnScreen ? 0 : dock.chips) - spacing.xl - foldMarkRoom} known={dock.line > 0} />
+      <EndRoom height={foldLast ? 0 : foldMarkRoom - rowMarkRoom} time={quickRoomTime} />
     </>
   );
 
@@ -768,6 +795,9 @@ export default function GroceriesScreen() {
       <Screen
         // A line added in the docked line goes to the top: the page glides there
         glideKey={glides}
+        // On a touch screen a list with room to spare rests on the docked line, where the thumb and the writing are; a
+        // longer one opens at its top as always. With a mouse it hangs from the title
+        fillWindow={hasTouch}
         liftWithKeyboard
         // On the keyboard the page's end clears the chips and the line, with a step of air: beyond the line's own room
         // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
@@ -781,8 +811,15 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {/* One block of the page: its rows keep to each other, without the page's gap between blocks */}
-        <View>{list}</View>
+        {/* With nothing on the list, the card is under the title; it goes as the first row arrives */}
+        {/* One block of the page, without the page's gap between blocks, so nothing is left as the card goes: the
+            card (with its own room below it) and the list, which on a touch screen rests at the block's end */}
+        <View style={hasTouch && styles.fill}>
+          <Presence items={emptyCard} />
+          {/* Until the docked line is measured its room at the end isn't known: on a touch screen the list waits
+              unseen rather than showing a frame too low */}
+          <View style={hasTouch && [styles.atEnd, dock.line === 0 && styles.unmeasured]}>{list}</View>
+        </View>
       </Screen>
       <DockedLine
         onKeyboard={writingOnScreen}
@@ -810,32 +847,38 @@ export default function GroceriesScreen() {
   );
 }
 
-/** The docked line's room at the list's end: it changes (the chips over the line coming and going) like a row's room. */
-function EndRoom({ height }: { height: number }) {
+/**
+ * The docked line's room at the list's end: it changes (the chips over the line coming and going) like a row's room.
+ * Until the dock has measured itself (`known`) there is nothing to glide from: its first height is there at once, so a
+ * list resting on the line doesn't move as the page opens.
+ */
+function EndRoom({ height: wanted, time = roomTime, known = true }: { height: number; time?: number; known?: boolean }) {
   const reduce = useReduceMotion();
+  const height = Math.max(0, wanted);
   const [room] = useState(() => new Animated.Value(height));
+  const settled = useRef(known);
   useEffect(() => {
-    if (reduce) {
+    const first = !settled.current;
+    if (known) settled.current = true;
+    if (reduce || first || !known) {
       room.setValue(height);
       return;
     }
-    const change = Animated.timing(room, { toValue: height, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    const change = Animated.timing(room, { toValue: height, duration: time, easing: roomCurve, useNativeDriver: false });
     change.start();
     return () => change.stop();
-  }, [height, reduce, room]);
+  }, [height, time, known, reduce, room]);
   return <Animated.View style={{ height: room }} />;
 }
 
-/** The room the page keeps above the docked line while the Undo toast shows there: it opens and closes like a row's. */
-function ToastRoom({ shown }: { shown: boolean }) {
-  const room = useToggleValue(shown, motion.base);
-  return <Animated.View style={{ height: room.interpolate({ inputRange: [0, 1], outputRange: [0, toastRoom] }) }} />;
-}
 
 // How long after the one nearer the switch each ticked row comes in as they unfold (and goes, from the far end, as they fold)
 const unfoldStep = 10;
 /** How long the ticked rows take to go one after the other, before their room closes. */
 const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
+
+// Above and below the switch line
+const tickedLinePad = spacing.m - rowMarkRoom;
 
 const styles = StyleSheet.create({
   // A line being written, with its card floating over what comes after it
@@ -843,7 +886,13 @@ const styles = StyleSheet.create({
   // The pencil and the cross a row shows while hovered (with a mouse)
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },
   // The step between rows around the switch line: from the box above to the line, and from the line to the box below
-  tickedLine: { paddingVertical: spacing.m - rowMarkRoom },
+  tickedLine: { paddingVertical: tickedLinePad },
+  // On a touch screen the list rests at the page's end while there is room to spare (`Screen fillWindow`)
+  fill: { flexGrow: 1 },
+  atEnd: { marginTop: 'auto' },
+  unmeasured: { opacity: 0 },
+  // What the page keeps above the docked line while Undo shows there: Undo and the dock's gap over it
+  undoRoom: { height: toastHeight + floating.lineGap },
   // The empty card, a step under the title (its room is what closes as the first row comes)
   empty: { paddingTop: spacing.xs },
 });
