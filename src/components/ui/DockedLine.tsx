@@ -9,6 +9,7 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { controlMetrics } from './size';
 import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
 
@@ -223,7 +224,8 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', top: -24, bottom: -400 },
   // What rises above the line (Undo) and the chips over it keep the one gap of the dock to the line
   above: { paddingBottom: floating.lineGap },
-  chips: { paddingBottom: floating.lineGap },
+  // While given, the row keeps a chip's height even with none in it, so what rests on it doesn't move as they come and go
+  chips: { paddingBottom: floating.lineGap, minHeight: controlMetrics('small').height + floating.lineGap },
   chipsWide: { overflow: 'hidden' },
   // The tab bar's paper: its surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {

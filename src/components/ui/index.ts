@@ -6,7 +6,7 @@ export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
-export { CheckMark, CheckRow, rowMarkRoom } from './CheckRow';
+export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
 export { DockedLine } from './DockedLine';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';

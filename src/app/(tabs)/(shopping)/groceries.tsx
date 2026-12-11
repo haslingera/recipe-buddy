@@ -22,11 +22,11 @@ import {
   roomCurve,
   roomTime,
   rowButtonGap,
-  rowMarkRoom,
+  checkRowMarkRoom,
+  type ControlSize,
   Screen,
   SwipeAway,
   Toast,
-  toastHeight,
   useCompact,
   useKeyboardKind,
   useKeyboardShown,
@@ -43,7 +43,7 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { floating, motion, spacing } from '@/theme';
+import { floating, motion, pagePadding, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
@@ -291,14 +291,9 @@ export default function GroceriesScreen() {
       return { rows: [...earlier, ...gone] };
     });
   };
-  // The rows Undo is bringing back, until they are on the list again (saving takes a moment)
-  const [restoring, setRestoring] = useState<readonly GroceryRow[] | null>(null);
   const undo = () => {
     if (!removed) return;
-    const back = removed.rows;
-    // Done once they are on the list again, or once restoring has settled whatever came of it
-    restore(back).finally(() => setRestoring((current) => (current === back ? null : current)));
-    setRestoring(back);
+    restore(removed.rows);
     setRemoved(null);
   };
   const toggle = (row: GroceryRow, checked: boolean) => {
@@ -543,6 +538,7 @@ export default function GroceriesScreen() {
             <ListLine
               ref={rowLine}
               mark={entry.ticked ? 'ticked' : 'open'}
+              size={rowSize}
               autoFocus
               value={change}
               onChangeText={typeIn}
@@ -659,6 +655,7 @@ export default function GroceriesScreen() {
         <ListLine
           ref={insertLine}
           mark="open"
+          size={rowSize}
           autoFocus
           value={inserted}
           onChangeText={typeIn}
@@ -760,35 +757,21 @@ export default function GroceriesScreen() {
         ]
       : [];
   // The list's end keeps the dock's room: the last mark (a row's box, or the fold line's switch when it is last) ends
-  // one gap of the dock (`floating.lineGap`) above it, as the line is above the tab bar. The page's room for the tab bar
-  // ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. The fold line's mark sits
-  // further in than a box, so the room changes a little as the ticked rows come and go, with their room
+  // the page's own side room (`pagePadding`) above the dock, so the list stands as far from it as from the window's
+  // sides. The page's room for the tab bar ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this
+  // takes back. Undo floats over the list's end and keeps no room. The fold line's mark and a row's box sit a little
+  // apart from their edges, so the room changes by that as the ticked rows come and go, with their room
   const foldLast = rows.ticked.length > 0 && shownTicked.length === 0;
-  // The room the page keeps for Undo over the line opens as the removed rows leave the list and closes as Undo's rows
-  // are back, in the same update as their rooms, so on a list resting on the line the two make one move (removing
-  // and bringing back both wait for saving, Undo itself doesn't)
-  // Told by their items, not the rows' keys: a row of the same name and unit can come back by another way meanwhile
-  const onList = new Set([...rows.open, ...rows.ticked].flatMap((entry) => entry.items.map((item) => item.id)));
-  const ids = (gone: readonly GroceryRow[] | null) => (gone ?? []).flatMap((entry) => entry.items.map((item) => item.id));
-  // Removed: open once any of them has left (a second removal while Undo shows keeps it open); brought back: open
-  // until all of them are there
-  const undoRoom = ids(removed?.rows ?? null).some((id) => !onList.has(id)) || ids(restoring).some((id) => !onList.has(id));
-  const undoRows = restoring ?? removed?.rows ?? [];
-  const undoQuick = undoRows.length > 0 && undoRows.every((entry) => entry.ticked);
-  // Back on the list: done with them (or a later removal of the same rows would keep the room open)
-  if (restoring && ids(restoring).every((id) => onList.has(id))) setRestoring(null);
   const foldMarkRoom = tickedLinePad + foldLineMarkRoom;
+  const deepestMark = Math.max(foldMarkRoom, listMarkRoom);
   const list = (
     <>
       <Presence items={[...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
       <Presence items={[...tickedLine, ...tickedItems]} quick />
-      {/* Undo's room while it shows above the line */}
-      {/* With the ticked rows' quick time where they are the ones going or coming back, so the two still make one move */}
-      <Presence items={undoRoom ? [{ key: 'undo', node: <View style={styles.undoRoom} /> }] : []} quick={undoQuick} />
       {/* The docked line's room at the end (and the chips' over it while they show without an on-screen keyboard; on
           one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + 2 * floating.lineGap + (writingOnScreen ? 0 : dock.chips) - spacing.xl - foldMarkRoom} known={dock.line > 0} />
-      <EndRoom height={foldLast ? 0 : foldMarkRoom - rowMarkRoom} time={quickRoomTime} />
+      <EndRoom height={dock.line + floating.lineGap + pagePadding + (writingOnScreen ? 0 : dock.chips) - spacing.xl - deepestMark} known={dock.line > 0} />
+      <EndRoom height={deepestMark - (foldLast ? foldMarkRoom : listMarkRoom)} time={quickRoomTime} />
     </>
   );
 
@@ -871,7 +854,7 @@ const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name
   return (
     <SwipeAway removeLabel={t('groceries.removeItem')} onRemove={() => act('remove', rowKey)} preview={preview}>
       <CheckRow
-        size="small"
+        size={rowSize}
         valueWeight="regular"
         value={value}
         label={label}
@@ -924,7 +907,10 @@ const unfoldStep = 10;
 const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
 
 // Above and below the switch line
-const tickedLinePad = spacing.m - rowMarkRoom;
+// The rows' size, and the room above and below their box
+const rowSize: ControlSize = 'default';
+const listMarkRoom = checkRowMarkRoom(rowSize);
+const tickedLinePad = spacing.m - listMarkRoom;
 
 const styles = StyleSheet.create({
   // A line being written, with its card floating over what comes after it
@@ -938,7 +924,6 @@ const styles = StyleSheet.create({
   atEnd: { marginTop: 'auto' },
   unmeasured: { opacity: 0 },
   // What the page keeps above the docked line while Undo shows there: Undo and the dock's gap over it
-  undoRoom: { height: toastHeight + floating.lineGap },
   // The empty card, a step under the title (its room is what closes as the first row comes)
   empty: { paddingTop: spacing.xs },
 });
