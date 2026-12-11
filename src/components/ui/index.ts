@@ -1,7 +1,7 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
-export { Appear, useReduceMotion } from './Appear';
+export { Appear, MotionUnseen, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
@@ -79,7 +79,7 @@ export { TextLink } from './TextLink';
 export { Skeleton } from './Skeleton';
 export { Toast, toastHeight } from './Toast';
 export { Toggle } from './Toggle';
-export { useCompact } from './useCompact';
+export { useCompact, useWindowWidth } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';
 export { DragHandle, useReorder } from './reorder';
 export { StepTimer, TimeLink, TimerChips, TimerRing, type TimeLinkState, type TimerChip } from './Timer';

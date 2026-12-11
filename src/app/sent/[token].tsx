@@ -8,6 +8,7 @@ import { RecipeView } from '@/components/recipe/RecipeView';
 import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
+import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -124,7 +125,7 @@ export default function SentRecipeScreen() {
         <View style={styles.blocks}>
           <View style={styles.heading}>
             <PageHeader title={t('tryIt.savedTitle', { title })} forceShow />
-            <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => router.replace(`/recipe/${savedId}`)} />
+            <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => openInTabs(`/recipe/${savedId}`)} />
           </View>
           <View style={styles.heading}>
             <Text variant="heading">{t('tryIt.nextTitle')}</Text>
@@ -150,7 +151,7 @@ export default function SentRecipeScreen() {
       }
       action={
         savedId ? (
-          <Button size="small" variant="secondary" label={t('send.open')} onPress={() => router.replace(`/recipe/${savedId}`)} />
+          <Button size="small" variant="secondary" label={t('send.open')} onPress={() => openInTabs(`/recipe/${savedId}`)} />
         ) : (
           <Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} busy={busy} onPress={startSave} />
         )

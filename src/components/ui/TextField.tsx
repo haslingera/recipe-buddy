@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
 import { FieldTouch } from '../../../modules/field-touch/src';
-import { Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
@@ -19,6 +28,7 @@ import { Presence, roomCurve, roomTime, useArrival } from './Presence';
 import { usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 /** What a ref to a TextField gives, e.g. to focus it. */
 export type TextFieldRef = ComponentRef<typeof TextInput>;

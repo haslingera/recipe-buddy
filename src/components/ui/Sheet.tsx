@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Animated,
   Easing,
   Keyboard,
   Modal,
@@ -19,6 +18,7 @@ import { colors, motion, radius, shadow, spacing } from '@/theme';
 import { useReduceMotion } from './Appear';
 import { useSheetUp } from './floating';
 import { PageScrollContext } from './scrollContext';
+import { Animated } from './animated';
 
 type Props = {
   children: ReactNode;

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { IconButton } from './IconButton';
 import { SheetHandle, useSwipeDown } from './Sheet';
 import { Text } from './Text';
 import { TextField, type TextFieldRef } from './TextField';
+import { Animated } from './animated';
 
 type Props = {
   value: string;

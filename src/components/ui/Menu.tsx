@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius, shadow, spacing } from '@/theme';
 
@@ -11,6 +11,7 @@ import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import type { ControlSize } from './size';
 import { Text } from './Text';
+import { useWindowWidth } from './useCompact';
 
 export type MenuAction = {
   label: string;
@@ -39,7 +40,7 @@ export const MenuOpenContext = createContext<((open: boolean) => void) | null>(n
 /** A "⋯" button that opens a small menu below itself. Works the same on iOS, Android and web. */
 export function Menu({ label, closeLabel, actions, size, tone }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const [position, setPosition] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const opened = useContext(MenuOpenContext);
   const isOpen = position !== null;

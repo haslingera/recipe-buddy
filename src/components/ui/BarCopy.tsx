@@ -1,6 +1,6 @@
 import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, useWindowDimensions } from 'react-native';
+import { Easing, Platform } from 'react-native';
 
 import { motion, pagePadding, pageWidth, spacing } from '@/theme';
 
@@ -8,6 +8,8 @@ import { useReduceMotion } from './Appear';
 import { Button } from './Button';
 import { useTitlePassed } from './CollapsingTitle';
 import type { Icon } from './icons';
+import { Animated } from './animated';
+import { useWindowWidth } from './useCompact';
 
 type Props = {
   label: string;
@@ -32,7 +34,7 @@ export function useBarCopy({ label, onPress, icon, hint, busy }: Props, on = tru
   const navigation = useNavigation();
   const passed = useTitlePassed() && on;
   const reduce = useReduceMotion();
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const [opacity] = useState(() => new Animated.Value(0));
   const [offset] = useState(() => new Animated.Value(rise));
 

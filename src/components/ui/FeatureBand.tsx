@@ -1,10 +1,11 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { colors, labelGap, radius, spacing } from '@/theme';
 
 import { Button } from './Button';
 import type { Icon } from './icons';
 import { Text } from './Text';
+import { useWindowWidth } from './useCompact';
 
 type Feature = { icon: Icon; title: string; text: string };
 
@@ -21,7 +22,7 @@ type Props = {
  * 640px) and one button. Under a recipe someone sent, for whoever opens it without the app.
  */
 export function FeatureBand({ title, features, action, note }: Props) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const columns = width >= 640;
   return (
     <View style={styles.band}>

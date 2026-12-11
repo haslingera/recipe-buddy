@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 
@@ -9,6 +9,7 @@ import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   label: string;

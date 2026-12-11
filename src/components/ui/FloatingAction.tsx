@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { pagePadding, pageTopPadding, spacing } from '@/theme';
 
@@ -9,7 +9,7 @@ import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
 import { IconButton } from './IconButton';
 import { PlusIcon, type Icon } from './icons';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 type Props = {
   /** What it adds, e.g. "Add recipe". */
@@ -74,7 +74,7 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
  * page puts it in its scroll view's content (`Screen` does), so it scrolls away with the title.
  */
 function TopPlace({ children }: { children: ReactNode }) {
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   return (
     <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pagePadding }]}>
       {children}

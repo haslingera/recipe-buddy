@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 /** Whether items just appear and vanish, without their room opening: with reduced motion. */
 function useInstant() {
@@ -165,6 +166,8 @@ function Item({ item, enters, leaving, time, onGone }: ItemProps) {
   const [solid] = useState(() => new Animated.Value(start));
   const [height, setHeight] = useState(0);
   const [entered, setEntered] = useState(!enters);
+  // Shown at once (reduced motion, or a tab out of sight), it has arrived: it doesn't come in again once motion is back
+  if (reduce && !leaving && !entered) setEntered(true);
   const measured = height > 0;
   // Fixed when it arrives
   const [openFrom] = useState(() => item.openFrom ?? 0);

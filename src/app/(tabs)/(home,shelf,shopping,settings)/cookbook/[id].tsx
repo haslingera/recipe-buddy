@@ -66,7 +66,7 @@ export default function CookbookScreen() {
       repository.list().then(setStored);
     };
     load();
-    return repository.subscribe(load);
+    return repository.subscribe(load, 'recipes');
   }, [repository, id]);
 
   const shown = useMemo(() => {

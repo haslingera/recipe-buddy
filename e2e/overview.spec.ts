@@ -24,7 +24,7 @@ test('search finds recipes by title and ingredient, and says when nothing matche
   expect(errors).toEqual([]);
 });
 
-test('the tabs lead to their pages and back always leads home', async ({ page }) => {
+test('the tabs lead to their pages', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   for (const [tab, path, heading] of [
@@ -39,6 +39,53 @@ test('the tabs lead to their pages and back always leads home', async ({ page })
   }
   await page.getByRole('tab', { name: 'Recipes' }).click();
   await expect(page).toHaveURL(/\/$/);
+  expect(errors).toEqual([]);
+});
+
+test('a tab opens where it was left, and choosing it again goes to its start', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  // The saved recipe opens in the Recipes tab (not in a second set of tabs over the form): its tab leads to the overview
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText(curry.title)).toBeVisible();
+  // A page over the tabs names the tab it goes back to
+  await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  await expect(page).toHaveURL(/\/add$/);
+  await expect(page.getByRole('button', { name: 'Back to My recipes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to My recipes' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Weeknight dinners');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  const cookbook = page.url();
+
+  // Away to the grocery list and back: the cookbook is still open, in the Cookbooks tab
+  const cookbooksTab = page.getByRole('tab', { name: /^Cookbooks/ });
+  await page.getByRole('tab', { name: /^Grocery list/ }).click();
+  await expect(page).toHaveURL(/\/groceries$/);
+  await cookbooksTab.click();
+  await expect(page).toHaveURL(cookbook);
+  await expect(cookbooksTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Nothing in it yet')).toBeVisible();
+
+  // Its tab again: back to the list of cookbooks
+  await cookbooksTab.click();
+  await expect(page).toHaveURL(/\/cookbooks$/);
+  await expect(page.getByText('Weeknight dinners')).toBeVisible();
+
+  // The recipe is opened in the Recipes tab; leaving and coming back keeps it open there
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await page.getByText(curry.title).click();
+  await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();
+  const recipe = page.url();
+  await page.getByRole('tab', { name: /^Settings/ }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(page).toHaveURL(recipe);
+  await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

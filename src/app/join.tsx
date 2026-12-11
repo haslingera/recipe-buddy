@@ -1,9 +1,10 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, ListGroup, ListRow, PageHeader, Screen, Text, TextLink } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
+import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { homeCollection, namesLine, showCollection, useCollections } from '@/lib/collections';
 import { useSync } from '@/lib/sync';
@@ -65,7 +66,7 @@ export default function JoinScreen() {
   const done = useCallback(() => {
     if (userId && sharedId) showCollection(userId, sharedId);
     syncNow();
-    router.replace('/');
+    openInTabs('/');
   }, [userId, sharedId, syncNow]);
 
   // Nothing of your own after all (it was all synced into the shared ones): nothing to ask

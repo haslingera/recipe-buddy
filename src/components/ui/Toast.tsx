@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 
@@ -9,6 +9,7 @@ import { haptics } from './haptics';
 import { CheckDrawing } from './icons';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   visible: boolean;

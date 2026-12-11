@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Text as NativeText } from 'react-native';
+import { Easing, Text as NativeText } from 'react-native';
 
 import { colors } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { Animated } from './animated';
 
 type Props = {
   children: string;
