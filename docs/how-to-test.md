@@ -26,7 +26,8 @@ file watching), and results go to the system's temp folder. With `E2E_BUILD=1` t
 tests time out. A new or changed flow gets its test in the same pull
 request. They run on the computer before a pull request is called done (about 2 minutes), and GitHub runs them with the
 typecheck, lint and unit tests on every pull request (`.github/workflows/checks.yml`); a failed run keeps the report as
-an artifact. In CI they run against the built web app (`E2E_BUILD=1`).
+an artifact. In CI they run against the built web app (`E2E_BUILD=1`). Both test jobs keep Playwright's Chromium in the Actions cache per Playwright
+version, so only a version update downloads it again; its system libraries still come from apt on each run.
 
 Locally the first time: `npx playwright install chromium` (cloud sessions have it already).
 
