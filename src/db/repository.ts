@@ -7,6 +7,12 @@ export type PhotoFile = { uri: string };
  * Storage-agnostic access to recipes. iOS and Android implement it with SQLite (`index.tsx`),
  * the web with IndexedDB (`index.web.tsx`). Both must behave the same.
  */
+/**
+ * What a change touched: the grocery list, or the recipes and everything around them (cookbooks, translations). A change
+ * that touches both, or that sync made of everything (dropping what an account no longer has), is both.
+ */
+export type RepositoryChange = 'recipes' | 'groceries';
+
 export type RecipeRepository = {
   /** Newest change first. */
   list: () => Promise<Recipe[]>;
@@ -61,8 +67,11 @@ export type RecipeRepository = {
   savePhoto: (photo: PhotoFile) => Promise<string>;
   /** Where to load a stored photo from, or null if it is gone. */
   photoUrl: (imagePath: string) => Promise<string | null>;
-  /** Called after any change, including changes made in other browser tabs. Returns an unsubscribe function. */
-  subscribe: (listener: () => void) => () => void;
+  /**
+   * Called after any change, including changes made in other browser tabs; with `only`, after a change to that part
+   * (a screen that shows recipes doesn't load them all again when a grocery is ticked). Returns an unsubscribe function.
+   */
+  subscribe: (listener: () => void, only?: RepositoryChange) => () => void;
   /** What sync needs. Screens never use it. */
   sync: SyncStore;
 };

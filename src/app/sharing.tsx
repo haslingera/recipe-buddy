@@ -69,7 +69,7 @@ export default function SharingScreen() {
       });
     };
     count();
-    return repository.subscribe(count);
+    return repository.subscribe(count, 'recipes');
   }, [repository, id, home?.id]);
 
   useEffect(() => {

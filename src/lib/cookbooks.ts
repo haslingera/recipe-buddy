@@ -19,7 +19,7 @@ export function useCookbooks() {
   }, [repository]);
   useEffect(() => {
     load();
-    return repository.subscribe(load);
+    return repository.subscribe(load, 'recipes');
   }, [repository, load]);
 
   const home = homeCollection(collections);

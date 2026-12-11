@@ -47,14 +47,18 @@ import {
   updateRecipe,
   writeRemote,
 } from './recipes';
-import type { RecipeRepository } from './repository';
+import type { RecipeRepository, RepositoryChange } from './repository';
 
-export type { RecipeRepository, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
+export type { RecipeRepository, RepositoryChange, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
-const listeners = new Set<() => void>();
+// Each listener with the part it listens to (none: every change)
+const listeners = new Map<() => void, RepositoryChange | undefined>();
 
-function notify() {
-  listeners.forEach((listener) => listener());
+/** Tells the listeners about a change to `part`, or to everything. */
+function notify(part?: RepositoryChange) {
+  listeners.forEach((only, listener) => {
+    if (!only || !part || only === part) listener();
+  });
 }
 
 /** Removes a photo unless another recipe still uses it (copies made by the account share their photo). */
@@ -145,28 +149,28 @@ export function useRecipeRepository(): RecipeRepository {
       listGroceries: () => listGroceries(db),
       addGroceries: async (items, collectionId) => {
         await addGroceries(db, items, collectionId);
-        notify();
+        notify('groceries');
       },
       tickGroceries: async (ids, ticked) => {
         await tickGroceries(db, ids, ticked);
-        notify();
+        notify('groceries');
       },
       removeGroceries: async (ids) => {
         await removeGroceries(db, ids);
-        notify();
+        notify('groceries');
       },
       editGroceries: async (ids, change) => {
         await editGroceries(db, ids, change);
-        notify();
+        notify('groceries');
       },
       restoreGroceries: async (items) => {
         await restoreGroceries(db, items);
-        notify();
+        notify('groceries');
       },
       savePhoto,
       photoUrl: async (imagePath) => photoUrl(imagePath),
-      subscribe: (listener) => {
-        listeners.add(listener);
+      subscribe: (listener, only) => {
+        listeners.set(listener, only);
         return () => {
           listeners.delete(listener);
         };
@@ -218,7 +222,7 @@ export function useRecipeRepository(): RecipeRepository {
         markGroceryUploaded: (id, updatedAt) => markGroceryUploaded(db, id, updatedAt),
         applyRemoteGrocery: async (item) => {
           const taken = await applyRemoteGrocery(db, item);
-          if (taken) notify();
+          if (taken) notify('groceries');
           return taken;
         },
         adoptGroceries: (listId, known) => adoptGroceries(db, listId, known),

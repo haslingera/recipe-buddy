@@ -1,5 +1,5 @@
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
@@ -425,6 +425,22 @@ export default function GroceriesScreen() {
     setChange(`${rowText(writable[0]).slice(0, -2)}`);
   }
 
+  // What a row does, for the rows to call by their key: one function that never changes, so a row only renders again
+  // when what it shows changes (not on every tick, fold or keyboard of the screen). The row is looked up when it is
+  // pressed, so it is never one from an earlier render
+  const latest = useRef({ rows: [] as GroceryRow[], toggle, startEditing, removeRows });
+  useLayoutEffect(() => {
+    latest.current = { rows: [...open, ...(rows?.ticked ?? [])], toggle, startEditing, removeRows };
+  });
+  const act = useCallback((what: RowAction, key: string) => {
+    const now = latest.current;
+    const entry = now.rows.find((row) => row.key === key);
+    if (!entry) return;
+    if (what === 'tick' || what === 'untick') now.toggle(entry, what === 'tick');
+    else if (what === 'edit') now.startEditing(entry);
+    else now.removeRows([entry]);
+  }, []);
+
   const row = (entry: GroceryRow) => {
     if (editing?.key === entry.key)
       return {
@@ -469,31 +485,16 @@ export default function GroceriesScreen() {
       key: entry.key,
       still: writtenOver !== null && !writtenOver.has(entry.key),
       node: (
-        <SwipeAway
-          removeLabel={t('groceries.removeItem')}
-          onRemove={() => removeRows([entry])}
+        <GroceryRowView
+          rowKey={entry.key}
+          value={cleared.has(entry.key) ? undefined : amount || undefined}
+          label={cleared.has(entry.key) ? '' : shownIngredientName(shownAs.name, Boolean(amount))}
+          name={entry.name}
+          checked={entry.ticked}
           preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
-        >
-          <CheckRow
-            size="small"
-            valueWeight="regular"
-            value={cleared.has(entry.key) ? undefined : amount || undefined}
-            label={cleared.has(entry.key) ? '' : shownIngredientName(shownAs.name, Boolean(amount))}
-            checked={entry.ticked}
-            onChange={(checked) => toggle(entry, checked)}
-            onLongPress={() => startEditing(entry)}
-            // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
-            trailingSize="row"
-            trailing={
-              hasTouch ? undefined : (
-                <View style={styles.rowButtons} {...hoverGroup.reveal}>
-                  <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: entry.name })} onPress={() => startEditing(entry)} />
-                  <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeNamed', { name: entry.name })} onPress={() => removeRows([entry])} />
-                </View>
-              )
-            }
-          />
-        </SwipeAway>
+          hasTouch={hasTouch}
+          act={act}
+        />
       ),
     };
   };
@@ -681,6 +682,50 @@ const sinceStart = () => Date.now();
  * it, and the empty line's room opens under that row instead of the line jumping down. Its content is clipped while the
  * room opens, so nothing overlaps what is below.
  */
+type RowAction = 'tick' | 'untick' | 'edit' | 'remove';
+
+type GroceryRowViewProps = {
+  rowKey: string;
+  value: string | undefined;
+  label: string;
+  name: string;
+  checked: boolean;
+  preview: 'ready' | 'held' | undefined;
+  hasTouch: boolean;
+  act: (what: RowAction, key: string) => void;
+};
+
+/**
+ * A row still to buy or ticked: a `CheckRow` to tick, hold or swipe away. Memoized on what it shows, so the screen
+ * changing around it (another row ticked, the ticked ones folding, the keyboard) doesn't render every row again.
+ */
+const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name, checked, preview, hasTouch, act }: GroceryRowViewProps) {
+  const { t } = useLanguage();
+  return (
+    <SwipeAway removeLabel={t('groceries.removeItem')} onRemove={() => act('remove', rowKey)} preview={preview}>
+      <CheckRow
+        size="small"
+        valueWeight="regular"
+        value={value}
+        label={label}
+        checked={checked}
+        onChange={(ticked) => act(ticked ? 'tick' : 'untick', rowKey)}
+        onLongPress={() => act('edit', rowKey)}
+        // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
+        trailingSize="row"
+        trailing={
+          hasTouch ? undefined : (
+            <View style={styles.rowButtons} {...hoverGroup.reveal}>
+              <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name })} onPress={() => act('edit', rowKey)} />
+              <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeNamed', { name })} onPress={() => act('remove', rowKey)} />
+            </View>
+          )
+        }
+      />
+    </SwipeAway>
+  );
+});
+
 function LineRoom({ moves, style, children }: { moves: number; style: StyleProp<ViewStyle>; children: ReactNode }) {
   const reduce = useReduceMotion();
   const [room] = useState(() => new Animated.Value(1));

@@ -23,7 +23,7 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
   }, [repository]);
   useEffect(() => {
     load();
-    return repository.subscribe(load);
+    return repository.subscribe(load, 'groceries');
   }, [repository, load]);
 
   const shownId = choice?.collection.id ?? null;

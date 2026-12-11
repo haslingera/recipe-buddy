@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
 import { profiled } from '@/lib/testProfile';
 import type { Cookbook, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
-import type { PhotoFile, RecipeRepository, SyncCookbook, SyncGroceryItem, SyncRecipe } from './repository';
+import type { PhotoFile, RecipeRepository, RepositoryChange, SyncCookbook, SyncGroceryItem, SyncRecipe } from './repository';
 
-export type { RecipeRepository, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
+export type { RecipeRepository, RepositoryChange, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
 // IndexedDB instead of SQLite on the web: SQLite's browser storage locks the file to one tab,
 // IndexedDB works in any number of tabs at once.
@@ -33,7 +33,8 @@ type RecipeDatabase = Dexie & {
 // Created lazily so static rendering at build time (Node, no IndexedDB) never touches them.
 let database: RecipeDatabase | null = null;
 let channel: BroadcastChannel | null = null;
-const listeners = new Set<() => void>();
+// Each listener with the part it listens to (none: every change)
+const listeners = new Map<() => void, RepositoryChange | undefined>();
 
 function getDatabase(): RecipeDatabase {
   if (!database) {
@@ -91,14 +92,22 @@ function getDatabase(): RecipeDatabase {
 function getChannel(): BroadcastChannel | null {
   if (!channel && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(profiled('recipebuddy-recipes'));
-    channel.onmessage = () => listeners.forEach((listener) => listener());
+    // What another tab changed: 'recipes' or 'groceries', or anything else for everything
+    channel.onmessage = (event: MessageEvent) => tell(event.data === 'recipes' || event.data === 'groceries' ? event.data : undefined);
   }
   return channel;
 }
 
-function notify() {
-  listeners.forEach((listener) => listener());
-  getChannel()?.postMessage('changed');
+function tell(part?: RepositoryChange) {
+  listeners.forEach((only, listener) => {
+    if (!only || !part || only === part) listener();
+  });
+}
+
+/** Tells the listeners here and in other tabs about a change to `part`, or to everything. */
+function notify(part?: RepositoryChange) {
+  tell(part);
+  getChannel()?.postMessage(part ?? 'changed');
 }
 
 // Object URLs of photos already read, so a photo is read from the database once and then reused
@@ -353,7 +362,7 @@ const repository: RecipeRepository = {
         onAccount: 0 as const,
       })),
     );
-    notify();
+    notify('groceries');
   },
   tickGroceries: async (ids, ticked) => {
     const now = new Date().toISOString();
@@ -362,7 +371,7 @@ const repository: RecipeRepository = {
       .anyOf(ids)
       .filter((item) => !item.deletedAt)
       .modify({ tickedAt: ticked ? now : null, updatedAt: now, changed: 1 });
-    notify();
+    notify('groceries');
   },
   editGroceries: async (ids, change) => {
     const groceries = getDatabase().groceries;
@@ -379,7 +388,7 @@ const repository: RecipeRepository = {
         else await groceries.delete(other.id);
       }
     });
-    notify();
+    notify('groceries');
   },
   removeGroceries: async (ids) => {
     const groceries = getDatabase().groceries;
@@ -392,7 +401,7 @@ const repository: RecipeRepository = {
         else await groceries.delete(item.id);
       }
     });
-    notify();
+    notify('groceries');
   },
   restoreGroceries: async (items) => {
     const groceries = getDatabase().groceries;
@@ -404,13 +413,13 @@ const repository: RecipeRepository = {
         await groceries.put({ ...item, updatedAt: now, deletedAt: null, changed: 1, onAccount: kept?.onAccount ?? 0 });
       }
     });
-    notify();
+    notify('groceries');
   },
   savePhoto,
   photoUrl,
-  subscribe: (listener) => {
+  subscribe: (listener, only) => {
     getChannel();
-    listeners.add(listener);
+    listeners.set(listener, only);
     return () => {
       listeners.delete(listener);
     };
@@ -576,7 +585,7 @@ const repository: RecipeRepository = {
       }
       if (item.deletedAt) await groceries.delete(item.id);
       else await groceries.put({ ...item, deletedAt: null, changed: 0, onAccount: 1 });
-      notify();
+      notify('groceries');
       return true;
     },
     adoptGroceries: async (listId, known) => {
