@@ -10,11 +10,11 @@ import { useHasTouch } from './interaction';
  */
 export type KeyboardKind = 'screen' | 'physical';
 
-// Whether a keyboard on the screen is up (web). From a field's focus it counts as up for a while, as the keyboard is on
-// its way; once the window was seen covered, it counts as up exactly while it is
+// Whether a keyboard on the screen is up (web): exactly while the window is seen covered with a field focused. Never
+// ahead of it: a touch screen with no keyboard coming (a real keyboard attached, a browser's device emulation) would
+// otherwise show the chips and send the tab bar away, and take it all back a moment later
 let screenKeyboardUp = false;
 const upListeners = new Set<() => void>();
-const waitForKeyboard = 900;
 // How much of the window a keyboard on the screen takes at least
 const shrunk = 120;
 
@@ -36,7 +36,6 @@ export function recheckScreenKeyboard() {
 
 function watch() {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   // How tall the window is without a keyboard: some browsers shrink the whole page for one, not only what is visible
   let tallest = window.innerHeight;
   const typing = () => typingIn(document.activeElement);
@@ -68,17 +67,12 @@ function watch() {
   });
   window.addEventListener('focusin', (event) => {
     if (!typingIn(event.target)) return;
-    clearTimeout(timer);
+    // Up only if it already covers the window (the focus moved between fields); otherwise once it does
     seen = covered();
-    setUp(true);
-    // No keyboard came: nothing is covered (a field focused by the page, or a real keyboard)
-    timer = setTimeout(() => {
-      if (document.activeElement === event.target && !covered()) setUp(false);
-    }, waitForKeyboard);
+    setUp(seen);
   });
   window.addEventListener('focusout', (event) => {
     if (typingIn(event.relatedTarget)) return;
-    clearTimeout(timer);
     seen = false;
     setUp(false);
   });

@@ -14,8 +14,10 @@ export type AtlasState = {
   path: string;
   /** A state the screen shows without having to bring it about (an error, an open sheet), see `atlasScene`. */
   scene?: string;
-  /** Opens at the end of the page (a band under a long recipe). */
-  scroll?: 'end';
+  /** Opens at the end of the page (a band under a long recipe), or at its start (a page that opens at its end, scrolled up). */
+  scroll?: 'end' | 'start';
+  /** Shown with this much made-up data, whatever is chosen (a long grocery list, an empty one). */
+  data?: 'many' | 'none';
   /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), or read from this many photos. */
   draft?: 'link' | 'filled' | number;
   /** Photos waiting on the photo import page. */
@@ -153,10 +155,13 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           // With no recipes the list is empty too
           { key: 'list', label: 'groceriesList', path: '/groceries' },
+          { key: 'empty', label: 'groceriesEmpty', path: '/groceries', data: 'none' },
           { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
           { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
+          { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
           { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
+          { key: 'inserting', label: 'groceriesInserting', path: '/groceries', scene: 'inserting' },
           { key: 'crossedOff', label: 'groceriesCrossedOff', path: '/groceries', scene: 'crossedOff' },
           { key: 'swipe', label: 'groceriesSwipe', path: '/groceries', scene: 'swipe' },
           { key: 'swipeReady', label: 'groceriesSwipeReady', path: '/groceries', scene: 'swipeReady' },

@@ -31,11 +31,13 @@ type Props = {
   duration?: number;
   /** Plays again whenever this changes, e.g. each time a screen comes back into view. The content stays mounted. */
   replay?: number;
+  /** Fades back out and moves the same way (after `delay`), from wherever it is: for content folded away before its room closes. */
+  leaving?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Fades its content in and lets it rise a little when it first shows, and again whenever `replay` changes. */
-export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, style }: Props) {
+export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, leaving = false, style }: Props) {
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(reduce ? 1 : 0));
 
@@ -46,19 +48,19 @@ export function Appear({ children, delay = 0, distance = 12, duration = motion.b
 
   useEffect(() => {
     if (reduce) {
-      progress.setValue(1);
+      progress.setValue(leaving ? 0 : 1);
       return;
     }
     const animation = Animated.timing(progress, {
-      toValue: 1,
+      toValue: leaving ? 0 : 1,
       duration,
       delay,
-      easing: Easing.out(Easing.cubic),
+      easing: leaving ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();
     return () => animation.stop();
-  }, [reduce, progress, delay, duration, replay]);
+  }, [reduce, progress, delay, duration, replay, leaving]);
 
   return (
     <Animated.View

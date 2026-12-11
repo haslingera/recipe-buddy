@@ -1,6 +1,6 @@
 // The grocery list as it is shown: things of the same name and unit as one row, their amounts added up. Pure, and tested.
 // Its amounts are written by `groceryQuantity` (`src/lib/ingredient.ts`).
-import type { GroceryInput, GroceryItem, Ingredient } from '@/types/recipe';
+import type { GroceryInput, GroceryItem, GroceryPlace, Ingredient } from '@/types/recipe';
 
 import { combined } from './combinedIngredients';
 import { shortIngredientName } from './ingredientName';
@@ -24,12 +24,64 @@ export type GroceryRow = {
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase();
 
-// Items of one name share a row, so amounts add up ("200 g flour" onto "500 g flour" is 700 g) and a recipe's salt
-// joins the salt already there. Written by hand without an amount, each is a line of its own: writing "Milk" again
-// puts a second Milk on the list, as on paper
+// A recipe's ingredients of one name share a row, so amounts add up (500 g flour for one recipe and 200 g for another
+// are 700 g). What is written by hand is always a line of its own, amount or not: writing "Milk" or "200 g flour" again
+// puts a second one on the list, as on paper
 function rowKey(item: Pick<GroceryItem, 'id' | 'name' | 'unit' | 'amount' | 'recipeId'>, ticked: boolean) {
-  const own = item.amount === null && !item.recipeId ? `|${item.id}` : '';
+  const own = !item.recipeId ? `|${item.id}` : '';
   return `${ticked ? 'ticked' : 'open'}|${nameKey(item.name)}|${item.unit}|${item.amount === null ? '-' : '#'}${own}`;
+}
+
+/** Where an item is in the list: its position, or when it was added for one stored before there were positions. */
+export const itemPosition = (item: Pick<GroceryItem, 'position' | 'createdAt'>) => item.position || item.createdAt;
+
+/** Where a row is in the list: as far down as its last item (a recipe's flour added again moves its row to the end). */
+export const rowPosition = (row: Pick<GroceryRow, 'items'>) =>
+  row.items.reduce((last, item) => (itemPosition(item) > last ? itemPosition(item) : last), '');
+
+/** Plain text order, character by character (positions are compared so, never by language). */
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+// The characters a position is made of, from '!' (the least, never the last of a position, so there is always room
+// before one) to '~'. Dates as text are made of them too
+const least = 33;
+const most = 126;
+const digit = (text: string | undefined) => (text === undefined ? 0 : text.charCodeAt(0) - least);
+const char = (value: number) => String.fromCharCode(value + least);
+
+/**
+ * A position that sorts strictly between `above` and `below` as plain text, for an item written between two rows, so
+ * no other item has to move. Without `below` it is after `above`. Positions are dates as text (`createdAt`) for items
+ * added at the end, so these grow by a character or two only where something is written in between. (The midpoint of
+ * fractional indexing, with the characters as its digits.)
+ */
+export function positionBetween(above: string, below: string | null): string {
+  if (below !== null) {
+    // What both begin with stays; a missing character of `above` counts as the least
+    let same = 0;
+    while (same < below.length && (above[same] ?? char(0)) === below[same]) same++;
+    if (same > 0) return below.slice(0, same) + positionBetween(above.slice(same), below.slice(same));
+  }
+  const low = digit(above[0]);
+  const high = below !== null ? digit(below[0]) : most - least + 1;
+  if (high - low > 1) return char(Math.round((low + high) / 2));
+  // Neighbours: the first character of a longer `below` is already between; otherwise go on after this one of `above`
+  if (below !== null && below.length > 1) return below.slice(0, 1);
+  return char(low) + positionBetween(above.slice(1), null);
+}
+
+/**
+ * When `count` items added together at `start` (ms) were added and where they go: a millisecond apart, so the list
+ * keeps their order, at the end (their position is when they were added) or one after another between two rows.
+ */
+export function addedTimes(count: number, start: number, place?: GroceryPlace) {
+  let above = place?.after ?? null;
+  return Array.from({ length: count }, (_, index) => {
+    const createdAt = new Date(start + index).toISOString();
+    // Under the last row there is nothing between: the end, as for an item added there
+    const position = above !== null && place?.before ? positionBetween(above, place.before) : createdAt;
+    above = position;
+    return { createdAt, position };
+  });
 }
 
 /** Items added together (a recipe's ingredients) are a millisecond apart: closer than this, they are one addition. */
@@ -52,15 +104,16 @@ export function newestLast(rows: GroceryRow[]): GroceryRow[] {
   return additions(rows).flat();
 }
 
-/** The rows by addition, the oldest first: rows added within a moment of each other are one addition, in their order. */
+/** The rows by addition, in their place on the list: rows added within a moment of each other are one addition, in their order. */
 function additions(rows: GroceryRow[]): GroceryRow[][] {
+  // In their place on the list; rows next to each other there and added within a moment are one addition
   const newest = (row: GroceryRow) => Math.max(...row.items.map((item) => Date.parse(item.createdAt)));
-  const sorted = [...rows].sort((a, b) => newest(a) - newest(b));
+  const sorted = [...rows].sort((a, b) => byText(rowPosition(a), rowPosition(b)));
   const groups: GroceryRow[][] = [];
   let last = -Infinity;
   for (const row of sorted) {
     const time = newest(row);
-    if (time - last >= sameAddition || !groups.length) groups.push([]);
+    if (Math.abs(time - last) >= sameAddition || !groups.length) groups.push([]);
     groups[groups.length - 1].push(row);
     last = time;
   }
@@ -69,8 +122,9 @@ function additions(rows: GroceryRow[]): GroceryRow[][] {
 
 /**
  * The rows of the list: still to buy (the last added on top, see `newestFirst`) and ticked off
- * (the last one ticked first). Items of the same name and unit are one row (both with an amount, or neither, like
- * `combined`), so adding flour twice adds up, and the row ticks as one. One added after the rest was ticked off is a row
+ * (the last one ticked first). A recipe's ingredients of the same name and unit are one row (both with an amount, or
+ * neither, like `combined`), so flour for two recipes adds up, and the row ticks as one; what is written by hand is a row
+ * of its own. One added after the rest was ticked off is a row
  * of its own until it is ticked too.
  */
 export function groceryRows(
@@ -87,7 +141,7 @@ export function groceryRows(
   } = {},
 ): { open: GroceryRow[]; ticked: GroceryRow[] } {
   const rows = new Map<string, GroceryRow>();
-  const sorted = [...items].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const sorted = [...items].sort((a, b) => byText(itemPosition(a), itemPosition(b)));
   for (const item of sorted) {
     const ticked = item.tickedAt !== null;
     const key = rowKey(item, ticked);

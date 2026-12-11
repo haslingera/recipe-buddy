@@ -253,9 +253,9 @@ export default function RecipeListScreen() {
             <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         ) : null}
+        {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
+        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
       </ScrollView>
-      {/* While the list is empty, the button in the empty state takes over */}
-      {selected ? <SelectionControls {...selectAll} /> : <FloatingAction label={t('list.add')} onPress={addRecipe} />}
       {actions.sheets}
       <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
       <SheetPresence>

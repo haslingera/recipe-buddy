@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -23,13 +23,8 @@ type Props = ScrollViewProps & {
   floating?: FloatingKind;
   /** The page's add action, floating above the tab bar (`FloatingAction`). Implies `floating="action"`. */
   action?: { label: string; onPress: () => void };
-  /**
-   * `end`: the content sits at the end of the page while it is short and the page opens scrolled to its end, following
-   * what is added there (the grocery list on a phone, where the thumb is).
-   */
-  anchor?: 'end';
-  /** With `anchor="end"`: changes whenever something is added at the end (or the room under it changes), which the page then follows. */
-  endKey?: unknown;
+  /** Changes when the page should glide to its top (see `useCollapsingTitle`). */
+  glideKey?: unknown;
   /**
    * The page's end rides up with the on-screen keyboard, frame by frame and without a new layout (iOS and Android; a
    * browser shrinks the page itself): for a page whose `docked` panel sits on the keyboard (the grocery list). In a
@@ -52,8 +47,7 @@ export function Screen({
   titleInContent,
   floating: under,
   action,
-  anchor,
-  endKey,
+  glideKey,
   liftWithKeyboard = false,
   docked = 0,
   selection,
@@ -64,7 +58,7 @@ export function Screen({
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const { width } = useWindowDimensions();
   const layout = useFloatingLayout();
-  const collapsing = useCollapsingTitle({ anchorEnd: anchor === 'end', endKey });
+  const collapsing = useCollapsingTitle({ glideKey });
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
   // button, which step aside for the keyboard): the panel on it, and a little air. Nothing while nothing is docked
@@ -76,9 +70,10 @@ export function Screen({
   // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
   // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)
   const lifting = liftWithKeyboard && Platform.OS === 'ios';
-  // Lifting moves the scroll position along with the keyboard on the UI thread, so nothing is laid out again per frame
+  // Lifting moves the scroll position along with the keyboard on the UI thread, so nothing is laid out again per frame.
+  // Only at the page's end: a page read from its top (the grocery list, whose newest rows are there) stays where it is
   const Scroller = lifting ? KeyboardChatScrollView : ScrollView;
-  const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'always' as const } : {};
+  const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'whenAtEnd' as const } : {};
 
   return (
     <>
@@ -93,82 +88,22 @@ export function Screen({
               styles.content,
               { paddingTop: pageTopPadding(width, titleInContent) },
               floating && { paddingBottom: layout.room(floating) },
-              anchor === 'end' && styles.atEnd,
               contentContainerStyle,
             ]}
             {...pageScroll}
             {...collapsing.scrollProps}
             {...props}
           >
-            <WindowGlide on={anchor === 'end'}>
-              {children}
-            </WindowGlide>
+            {children}
             {liftWithKeyboard && !lifting ? <DockedRoom shift={docked ? docked - spacing.xs - room : 0} /> : null}
+            {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
+            {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
           </Scroller>
           {over}
         </>,
       )}
-      {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
-}
-
-/**
- * Web, for a page anchored at its end: when the window changes height (a phone's keyboard comes or goes, and the browser
- * shrinks the page for it), the content would jump by the difference in one frame. It is moved back to where it was and
- * glides to its new place over a room's time and curve instead. Elsewhere it is only the content.
- */
-function WindowGlide({ on, children }: { on: boolean; children: ReactNode }) {
-  const reduce = useReduceMotion();
-  const node = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !on || reduce) return;
-    const element = node.current as unknown as HTMLElement | null;
-    if (!element) return;
-    // How far it is still moved from its place, in the middle of a glide (the transition's value now)
-    const gliding = () => {
-      const current = getComputedStyle(element).transform;
-      return current && current !== 'none' ? new DOMMatrixReadOnly(current).m42 : 0;
-    };
-    // Where its end's own place was last seen, without a glide's move: scrolling, the window's size and the content's
-    // own size move it
-    let seen = element.getBoundingClientRect().bottom;
-    const look = () => {
-      seen = element.getBoundingClientRect().bottom - gliding();
-    };
-    const resized = () => {
-      // Still on its way from an earlier change (Brave: the keyboard goes, then the toolbar at the bottom comes back,
-      // each a resize of its own): it goes on from where it is now, not from where that glide was taking it
-      const was = seen + gliding();
-      element.style.transition = 'none';
-      element.style.transform = '';
-      const now = element.getBoundingClientRect().bottom;
-      const moved = now - was;
-      seen = now;
-      if (Math.abs(moved) < 2) return;
-      element.style.transform = `translateY(${-moved}px)`;
-      void element.offsetHeight;
-      element.style.transition = `transform ${roomTime}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-      element.style.transform = '';
-    };
-    const settled = () => {
-      element.style.transition = '';
-      look();
-    };
-    const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
-    sized?.observe(element);
-    window.addEventListener('resize', resized);
-    window.addEventListener('scroll', look, true);
-    element.addEventListener('transitionend', settled);
-    return () => {
-      sized?.disconnect();
-      window.removeEventListener('resize', resized);
-      window.removeEventListener('scroll', look, true);
-      element.removeEventListener('transitionend', settled);
-    };
-  }, [on, reduce]);
-  if (Platform.OS !== 'web' || !on) return <>{children}</>;
-  return <View ref={node}>{children}</View>;
 }
 
 /**
@@ -194,6 +129,5 @@ function DockedRoom({ shift }: { shift: number }) {
 }
 
 const styles = StyleSheet.create({
-  atEnd: { flexGrow: 1, justifyContent: 'flex-end' },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

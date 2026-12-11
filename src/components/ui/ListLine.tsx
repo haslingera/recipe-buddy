@@ -51,6 +51,8 @@ type Props = {
   onFocus?: () => void;
   onBlur?: () => void;
   autoFocus?: boolean;
+  /** Without the row's hover (a line that has its own paper, `DockedLine`). */
+  noHover?: boolean;
   ref?: Ref<FieldRef>;
 };
 
@@ -79,6 +81,7 @@ export function ListLine({
   onFocus,
   onBlur,
   autoFocus,
+  noHover = false,
   ref,
 }: Props) {
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
@@ -135,7 +138,7 @@ export function ListLine({
 
   return (
     // Hovered like the rows above it, as one more line of the list
-    <View style={styles.line} {...hoverGroup.row('pill')}>
+    <View style={styles.line} {...(noHover ? {} : hoverGroup.row('pill'))}>
       <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={kind === 'ticked'} />}</View>
       <View style={styles.text}>
         {ghost ? (

@@ -145,9 +145,18 @@ export type GroceryItem = {
   tickedAt: string | null;
   /** The collection whose list it is on, or null while it is on no account (signed out, or not synced yet). */
   collectionId: string | null;
+  /**
+   * Where it is in the list, compared as plain text: when it was added (`createdAt`) for one added at the end, or a
+   * string between its neighbours' for one written between two rows (`positionBetween`). Synced, so everyone sees the
+   * list in the same order.
+   */
+  position: string;
   createdAt: string;
   updatedAt: string;
 };
+
+/** Where items being added go: between two rows (`after` the position of the one above, `before` the one below's). */
+export type GroceryPlace = { after: string; before: string | null };
 
 /** What adding to the list takes. */
 export type GroceryInput = Pick<GroceryItem, 'name' | 'amount' | 'unit' | 'recipeId' | 'recipeTitle'>;
