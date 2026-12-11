@@ -1,5 +1,6 @@
 // The timers of cooking mode on the recipe page: the times in a step's text that start one, the timer under its step,
 // and bringing a step into view when its chip or notification is tapped. The timers themselves are src/lib/timers.ts.
+import { useIsFocused } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { Component, Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -88,9 +89,11 @@ export function StepTimerRow({ timer }: { timer: CookingTimer }) {
   const restMinutes = Math.round(timer.rest / 60_000);
   const ref = useRef<ComponentRef<typeof View>>(null);
   const page = usePageScroll();
+  // Only while its page is in front: a tab left for another stays mounted, and its timers are then out of view
+  const focused = useIsFocused();
 
   useEffect(() => {
-    if (!page) return;
+    if (!page || !focused) return;
     const check = () => {
       const node = ref.current;
       if (!node) return;
@@ -110,7 +113,7 @@ export function StepTimerRow({ timer }: { timer: CookingTimer }) {
       stop();
       report(timer.id, null);
     };
-  }, [page, timer.id]);
+  }, [page, timer.id, focused]);
 
   return (
     <View ref={ref} collapsable={false}>

@@ -6,7 +6,7 @@
 //   npm run ui:perf -- --out <folder>                                  the baseline: every scenario, 3 runs each
 //   npm run ui:perf -- --scenarios tick,fold --against <folder>/results.json --out <folder2>
 //
-// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, add
+// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
 // --profile    also save a CPU profile of each run (<scenario>-<run>.cpuprofile, opens in Chrome's DevTools)
@@ -92,6 +92,22 @@ const scenarios = {
     about: 'From the overview to the grocery list and back by the tab bar (the add button goes out and comes back)',
     state: 'overview.list',
     after: 900,
+    act: async (page) => {
+      await page.getByRole('tab', { name: /Grocery list/ }).tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await page.getByRole('tab', { name: /Recipes/ }).tap({ timeout: 5000 });
+    },
+  },
+  tabsAgain: {
+    about: 'The same, once both tabs have been opened before (not measured): coming back to a tab rather than opening it',
+    state: 'overview.list',
+    after: 900,
+    prepare: async (page) => {
+      await page.getByRole('tab', { name: /Grocery list/ }).tap({ timeout: 5000 });
+      await page.waitForTimeout(1500);
+      await page.getByRole('tab', { name: /Recipes/ }).tap({ timeout: 5000 });
+      await page.waitForTimeout(1500);
+    },
     act: async (page) => {
       await page.getByRole('tab', { name: /Grocery list/ }).tap({ timeout: 5000 });
       await page.waitForTimeout(900);

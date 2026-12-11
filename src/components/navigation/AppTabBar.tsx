@@ -1,6 +1,6 @@
-import { useNavigationContainerRef, useRootNavigationState } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { CommonActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
+import { router, useNavigationContainerRef, useRootNavigationState } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
 import { TabBar, TimerChips, type Tab } from '@/components/ui';
 import { resetFloatingScroll, setFloatingChips, setFloatingPage, useBarActions } from '@/components/ui/floating';
@@ -10,67 +10,41 @@ import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
 import { byStep, formatLeft, isDone, progress, remaining, useNow, useTimers, useTimersInView } from '@/lib/timers';
-import { leftPlace, pagesWithAddButton, pagesWithTabBar, stackForTab, tabOf, type TabKey, type TabPlaces } from '@/lib/tabs';
+import { pagesWithAddButton, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
-
-type StackState = NavigationState;
-
-// Where each tab was left, to open it there again (kept while the app runs)
-const places: TabPlaces<{ name: string; params?: object }> = {};
-
-function remember(routes: readonly { name: string; params?: object }[]) {
-  const left = leftPlace(routes);
-  if (left.routes) places[left.tab] = left.routes;
-  else delete places[left.tab];
-}
 
 type Navigation = ReturnType<typeof useNavigationContainerRef>;
 
-/** Puts these pages in the one stack, keeping the overview it has. */
-function show(navigation: Navigation, current: StackState, routes: object[]) {
-  // The router wants the whole state back, not just the pages: the stack as it is with its new pages (it gives a
-  // page that is new its key)
-  const next = { ...current, index: routes.length - 1, routes, stale: false };
-  navigation.dispatch({
-    ...CommonActions.reset(next as NavigationState),
-    target: current.key,
-  });
+/** Shows a tab: where it was left, as it stayed mounted. */
+function showTab(navigation: Navigation, place: Place, key: TabKey) {
+  const group = tabs.find((tab) => tab.key === key)!.group;
+  navigation.dispatch({ ...CommonActions.navigate({ name: group }), ...(place.tabsKey ? { target: place.tabsKey } : {}) });
 }
 
 /**
- * Opens a recipe at a step, from anywhere (a timer's chip or notification): on the Recipes tab over the overview, the
- * page being left remembered like a tab change. On the recipe's own page it only scrolls there.
+ * Opens a recipe at a step, from anywhere (a timer's chip or notification): in the Recipes tab, over the overview.
+ * When that recipe is already in front, in any tab, it only scrolls to the step.
  */
 export function useOpenRecipeAt() {
   const navigation = useNavigationContainerRef();
   return useCallback(
     (recipeId: string, step: number) => {
       setStepTarget(recipeId, step);
-      const current = pageStack(navigation.getRootState());
-      if (!current) return;
-      const routes = current.routes.slice(0, current.index + 1);
-      const top = routes[routes.length - 1];
-      if (top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
-      if (tabOf(routes) !== 'recipes') remember(routes);
-      const home = routes[0]?.name === 'index' ? routes[0] : { name: 'index' };
-      show(navigation, current, [home, { name: 'recipe/[id]', params: { id: recipeId } }]);
+      const place = placeOf(navigation.getRootState());
+      const top = place.page;
+      // That recipe in front, in whichever tab: it only scrolls there
+      if (place.tab && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
+      // A page over the tabs (the form) is left first, so the recipe opens in the tabs rather than over it
+      if (!place.tab && router.canDismiss()) router.dismissAll();
+      router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
     },
     [navigation],
   );
 }
 
-/** The root layout's stack. Expo Router puts it inside a route of its own (its root slot) when it has one. */
-function pageStack(state: NavigationState | PartialState<NavigationState> | undefined): StackState | null {
-  if (!state?.routes?.length) return null;
-  const only = state.routes.length === 1 ? state.routes[0] : null;
-  if (only?.name === '__root' && only.state) return pageStack(only.state as NavigationState);
-  return state as StackState;
-}
-
 /**
  * The floating tab bar over the whole app, shown on the tabs' pages and the pages opened from them. Choosing a tab
- * resets the one stack of pages to the overview with that tab's pages on top: where it was left, or its own page when
- * it is the tab already shown (see `src/lib/tabs.ts`).
+ * shows it where it was left; choosing the tab already shown goes back to its start (see `src/lib/tabs.ts`).
  */
 export function AppTabBar() {
   const { t } = useLanguage();
@@ -79,9 +53,9 @@ export function AppTabBar() {
   const groceries = useGroceryCount();
   // While a page is selecting, the bar holds what can be done with the selection
   const actions = useBarActions();
-  const stack = pageStack(useRootNavigationState());
-  const top = stack?.routes[stack.index];
-  const visible = Boolean(stack && top && pagesWithTabBar.has(top.name));
+  const place = placeOf(useRootNavigationState());
+  const top = place.page;
+  const visible = Boolean(place.tab && top && pagesWithTabBar.has(top.name));
   // A page that comes in front starts at its top, so the bar and the add button are expanded again. When the bar is
   // not there (adding a recipe) it slides away; it keeps the tabs it had so they slide with it.
   useEffect(() => {
@@ -102,7 +76,11 @@ export function AppTabBar() {
     setFloatingChips(chips.length > 0);
   }, [chips.length]);
 
-  if (!stack) return null;
+  // While a page over the tabs is in front the bar is away, and keeps the tab it had so it slides with it
+  const [shownTab, setShownTab] = useState<TabKey>('recipes');
+  if (place.tab && place.tab !== shownTab) setShownTab(place.tab);
+
+  if (!top) return null;
 
   const items: Tab[] = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
@@ -117,21 +95,19 @@ export function AppTabBar() {
   ];
 
   const choose = (key: string) => {
-    const current = pageStack(navigation.getRootState());
-    if (!current) return;
-    const shown = current.routes.slice(0, current.index + 1);
-    const routes = stackForTab(shown, key as TabKey, places);
-    if (!routes) return;
-    // Another tab: where this one was left opens again next time. The same tab goes to its start and forgets it
-    if (tabOf(shown) === key) delete places[key as TabKey];
-    else remember(shown);
-    show(navigation, current, routes);
+    const now = placeOf(navigation.getRootState());
+    // The tab already shown goes back to its start
+    if (now.tab === key) {
+      if (now.depth > 1 && now.stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: now.stackKey });
+      return;
+    }
+    showTab(navigation, now, key as TabKey);
   };
 
   return (
     <TabBar
       tabs={items}
-      selected={tabOf(stack.routes.slice(0, stack.index + 1))}
+      selected={place.tab ?? shownTab}
       onSelect={choose}
       visible={visible}
       actions={visible ? actions : null}
