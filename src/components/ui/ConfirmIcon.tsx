@@ -4,7 +4,8 @@ import { Easing, Platform, StyleSheet, View } from "react-native";
 import { motion } from "@/theme";
 
 import { useReduceMotion } from "./Appear";
-import { CheckDrawing, type Icon } from "./icons";
+import { DrawnCheck } from "./DrawnCheck";
+import { type Icon } from "./icons";
 import { Animated } from "./animated";
 
 type Props = {
@@ -38,12 +39,6 @@ export function ConfirmIcon({
   const reduce = useReduceMotion();
   const [swap] = useState(() => new Animated.Value(confirmed ? 1 : 0));
   const [line] = useState(() => new Animated.Value(confirmed ? 1 : 0));
-  // How much of the check is drawn, set from state because an animated SVG prop doesn't work on every platform
-  const [drawn, setDrawn] = useState(confirmed ? 1 : 0);
-  useEffect(() => {
-    const id = line.addListener(({ value }) => setDrawn(value));
-    return () => line.removeListener(id);
-  }, [line]);
 
   useEffect(() => {
     if (reduce) {
@@ -122,7 +117,7 @@ export function ConfirmIcon({
           opacity: swap,
         }}
       >
-        <CheckDrawing size={big} color={color} progress={drawn} />
+        <DrawnCheck size={big} color={color} progress={line} />
       </Animated.View>
     </View>
   );

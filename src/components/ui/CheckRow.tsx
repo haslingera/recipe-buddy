@@ -5,7 +5,7 @@ import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
-import { CheckDrawing } from './icons';
+import { DrawnCheck } from './DrawnCheck';
 import { hoverGroup, instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, SurfaceContext, useFills } from './surface';
@@ -92,7 +92,7 @@ export function CheckRow({
   const small = size === 'small';
   const fills = useFills();
   // The mark is filled while ticked or partly ticked; the check is drawn only for ticked
-  const { fill, drawn } = useCheckProgress(checked, checked || mixed);
+  const { fill, draw } = useCheckProgress(checked, checked || mixed);
   // The mark's room on the left, as much as above and below it, so a hover reaches equally far past the mark on every
   // side and its corners run alongside the mark's
   const room = (height - mark) / 2;
@@ -112,7 +112,7 @@ export function CheckRow({
       {/* Centred on the first line. A mark taller than the line (the small row's 23px line) reaches as far into the room
           below as above, so the block is as tall as the line and the row exactly its height (36, like a `ListLine`) */}
       <View style={{ marginTop: (lineHeight - mark) / 2, marginBottom: Math.min(0, (lineHeight - mark) / 2) }}>
-        <MarkBox fill={fill} drawn={drawn} dash={mixed && !checked} />
+        <MarkBox fill={fill} draw={draw} dash={mixed && !checked} />
       </View>
       <View style={styles.content}>
         <AnimatedText style={textStyle}>
@@ -205,8 +205,8 @@ export function CheckRow({
  * pressing it as a whole, like a recipe in the overview while several are selected. Shown only, nothing to press.
  */
 export function CheckMark({ checked }: { checked: boolean }) {
-  const { fill, drawn } = useCheckProgress(checked, checked);
-  return <MarkBox fill={fill} drawn={drawn} dash={false} />;
+  const { fill, draw } = useCheckProgress(checked, checked);
+  return <MarkBox fill={fill} draw={draw} dash={false} />;
 }
 
 /** How far the mark is filled (animated) and its check drawn (0 to 1), following `checked` and `filled`. */
@@ -214,12 +214,6 @@ function useCheckProgress(checked: boolean, filled: boolean) {
   const reduce = useReduceMotion();
   const [fill] = useState(() => new Animated.Value(filled ? 1 : 0));
   const [draw] = useState(() => new Animated.Value(checked ? 1 : 0));
-  // How much of the check is drawn. The line's dash is set from this, which an animated prop can't do on every platform
-  const [drawn, setDrawn] = useState(checked ? 1 : 0);
-  useEffect(() => {
-    const id = draw.addListener(({ value }) => setDrawn(value));
-    return () => draw.removeListener(id);
-  }, [draw]);
   // Where they are going (or are): a row that arrives already ticked, or isn't, doesn't animate to where it is, which
   // would run every frame for a third of a second, for every row on the page (a render of each mark on the web)
   const target = useRef({ fill: filled, draw: checked });
@@ -245,10 +239,10 @@ function useCheckProgress(checked: boolean, filled: boolean) {
     return () => animation.stop();
   }, [checked, filled, reduce, fill, draw]);
 
-  return { fill, drawn };
+  return { fill, draw };
 }
 
-function MarkBox({ fill, drawn, dash }: { fill: Animated.Value; drawn: number; dash: boolean }) {
+function MarkBox({ fill, draw, dash }: { fill: Animated.Value; draw: Animated.Value; dash: boolean }) {
   return (
     <Animated.View
       style={[
@@ -263,7 +257,7 @@ function MarkBox({ fill, drawn, dash }: { fill: Animated.Value; drawn: number; d
       <Animated.View style={[styles.fill, { transform: [{ scale: fill }] }]} />
       {/* In a view of its own, so it is painted over the fill, which is positioned */}
       <View style={styles.check}>
-        {dash ? <View style={styles.dash} /> : <CheckDrawing size={checkSize} color={colors.onAccent} progress={drawn} />}
+        {dash ? <View style={styles.dash} /> : <DrawnCheck size={checkSize} color={colors.onAccent} progress={draw} />}
       </View>
     </Animated.View>
   );
