@@ -879,15 +879,6 @@ export default function GroceriesScreen() {
             : undefined
         }
         onPressPaper={() => newLine.current?.focus()}
-        // The plus adds what is written, as Return does, and the keyboard stays; with nothing written it puts the caret
-        // in the line
-        action={{
-          label: t('groceries.add'),
-          onPress: () => {
-            if (writing.trim()) addLine(writing);
-            else newLine.current?.focus();
-          },
-        }}
         onHeight={setDock}
         bar={tickedSwitch}
         // Undo rises above the line (over the switch, or the chips)

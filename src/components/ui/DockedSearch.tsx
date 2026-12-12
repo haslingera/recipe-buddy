@@ -12,10 +12,15 @@ type Props = {
   onChangeText: (text: string) => void;
   /** The faint words in the empty line and its accessible name, e.g. "Search recipes". */
   placeholder: string;
+  /** What a screen reader calls the line, where the placeholder is short ("Search" for "Search recipes"). */
+  label?: string;
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
-  /** The page's add action, the round plus at the line's end ("Add recipe"). */
-  action: { label: string; onPress: () => void };
+  /**
+   * The page's add action beside the line: "+ Recipe" (`short`), named "Add recipe" (`label`). It steps aside while the
+   * line has the focus, so the search has the whole width.
+   */
+  action: { label: string; short?: string; onPress: () => void };
   /**
    * Filters to choose beside the words (the overview's tags), as chips over the line: there while the line is written
    * in, has words, or a filter is chosen, so it is clear the list is filtered.
@@ -38,7 +43,7 @@ type Props = {
  * Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up for it, it rides on the keyboard
  * with any filter chips over it, and the tab bar steps aside.
  */
-export function DockedSearch({ value, onChangeText, placeholder, clearLabel, action, filters, away, above, onHeight }: Props) {
+export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filters, away, above, onHeight }: Props) {
   const line = useRef<ListLineRef>(null);
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
@@ -61,6 +66,7 @@ export function DockedSearch({ value, onChangeText, placeholder, clearLabel, act
       onKeyboard={onKeyboard}
       chips={chipsShown ? filters : undefined}
       action={action}
+      actionAway={focused}
       away={away}
       above={above}
       onPressPaper={() => line.current?.focus()}
@@ -73,6 +79,7 @@ export function DockedSearch({ value, onChangeText, placeholder, clearLabel, act
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
+        label={label}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onReturn={() => line.current?.blur()}

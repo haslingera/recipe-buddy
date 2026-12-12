@@ -284,9 +284,10 @@ export default function RecipeListScreen() {
         <DockedSearch
           value={query}
           onChangeText={setQuery}
-          placeholder={t('list.search')}
+          placeholder={t('list.searchShort')}
+          label={t('list.search')}
           clearLabel={t('list.clearSearch')}
-          action={{ label: t('list.add'), onPress: addRecipe }}
+          action={{ label: t('list.add'), short: t('list.addShort'), onPress: addRecipe }}
           filters={tagFilters}
           away={Boolean(selected)}
           above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}

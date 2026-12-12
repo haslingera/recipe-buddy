@@ -42,13 +42,14 @@ figcaption b{color:var(--text)}
 .tbtn{height:36px;padding:0 12px;border-radius:999px;color:var(--accent);font-weight:600;font-size:16px}
 .tabbar{position:absolute;left:0;right:0;bottom:10px;height:70px;background-size:390px 70px;z-index:4}
 .dock{position:absolute;left:20px;right:20px;z-index:5;display:flex;flex-direction:column;gap:6px}
-.paper{height:48px;border-radius:999px;background:var(--surface);border:.5px solid var(--border);box-shadow:0 6px 18px rgba(42,29,22,.10),0 1px 3px rgba(42,29,22,.08);display:flex;align-items:center;gap:12px;padding:0 6px 0 14px}
+.paper{height:48px;border-radius:999px;background:var(--surface);border:.5px solid var(--border);box-shadow:0 6px 18px rgba(42,29,22,.10),0 1px 3px rgba(42,29,22,.08);display:flex;align-items:center;gap:12px;padding:0 12px 0 14px}
 .paper .mark{width:24px;height:24px;flex:none;color:var(--muted);display:grid;place-items:center}
 .paper .in{flex:1;font-size:17px;line-height:23px;color:var(--strongp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .in.typed{color:var(--text)}
 .caret{display:inline-block;width:2px;height:20px;background:var(--accent);vertical-align:-4px;margin-left:1px}
 .clear{width:28px;height:28px;border-radius:11px;display:grid;place-items:center;color:var(--muted);flex:none}
-.plus{width:36px;height:36px;border-radius:999px;background:var(--accent);color:var(--bg);display:grid;place-items:center;flex:none}
+.lrow{display:flex;gap:8px;align-items:center}.lrow .paper{flex:1}
+.plus{height:48px;padding:0 20px;gap:8px;font-weight:600;font-size:17px;display:flex!important;border-radius:999px;background:var(--accent);color:var(--bg);display:grid;place-items:center;flex:none;box-shadow:0 6px 18px rgba(42,29,22,.14),0 1px 3px rgba(42,29,22,.10)}
 .chips{display:flex;gap:6px;overflow:hidden;margin:0 -20px;padding:0 20px 2px}
 .chip{flex:none;height:36px;padding:0 12.5px;border-radius:999px;border:1px solid var(--strong);background:var(--bg);display:flex;align-items:center;gap:6px;font-size:15px}
 .chip.on{background:var(--green);border-color:var(--green);color:var(--bg)}
@@ -88,14 +89,14 @@ li{margin:4px 0}
 <header class="top"><div class="wrap">
   <span class="tag">Spec mock</span>
   <h1>Within reach: the roomy title and one line at the bottom</h1>
-  <p>On a phone, the four tab pages open with their title centred in a tall room, so the first rows sit where the thumb is. Scrolling first takes the room away and then folds the title into the bar. Recipes, Cookbooks and the grocery list share one line docked above the tab bar: you write or search in it, and the round plus at its end adds.</p>
+  <p>On a phone, the four tab pages open with their title centred in a tall room, so the first rows sit where the thumb is. Scrolling first takes the room away and then folds the title into the bar. Recipes, Cookbooks and the grocery list share one line docked above the tab bar: you write or search in it; on Recipes and Cookbooks a round plus beside it adds.</p>
   <p class="muted">Follows: Samsung One UI (an area for looking on top, an area for touching below), Apple’s large titles (the fold into the bar, the snap), Safari and Maps (search at the bottom), and the grocery list’s own docked line. On paper: a cookbook’s chapter page, with its title given room.</p>
   <p class="muted"><b>Two pull requests, in this order:</b> 1 · the line at the bottom (frames A1–A9); 2 · the roomy title (frames B1–B8). Phone only (under 640px), except that the grocery line takes its new look at every width, since it is docked on every device. From 640px Recipes and Cookbooks stay as they are: the title large in the page, search at the top, the add button on the title’s line.</p>
 </div></header>
 
 <section><div class="wrap">
   <h2>1 · One line at the bottom</h2>
-  <p>The line is the grocery list’s <code>DockedLine</code>, unchanged in its paper and place: 48px tall, a pill, the tab bar’s surface, hairline and shadow, 6px above the tab bar and as wide as it. Inside it, from the left: the line’s mark (24px, muted) where a row’s box is, the text, a cross to clear while there is text, and the round plus. Only the mark and the words differ per page.</p>
+  <p>The line is the grocery list’s <code>DockedLine</code>, unchanged in its paper and place: 48px tall, a pill, the tab bar’s surface, hairline and shadow, 6px above the tab bar and as wide as it. Inside it, from the left: the line’s mark (24px, muted) where a row’s box is, the text, and a cross to clear while there is text. On Recipes and Cookbooks the add button stands beside the line, outside it: “+ Recipe” / “+ Cookbook”, the kit’s primary <code>Button</code> of the line’s height (48px), 8px from it, with the paper’s shadow; the line is that much shorter, so its placeholder is just “Search”. Tapped, the line takes the whole width and the button steps aside. The grocery list has no plus: Return adds, as before.</p>
   <div class="frames" id="framesA"></div>
 </div></section>
 
@@ -130,6 +131,7 @@ li{margin:4px 0}
     <tr><td>Adding a grocery row (glide to top)</td><td>While the line has the keyboard: to the folded state; without it: to the very top</td><td><code>Screen glideKey</code> as today</td><td>platform</td><td>Jumps</td></tr>
     <tr><td>The clear cross in the line</td><td>Comes with the first letter, goes when the line is empty</td><td>Fades in and out, <code>motion.fast</code>; its room is there at once (it never moves the text)</td><td>easing out</td><td>Shows and hides</td></tr>
     <tr><td>Tag chips over the search line</td><td>As the grocery chips today: their room opens over the line where it is; on the keyboard they come with the line as one piece</td><td><code>DockedLine chips</code>, unchanged</td><td>the room curve</td><td>As today</td></tr>
+    <tr><td>“+ Recipe” / “+ Cookbook” as the search is tapped</td><td>Fades out and slides 24px to the right; the line’s end follows it into its room, so the line takes the whole width. Back the same way when the line lets go of the focus</td><td><code>motion.dock</code> (140ms), one value for both (the line’s end is layout, so not on the native driver)</td><td>easing out arriving, in and out leaving</td><td>Jumps</td></tr>
     <tr><td>The line while selecting rows</td><td>Slides down out of sight and comes back, like the add button does today</td><td><code>motion.dock</code> (140ms)</td><td>easing in and out</td><td>Jumps</td></tr>
   </table></div>
   <p style="margin-top:12px" class="muted"><b>The room at rest</b>, from the top of the screen to the sheet: <code>R</code>, 42% of the screen’s height (at least 240, at most 380px; 354 on an 844px phone), whatever the list. The sheet starts there and reaches the foot of the screen. A long list starts 12px into it; a short one sits at its foot, its end 20px above the line’s top (or above the tab bar on Settings). The screen’s height is read once as the page opens; a keyboard does not change it. As rows come and go in a short list, the rows above make room over a room’s time (<code>Presence</code>, 250ms, the room curve), so it grows upwards from the line; the sheet and the title stay where they are. A list’s last row has no rule under it.</p>
@@ -140,7 +142,7 @@ li{margin:4px 0}
   <div class="scroll-x"><table>
     <tr><th>Piece</th><th>Kit component and props</th><th>New?</th><th>Atlas state</th><th>Android notes</th></tr>
     <tr><td colspan="5"><b>Pull request 1 · the line</b></td></tr>
-    <tr><td>The line’s paper</td><td><code>DockedLine</code> with a new <code>action</code> prop (<code>{ label, onPress }</code>): a filled round <code>IconButton</code>, <code>size="small"</code> (36px), <code>PlusIcon</code>, 6px from the paper’s end (the paper’s end padding becomes 6 when it has one)</td><td>New prop, into the catalog’s DockedLine specimen</td><td><code>overview.list</code>, <code>cookbooks.list</code>, <code>groceries.list</code></td><td>The button must take a press without the line losing focus first (a keyboard up stays up while adding a grocery item)</td></tr>
+    <tr><td>The line’s paper and the add button</td><td><code>DockedLine</code> with a new <code>action</code> prop (<code>{ label, short, onPress }</code>): a primary <code>Button fit</code> with <code>PlusIcon</code> and the short label (“Recipe”), its accessible name the full one (new <code>Button accessibleLabel</code>), beside the paper; <code>actionAway</code> steps it aside while the search has the focus (<code>spacing.s</code>, 8px, between them) with the paper’s shadow (<code>shadow.floatingBar</code>); the grocery list passes none</td><td>New prop, into the catalog’s DockedLine specimen</td><td><code>overview.list</code>, <code>cookbooks.list</code>, <code>groceries.list</code></td><td>The button must take a press without the line losing focus first (a keyboard up stays up while adding a grocery item)</td></tr>
     <tr><td>Search line</td><td><code>ListLine mark="search"</code> (<code>MagnifierIcon</code>, muted, 24px, in the mark’s place), <code>noHover</code>, Return puts the keyboard away</td><td>New mark</td><td>new <code>overview.search</code> (scene: “cur” typed), <code>cookbooks.search</code></td><td><code>enterKeyHint</code> “search”; check the caret and placeholder sit on the same line as the icon</td></tr>
     <tr><td>Grocery line</td><td><code>ListLine mark="write"</code> (<code>PencilLineIcon</code>), the rest as today</td><td>New mark</td><td><code>groceries.list</code>, <code>groceries.empty</code></td><td>As today</td></tr>
     <tr><td>Clear cross</td><td>A new <code>trailing</code> slot on <code>ListLine</code>: <code>IconButton size="row" tone="muted"</code> <code>XIcon</code>, “Clear search”; its room is kept while empty so the text never moves</td><td>New prop</td><td><code>overview.search</code></td><td>A press on it must not blur the line</td></tr>
@@ -167,7 +169,7 @@ li{margin:4px 0}
     <li>Scroll Recipes slowly: the room shrinks with the finger and the list never jumps; past it the title folds into the bar.</li>
     <li>Let go in the middle of the fold, slowly and with a fling: it ends big or folded, never in between.</li>
     <li>Tap the search line: the keyboard comes up, the line rides on it with the tags over it, the title folds, and the results show between the bar and the tags.</li>
-    <li>On the grocery list, type “milk” and press the plus: it is added at the top, the keyboard stays up, and the page shows the new row.</li>
+    <li>On the grocery list, type “milk” and press Return: it is added at the top, the keyboard stays up, and the page shows the new row.</li>
     <li>Android’s back with the keyboard up puts it away; the line goes back above the tab bar.</li>
     <li>Switch tabs mid-scroll and come back: the page is where you left it, title folded or not.</li>
   </ol>
@@ -201,9 +203,9 @@ function fold(t,rest=R){
   const k=Math.min(1,(t-s1)/F);return{h:HB-(HB-BAR)*k,cy:HB/2-(HB/2-26)*k,s:1-(1-20/34)*k,line:k>=1};
 }
 const LINE={
- recipes:{mark:'search',ph:'Search recipes',plus:'Add recipe'},
- books:{mark:'search',ph:'Search cookbooks',plus:'Add cookbook'},
- groc:{mark:'pencil',ph:'What do you need?',plus:'Add item'}};
+ recipes:{mark:'search',ph:'Search',plus:'Recipe',de:'Rezept',name:'Add recipe'},
+ books:{mark:'search',ph:'Search',plus:'Cookbook',de:'Kochbuch',name:'Add cookbook'},
+ groc:{mark:'pencil',ph:'What do you need?'}};
 const TITLE={recipes:'My recipes',books:'Cookbooks',groc:'Grocery list',set:'Settings'};
 const TABIMG={recipes:'tab_r',books:'tab_c',groc:'tab_g',set:'tab_s'};
 const LISTIMG={recipes:'recipes',books:'books',groc:'groc',set:'settings'};
@@ -220,7 +222,7 @@ function line(tab,o={}){
   const typed=o.text!=null&&o.text!=='';
   const bottom=o.kb?308:82;
   const chips=o.chips?`<div class="chips">${o.chips.map(c=>`<span class="chip${c.on?' on':''}">${c.icon?ic(c.icon,18):''}${c.l}</span>`).join('')}</div>`:'';
-  return `${o.kb?`<div class="fade" style="bottom:300px;height:${o.chips?130:84}px"></div>`:''}<div class="dock" style="bottom:${bottom}px">${chips}<div class="paper"><span class="mark">${ic(L.mark)}</span><span class="in${typed?' typed':''}">${typed?o.text:(o.ph||L.ph)}${o.caret?'<i class="caret"></i>':''}</span>${typed&&L.mark==='search'?`<button class="clear" aria-label="Clear search">${ic('x',20)}</button>`:''}<button class="plus" aria-label="${L.plus}">${ic('plus',22)}</button></div></div>`;
+  return `${o.kb?`<div class="fade" style="bottom:300px;height:${o.chips?130:84}px"></div>`:''}<div class="dock" style="bottom:${bottom}px">${chips}<div class="lrow"><div class="paper"><span class="mark">${ic(L.mark)}</span><span class="in${typed?' typed':''}">${typed?o.text:(o.ph||L.ph)}${o.caret?'<i class="caret"></i>':''}</span>${typed&&L.mark==='search'?`<button class="clear" aria-label="Clear search">${ic('x',20)}</button>`:''}</div>${L.plus&&!o.kb&&!o.focus?`<button class="plus" aria-label="${L.name}">${ic('plus',20)}${o.de?L.de:L.plus}</button>`:''}</div></div>`;
 }
 function phone({tab='recipes',t=0,list,listTop,listH,more,menu,selecting,title,lineOpt={},kb,extra='',dims=''}){
   const rest=R;
@@ -232,9 +234,9 @@ const fig=(id,state,cap,html)=>`<figure><div id="${id}">${html}</div><figcaption
 const tagChips=(on=[])=>['baking','cake','for guests','vegetarian','weeknight'].map(l=>({l,on:on.includes(l)}));
 
 const A=[
- fig('a1-recipes-390','overview.list','<b>A1 · Recipes.</b> The magnifier, “Search recipes”, and the plus, which opens “Add a recipe” (link, photos, write it yourself) as the floating button did. The floating “Add recipe” button is gone on a phone.',
+ fig('a1-recipes-390','overview.list','<b>A1 · Recipes.</b> The magnifier and “Search” (its accessible name “Search recipes”; the page’s title says what), and beside the line “+ Recipe”, which opens “Add a recipe” (link, photos, write it yourself) as the floating button did. The floating “Add recipe” button is gone on a phone.',
    phone({tab:'recipes'})),
- fig('a2-search-390','overview.search','<b>A2 · Searching.</b> Keyboard up: the line rides on it with the tags over it (as the grocery chips do), the title folds (B4) so the matches have the room, and they sit on the tags, where the thumb is; more matches grow upwards. A cross clears the text; Return puts the keyboard away and keeps the search.',
+ fig('a2-search-390','overview.search','<b>A2 · Searching.</b> Tapped, the line takes the whole width: “+ Recipe” fades and slides out to the right as the line’s end follows it into its room (<code>motion.dock</code>, 140ms), and comes back the same way when the line lets go of the focus. Keyboard up: the line rides on it with the tags over it (as the grocery chips do), the title folds (B4) so the matches have the room, and they sit on the tags, where the thumb is; more matches grow upwards. A cross clears the text; Return puts the keyboard away and keeps the search.',
    phone({tab:'recipes',t:R-HB+F,listTop:52,kb:true,lineOpt:{text:'cur',caret:true,chips:tagChips()},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${426-216}px;clip-path:inset(144px 0 78px 0)">`})),
  fig('a3-tag-390','overview.search (a tag chosen, keyboard away)','<b>A3 · A tag chosen, keyboard away.</b> While a tag is chosen the chips stay over the line, the chosen one green, so it is clear the list is filtered. The one match sits just above them.',
    phone({tab:'recipes',listH:73+44,lineOpt:{chips:tagChips(['vegetarian'])},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${672-20-143}px;clip-path:inset(71px 0 151px 0)">`})),
@@ -242,14 +244,14 @@ const A=[
    phone({tab:'recipes',listH:96,lineOpt:{text:'lasagne'},list:`<div class="msg" style="top:${LOW-96}px"><b>No recipes for “lasagne”</b><span>Try another word.</span><span class="sbtn">${ic('x',18)}Clear search</span></div>`})),
  fig('a5-empty-390','overview.list (no recipes)','<b>A5 · No recipes yet.</b> The empty state stands on the sheet as it is, without a card’s frame or fill (the sheet is the paper), centred between the sheet’s top and the line: it isn’t a list, so it doesn’t sit on the line. The line is there all the same, so the plus is where it always is; searching an empty list finds nothing.',
    phone({tab:'recipes',listH:170,list:`<div class="card" style="top:${Math.round((R+714)/2-85)}px">${ic('chef',32)}<b>No recipes yet</b><span>Add your first one from a link or a photo, or write it yourself.</span></div>`})),
- fig('a6-cookbooks-390','cookbooks.list','<b>A6 · Cookbooks.</b> The same line: “Search cookbooks” finds one by its name or description; the plus opens “New cookbook”.',
+ fig('a6-cookbooks-390','cookbooks.list','<b>A6 · Cookbooks.</b> The same line: “Search cookbooks” finds one by its name or description; “+ Cookbook” opens “New cookbook”.',
    phone({tab:'books'})),
- fig('a7-groceries-390','groceries.list','<b>A7 · Grocery list.</b> The same line with a pencil and “What do you need?”. The plus adds what was typed (as Return does) and keeps the keyboard up; on an empty line it puts the caret there.',
+ fig('a7-groceries-390','groceries.list','<b>A7 · Grocery list.</b> The same line with a pencil and “What do you need?”, across the full width and without a plus: writing is what the line is for, and Return adds.',
    phone({tab:'groc',more:true})),
  fig('a8-groceries-typing-390','groceries.list (writing)','<b>A8 · Writing an item.</b> As today: suggestions over the line on the keyboard. Nothing else changes in how the list is written.',
    phone({tab:'groc',more:true,t:R-HB+F,kb:true,listTop:52,lineOpt:{text:'mil',caret:true,chips:[{l:'Milk',icon:'plus'},{l:'Oat milk',icon:'plus'},{l:'Millet',icon:'plus'}]}})),
- fig('a9-de-390','overview.list · de','<b>A9 · German.</b> “Rezepte durchsuchen”, “Kochbücher durchsuchen”, “Was brauchst du?” all fit beside the icon and the plus.',
-   phone({tab:'recipes',title:'Meine Rezepte',lineOpt:{ph:'Rezepte durchsuchen'}})),
+ fig('a9-de-390','overview.list · de','<b>A9 · German.</b> “Suchen” beside “+ Rezept” or “+ Kochbuch” fits at 360px too; the full names (“Rezepte durchsuchen”, “Kochbücher durchsuchen”) are what a screen reader says.',
+   phone({tab:'recipes',title:'Meine Rezepte',lineOpt:{ph:'Suchen',de:true}})),
 ];
 document.getElementById('framesA').innerHTML=A.join('');
 

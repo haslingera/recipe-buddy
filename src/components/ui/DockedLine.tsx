@@ -9,6 +9,7 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -41,10 +42,15 @@ type Props = {
    */
   above?: ReactNode;
   /**
-   * The page's add action at the line's end: a round filled plus (`IconButton filled`, small), its label the accessible
-   * name ("Add recipe", "Add item"). A press on it leaves the focus (and the keyboard) where it is.
+   * The page's add action beside the line, outside its paper: a round filled plus of the line's height (`IconButton
+   * filled`, the default size) with the paper's shadow, its label the accessible name ("Add recipe", "Add cookbook").
    */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; short?: string; onPress: () => void };
+  /**
+   * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
+   * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
+   */
+  actionAway?: boolean;
   /**
    * The line steps aside (while rows of the page are selected and the tab bar holds what can be done with them): it
    * slides down out of sight and fades (`motion.dock`), and comes back the same way.
@@ -68,7 +74,9 @@ type Props = {
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, bar, above, action, away = false, onPressPaper, onHeight }: Props) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -90,6 +98,10 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, aw
   const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: -(width - lineWidth) / 2, right: -(width - lineWidth) / 2 };
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
+  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
+  // end follows it, so this one is not on the native driver
+  const [actionWidth, setActionWidth] = useState(0);
+  const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const column = (
     <Animated.View
       pointerEvents={away ? 'none' : 'box-none'}
@@ -158,10 +170,11 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, aw
         }
       />
       {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
-      <Pressable
+      <View style={styles.lineRow}>
+      <AnimatedPressable
         accessible={false}
         onPress={onPressPaper}
-        style={[styles.paper, action && styles.paperWithAction]}
+        style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + spacing.s] }) }]}
         onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
         // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
         {...(Platform.OS === 'web'
@@ -169,8 +182,28 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, aw
           : {})}
       >
         <View style={styles.line}>{children}</View>
-        {action ? <IconButton filled flush size="small" icon={PlusIcon} label={action.label} onPress={action.onPress} /> : null}
-      </Pressable>
+      </AnimatedPressable>
+      {action ? (
+        <Animated.View
+          pointerEvents={actionAway ? 'none' : 'auto'}
+          aria-hidden={actionAway}
+          onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
+          style={[
+            styles.action,
+            {
+              opacity: shown,
+              transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.l, 0] }) }],
+            },
+          ]}
+        >
+          {action.short ? (
+            <Button fit icon={PlusIcon} label={action.short} accessibleLabel={action.label} onPress={action.onPress} />
+          ) : (
+            <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
+          )}
+        </Animated.View>
+      ) : null}
+      </View>
     </Animated.View>
   );
 
@@ -361,7 +394,10 @@ const styles = StyleSheet.create({
     ...shadow.floatingBar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
-  // The plus sits as far in from the paper's end as it is from its top and bottom
-  paperWithAction: { paddingEnd: (controlHeight - controlMetrics('small').height) / 2 },
+  // With the add button beside it, the paper takes what is left of the row
+  lineRow: { flexDirection: 'row', alignItems: 'center' },
+  // The add action beside the line, at the row's end over the room the line leaves it: of the line's height, with the
+  // paper's shadow
+  action: { position: 'absolute', end: 0, borderRadius: radius.pill, backgroundColor: colors.accent, ...shadow.floatingBar },
   line: { flex: 1 },
 });
