@@ -6,9 +6,14 @@ import { colors, motion, radius, spacing } from '@/theme';
 import { useLayoutReduceMotion, useReduceMotion } from './Appear';
 import { Animated } from './animated';
 
-/** Whether items just appear and vanish, without their room opening: with reduced motion, or a page without layout motion. */
-function useInstant() {
-  return useLayoutReduceMotion();
+/**
+ * Whether items just appear and vanish, without their room opening: with reduced motion, or a page without layout
+ * motion unless the list `moves`.
+ */
+function useInstant(moves = false) {
+  const still = useLayoutReduceMotion();
+  const reduce = useReduceMotion();
+  return moves ? reduce : still;
 }
 
 /** What a `Presence` item tells what is inside it: when its room is open. */
@@ -70,10 +75,11 @@ type Props = {
    * themselves, which keep the one time so two at once move as one. */
   quick?: boolean;
   /**
-   * On a page without layout motion (`StillLayout`), an arriving item is in its place at once and fades in
-   * (`motion.fast`, opacity only), so it says "this is new" without moving anything. With reduced motion it just shows.
+   * On a page without layout motion (`StillLayout`), its items still come and go as everywhere else (rooms opening and
+   * closing): for the one list such a page keeps moving (the grocery rows added and removed). With reduced motion, or
+   * a tab out of sight, they still just show and vanish.
    */
-  fadeIn?: boolean;
+  moves?: boolean;
 };
 
 /**
@@ -84,8 +90,8 @@ type Props = {
  * removed item stays mounted (the same one, not a copy) until it has gone, so the list's owner removes it right away,
  * as usual. Space between items belongs inside a node, so it moves along; never switch it on and off around the list.
  */
-export function Presence({ items, swap = false, arrive = false, quick = false, fadeIn = false }: Props) {
-  const reduce = useInstant();
+export function Presence({ items, swap = false, arrive = false, quick = false, moves = false }: Props) {
+  const reduce = useInstant(moves);
   // Only the items of the first render just show: one that comes back later under the same key (a grocery unticked
   // again) arrives like any other, or it would appear at once while what it replaces is still closing
   const [initial, setInitial] = useState(() => new Set(arrive ? [] : items.map((item) => item.key)));
@@ -117,7 +123,7 @@ export function Presence({ items, swap = false, arrive = false, quick = false, f
           enters={!initial.has(item.key) && !item.still}
           leaving={item.leaving}
           time={quick ? quickRoomTime : roomTime}
-          fadeIn={fadeIn}
+          moves={moves}
           onGone={() => setLeaving((list) => list.filter((other) => other.key !== item.key))}
         />
       ))}
@@ -162,13 +168,10 @@ function afterArrivals(run: () => void) {
   };
 }
 
-type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: number; fadeIn: boolean; onGone: () => void };
+type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: number; moves: boolean; onGone: () => void };
 
-function Item({ item, enters, leaving, time, fadeIn, onGone }: ItemProps) {
-  const reduce = useInstant();
-  // Fades in where it is: only on a still page, never with reduced motion (fixed when it arrives)
-  const deviceReduce = useReduceMotion();
-  const [fades] = useState(() => fadeIn && enters && reduce && !deviceReduce);
+function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
+  const reduce = useInstant(moves);
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
@@ -296,22 +299,11 @@ function Item({ item, enters, leaving, time, fadeIn, onGone }: ItemProps) {
         {/* The height is what it was when it started to go: following changes on the way out would make it jerk */}
         <View onLayout={leaving ? undefined : (event) => setHeight(event.nativeEvent.layout.height)}>
           {leaving && item.leavingBox ? <View style={[styles.box, item.leavingBox]} /> : null}
-          <ArrivalContext.Provider value={arrival}>{fades ? <FadeIn>{item.node}</FadeIn> : item.node}</ArrivalContext.Provider>
+          <ArrivalContext.Provider value={arrival}>{item.node}</ArrivalContext.Provider>
         </View>
       </Animated.View>
     </Animated.View>
   );
-}
-
-/** Content fading in where it already is: opacity only, on the native driver on iOS and Android. */
-function FadeIn({ children }: { children: ReactNode }) {
-  const [opacity] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const fade = Animated.timing(opacity, { toValue: 1, duration: motion.fast, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' });
-    fade.start();
-    return () => fade.stop();
-  }, [opacity]);
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
