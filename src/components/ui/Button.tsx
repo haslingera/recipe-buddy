@@ -37,13 +37,11 @@ type Props = {
   /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
   wide?: boolean;
   style?: StyleProp<ViewStyle>;
-  /** The name a screen reader says, where the label alone is short (a "+ Recipe" that adds one: "Add recipe"). */
-  accessibleLabel?: string;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, style, ref, accessibleLabel }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, style, ref }: Props) {
   const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -55,7 +53,6 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       {...instantPress}
       ref={ref}
       accessibilityRole="button"
-      accessibilityLabel={accessibleLabel}
       disabled={disabled || busy}
       accessibilityState={{ disabled: disabled || busy, busy }}
       onPress={withTap(onPress)}

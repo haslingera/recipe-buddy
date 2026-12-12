@@ -235,7 +235,7 @@ export default function CookbooksScreen() {
           placeholder={t('list.searchShort')}
           label={t('cookbooks.searchAll')}
           clearLabel={t('list.clearSearch')}
-          action={{ label: t('cookbooks.add'), short: t('cookbooks.addShort'), onPress: () => setCreating(true) }}
+          action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}
           away={Boolean(selected)}
           above={<Toast visible={deleted > 0} inBar="row" title={deletedTitle} />}
           onHeight={setDock}

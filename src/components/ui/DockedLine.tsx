@@ -9,7 +9,6 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
-import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -42,10 +41,10 @@ type Props = {
    */
   above?: ReactNode;
   /**
-   * The page's add action beside the line, outside its paper: a round filled plus of the line's height (`IconButton
-   * filled`, the default size) with the paper's shadow, its label the accessible name ("Add recipe", "Add cookbook").
+   * The page's add action beside the line, outside its paper: a round plus of the line's height on a paper like the
+   * line's (`IconButton tone="accent"`, the default size), its label the accessible name ("Add recipe", "Add cookbook").
    */
-  action?: { label: string; short?: string; onPress: () => void };
+  action?: { label: string; onPress: () => void };
   /**
    * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
    * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
@@ -196,11 +195,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
             },
           ]}
         >
-          {action.short ? (
-            <Button fit icon={PlusIcon} label={action.short} accessibleLabel={action.label} onPress={action.onPress} />
-          ) : (
-            <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
-          )}
+          <IconButton tone="accent" icon={PlusIcon} label={action.label} onPress={action.onPress} />
         </Animated.View>
       ) : null}
       </View>
@@ -396,8 +391,16 @@ const styles = StyleSheet.create({
   },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
-  // The add action beside the line, at the row's end over the room the line leaves it: of the line's height, with the
-  // paper's shadow
-  action: { position: 'absolute', end: 0, borderRadius: radius.pill, backgroundColor: colors.accent, ...shadow.floatingBar },
+  // The add action beside the line, at the row's end over the room the line leaves it: a round plus of the line's
+  // height on the line's own paper (its surface, hairline and shadow), the plus in the accent
+  action: {
+    position: 'absolute',
+    end: 0,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    ...shadow.floatingBar,
+  },
   line: { flex: 1 },
 });

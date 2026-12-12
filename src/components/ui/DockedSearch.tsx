@@ -17,10 +17,10 @@ type Props = {
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
   /**
-   * The page's add action beside the line: "+ Recipe" (`short`), named "Add recipe" (`label`). It steps aside while the
-   * line has the focus, so the search has the whole width.
+   * The page's add action beside the line, a round plus ("Add recipe"). It steps aside while the line has the focus, so
+   * the search has the whole width.
    */
-  action: { label: string; short?: string; onPress: () => void };
+  action: { label: string; onPress: () => void };
   /**
    * Filters to choose beside the words (the overview's tags), as chips over the line: there while the line is written
    * in, has words, or a filter is chosen, so it is clear the list is filtered.

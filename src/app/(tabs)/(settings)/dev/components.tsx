@@ -1882,7 +1882,7 @@ function ListWritingPlayground() {
             placeholder={t('list.searchShort')}
             label={t('list.search')}
             clearLabel={t('list.clearSearch')}
-            action={{ label: t('list.add'), short: t('list.addShort'), onPress: noop }}
+            action={{ label: t('list.add'), onPress: noop }}
             filters={{
               options: ['baking', 'vegetarian', 'weeknight'].map((tag) => ({ key: tag, label: tag })),
               selectedKeys: searchTags,
