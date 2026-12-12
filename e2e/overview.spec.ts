@@ -135,7 +135,7 @@ test('on a phone, the line at the bottom searches the cookbooks and its plus add
   await search.fill('xyz');
   await expect(page.getByText('No cookbooks for “xyz”')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.getByRole('button', { name: 'Clear search' }).last().click();
   await expect(search).toHaveValue('');
   await expect(page.getByText('Weeknight dinners')).toBeVisible();
   await expect(page.getByText('Sunday baking')).toBeVisible();
