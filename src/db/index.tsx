@@ -152,8 +152,8 @@ export function useRecipeRepository(): RecipeRepository {
         notify('groceries');
         return added;
       },
-      tickGroceries: async (ids, ticked) => {
-        await tickGroceries(db, ids, ticked);
+      tickGroceries: async (ids, ticked, position) => {
+        await tickGroceries(db, ids, ticked, position);
         notify('groceries');
       },
       removeGroceries: async (ids) => {

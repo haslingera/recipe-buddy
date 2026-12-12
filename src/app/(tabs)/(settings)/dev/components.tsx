@@ -676,6 +676,9 @@ function Catalog() {
         <Specimen name="Divider label (between two ways of doing the same thing)">
           <Divider label={t('add.or')} />
         </Specimen>
+        <Specimen name="Divider label align=&quot;start&quot; (a section's name at the line's start: the grocery list's recently ticked off)">
+          <Divider label={t('groceries.tickedSection')} align="start" />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.inputs')}>
@@ -1863,7 +1866,7 @@ function ListWritingPlayground() {
         {dock !== 'off' ? (
           <DockedLine
             onKeyboard={dock === 'chips'}
-            bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} action={{ label: t('groceries.clearTicked'), onPress: noop }} />}
+            bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'
                 ? {

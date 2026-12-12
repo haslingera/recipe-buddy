@@ -254,13 +254,17 @@ export default function GroceriesScreen() {
     setHandedOver({ text, items: itemCount });
     setLine(text);
     setGlides((count) => count + 1);
-    // Before the first row; quick additions before the one just added, even before its row is on the list
+    const { place } = takeTop();
+    add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }], place);
+  };
+  // The very top of the list: before the first row; quick additions before the one just added, even before its row is
+  // on the list. Known at once (the same the list works out); the first on an empty list goes at about now
+  const takeTop = () => {
     const first = open.length ? rowPosition(open[0]) : null;
     const before = first !== null && (topEdge.current === null || first < topEdge.current) ? first : topEdge.current;
     const place = before !== null ? { after: '', before } : undefined;
-    // Known at once (the same the list works out); the first on an empty list goes at about now
     topEdge.current = place ? positionBetween(place.after, place.before) : new Date().toISOString();
-    add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }], place);
+    return { place, position: topEdge.current };
   };
   // The new line under a row: what is written there goes between that row and the next, and the line moves under it
   const insertBelow = (row: GroceryRow) => {
@@ -302,8 +306,10 @@ export default function GroceriesScreen() {
     setRemoved(null);
   };
   const toggle = (row: GroceryRow, checked: boolean) => {
-    tick(row, checked);
-    // Ticked here: it stays in its place; unticked from the folded ones: it goes back up into the list
+    // Unticked from the recently ticked off: it goes to the very top of the list, as a line written in the docked line
+    // does. Ticked or unticked among the rows to buy, it stays in its place
+    const recent = !checked && Boolean(rows?.ticked.some((entry) => entry.key === row.key));
+    tick(row, checked, recent ? takeTop().position : undefined);
     if (checked) setKept((current) => new Set([...current, ...row.items.map((item) => item.id)]));
   };
 
@@ -495,7 +501,10 @@ export default function GroceriesScreen() {
   const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo'), allTicked: atlasScene('allTicked') }));
   if ((scenes.crossedOff || scenes.undo || scenes.allTicked) && writable[1]) {
     setScenes({ crossedOff: false, undo: false, allTicked: false });
-    if (scenes.crossedOff) toggle(writable[1], true);
+    if (scenes.crossedOff) {
+      tick(writable[1], true);
+      setKept((current) => new Set([...current, ...writable[1].items.map((item) => item.id)]));
+    }
     if (scenes.undo) removeRows([writable[1]]);
     // In one write, so the picture doesn't wait on a row at a time
     if (scenes.allTicked) tick({ ...writable[0], items: writable.flatMap((entry) => entry.items) }, true);
@@ -609,6 +618,10 @@ export default function GroceriesScreen() {
       label={t('detail.more')}
       closeLabel={t('common.close')}
       actions={[
+        // What was ticked off before this visit, with Undo (no question: nothing still to buy goes)
+        ...(rows.ticked.length
+          ? [{ label: t('groceries.clearRecent'), icon: TrashIcon, destructive: true, onPress: () => removeRows(rows.ticked) }]
+          : []),
         {
           label: t('groceries.removeAll'),
           icon: TrashIcon,
@@ -729,7 +742,7 @@ export default function GroceriesScreen() {
     key: 'ticked-section',
     node: (
       <View style={styles.tickedSection}>
-        <Divider label={t('groceries.tickedSection')} />
+        <Divider label={t('groceries.tickedSection')} align="start" />
       </View>
     ),
   };
@@ -738,17 +751,16 @@ export default function GroceriesScreen() {
   const tickedSwitch = rows.ticked.length ? (
     <View style={removed !== null && styles.underUndo} pointerEvents={removed !== null ? 'none' : 'auto'}>
       <FoldLine
-      label={t('groceries.tickedOff')}
-      open={tickedOpen}
-      onToggle={() => {
-        if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
-        else {
-          setFoldingRows(0);
-          setUnfolded(rows.ticked.map((entry) => entry.key));
-        }
-        setTickedOpen(!tickedOpen);
-      }}
-      action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
+        label={t('groceries.tickedOff')}
+        open={tickedOpen}
+        onToggle={() => {
+          if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
+          else {
+            setFoldingRows(0);
+            setUnfolded(rows.ticked.map((entry) => entry.key));
+          }
+          setTickedOpen(!tickedOpen);
+        }}
       />
     </View>
   ) : undefined;

@@ -60,21 +60,29 @@ test('items are written into the list, each a line of its own, cross off in plac
   ];
   expect(milk!.y < flour!.y && flour!.y < rule!.y).toBe(true);
 
-  // Clear, at the line's end, takes what was ticked off away, and Undo brings it back as it was, still open
-  await page.getByRole('button', { name: 'Clear' }).click();
+  // The menu's "Clear recently ticked off" takes what was ticked off away, and Undo brings it back as it was, still open
+  await page.getByRole('button', { name: 'More actions' }).first().click();
+  await page.getByText('Clear recently ticked off').click();
   await expect(page.getByRole('switch', { name: /ticked off/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(fold).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
 
-  // Switched off, the rows go, and their line with them
-  await fold.click();
-  await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
+  // Unticked from the recently ticked off, it goes to the very top of the list, and the switch and its line go with
+  // the last of them
+  await page.getByRole('checkbox', { name: '500 g flour' }).click();
+  await expect(page.getByRole('checkbox', { name: '500 g flour' })).not.toBeChecked();
+  await expect.poll(async () => (await page.getByRole('checkbox').first().getAttribute('aria-label')) ?? (await page.getByRole('checkbox').first().textContent())).toContain('500 g flour');
   await expect(section).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: /ticked off/ })).toHaveCount(0);
+  // Ticked again it stays in its place, and is behind the switch on the next visit
+  await page.getByRole('checkbox', { name: '500 g flour' }).click();
+  await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Show recently ticked off' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

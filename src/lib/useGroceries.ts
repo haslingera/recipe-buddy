@@ -47,10 +47,11 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
     [repository, collectionId],
   );
   const tick = useCallback(
-    async (row: GroceryRow, ticked: boolean) => {
+    async (row: GroceryRow, ticked: boolean, position?: string) => {
       await repository.tickGroceries(
         row.items.map((item) => item.id),
         ticked,
+        position,
       );
       if (ticked && row.items.every((item) => !item.recipeId)) remember([row], { added: false });
     },
