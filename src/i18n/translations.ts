@@ -71,8 +71,7 @@ const de = {
     tagFilters: 'Nach Tags filtern',
     noMatch: 'Keine Rezepte zu „%{query}“',
     noMatchTags: 'Keine Rezepte mit diesen Tags',
-    noMatchHint: 'Versuch ein anderes Wort oder',
-    clearAll: 'lösch die Suche',
+    noMatchHint: 'Versuch ein anderes Wort.',
   },
   collections: {
     all: 'Alle Rezepte',
@@ -1049,8 +1048,7 @@ const en: Translations = {
     tagFilters: 'Filter by tags',
     noMatch: 'No recipes match “%{query}”',
     noMatchTags: 'No recipes with these tags',
-    noMatchHint: 'Try another word, or',
-    clearAll: 'clear the search',
+    noMatchHint: 'Try another word.',
   },
   collections: {
     all: 'All recipes',

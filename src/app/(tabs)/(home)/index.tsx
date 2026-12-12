@@ -7,6 +7,7 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
+  Button,
   BarTitleButton,
   Card,
   ChoiceChips,
@@ -24,7 +25,6 @@ import {
   SheetPresence,
   Text,
   TextField,
-  TextLink,
   Toast,
   useCollapsingTitle,
   useCompact,
@@ -241,9 +241,8 @@ export default function RecipeListScreen() {
         {recipes?.length && !shown.length ? (
           <View style={styles.noMatch} accessibilityLiveRegion="polite">
             <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
-            <Text variant="hint">
-              {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={clearSearch} />.
-            </Text>
+            <Text variant="hint">{t('list.noMatchHint')}</Text>
+            <Button variant="secondary" size="small" fit icon={XIcon} label={t('list.clearSearch')} onPress={clearSearch} />
           </View>
         ) : null}
         {shown.length ? (

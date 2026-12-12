@@ -8,6 +8,7 @@ import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
+  Button,
   Card,
   EmptyState,
   HeaderActions,
@@ -20,7 +21,6 @@ import {
   type SelectionProps,
   Text,
   TextField,
-  TextLink,
   Toast,
   useCompact,
   useRegisterBarActions,
@@ -175,9 +175,8 @@ export default function CookbookScreen() {
       {recipes.length && !shown.length ? (
         <View style={styles.noMatch}>
           <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
-          <Text variant="hint">
-            {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={() => setQuery('')} />.
-          </Text>
+          <Text variant="hint">{t('list.noMatchHint')}</Text>
+          <Button variant="secondary" size="small" fit icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
         </View>
       ) : null}
       {shown.length ? (
