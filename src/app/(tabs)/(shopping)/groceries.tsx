@@ -199,6 +199,12 @@ export default function GroceriesScreen() {
     formatIngredientLine({ amount: row.amount, unit: row.unit, name: shownIngredientName(row.name, row.amount !== null) }, language);
   // A name is saved as the list shows it: without an amount it starts with a capital, and keeps it for good
   const savedName = (name: string, amount: number | null) => shownIngredientName(name, amount !== null);
+  // A typed line as its row will say it (`rowText` of what `addLine` saves): "mi" as "Mi", "2l milk" as "2 l milk"
+  const typedRowName = (text: string) => {
+    const parts = parseIngredientLine(text);
+    if (!parts.name) return text;
+    return formatIngredientLine({ amount: parts.amount, unit: parts.unit, name: savedName(parts.name, parts.amount) }, language);
+  };
   const written = (text: string): WrittenLine => {
     const parts = parseIngredientLine(text);
     return { text, amount: parts.amount, name: parts.name };
@@ -496,6 +502,12 @@ export default function GroceriesScreen() {
       .filter((entry) => active === 'new' || entry.source !== 'typed')
       .map((entry) => ({ name: entry.name, source: entry.source, onList: entry.onList, typed: entry.source === 'typed' }));
   }, [active, items, writing, inserted, history, shown, keyboardUp]);
+  // What a chip puts in: the line as typed, or the suggestion with what was typed before its name (`take`)
+  const chipPreview = (entry: (typeof chipEntries)[number]) => {
+    const typedNow = active === 'new' ? writing : active === 'insert' ? inserted : change;
+    if (!typedNow.trim()) return shownIngredientName(entry.name, false);
+    return typedRowName(entry.typed ? typedNow : withSuggestion(written(typedNow), entry.name, language));
+  };
   const onChip = (key: string) => {
     const index = Number(key);
     const entry = chipEntries[index];
@@ -856,7 +868,9 @@ export default function GroceriesScreen() {
             ? {
                 options: chipEntries.map((entry, index) => ({
                   key: String(index),
-                  label: entry.typed ? entry.name : shownIngredientName(entry.name, false),
+                  // Each chip shows the row it will make: what was typed as the list will write it ("mi" as "Mi"),
+                  // a suggestion with the amount typed before it ("2 l milk")
+                  label: chipPreview(entry),
                   icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
                 })),
                 onSelect: onChip,

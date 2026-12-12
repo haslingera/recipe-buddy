@@ -343,7 +343,9 @@ test('ticking a row while writing in the line ticks it and keeps the line, so th
   await expect(tomatoes).toBeChecked();
   // Still writing: the next line goes straight in
   await expect(line).toBeFocused();
-  await page.keyboard.type('Salad');
+  await page.keyboard.type('salad');
+  // On the phone the chip of what was typed shows the row it will make, with its capital
+  if (touch) await expect(page.getByText('Salad', { exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('checkbox', { name: 'Salad' })).toBeVisible();
   if (touch) {
