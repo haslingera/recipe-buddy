@@ -117,6 +117,8 @@ test('a cookbook gathers recipes picked from its sheet', async ({ page }) => {
 test('on a phone, the line at the bottom searches the cookbooks and its plus adds one', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'The line at the bottom is for a phone; a computer keeps the add button by the title');
   const errors = collectErrors(page);
+  // A cookbook's name, as a row of the list (its page's title can still be there as the tab comes back)
+  const row = (name: string) => page.getByText(name, { exact: true }).and(page.locator(':not([role="heading"])'));
   await page.goto('/cookbooks');
   for (const name of ['Weeknight dinners', 'Sunday baking']) {
     await page.getByRole('button', { name: 'Add cookbook' }).click();
@@ -124,20 +126,20 @@ test('on a phone, the line at the bottom searches the cookbooks and its plus add
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page).toHaveURL(/\/cookbook\//);
     await page.getByRole('tab', { name: 'Cookbooks' }).click();
-    await expect(page.getByText(name)).toBeVisible();
+    await expect(row(name)).toBeVisible();
   }
 
   const search = page.getByRole('searchbox', { name: 'Search cookbooks' });
   await search.fill('bak');
-  await expect(page.getByText('Sunday baking')).toBeVisible();
-  await expect(page.getByText('Weeknight dinners')).toHaveCount(0);
+  await expect(row('Sunday baking')).toBeVisible();
+  await expect(row('Weeknight dinners')).toHaveCount(0);
 
   await search.fill('xyz');
   await expect(page.getByText('No cookbooks for “xyz”')).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear search' }).last().click();
   await expect(search).toHaveValue('');
-  await expect(page.getByText('Weeknight dinners')).toBeVisible();
-  await expect(page.getByText('Sunday baking')).toBeVisible();
+  await expect(row('Weeknight dinners')).toBeVisible();
+  await expect(row('Sunday baking')).toBeVisible();
   expect(errors).toEqual([]);
 });
