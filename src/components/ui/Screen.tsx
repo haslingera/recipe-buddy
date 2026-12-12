@@ -5,7 +5,7 @@ import { useSharedValue } from 'react-native-reanimated';
 
 import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
@@ -124,7 +124,7 @@ export function Screen({
  * jumping, and it takes back the gap in front of it, so it changes nothing while nothing is docked.
  */
 function DockedRoom({ shift }: { shift: number }) {
-  const reduce = useReduceMotion();
+  const reduce = useLayoutReduceMotion();
   const [moved] = useState(() => new Animated.Value(shift));
   useEffect(() => {
     if (reduce) {

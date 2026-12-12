@@ -501,3 +501,30 @@ export function useBarActions(): BarAction[] | null {
     () => null,
   );
 }
+
+// A page in front without layout motion (`StillLayout`): the tab bar, drawn outside the page, steps aside and comes back
+// at once there too
+let barStill = false;
+const barStillListeners = new Set<() => void>();
+function subscribeBarStill(listener: () => void) {
+  barStillListeners.add(listener);
+  return () => {
+    barStillListeners.delete(listener);
+  };
+}
+/** Whether the page in front goes without layout motion, for the tab bar. */
+export function useFloatingStill(): boolean {
+  return useSyncExternalStore(subscribeBarStill, () => barStill, () => false);
+}
+/** Called by a page without layout motion: `on` while it is in front. */
+export function useRegisterFloatingStill(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    barStill = true;
+    barStillListeners.forEach((listener) => listener());
+    return () => {
+      barStill = false;
+      barStillListeners.forEach((listener) => listener());
+    };
+  }, [on]);
+}

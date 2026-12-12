@@ -1,7 +1,7 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
-export { Appear, MotionUnseen, useReduceMotion } from './Appear';
+export { Appear, MotionUnseen, StillLayout, useLayoutReduceMotion, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
@@ -28,6 +28,7 @@ export {
   useRegisterBarActions,
   type BarAction,
   type FloatingKind,
+  useRegisterFloatingStill,
 } from './floating';
 export { FormSection } from './FormSection';
 export { FoldLine, foldLineMarkRoom } from './FoldLine';

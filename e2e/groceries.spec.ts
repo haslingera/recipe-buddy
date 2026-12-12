@@ -49,7 +49,9 @@ test('items are written into the list, each a line of its own, cross off in plac
   // What it shows opens under it. With a mouse the switch stays where it is; on a touch screen the short list rests on
   // the line to write in, so it rises by the room the ticked row takes and the line stays where it was
   const docked = await line.boundingBox();
-  if (touch) await expect.poll(async () => before!.y - (await fold.boundingBox())!.y).toBeCloseTo(36 + 3, 0);
+  // (the switch is one row's step from a box, as the boxes are from each other, so it rises by exactly one row)
+  const rowHeight = (await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox())!.height;
+  if (touch) await expect.poll(async () => before!.y - (await fold.boundingBox())!.y).toBeCloseTo(rowHeight, 0);
   else expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   expect((await line.boundingBox())!.y).toBeCloseTo(docked!.y, 0);
   const [flour, milk, rule] = [

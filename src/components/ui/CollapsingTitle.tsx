@@ -24,7 +24,7 @@ import {
 
 import { colors, pagePadding, pageWidth } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
@@ -128,8 +128,8 @@ export function useCollapsingTitle({
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
 
-  // Glides to the top each time `glideKey` changes (jumps there with reduced motion)
-  const reduce = useReduceMotion();
+  // Glides to the top each time `glideKey` changes (jumps there with reduced motion, or on a page without layout motion)
+  const reduce = useLayoutReduceMotion();
   const glideSeen = useRef(glideKey);
   useEffect(() => {
     if (glideSeen.current === glideKey) return;

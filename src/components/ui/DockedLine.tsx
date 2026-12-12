@@ -4,7 +4,7 @@ import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-contro
 
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow } from '@/theme';
 
-import { Appear, useReduceMotion } from './Appear';
+import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
@@ -146,7 +146,7 @@ function IOSLift({ rest, on, children }: { rest: number; on: boolean; children: 
 
 /** Moves its content from `rest` (above the tab bar) to `to` (above the keyboard), over a room's time. */
 function useLift(rest: number, to: number | null) {
-  const reduce = useReduceMotion();
+  const reduce = useLayoutReduceMotion();
   const [lift] = useState(() => new Animated.Value(0));
   const target = to === null ? 0 : to - rest;
   useEffect(() => {
@@ -241,7 +241,7 @@ function WebLift({ rest, on, children }: { rest: number; on: boolean; children: 
     };
   }, [base, height]);
   const up = on && keyboard.covered + keyboard.shrunk >= thinKeyboard;
-  const reduce = useReduceMotion();
+  const reduce = useLayoutReduceMotion();
   // Where it is meant to be: on the keyboard, or above the tab bar of the window as it is now
   const target = up ? keyboard.covered + keyboard.shrunk + floating.keyboardGap : rest + keyboard.shrunk;
   const wasUp = useRef(up);

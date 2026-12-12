@@ -12,6 +12,7 @@ import {
   setFloatingCondensing,
   useFloatingCondensed,
   useFloatingLayout,
+  useFloatingStill,
   setFloatingBarWidth,
   useKeyboardShown,
   type BarAction,
@@ -116,7 +117,9 @@ export function TabBar({
   // On a phone a toast that doesn't take the add button's place pushes what sits above the bar (timer chips) up by its
   // own height, so a running timer stays in view
   const [toastHeight, setToastHeight] = useState(60);
-  const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base);
+  // On a page without layout motion everything here jumps
+  const still = useFloatingStill();
+  const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base, undefined, false, still);
   const scrolled = useFloatingCondensed();
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
@@ -127,7 +130,7 @@ export function TabBar({
   }, [placed, condenseOnScroll]);
 
   const folded = useToggleValue(condensed);
-  const shown = useToggleValue(visible, motion.base, visible, true);
+  const shown = useToggleValue(visible, motion.base, visible, true, still);
   // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
   // bottom without one it slides away like for a sheet. It stays mounted, so coming back is only a slide and fade, not
   // a new bar built while the keyboard goes down

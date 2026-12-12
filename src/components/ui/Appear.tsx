@@ -14,6 +14,19 @@ export const MotionUnseen = createContext(false);
  * Whether animations should jump to their end state: the person asked their device to reduce motion, or nobody can see
  * them (`MotionUnseen`).
  */
+/**
+ * Layout motion on a page jumps to its end: rooms opening and closing, things coming and going, the page gliding or
+ * lifting, the dock moving. What a component does in itself (a check being drawn, a switch sliding) still moves. A page
+ * that goes without its own motion provides it (the grocery list).
+ */
+export const StillLayout = createContext(false);
+
+/** `useReduceMotion`, and also while the page goes without layout motion (`StillLayout`). */
+export function useLayoutReduceMotion(): boolean {
+  const still = useContext(StillLayout);
+  return useReduceMotion() || still;
+}
+
 export function useReduceMotion(): boolean {
   const unseen = useContext(MotionUnseen);
   const [reduce, setReduce] = useState(() =>
@@ -49,7 +62,7 @@ type Props = {
 
 /** Fades its content in and lets it rise a little when it first shows, and again whenever `replay` changes. */
 export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, leaving = false, style }: Props) {
-  const reduce = useReduceMotion();
+  const reduce = useLayoutReduceMotion();
   const [progress] = useState(() => new Animated.Value(reduce ? 1 : 0));
 
   // Back to the start first when `replay` changes; the effect below, which runs after this one, then plays it. Motion
