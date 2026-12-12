@@ -120,9 +120,9 @@ li{margin:4px 0}
   <h2>Motion</h2>
   <div class="scroll-x"><table>
     <tr><th>What</th><th>From → to</th><th>Driven by / time</th><th>Curve</th><th>Reduced motion</th></tr>
-    <tr><td>The room above the list</td><td>Its rest height → 86px (24 above the title, 38 the title, 24 below), so the large title keeps air around it to the last</td><td>The scroll, 1:1 (scroll 0 → <code>R − 86</code>)</td><td>none: follows the finger</td><td>The same: nothing plays by itself</td></tr>
+    <tr><td>The room above the list</td><td>Its rest height → 110px (36 above the title, 38 the title, 36 below), so the large title keeps air around it to the last</td><td>The scroll, 1:1 (scroll 0 → <code>R − 110</code>)</td><td>none: follows the finger</td><td>The same: nothing plays by itself</td></tr>
     <tr><td>The title’s centre while the room shrinks</td><td>Half the room’s height (centred between the screen’s top and the first row), never above the safe area + 31</td><td>The scroll</td><td>none</td><td>The same</td></tr>
-    <tr><td>The fold</td><td>Title 34px → 20px (scale 1 → 0.59, from its left edge), its centre onto the bar’s line (26px under the safe area); the ⋯ moves with it; the room 86 → 52 (the bar), evenly over the fold</td><td>The next 48px of scroll</td><td>none: follows the finger</td><td>The same</td></tr>
+    <tr><td>The fold</td><td>Title 34px → 20px (scale 1 → 0.59, from its left edge), its centre onto the bar’s line (26px under the safe area); the ⋯ moves with it; the room 110 → 52 (the bar), evenly over the fold</td><td>The next 48px of scroll</td><td>none: follows the finger</td><td>The same</td></tr>
     <tr><td>The snap</td><td>Let go inside the fold: to its start or its end, whichever is nearer</td><td>A glide of <code>motion.fast</code> (150ms) once the finger is off and any fling has ended</td><td>easing out (the platform’s smooth scroll on the web)</td><td>Jumps there</td></tr>
     <tr><td>A row arriving in a short list</td><td>The rows above it move up by its height while its room opens; the line and the rows below stay put</td><td>The row’s <code>Presence</code> room, 250ms</td><td>the room curve</td><td>Jumps</td></tr>
     <tr><td>The bar’s hairline</td><td>Shows once folded</td><td>At once, with the last pixel of the fold</td><td>–</td><td>–</td></tr>
@@ -155,8 +155,8 @@ li{margin:4px 0}
     <tr><td>⋯ on the title’s line</td><td><code>FoldingTitle trailing</code>: the page’s <code>Menu</code> at the right end, centred on the title; it moves with it into the bar</td><td>–</td><td><code>groceries.list</code></td><td>Menu opens from where the button is now</td></tr>
     <tr><td>Selecting</td><td>Cancel (left) and Select all (right) as small text <code>Button</code>s on the bar’s line at every state; the folded title starts after Cancel</td><td>–</td><td><code>overview.selecting</code>, <code>cookbooks.selecting</code></td><td>German labels must fit beside the count</td></tr>
     <tr><td>The sheet</td><td>Part of <code>FoldingTitle</code>’s page (<code>Screen fold</code>): the scroll view’s content below the room is a <code>colors.surface</code> sheet with top corners <code>radius.large</code> (28) and a <code>colors.border</code> hairline on its top edge; it is at least as tall as the screen plus the fold, so every page can fold</td><td>New, in the kit with <code>FoldingTitle</code></td><td>all four pages</td><td>Overscroll at the top must show the page’s cream above the sheet, not a gap; the sheet’s corners must stay round under the folded bar</td></tr>
-    <tr><td>Short lists on the line</td><td>The sheet’s rows are aligned to its foot (<code>justifyContent: 'flex-end'</code> above a foot of the line’s room), so a short list, the empty card and “nothing found” sit just above the line; the room above stays <code>R</code></td><td>–</td><td><code>cookbooks.list</code>, <code>overview.noMatch</code>, <code>overview.search</code>, <code>groceries.empty</code></td><td>The keyboard: with it up, the rows sit on the line where it rides (the tags when they show)</td></tr>
-    <tr><td>Empty states on the sheet</td><td><code>EmptyState</code> without its <code>Card</code> (a new <code>bare</code> prop: no frame, no fill) on these four pages, since the sheet is already the paper; centred, at the sheet’s foot</td><td>New prop</td><td><code>overview.empty</code>, <code>cookbooks.empty</code>, <code>groceries.empty</code></td><td>–</td></tr>
+    <tr><td>Short lists on the line</td><td>The sheet’s rows are aligned to its foot (<code>justifyContent: 'flex-end'</code> above a foot of the line’s room), so a short list and “nothing found” sit just above the line (the empty state is centred instead); the room above stays <code>R</code></td><td>–</td><td><code>cookbooks.list</code>, <code>overview.noMatch</code>, <code>overview.search</code></td><td>The keyboard: with it up, the rows sit on the line where it rides (the tags when they show)</td></tr>
+    <tr><td>Empty states on the sheet</td><td><code>EmptyState</code> without its <code>Card</code> (a new <code>bare</code> prop: no frame, no fill) on these four pages, since the sheet is already the paper; centred both ways in the sheet’s part between its top and the line (or the tab bar on Settings). “Nothing found” is a result, so it sits on the line like a short list</td><td>New prop</td><td><code>overview.empty</code>, <code>cookbooks.empty</code>, <code>groceries.empty</code></td><td>–</td></tr>
     <tr><td>No rule under the last row</td><td><code>ListRow</code> (and the cookbook and settings rows) draw no rule when they are the last of their list</td><td>Changed prop (<code>last</code>)</td><td>all lists</td><td>–</td></tr>
   </table></div>
 </div></section>
@@ -188,7 +188,7 @@ basket:'<path d="M3 10h18l-2 10H5zM8 10l3-6M16 10l-3-6"/>',
 book:'<path d="M5 19V6a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12"/>'
 };
 const ic=(n,s=24,w=1.9)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
-const H=844,R=Math.min(380,Math.max(240,Math.round(H*.42))),HB=86,BAR=52,F=48,S1=R-HB;
+const H=844,R=Math.min(380,Math.max(240,Math.round(H*.42))),HB=110,BAR=52,F=48,S1=R-HB;
 // The header for a scroll offset t: room height, title centre, scale, hairline
 // The room at rest is R, whatever the list. The list is on a sheet that starts there and reaches the screen's foot;
 // a short list sits at the sheet's foot, its end 20px above the line's top (694); a long one starts 12px into the sheet.
@@ -240,8 +240,8 @@ const A=[
    phone({tab:'recipes',listH:73+44,lineOpt:{chips:tagChips(['vegetarian'])},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${672-20-143}px;clip-path:inset(71px 0 151px 0)">`})),
  fig('a4-nomatch-390','overview.noMatch','<b>A4 · Nothing found.</b> One line and a small “Clear search” button (<code>Button variant="secondary" size="small"</code>), big enough for a thumb, in place of the link; at the sheet’s foot on the line like a short list (pull request 2).',
    phone({tab:'recipes',listH:96,lineOpt:{text:'lasagne'},list:`<div class="msg" style="top:${LOW-96}px"><b>No recipes for “lasagne”</b><span>Try another word.</span><span class="sbtn">${ic('x',18)}Clear search</span></div>`})),
- fig('a5-empty-390','overview.list (no recipes)','<b>A5 · No recipes yet.</b> The empty state stands on the sheet as it is, without a card’s frame or fill (the sheet is the paper). The line is there all the same, so the plus is where it always is; searching an empty list finds nothing.',
-   phone({tab:'recipes',listH:170,list:`<div class="card" style="top:${LOW-170}px">${ic('chef',32)}<b>No recipes yet</b><span>Add your first one from a link or a photo, or write it yourself.</span></div>`})),
+ fig('a5-empty-390','overview.list (no recipes)','<b>A5 · No recipes yet.</b> The empty state stands on the sheet as it is, without a card’s frame or fill (the sheet is the paper), centred between the sheet’s top and the line: it isn’t a list, so it doesn’t sit on the line. The line is there all the same, so the plus is where it always is; searching an empty list finds nothing.',
+   phone({tab:'recipes',listH:170,list:`<div class="card" style="top:${Math.round((R+714)/2-85)}px">${ic('chef',32)}<b>No recipes yet</b><span>Add your first one from a link or a photo, or write it yourself.</span></div>`})),
  fig('a6-cookbooks-390','cookbooks.list','<b>A6 · Cookbooks.</b> The same line: “Search cookbooks” finds one by its name or description; the plus opens “New cookbook”.',
    phone({tab:'books'})),
  fig('a7-groceries-390','groceries.list','<b>A7 · Grocery list.</b> The same line with a pencil and “What do you need?”. The plus adds what was typed (as Return does) and keeps the keyboard up; on an empty line it puts the caret there.',
@@ -261,7 +261,7 @@ const B=[
    phone({tab:'groc',more:true,listH:LOW,dims:dims(0)})),
  fig('b2-shrinking-390','overview.list (scrolled 150)','<b>B2 · Scrolling.</b> The room shrinks one to one with the finger; the sheet and its rows follow it, and the title stays centred at full size.',
    phone({tab:'recipes',t:150,dims:dims(150)})),
- fig('b3-fold-start-390','overview.list (scrolled R − 86)','<b>B3 · The fold starts.</b> The room is down to its least while the title is large: 24 above it and 24 below, to the sheet’s edge.',
+ fig('b3-fold-start-390','overview.list (scrolled R − 110)','<b>B3 · The fold starts.</b> The room is down to its least while the title is large: 36 above it and 36 below, to the sheet’s edge.',
    phone({tab:'recipes',t:R-HB})),
  fig('b4-folded-390','overview.list (folded)','<b>B4 · Folded.</b> 48px of scroll later the title is the bar’s small title (20px), on the bar’s line, with a hairline under the bar; the sheet’s corners have gone under it. A fold left half way glides to B3 or B4.',
    phone({tab:'recipes',t:R-HB+F+60})),
