@@ -26,3 +26,13 @@ export function matchesRecipe(recipe: Pick<Recipe, 'title' | 'description' | 'in
   const text = fold([recipe.title, recipe.description ?? '', ...recipe.ingredients.map((ingredient) => ingredient.name), ...recipe.tags].join('\n'));
   return words.every((word) => text.includes(word));
 }
+
+/**
+ * Whether a cookbook matches a search (the Cookbooks tab): every word somewhere in its name or description, anywhere in
+ * a word, as with recipes.
+ */
+export function matchesCookbook(cookbook: { name: string; description?: string | null }, words: string[]): boolean {
+  if (words.length === 0) return true;
+  const text = fold([cookbook.name, cookbook.description ?? ''].join('\n'));
+  return words.every((word) => text.includes(word));
+}

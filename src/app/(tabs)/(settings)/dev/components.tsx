@@ -29,6 +29,7 @@ import {
   CheckRow,
   Composer,
   DockedLine,
+  DockedSearch,
   FoldLine,
   Keycap,
   ListLine,
@@ -1773,7 +1774,9 @@ function ListWritingPlayground() {
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
   // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
-  const [dock, setDock] = useState<'off' | 'rest' | 'chips'>('off');
+  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search'>('off');
+  const [searchText, setSearchText] = useState('');
+  const [searchTags, setSearchTags] = useState<string[]>([]);
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
   const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
@@ -1826,6 +1829,12 @@ function ListWritingPlayground() {
           <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
         </View>
       </Specimen>
+      <Specimen name='ListLine mark="search" · "write" trailing (on a paper of its own, DockedLine: a magnifier for a line that searches, a pencil for one that adds; a small control at the end, like the cross that clears a search, its room kept while it is away)'>
+        <View style={[styles.narrow, { gap: spacing.s }]}>
+          <ListLine value={name.slice(0, 3)} onChangeText={noop} placeholder={t('list.search')} mark="search" noHover trailing={<IconButton size="row" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={noop} />} />
+          <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" noHover />
+        </View>
+      </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
         <View style={styles.narrow}>
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
@@ -1856,16 +1865,33 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine (the add line docked above the tab bar on the bar's paper, on every device, with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it and filter chips over it while it is used; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
             <Button variant="secondary" size="small" label={dock === 'chips' ? t('catalog.dockedLineRest') : t('catalog.dockedLineChips')} onPress={() => setDock((current) => (current === 'chips' ? 'rest' : 'chips'))} />
           ) : null}
+          {dock !== 'off' ? (
+            <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
+          ) : null}
         </View>
-        {dock !== 'off' ? (
+        {dock === 'search' ? (
+          <DockedSearch
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder={t('list.search')}
+            clearLabel={t('list.clearSearch')}
+            action={{ label: t('list.add'), onPress: noop }}
+            filters={{
+              options: ['baking', 'vegetarian', 'weeknight'].map((tag) => ({ key: tag, label: tag })),
+              selectedKeys: searchTags,
+              onSelect: (tag) => setSearchTags((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag])),
+            }}
+          />
+        ) : dock !== 'off' ? (
           <DockedLine
             onKeyboard={dock === 'chips'}
+            action={{ label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'
@@ -1880,7 +1906,7 @@ function ListWritingPlayground() {
                 : undefined
             }
           >
-            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
+            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
           </DockedLine>
         ) : null}
       </Specimen>

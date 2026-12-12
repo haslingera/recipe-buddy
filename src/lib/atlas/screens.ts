@@ -43,6 +43,8 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'list', label: 'list', path: '/' },
           { key: 'queued', label: 'queuedLinks', path: '/', scene: 'queued' },
+          { key: 'search', label: 'search', path: '/', scene: 'search', needsRecipes: true },
+          { key: 'noMatch', label: 'noMatch', path: '/', scene: 'noMatch', needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/', scene: 'select', needsRecipes: true },
         ],
       },
@@ -129,6 +131,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'list', label: 'list', path: '/cookbooks' },
           { key: 'selecting', label: 'selecting', path: '/cookbooks', scene: 'select' },
+          { key: 'search', label: 'search', path: '/cookbooks', scene: 'search' },
           { key: 'deleteSeveral', label: 'deleteCookbooks', path: '/cookbooks', scene: 'deleteSeveral' },
         ],
       },

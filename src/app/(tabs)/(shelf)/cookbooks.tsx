@@ -1,10 +1,12 @@
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import {
   Card,
+  DockedSearch,
   EmptyState,
   haptics,
   MediaRow,
@@ -19,6 +21,9 @@ import {
   useCompact,
   useRegisterBarActions,
   SheetPresence,
+  Text,
+  TextLink,
+  useFloatingLayout,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
@@ -26,9 +31,10 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useCookbooks } from '@/lib/cookbooks';
+import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { motion } from '@/theme';
+import { floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -50,6 +56,16 @@ export default function CookbooksScreen() {
   const selection = useSelection(ids, atlas !== null);
   const selected = selection.selected;
   const several = ids.length > 1;
+  // On a phone a search is docked above the tab bar, the add button at its end. Only while the page is open
+  // The atlas opens it searching, for a word in the description of one (in either language)
+  const [query, setQuery] = useState(() => (atlasScene('search') ? 'menu' : ''));
+  const shown = useMemo(() => {
+    // From 640px there is no search field, so nothing is filtered
+    const words = compact ? searchWords(query) : [];
+    return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
+  }, [cookbooks, query, compact]);
+  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const layout = useFloatingLayout();
 
   useEffect(() => {
     const load = () => {
@@ -101,6 +117,7 @@ export default function CookbooksScreen() {
     setDeleting(selectedCookbooks);
   }
   const title = selected ? t('select.count', { count: selected.size }) : t('cookbooks.title');
+  const deletedTitle = deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted });
 
   // The recipes in the cookbooks being deleted, and how many of them are in another cookbook too (those stay)
   const deletingIds = new Set((deleting ?? []).map((cookbook) => cookbook.id));
@@ -123,86 +140,114 @@ export default function CookbooksScreen() {
 
   return (
     // While there are none, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }} selection={selected ? selectAll : null}>
-      <Stack.Screen
-        options={{
-          title,
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
-        }}
-      />
-      <PageHeader title={title} />
-      {cookbooks?.length ? (
-        <RowList
-          items={cookbooks}
-          keyOf={(cookbook) => cookbook.id}
-          renderItem={(cookbook) => (
-            <CookbookRow
-              cookbook={cookbook}
-              recipes={inside.get(cookbook.id) ?? []}
-              selected={selected ? selected.has(cookbook.id) : undefined}
-              onPress={() => (selected ? selection.toggle(cookbook.id) : router.push(`/cookbook/${cookbook.id}`))}
-              onLongPress={several ? () => selection.start(cookbook.id) : undefined}
-              menu={
-                <Menu
-                  size="small"
-                  tone="muted"
-                  label={t('select.rowActions', { title: cookbook.name })}
-                  closeLabel={t('common.close')}
-                  actions={[
-                    { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(cookbook) },
-                    ...(several ? [{ label: t('select.action'), icon: CheckCircleIcon, onPress: () => selection.start(cookbook.id) }] : []),
-                    {
-                      label: t('cookbooks.delete'),
-                      icon: TrashIcon,
-                      destructive: true,
-                      onPress: () => {
-                        haptics.warning();
-                        setDeleting([cookbook]);
-                      },
-                    },
-                  ]}
-                />
-              }
-            />
-          )}
+    <>
+      <Screen
+        floating="bar"
+        // From 640px the add button is on the title's line; on a phone it is the docked line's plus
+        action={compact ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+        selection={selected ? selectAll : null}
+        contentContainerStyle={compact ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+      >
+        <Stack.Screen
+          options={{
+            title,
+            // While selecting on a phone, the bar holds Cancel and Select all around the count
+            ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
+          }}
         />
-      ) : cookbooks ? (
-        <Card>
-          <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
-        </Card>
+        <PageHeader title={title} />
+        {cookbooks?.length && !shown.length ? (
+          <View style={styles.noMatch} accessibilityLiveRegion="polite">
+            <Text variant="bodyStrong">{t('cookbooks.noMatch', { query: query.trim() })}</Text>
+            <Text variant="hint">
+              {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={() => setQuery('')} />.
+            </Text>
+          </View>
+        ) : null}
+        {shown.length ? (
+          <RowList
+            items={shown}
+            keyOf={(cookbook) => cookbook.id}
+            renderItem={(cookbook) => (
+              <CookbookRow
+                cookbook={cookbook}
+                recipes={inside.get(cookbook.id) ?? []}
+                selected={selected ? selected.has(cookbook.id) : undefined}
+                onPress={() => (selected ? selection.toggle(cookbook.id) : router.push(`/cookbook/${cookbook.id}`))}
+                onLongPress={several ? () => selection.start(cookbook.id) : undefined}
+                menu={
+                  <Menu
+                    size="small"
+                    tone="muted"
+                    label={t('select.rowActions', { title: cookbook.name })}
+                    closeLabel={t('common.close')}
+                    actions={[
+                      { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(cookbook) },
+                      ...(several ? [{ label: t('select.action'), icon: CheckCircleIcon, onPress: () => selection.start(cookbook.id) }] : []),
+                      {
+                        label: t('cookbooks.delete'),
+                        icon: TrashIcon,
+                        destructive: true,
+                        onPress: () => {
+                          haptics.warning();
+                          setDeleting([cookbook]);
+                        },
+                      },
+                    ]}
+                  />
+                }
+              />
+            )}
+          />
+        ) : cookbooks && !cookbooks.length ? (
+          <Card>
+            <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+          </Card>
+        ) : null}
+        <SheetPresence>
+          {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
+        </SheetPresence>
+        <SheetPresence>
+          {editing ? (
+            <CookbookSheet
+              cookbook={editing}
+              onSave={(input) => repository.updateCookbook(editing.id, input)}
+              onClose={() => setEditing(null)}
+            />
+          ) : null}
+        </SheetPresence>
+        <SheetPresence>
+          {deleting?.length ? (
+            <DeleteCookbookSheet
+              cookbooks={deleting}
+              count={deletingRecipes.length}
+              elsewhere={elsewhere}
+              onDelete={remove}
+              onClose={() => setDeleting(null)}
+            />
+          ) : null}
+        </SheetPresence>
+        {compact ? null : <Toast visible={deleted > 0} title={deletedTitle} floating="action" />}
+      </Screen>
+      {compact ? (
+        <DockedSearch
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('cookbooks.searchAll')}
+          clearLabel={t('list.clearSearch')}
+          action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+          away={Boolean(selected)}
+          above={<Toast visible={deleted > 0} inBar="row" title={deletedTitle} />}
+          onHeight={setDock}
+        />
       ) : null}
-      <SheetPresence>
-        {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
-      </SheetPresence>
-      <SheetPresence>
-        {editing ? (
-          <CookbookSheet
-            cookbook={editing}
-            onSave={(input) => repository.updateCookbook(editing.id, input)}
-            onClose={() => setEditing(null)}
-          />
-        ) : null}
-      </SheetPresence>
-      <SheetPresence>
-        {deleting?.length ? (
-          <DeleteCookbookSheet
-            cookbooks={deleting}
-            count={deletingRecipes.length}
-            elsewhere={elsewhere}
-            onDelete={remove}
-            onClose={() => setDeleting(null)}
-          />
-        ) : null}
-      </SheetPresence>
-      <Toast
-        visible={deleted > 0}
-        title={deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted })}
-        floating="action"
-      />
-    </Screen>
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  noMatch: { gap: labelGap, paddingTop: spacing.s },
+});
 
 type RowProps = {
   cookbook: Cookbook;

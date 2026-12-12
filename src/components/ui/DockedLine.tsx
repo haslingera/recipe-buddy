@@ -9,7 +9,10 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { IconButton } from './IconButton';
+import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
+import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
 
@@ -37,6 +40,16 @@ type Props = {
    * the line. It floats over the `bar` while it shows: nothing moves for it.
    */
   above?: ReactNode;
+  /**
+   * The page's add action at the line's end: a round filled plus (`IconButton filled`, small), its label the accessible
+   * name ("Add recipe", "Add item"). A press on it leaves the focus (and the keyboard) where it is.
+   */
+  action?: { label: string; onPress: () => void };
+  /**
+   * The line steps aside (while rows of the page are selected and the tab bar holds what can be done with them): it
+   * slides down out of sight and fades (`motion.dock`), and comes back the same way.
+   */
+  away?: boolean;
   /** A press anywhere on the paper: the page focuses the line (the paper shows a text cursor). */
   onPressPaper?: () => void;
   /**
@@ -55,7 +68,7 @@ type Props = {
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPaper, onHeight }: Props) {
+export function DockedLine({ children, onKeyboard, chips, bar, above, action, away = false, onPressPaper, onHeight }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -75,8 +88,19 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPap
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(barWidth || floating.lineWidth, width - 2 * pagePadding);
   // The fade spans the window, as the tab bar's does (on a phone each side by its own inset)
   const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: -(width - lineWidth) / 2, right: -(width - lineWidth) / 2 };
+  // Stepping aside: down by its own room and the tab bar's, fading as it goes
+  const aside = useToggleValue(away, motion.dock, away, true);
   const column = (
-    <View pointerEvents="box-none" style={{ width: lineWidth, alignSelf: 'center' }}>
+    <Animated.View
+      pointerEvents={away ? 'none' : 'box-none'}
+      aria-hidden={away}
+      style={{
+        width: lineWidth,
+        alignSelf: 'center',
+        opacity: aside.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+        transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
+      }}
+    >
       {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard (at rest there
           is none: the line's paper is enough, and a second fade over the tab bar's would show as bands) */}
       {onKeyboard ? (
@@ -137,16 +161,17 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPap
       <Pressable
         accessible={false}
         onPress={onPressPaper}
-        style={styles.paper}
+        style={[styles.paper, action && styles.paperWithAction]}
         onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
         // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
         {...(Platform.OS === 'web'
           ? ({ onMouseDown: (event: { target: unknown; preventDefault: () => void }) => !/^(INPUT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && event.preventDefault() } as object)
           : {})}
       >
-        {children}
+        <View style={styles.line}>{children}</View>
+        {action ? <IconButton filled flush size="small" icon={PlusIcon} label={action.label} onPress={action.onPress} /> : null}
       </Pressable>
-    </View>
+    </Animated.View>
   );
 
   if (Platform.OS === 'ios') return <IOSLift rest={rest} on={onKeyboard}>{column}</IOSLift>;
@@ -323,6 +348,9 @@ const styles = StyleSheet.create({
   // The tab bar's paper: its surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {
     minHeight: controlHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s,
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
@@ -333,4 +361,7 @@ const styles = StyleSheet.create({
     ...shadow.floatingBar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
+  // The plus sits as far in from the paper's end as it is from its top and bottom
+  paperWithAction: { paddingEnd: (controlHeight - controlMetrics('small').height) / 2 },
+  line: { flex: 1 },
 });

@@ -239,7 +239,7 @@ test('converting units', () => {
   assert.equal(roundAmount(473.2, 'ml'), 475);
 });
 
-const { fold, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
+const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
 
 test('searching recipes', () => {
@@ -258,6 +258,15 @@ test('searching recipes', () => {
   assert.ok(matchesRecipe(recipe, [], ['quick', 'pasta']), 'all chosen tags');
   assert.ok(!matchesRecipe(recipe, [], ['quick', 'soup']), 'a chosen tag missing');
   assert.ok(matchesRecipe(recipe, []), 'no search');
+});
+
+test('searching cookbooks', () => {
+  const cookbook = { name: 'Weihnachtsbäckerei', description: 'Plätzchen und das Menü für den 24.' };
+  assert.ok(matchesCookbook(cookbook, searchWords('backerei')), 'part of the name, without umlauts');
+  assert.ok(matchesCookbook(cookbook, searchWords('menu platzchen')), 'every word in the description');
+  assert.ok(!matchesCookbook(cookbook, searchWords('menü suppe')), 'one word missing');
+  assert.ok(matchesCookbook({ name: 'Soups' }, []), 'no search');
+  assert.ok(matchesCookbook({ name: 'Soups', description: null }, searchWords('soup')), 'no description');
 });
 
 test('tags', () => {
