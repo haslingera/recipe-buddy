@@ -41,8 +41,8 @@ type Props = {
    */
   above?: ReactNode;
   /**
-   * The page's add action beside the line, outside its paper: a round plus of the line's height on a paper like the
-   * line's (`IconButton tone="accent"`, the default size), its label the accessible name ("Add recipe", "Add cookbook").
+   * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like the
+   * line (`IconButton filled`, the default size, with the line's shadow and a darker hairline edge), its label the accessible name ("Add recipe", "Add cookbook").
    */
   action?: { label: string; onPress: () => void };
   /**
@@ -195,7 +195,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
             },
           ]}
         >
-          <IconButton tone="accent" icon={PlusIcon} label={action.label} onPress={action.onPress} />
+          <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
         </Animated.View>
       ) : null}
       </View>
@@ -391,15 +391,15 @@ const styles = StyleSheet.create({
   },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
-  // The add action beside the line, at the row's end over the room the line leaves it: a round plus of the line's
-  // height on the line's own paper (its surface, hairline and shadow), the plus in the accent
+  // The add action beside the line, at the row's end over the room the line leaves it: a round accent plus of the
+  // line's height, raised like the line (its shadow, and a hairline edge a shade darker than its fill)
   action: {
     position: 'absolute',
     end: 0,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: colors.accentPressed,
     ...shadow.floatingBar,
   },
   line: { flex: 1 },

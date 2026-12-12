@@ -14,8 +14,8 @@ type Props = {
   /** Accessible name, since there is no visible text. */
   label: string;
   onPress: () => void;
-  /** muted: for secondary actions such as removing a row. accent: a page's own action on a paper of its own (the add plus beside the docked line). */
-  tone?: 'default' | 'muted' | 'accent';
+  /** muted: for secondary actions such as removing a row. */
+  tone?: 'default' | 'muted';
   /**
    * small: for dense lists. As tall as a small Button. row: 28px, inside a 36px list row (a grocery) with 4px around it;
    * its hover is a rounded square whose corners follow the row's (the row's 15 less the 4 between), not a circle.
@@ -82,9 +82,7 @@ export function IconButton({
               : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
                 tone === 'muted' && !(inRow && interaction(state))
                 ? colors.muted
-                : tone === 'accent'
-                  ? colors.accent
-                  : colors.text
+                : colors.text
           }
         />
       )}
