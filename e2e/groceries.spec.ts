@@ -47,7 +47,10 @@ test('items are written into the list, each a line of its own, cross off in plac
   await fold.click();
   await expect(fold).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
-  // The ticked rows follow the ones still to buy; the switch and the line stay where they are
+  // The ticked rows follow the ones still to buy under a labelled line; the switch and the line stay where they are
+  const section = page.getByText('Recently ticked off', { exact: true });
+  await expect(section).toBeVisible();
+  expect((await section.boundingBox())!.y).toBeLessThan((await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox())!.y);
   expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   expect((await line.boundingBox())!.y).toBeCloseTo(docked!.y, 0);
   const [flour, milk, rule] = [
@@ -64,9 +67,10 @@ test('items are written into the list, each a line of its own, cross off in plac
   await expect(fold).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
 
-  // Switched off, the rows go
+  // Switched off, the rows go, and their line with them
   await fold.click();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
+  await expect(section).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();

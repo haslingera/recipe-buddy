@@ -7,6 +7,7 @@ import {
   Appear,
   Card,
   CheckRow,
+  Divider,
   DockedLine,
   EmptyState,
   FoldLine,
@@ -44,7 +45,7 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { floating, motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
@@ -707,7 +708,7 @@ export default function GroceriesScreen() {
   const undoAction = { label: t('groceries.undo'), onPress: undo };
 
   // What was ticked off is behind the switch above the line: on, the ticked rows follow the ones still to buy, the last
-  // ticked first, with nothing between them
+  // ticked first, under a labelled line
   const shownTicked = tickedOpen || folding ? rows.ticked : [];
   const tickedItems = shownTicked.map((entry, index) => {
     const item = row(entry);
@@ -723,6 +724,15 @@ export default function GroceriesScreen() {
       ),
     };
   });
+  // The line between the rows still to buy and the ticked ones: a hairline with its label, as tall as a row
+  const tickedSection = {
+    key: 'ticked-section',
+    node: (
+      <View style={styles.tickedSection}>
+        <Divider label={t('groceries.tickedSection')} />
+      </View>
+    ),
+  };
   // The switch, sticky above the line while anything is ticked off (`DockedLine bar`)
   // Undo floats over it: while it shows the switch keeps its place unseen, so its ends don't peek out past Undo's
   const tickedSwitch = rows.ticked.length ? (
@@ -783,7 +793,7 @@ export default function GroceriesScreen() {
   const list = (
     <>
       <Presence items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
-      <Presence items={tickedItems} quick />
+      <Presence items={[...(shownTicked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' and the switch's over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
       <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
@@ -932,6 +942,8 @@ const styles = StyleSheet.create({
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },
   // From an inline empty state's small row to a list row's height
   doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
+  // As tall as a (default size) row, so the rows' rhythm goes on through it
+  tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
   // The switch while Undo floats over it
   underUndo: { opacity: 0 },
   // The empty card, a step under the title (its room is what closes as the first row comes)
