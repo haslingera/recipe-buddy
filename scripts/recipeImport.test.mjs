@@ -1168,6 +1168,25 @@ test('ticked rows stay in place while the list is open, the newest at the end', 
   assert.deepEqual(shown(later.ticked), ['bread✓', 'butter✓']);
 });
 
+test('what was ticked off goes after a week, and only the 30 most recent stay', async () => {
+  const { staleTicked } = await import('../src/lib/groceries.ts');
+  const now = Date.parse('2026-12-10T12:00:00.000Z');
+  const daysAgo = (days) => new Date(now - days * 24 * 60 * 60 * 1000).toISOString();
+  const items = [
+    grocery('milk', null, '', { id: 'milk' }),
+    grocery('bread', null, '', { id: 'bread', tickedAt: daysAgo(1) }),
+    grocery('butter', null, '', { id: 'butter', tickedAt: daysAgo(8) }),
+    grocery('eggs', null, '', { id: 'eggs', tickedAt: daysAgo(6.9) }),
+  ];
+  // Never what is still to buy; only what was ticked more than 7 days ago
+  assert.deepEqual(staleTicked(items, now), ['butter']);
+  // What is kept in place on the open list stays, whenever it was ticked
+  assert.deepEqual(staleTicked(items, now, ['butter']), []);
+  // Past the 30 most recently ticked, even when recent: the oldest go
+  const many = Array.from({ length: 33 }, (_, index) => grocery(`item ${index}`, null, '', { id: `i${index}`, tickedAt: daysAgo(index / 10) }));
+  assert.deepEqual(staleTicked(many, now), ['i30', 'i31', 'i32']);
+});
+
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {

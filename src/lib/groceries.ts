@@ -120,6 +120,22 @@ function additions(rows: GroceryRow[]): GroceryRow[][] {
   return groups;
 }
 
+/** How long something ticked off stays among the recently ticked off, and how many of them are kept at most. */
+export const recentTicked = { days: 7, most: 30 };
+
+/**
+ * What ticked off has been there long enough to go by itself: ticked more than `recentTicked.days` ago, or past the
+ * `recentTicked.most` most recently ticked. The ids of the items, for the list to remove (for everyone it is shared with).
+ */
+export function staleTicked(items: GroceryItem[], now: number, keep: Iterable<string> = []): string[] {
+  const kept = new Set(keep);
+  const ticked = items
+    .filter((item) => item.tickedAt && !kept.has(item.id))
+    .sort((a, b) => byText(b.tickedAt ?? '', a.tickedAt ?? ''));
+  const oldest = now - recentTicked.days * 24 * 60 * 60 * 1000;
+  return ticked.filter((item, index) => index >= recentTicked.most || Date.parse(item.tickedAt ?? '') < oldest).map((item) => item.id);
+}
+
 /**
  * The rows of the list: still to buy (the last added on top, see `newestFirst`) and ticked off
  * (the last one ticked first). A recipe's ingredients of the same name and unit are one row (both with an amount, or

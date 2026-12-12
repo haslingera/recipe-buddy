@@ -4,7 +4,7 @@ import { useRecipeRepository } from '@/db';
 import type { GroceryInput, GroceryItem, GroceryPlace } from '@/types/recipe';
 
 import { useCollections } from './collections';
-import { forgetBought, groceryRows, rememberBought, type BoughtBefore, type GroceryRow } from './groceries';
+import { forgetBought, groceryRows, rememberBought, staleTicked, type BoughtBefore, type GroceryRow } from './groceries';
 
 // The grocery list: one per collection, shared by everyone in it like its recipes, and shown for the collection the
 // overview shows. Signed out there is one, on the device. Something put on it before signing in (no collection yet)
@@ -73,7 +73,17 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
   // Undo of a removal: the rows' items come back as they were
   const restore = useCallback((removed: GroceryRow[]) => repository.restoreGroceries(removed.flatMap((row) => row.items)), [repository]);
 
-  return { items, rows, add, tick, edit, remove, restore };
+  // What was ticked off long enough ago goes by itself (`staleTicked`), for everyone the list is shared with
+  const removeStale = useCallback(
+    async (keep: Iterable<string>) => {
+      if (!items) return;
+      const stale = staleTicked(items, Date.now(), keep);
+      if (stale.length) await repository.removeGroceries(stale);
+    },
+    [repository, items],
+  );
+
+  return { items, rows, add, tick, edit, remove, restore, removeStale };
 }
 
 /** How many things are still to buy, for the tab's badge. */

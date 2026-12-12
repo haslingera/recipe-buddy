@@ -82,7 +82,18 @@ export default function GroceriesScreen() {
   // The tab bar, drawn outside the page, goes without motion here too
   useRegisterFloatingStill(focused && stillLayout);
 
-  const { items, rows: listed, add, tick, edit, remove, restore } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  const { items, rows: listed, add, tick, edit, remove, restore, removeStale } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  // Each time the list is opened, what was ticked off more than a week ago (or past the 30 most recent) goes by itself
+  const tidied = useRef(false);
+  useEffect(() => {
+    if (!focused) {
+      tidied.current = false;
+      return;
+    }
+    if (tidied.current || !items) return;
+    tidied.current = true;
+    removeStale(kept);
+  }, [focused, items, kept, removeStale]);
   // A row's key holds its name, so a changed line would come back as a different row: the old one fading out and a new
   // one in. A changed row keeps the key it had for the rest of the visit, so it stays the same row (unless the change
   // made it part of a row that was there already, which keeps its own)
