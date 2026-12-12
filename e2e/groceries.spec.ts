@@ -316,3 +316,30 @@ test('on a touch screen a short list rests on the line to write in, a long one o
   expect((await rows.last().boundingBox())!.y).toBeGreaterThan((await docked()).y);
   expect(errors).toEqual([]);
 });
+
+test('ticking a row while writing in the line ticks it and keeps the line, so the keyboard stays up', async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  const touch = testInfo.project.name === 'phone';
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  await expect(page.getByText('Nothing on the list')).toBeVisible();
+  if (touch) await line.tap();
+  else await line.click();
+  // On a phone the keyboard takes the window's lower part, as a phone's browser does
+  const size = page.viewportSize()!;
+  if (touch) await page.setViewportSize({ width: size.width, height: size.height - 300 });
+  for (const name of ['Radishes', 'Tomatoes']) {
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  const tomatoes = page.getByRole('checkbox', { name: 'Tomatoes' });
+  if (touch) await tomatoes.tap();
+  else await tomatoes.click();
+  await expect(tomatoes).toBeChecked();
+  // Still writing: the next line goes straight in
+  await expect(line).toBeFocused();
+  await page.keyboard.type('Salad');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox', { name: 'Salad' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

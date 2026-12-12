@@ -23,6 +23,18 @@ export const instantPress =
     ? ({ delayPressIn: 0 } as object)
     : {};
 
+/**
+ * Spread onto a Pressable whose press does something visible of its own (a row that ticks): on touch its pressed shade
+ * shows only once the finger stays (150ms, before a long press), so a quick tap shows the tick alone instead of a
+ * flash of the shade. A mouse shows it at once, as `instantPress`.
+ */
+export const quietTouchPress =
+  Platform.OS !== 'web'
+    ? ({ unstable_pressDelay: 150 } as object)
+    : typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches
+      ? ({ delayPressIn: 0 } as object)
+      : ({ delayPressIn: 150 } as object);
+
 const coarsePointer =
   Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
 

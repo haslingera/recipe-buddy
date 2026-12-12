@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { DrawnCheck } from './DrawnCheck';
-import { hoverGroup, instantPress, interaction } from './interaction';
+import { hoverGroup, interaction, quietTouchPress } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, SurfaceContext, useFills } from './surface';
 import { Tappable } from './Tappable';
@@ -51,6 +51,11 @@ type Props = {
   mixed?: boolean;
   /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
   onLongPress?: () => void;
+  /**
+   * Pressing it leaves the focus where it is: a list one writes in while ticking (the grocery list's line keeps the
+   * keyboard up). On iOS and Android the page's `keyboardShouldPersistTaps` does this already.
+   */
+  keepFocus?: boolean;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -87,6 +92,7 @@ export function CheckRow({
   trailingSize = 'small',
   mixed = false,
   onLongPress,
+  keepFocus = false,
 }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
@@ -126,7 +132,10 @@ export function CheckRow({
     </View>
   );
   const press = {
-    ...instantPress,
+    // The tick is what a press shows: on touch the shade waits for a finger that stays
+    ...quietTouchPress,
+    // On the web a press doesn't take the focus from a field being written in (the keyboard stays up)
+    ...(keepFocus && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {}),
     accessibilityRole: 'checkbox' as const,
     accessibilityState: { checked: mixed && !checked ? ('mixed' as const) : checked },
     'aria-checked': mixed && !checked ? ('mixed' as const) : checked,
