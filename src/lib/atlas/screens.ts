@@ -160,7 +160,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
           { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
-          // A short list: on a touch screen (390px in the tools) it rests on the docked line
+          // A short list: the switch sticky over the docked line with room between them, and Undo over the switch
           { key: 'short', label: 'groceriesShort', path: '/groceries', data: 'few' },
           { key: 'shortTickedOpen', label: 'groceriesShortTickedOpen', path: '/groceries', data: 'few', scene: 'tickedOpen' },
           { key: 'shortUndo', label: 'groceriesShortUndo', path: '/groceries', data: 'few', scene: 'undo' },

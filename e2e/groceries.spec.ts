@@ -4,7 +4,6 @@ import { collectErrors, writeRecipe } from './helpers';
 
 test('items are written into the list, each a line of its own, cross off in place, fold away under a switch and come back with Undo', async ({ page }, testInfo) => {
   const errors = collectErrors(page);
-  const touch = testInfo.project.name === 'phone';
   await page.goto('/groceries');
 
   // The list is empty: a card says so, over the line to write in with its own question; the first item takes its place
@@ -34,32 +33,29 @@ test('items are written into the list, each a line of its own, cross off in plac
   await expect(page.getByRole('tab', { name: 'Grocery list, 2' })).toBeVisible();
   await page.getByRole('tab', { name: /Recipes/ }).click();
   await page.getByRole('tab', { name: /Grocery list/ }).click();
-  // Then it is behind a switch after the list, off whenever the list opens
-  const fold = page.getByRole('switch', { name: 'Show ticked off items · 1' });
+  // Then it is behind the switch just above the line to write in, off whenever the list opens
+  const fold = page.getByRole('switch', { name: 'Show recently ticked off' });
   await expect(fold).toBeVisible();
   await expect(fold).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
-  // Nothing moves as the list opens: it is where it stays
+  const docked = await line.boundingBox();
   const before = await fold.boundingBox();
+  expect(docked!.y - (before!.y + before!.height)).toBeLessThan(20);
+  // Nothing moves as the list opens: it is where it stays
   await page.waitForTimeout(400);
   expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   await fold.click();
   await expect(fold).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
-  // What it shows opens under it. With a mouse the switch stays where it is; on a touch screen the short list rests on
-  // the line to write in, so it rises by the room the ticked row takes and the line stays where it was
-  const docked = await line.boundingBox();
-  // (the switch is one row's step from a box, as the boxes are from each other, so it rises by exactly one row)
-  const rowHeight = (await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox())!.height;
-  if (touch) await expect.poll(async () => before!.y - (await fold.boundingBox())!.y).toBeCloseTo(rowHeight, 0);
-  else expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  // The ticked rows follow the ones still to buy; the switch and the line stay where they are
+  expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
   expect((await line.boundingBox())!.y).toBeCloseTo(docked!.y, 0);
   const [flour, milk, rule] = [
     await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox(),
     await page.getByRole('checkbox', { name: 'Milk' }).boundingBox(),
     await fold.boundingBox(),
   ];
-  expect(milk!.y < rule!.y && rule!.y < flour!.y).toBe(true);
+  expect(milk!.y < flour!.y && flour!.y < rule!.y).toBe(true);
 
   // Clear, at the line's end, takes what was ticked off away, and Undo brings it back as it was, still open
   await page.getByRole('button', { name: 'Clear' }).click();
@@ -74,7 +70,7 @@ test('items are written into the list, each a line of its own, cross off in plac
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Show ticked off items · 1' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Show recently ticked off' })).not.toBeChecked();
   expect(errors).toEqual([]);
 });
 
@@ -276,9 +272,8 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
   expect(errors).toEqual([]);
 });
 
-test('on a touch screen a short list rests on the line to write in, a long one opens at its top', async ({ page }, testInfo) => {
+test('the list starts under the title on every device, and a long one scrolls down to the line', async ({ page }) => {
   const errors = collectErrors(page);
-  const touch = testInfo.project.name === 'phone';
   await page.goto('/groceries');
   // Empty: the card is under the title, wherever the rows would go
   const card = page.getByText('Nothing on the list');
@@ -295,11 +290,9 @@ test('on a touch screen a short list rests on the line to write in, a long one o
   const rows = page.getByRole('checkbox');
   await expect(rows).toHaveCount(3);
   await expect(card).toHaveCount(0);
-  // The newest first; on a touch screen the last row rests just above the line, with a mouse the first is under the title
-  const last = async () => (await rows.last().boundingBox())!;
+  // The newest first, under the title
   const docked = async () => (await line.boundingBox())!;
-  if (touch) await expect.poll(async () => (await docked()).y - ((await last()).y + (await last()).height)).toBeLessThan(40);
-  else expect((await rows.first().boundingBox())!.y).toBeLessThan(300);
+  expect((await rows.first().boundingBox())!.y).toBeLessThan(300);
 
   // A list longer than the window opens at its top, whatever the device, and scrolls down to the line
   await line.click();
@@ -341,5 +334,17 @@ test('ticking a row while writing in the line ticks it and keeps the line, so th
   await page.keyboard.type('Salad');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('checkbox', { name: 'Salad' })).toBeVisible();
+  if (touch) {
+    // The keyboard put away (the browser keeps the focus in the line): a tick then leaves it down, the line no longer
+    // holding on to the focus
+    await page.setViewportSize(size);
+    const radishes = page.getByRole('checkbox', { name: 'Radishes' });
+    await radishes.tap();
+    await expect(radishes).toBeChecked();
+    await expect(line).not.toBeFocused();
+    await page.getByRole('checkbox', { name: 'Salad' }).tap();
+    await expect(page.getByRole('checkbox', { name: 'Salad' })).toBeChecked();
+    await expect(line).not.toBeFocused();
+  }
   expect(errors).toEqual([]);
 });

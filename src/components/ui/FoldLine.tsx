@@ -7,7 +7,7 @@ import { controlMetrics } from "./size";
 import { Toggle, trackHeight } from "./Toggle";
 
 type Props = {
-  /** What the switch says, e.g. "Show ticked off items · 3". It stays the same, on or off. */
+  /** What the switch says, e.g. "Show recently ticked off". It stays the same, on or off. */
   label: string;
   open: boolean;
   onToggle: () => void;

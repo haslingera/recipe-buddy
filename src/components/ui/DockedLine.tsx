@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
-import { colors, controlHeight, floating, motion, pagePadding, radius, shadow } from '@/theme';
+import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, spacing } from '@/theme';
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
@@ -26,12 +26,24 @@ type Props = {
    * closes when they go. A press on one leaves the focus (and the keyboard) where it is.
    */
   chips?: { options: ChoiceOption[]; selectedKeys?: string[]; onSelect: (key: string) => void };
-  /** Something that rises above the dock, e.g. an Undo toast (`Toast inBar="row"`), `floating.lineGap` over the chips or the line. */
+  /**
+   * A row that stays above the line while the page is read, e.g. the grocery list's switch for what was ticked off: on
+   * the tab bar's fade, so the page scrolls on behind it, `floating.lineGap` over the line. It steps aside while an
+   * on-screen keyboard is up (the chips take its place) and comes back as it goes.
+   */
+  bar?: ReactNode;
+  /**
+   * Something that rises above the dock, e.g. an Undo toast (`Toast inBar="row"`), `floating.lineGap` over the chips or
+   * the line. It floats over the `bar` while it shows: nothing moves for it.
+   */
   above?: ReactNode;
   /** A press anywhere on the paper: the page focuses the line (the paper shows a text cursor). */
   onPressPaper?: () => void;
-  /** How tall the line's paper is, and the chips' row over it with its gap to the line while it shows, for the page to keep that room at its end. */
-  onHeight?: (height: { line: number; chips: number }) => void;
+  /**
+   * How tall the line's paper is, and the chips' row and the bar over it with their gap to the line while they show, for
+   * the page to keep that room at its end.
+   */
+  onHeight?: (height: { line: number; chips: number; bar: number }) => void;
 };
 
 /**
@@ -43,17 +55,19 @@ type Props = {
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, onHeight }: Props) {
+export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPaper, onHeight }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
   const rest = layout.bottom + layout.barHeight + floating.lineGap;
   const [chipsHeight, setChipsHeight] = useState(0);
   const [lineHeight, setLineHeight] = useState(0);
+  const [barHeight, setBarHeight] = useState(0);
   const hasChips = Boolean(chips);
+  const showBar = Boolean(bar) && !onKeyboard;
   useEffect(() => {
-    onHeight?.({ line: lineHeight, chips: hasChips ? chipsHeight : 0 });
-  }, [lineHeight, chipsHeight, hasChips, onHeight]);
+    onHeight?.({ line: lineHeight, chips: hasChips ? chipsHeight : 0, bar: showBar ? barHeight : 0 });
+  }, [lineHeight, chipsHeight, hasChips, barHeight, showBar, onHeight]);
 
   // As wide as the tab bar: on a phone the window less its sides, from 640px the bar's own width (its labels decide it;
   // `floating.lineWidth` until it is known)
@@ -70,7 +84,26 @@ export function DockedLine({ children, onKeyboard, chips, above, onPressPaper, o
           <Scrim id="dockedLineScrim" />
         </View>
       ) : null}
-      {above ? <View pointerEvents="box-none" style={styles.above}>{above}</View> : null}
+      {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
+      <View pointerEvents="box-none">
+        {showBar ? (
+          <View style={styles.bar} onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}>
+            {/* A band in the page's color across the window, down behind the line, with a soft edge above: the page
+                scrolls away under it, and its words stay clear of the rows going by */}
+            <View style={[styles.band, beside]} pointerEvents="none">
+              <View style={styles.bandEdge}>
+                <Scrim id="dockedLineBarEdge" edge />
+              </View>
+            </View>
+            {bar}
+          </View>
+        ) : null}
+        {above ? (
+          <View pointerEvents="box-none" style={styles.above}>
+            {above}
+          </View>
+        ) : null}
+      </View>
       <Presence
         items={
           chips
@@ -277,8 +310,13 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // From the top of what floats down behind the keyboard, past the window's sides on a phone
   scrim: { position: 'absolute', top: -24, bottom: -400 },
-  // What rises above the line (Undo) and the chips over it keep the one gap of the dock to the line
-  above: { paddingBottom: floating.lineGap },
+  // The bar keeps the dock's one gap to the line
+  bar: { paddingBottom: floating.lineGap },
+  // From the bar's top down to the line's middle (the line's paper covers the rest), with its edge above it
+  band: { position: 'absolute', top: 0, bottom: -controlHeight / 2, backgroundColor: colors.background },
+  bandEdge: { position: 'absolute', left: 0, right: 0, top: -spacing.l, height: spacing.l },
+  // What rises above the line (Undo) keeps the same gap, over the bar where there is one, so nothing moves for it
+  above: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: floating.lineGap },
   // While given, the row keeps a chip's height even with none in it, so what rests on it doesn't move as they come and go
   chips: { paddingBottom: floating.lineGap, minHeight: controlMetrics('small').height + floating.lineGap },
   chipsWide: { overflow: 'hidden' },

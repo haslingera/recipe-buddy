@@ -1846,14 +1846,14 @@ function ListWritingPlayground() {
       <Specimen name="FoldLine (a small Toggle that shows or hides a part of the list, its switch lined up with the rows’ marks; the action at its end, always there)">
         <View style={styles.narrow}>
           <FoldLine
-            label={t('groceries.tickedOff', { count: 3 })}
+            label={t('groceries.tickedOff')}
             open={open}
             onToggle={() => setOpen((current) => !current)}
             action={{ label: t('groceries.clearTicked'), onPress: noop }}
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine (the add line docked above the tab bar on the bar's paper, on every device; on an on-screen keyboard it rides on it with chips over it and the fade behind; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine (the add line docked above the tab bar on the bar's paper, on every device, with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
@@ -1863,6 +1863,7 @@ function ListWritingPlayground() {
         {dock !== 'off' ? (
           <DockedLine
             onKeyboard={dock === 'chips'}
+            bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} action={{ label: t('groceries.clearTicked'), onPress: noop }} />}
             chips={
               dock === 'chips'
                 ? {

@@ -18,7 +18,6 @@ import {
   Menu,
   PageHeader,
   Presence,
-  quickRoomTime,
   roomCurve,
   roomTime,
   rowButtonGap,
@@ -49,9 +48,10 @@ import { floating, motion, pagePadding, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
- * The grocery list, written like a note on the fridge: the rows still to buy, the newest first, then what was ticked off
- * behind a switch ("Show ticked off items"), its rows opening below it. The line to write the next thing in is docked at
- * the bottom of the window, just above the tab bar (`DockedLine`), on every device; the page opens at its top. Pressing
+ * The grocery list, written like a note on the fridge: the rows still to buy, the newest first, then what was ticked off,
+ * shown below them while the switch above the line is on ("Show recently ticked off"). The line to write the next thing in
+ * is docked at the bottom of the window, just above the tab bar (`DockedLine`), on every device, the switch sticky over
+ * it; the list starts under the title. Pressing
  * a row crosses it off; it stays where it is until the list is left, so a mis-tap is fixed on the spot. Holding a row
  * (with a mouse, its pencil) changes it in place. Swiping a row to the left (with a mouse, its cross) removes it, with
  * Undo. While a line is written on an on-screen keyboard, the docked line rides on it with suggestions as chips above
@@ -148,7 +148,7 @@ export default function GroceriesScreen() {
   const writing = handedOver ? '' : line;
   const [change, setChange] = useState('');
   // How tall the docked line and the chips over it are, for the page to keep that room at its end
-  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const [dock, setDock] = useState({ line: 0, chips: 0, bar: 0 });
   // Counts up each time a line is added, which goes to the top of the list: the page glides there
   const [glides, setGlides] = useState(0);
   const newLine = useRef<ListLineRef>(null);
@@ -588,7 +588,8 @@ export default function GroceriesScreen() {
           preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
           hasTouch={hasTouch}
           // While the docked line is written in, ticking a row leaves the keyboard up
-          keepFocus={active === 'new'}
+          // With a real keyboard, or while an on-screen one is up for the line: put away, a tick doesn't bring it back
+          keepFocus={active === 'new' && (keyboard === 'physical' || keyboardUp)}
           act={act}
         />
       ),
@@ -705,17 +706,15 @@ export default function GroceriesScreen() {
     : '';
   const undoAction = { label: t('groceries.undo'), onPress: undo };
 
-  // What was ticked off is behind a switch after the list, the ticked rows opening below it, the last ticked first. Their
-  // room opens quickly and they come in one after the other from the switch down; folded, they go one after the
-  // other from the far end, and only then their empty room closes
+  // What was ticked off is behind the switch above the line: on, the ticked rows follow the ones still to buy, the last
+  // ticked first, with nothing between them
   const shownTicked = tickedOpen || folding ? rows.ticked : [];
   const tickedItems = shownTicked.map((entry, index) => {
     const item = row(entry);
     const at = unfolded.indexOf(entry.key);
-    // Counted from the switch: coming in, the nearest first; going, the farthest first
+    // Counted from the rows still to buy: coming in, the nearest first; going, the farthest first
     const delay = (folding ? shownTicked.length - 1 - index : at < 0 ? 0 : index) * unfoldStep;
     return {
-      // Their room opens like any row's (quickly, as the list folds), so a list resting on the line rises with it
       ...item,
       node: (
         <Appear leaving={folding} delay={delay} distance={-4} duration={folding ? motion.quick : motion.fast}>
@@ -724,30 +723,25 @@ export default function GroceriesScreen() {
       ),
     };
   });
-  const tickedLine = rows.ticked.length
-    ? [
-        {
-          key: 'ticked-line',
-          node: (
-            <View style={styles.tickedLine}>
-              <FoldLine
-                label={t('groceries.tickedOff', { count: rows.ticked.length })}
-                open={tickedOpen}
-                onToggle={() => {
-                  if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
-                  else {
-                    setFoldingRows(0);
-                    setUnfolded(rows.ticked.map((entry) => entry.key));
-                  }
-                  setTickedOpen(!tickedOpen);
-                }}
-                action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
-              />
-            </View>
-          ),
-        },
-      ]
-    : [];
+  // The switch, sticky above the line while anything is ticked off (`DockedLine bar`)
+  // Undo floats over it: while it shows the switch keeps its place unseen, so its ends don't peek out past Undo's
+  const tickedSwitch = rows.ticked.length ? (
+    <View style={removed !== null && styles.underUndo} pointerEvents={removed !== null ? 'none' : 'auto'}>
+      <FoldLine
+      label={t('groceries.tickedOff')}
+      open={tickedOpen}
+      onToggle={() => {
+        if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
+        else {
+          setFoldingRows(0);
+          setUnfolded(rows.ticked.map((entry) => entry.key));
+        }
+        setTickedOpen(!tickedOpen);
+      }}
+      action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
+      />
+    </View>
+  ) : undefined;
   // Nothing on the list at all (once it is known): the card, which goes as the first item comes, its room closing as
   // that row's opens
   const emptyCard =
@@ -766,7 +760,7 @@ export default function GroceriesScreen() {
         ]
       : [];
   // Everything on the list ticked off (on a later visit: rows ticked now stay where they are): one quiet line says so
-  // above the switch, and goes the same way as the empty card as soon as something is to buy again
+  // where the list starts, and goes the same way as the empty card as soon as something is to buy again
   const doneLine =
     items && items.length > 0 && open.length === 0
       ? [
@@ -781,22 +775,18 @@ export default function GroceriesScreen() {
           },
         ]
       : [];
-  // The list's end keeps the dock's room: the last mark (a row's box, or the fold line's switch when it is last) ends
-  // the page's own side room (`pagePadding`) above the dock, so the list stands as far from it as from the window's
-  // sides. The page's room for the tab bar ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this
-  // takes back. Undo floats over the list's end and keeps no room. The fold line's mark and a row's box sit a little
-  // apart from their edges, so the room changes by that as the ticked rows come and go, with their room
-  const foldLast = rows.ticked.length > 0 && shownTicked.length === 0;
-  const foldMarkRoom = tickedLinePad + foldLineMarkRoom;
-  const deepestMark = Math.max(foldMarkRoom, listMarkRoom);
+  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
+  // dock (the line, or the switch's track over it), so the list stands as far from it as from the window's sides. The
+  // page's room for the tab bar ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes
+  // back. Undo floats over the switch and keeps no room
+  const overLine = (writingOnScreen ? 0 : dock.chips) + (dock.bar ? dock.bar - foldLineMarkRoom : 0);
   const list = (
     <>
       <Presence items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
-      <Presence items={[...tickedLine, ...tickedItems]} quick />
-      {/* The docked line's room at the end (and the chips' over it while they show without an on-screen keyboard; on
-          one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + pagePadding + (writingOnScreen ? 0 : dock.chips) - spacing.xl - deepestMark} known={dock.line > 0} />
-      <EndRoom height={deepestMark - (foldLast ? foldMarkRoom : listMarkRoom)} time={quickRoomTime} />
+      <Presence items={tickedItems} quick />
+      {/* The docked line's room at the end (and the chips' and the switch's over it while they show without an
+          on-screen keyboard; on one, `Screen docked` keeps theirs) */}
+      <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
   );
 
@@ -805,9 +795,6 @@ export default function GroceriesScreen() {
       <Screen
         // A line added in the docked line goes to the top: the page glides there
         glideKey={glides}
-        // On a touch screen a list with room to spare rests on the docked line, where the thumb and the writing are; a
-        // longer one opens at its top as always. With a mouse it hangs from the title
-        fillWindow={hasTouch}
         liftWithKeyboard
         // On the keyboard the page's end clears the chips and the line, with a step of air: beyond the line's own room
         // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
@@ -821,14 +808,11 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {/* With nothing on the list, the card is under the title; it goes as the first row arrives */}
-        {/* One block of the page, without the page's gap between blocks, so nothing is left as the card goes: the
-            card (with its own room below it) and the list, which on a touch screen rests at the block's end */}
-        <View style={hasTouch && styles.fill}>
+        {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
+            page, without the page's gap between blocks, so nothing is left as the card goes */}
+        <View>
           <Presence items={emptyCard} />
-          {/* Until the docked line is measured its room at the end isn't known: on a touch screen the list waits
-              unseen rather than showing a frame too low */}
-          <View style={hasTouch && [styles.atEnd, dock.line === 0 && styles.unmeasured]}>{list}</View>
+          {list}
         </View>
       </Screen>
       <DockedLine
@@ -848,7 +832,8 @@ export default function GroceriesScreen() {
         }
         onPressPaper={() => newLine.current?.focus()}
         onHeight={setDock}
-        // Undo rises above the line (and the chips over it)
+        bar={tickedSwitch}
+        // Undo rises above the line (over the switch, or the chips)
         above={<Toast visible={removed !== null} inBar="row" title={removedTitle} action={undoAction} />}
       >
         {dockedLine}
@@ -933,12 +918,9 @@ const unfoldStep = 10;
 /** How long the ticked rows take to go one after the other, before their room closes. */
 const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
 
-// Above and below the switch line
 // The rows' size, and the room above and below their box
 const rowSize: ControlSize = 'default';
 const listMarkRoom = checkRowMarkRoom(rowSize);
-// Above and below the fold line: its switch's track as far from a box as one box is from the next (the rows' own step)
-const tickedLinePad = listMarkRoom - foldLineMarkRoom;
 // Trying the list without its own layout motion: rows, rooms, the page, the dock and the tab bar jump; a tick and the
 // switch still move (`StillLayout`)
 const stillLayout = true;
@@ -948,15 +930,10 @@ const styles = StyleSheet.create({
   writing: { zIndex: 2 },
   // The pencil and the cross a row shows while hovered (with a mouse)
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },
-  // The step between rows around the switch line: from the box above to the line, and from the line to the box below
-  tickedLine: { paddingVertical: tickedLinePad },
-  // On a touch screen the list rests at the page's end while there is room to spare (`Screen fillWindow`)
-  fill: { flexGrow: 1 },
   // From an inline empty state's small row to a list row's height
   doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
-  atEnd: { marginTop: 'auto' },
-  unmeasured: { opacity: 0 },
-  // What the page keeps above the docked line while Undo shows there: Undo and the dock's gap over it
+  // The switch while Undo floats over it
+  underUndo: { opacity: 0 },
   // The empty card, a step under the title (its room is what closes as the first row comes)
   empty: { paddingTop: spacing.xs },
 });
