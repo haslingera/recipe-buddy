@@ -22,7 +22,8 @@ type Props = {
 };
 
 const trackWidth = 48;
-const trackHeight = 30;
+/** How tall the switch's track is, for lining something up with it. */
+export const trackHeight = 30;
 const thumb = 24;
 const margin = (trackHeight - thumb) / 2;
 const iconSize = 14;

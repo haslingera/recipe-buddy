@@ -175,14 +175,15 @@ export function WebStyles() {
       meta.setAttribute('content', `${meta.getAttribute('content') ?? 'width=device-width, initial-scale=1'}, interactive-widget=resizes-content`);
     }
     // The browser's own areas around the page (its bars, round the phone's gesture bar, and behind the keyboard while it
-    // slides in after the page has shrunk) take this color where the browser lets a page choose it, instead of white
+    // slides in after the page has shrunk) take this color where the browser lets a page choose it, instead of white: the
+    // dark of the text, so the browser frames the page rather than running into it
     let theme = document.querySelector('meta[name="theme-color"]');
     if (!theme) {
       theme = document.createElement('meta');
       theme.setAttribute('name', 'theme-color');
       document.head.appendChild(theme);
     }
-    theme.setAttribute('content', colors.background);
+    theme.setAttribute('content', colors.text);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;

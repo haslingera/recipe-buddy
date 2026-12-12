@@ -7,9 +7,11 @@ import {
   Appear,
   Card,
   CheckRow,
+  Divider,
   DockedLine,
   EmptyState,
   FoldLine,
+  foldLineMarkRoom,
   HeaderActions,
   IconButton,
   ListLine,
@@ -20,19 +22,20 @@ import {
   roomCurve,
   roomTime,
   rowButtonGap,
-  rowMarkRoom,
+  checkRowMarkRoom,
+  type ControlSize,
   Screen,
   SwipeAway,
   Toast,
-  toastRoom,
   useCompact,
   useKeyboardKind,
   useKeyboardShown,
-  useReduceMotion,
+  useLayoutReduceMotion,
+  useRegisterFloatingStill,
+  StillLayout,
 } from '@/components/ui';
 import { BasketIcon, CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { useToggleValue } from '@/components/ui/useToggleValue';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { confirmDestructive } from '@/lib/confirm';
@@ -42,13 +45,14 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { floating, motion, spacing } from '@/theme';
+import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
- * The grocery list, written like a note on the fridge: the rows still to buy, the newest first, then what was ticked off
- * behind a switch ("Show ticked off items"), its rows opening below it. The line to write the next thing in is docked at
- * the bottom of the window, just above the tab bar (`DockedLine`), on every device; the page opens at its top. Pressing
+ * The grocery list, written like a note on the fridge: the rows still to buy, the newest first, then what was ticked off,
+ * shown below them while the switch above the line is on ("Show recently ticked off"). The line to write the next thing in
+ * is docked at the bottom of the window, just above the tab bar (`DockedLine`), on every device, the switch sticky over
+ * it; the list starts under the title. Pressing
  * a row crosses it off; it stays where it is until the list is left, so a mis-tap is fixed on the spot. Holding a row
  * (with a mouse, its pencil) changes it in place. Swiping a row to the left (with a mouse, its cross) removes it, with
  * Undo. While a line is written on an on-screen keyboard, the docked line rides on it with suggestions as chips above
@@ -75,8 +79,21 @@ export default function GroceriesScreen() {
   );
   // Kept on while shopping: only while this page is the one in front
   useStayAwake(focused);
+  // The tab bar, drawn outside the page, goes without motion here too
+  useRegisterFloatingStill(focused && stillLayout);
 
-  const { items, rows: listed, add, tick, edit, remove, restore } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  const { items, rows: listed, add, tick, edit, remove, restore, removeStale } = useGroceries({ order: 'newestLast', keepInPlace: kept });
+  // Each time the list is opened, what was ticked off more than a week ago (or past the 30 most recent) goes by itself
+  const tidied = useRef(false);
+  useEffect(() => {
+    if (!focused) {
+      tidied.current = false;
+      return;
+    }
+    if (tidied.current || !items) return;
+    tidied.current = true;
+    removeStale(kept);
+  }, [focused, items, kept, removeStale]);
   // A row's key holds its name, so a changed line would come back as a different row: the old one fading out and a new
   // one in. A changed row keeps the key it had for the rest of the visit, so it stays the same row (unless the change
   // made it part of a row that was there already, which keeps its own)
@@ -143,7 +160,7 @@ export default function GroceriesScreen() {
   const writing = handedOver ? '' : line;
   const [change, setChange] = useState('');
   // How tall the docked line and the chips over it are, for the page to keep that room at its end
-  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const [dock, setDock] = useState({ line: 0, chips: 0, bar: 0 });
   // Counts up each time a line is added, which goes to the top of the list: the page glides there
   const [glides, setGlides] = useState(0);
   const newLine = useRef<ListLineRef>(null);
@@ -182,6 +199,12 @@ export default function GroceriesScreen() {
     formatIngredientLine({ amount: row.amount, unit: row.unit, name: shownIngredientName(row.name, row.amount !== null) }, language);
   // A name is saved as the list shows it: without an amount it starts with a capital, and keeps it for good
   const savedName = (name: string, amount: number | null) => shownIngredientName(name, amount !== null);
+  // A typed line as its row will say it (`rowText` of what `addLine` saves): "mi" as "Mi", "2l milk" as "2 l milk"
+  const typedRowName = (text: string) => {
+    const parts = parseIngredientLine(text);
+    if (!parts.name) return text;
+    return formatIngredientLine({ amount: parts.amount, unit: parts.unit, name: savedName(parts.name, parts.amount) }, language);
+  };
   const written = (text: string): WrittenLine => {
     const parts = parseIngredientLine(text);
     return { text, amount: parts.amount, name: parts.name };
@@ -248,13 +271,17 @@ export default function GroceriesScreen() {
     setHandedOver({ text, items: itemCount });
     setLine(text);
     setGlides((count) => count + 1);
-    // Before the first row; quick additions before the one just added, even before its row is on the list
+    const { place } = takeTop();
+    add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }], place);
+  };
+  // The very top of the list: before the first row; quick additions before the one just added, even before its row is
+  // on the list. Known at once (the same the list works out); the first on an empty list goes at about now
+  const takeTop = () => {
     const first = open.length ? rowPosition(open[0]) : null;
     const before = first !== null && (topEdge.current === null || first < topEdge.current) ? first : topEdge.current;
     const place = before !== null ? { after: '', before } : undefined;
-    // Known at once (the same the list works out); the first on an empty list goes at about now
     topEdge.current = place ? positionBetween(place.after, place.before) : new Date().toISOString();
-    add([{ name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit, recipeId: null, recipeTitle: null }], place);
+    return { place, position: topEdge.current };
   };
   // The new line under a row: what is written there goes between that row and the next, and the line moves under it
   const insertBelow = (row: GroceryRow) => {
@@ -296,8 +323,10 @@ export default function GroceriesScreen() {
     setRemoved(null);
   };
   const toggle = (row: GroceryRow, checked: boolean) => {
-    tick(row, checked);
-    // Ticked here: it stays in its place; unticked from the folded ones: it goes back up into the list
+    // Unticked from the recently ticked off: it goes to the very top of the list, as a line written in the docked line
+    // does. Ticked or unticked among the rows to buy, it stays in its place
+    const recent = !checked && Boolean(rows?.ticked.some((entry) => entry.key === row.key));
+    tick(row, checked, recent ? takeTop().position : undefined);
     if (checked) setKept((current) => new Set([...current, ...row.items.map((item) => item.id)]));
   };
 
@@ -473,6 +502,12 @@ export default function GroceriesScreen() {
       .filter((entry) => active === 'new' || entry.source !== 'typed')
       .map((entry) => ({ name: entry.name, source: entry.source, onList: entry.onList, typed: entry.source === 'typed' }));
   }, [active, items, writing, inserted, history, shown, keyboardUp]);
+  // What a chip puts in: the line as typed, or the suggestion with what was typed before its name (`take`)
+  const chipPreview = (entry: (typeof chipEntries)[number]) => {
+    const typedNow = active === 'new' ? writing : active === 'insert' ? inserted : change;
+    if (!typedNow.trim()) return shownIngredientName(entry.name, false);
+    return typedRowName(entry.typed ? typedNow : withSuggestion(written(typedNow), entry.name, language));
+  };
   const onChip = (key: string) => {
     const index = Number(key);
     const entry = chipEntries[index];
@@ -489,7 +524,10 @@ export default function GroceriesScreen() {
   const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo'), allTicked: atlasScene('allTicked') }));
   if ((scenes.crossedOff || scenes.undo || scenes.allTicked) && writable[1]) {
     setScenes({ crossedOff: false, undo: false, allTicked: false });
-    if (scenes.crossedOff) toggle(writable[1], true);
+    if (scenes.crossedOff) {
+      tick(writable[1], true);
+      setKept((current) => new Set([...current, ...writable[1].items.map((item) => item.id)]));
+    }
     if (scenes.undo) removeRows([writable[1]]);
     // In one write, so the picture doesn't wait on a row at a time
     if (scenes.allTicked) tick({ ...writable[0], items: writable.flatMap((entry) => entry.items) }, true);
@@ -540,6 +578,7 @@ export default function GroceriesScreen() {
             <ListLine
               ref={rowLine}
               mark={entry.ticked ? 'ticked' : 'open'}
+              size={rowSize}
               autoFocus
               value={change}
               onChangeText={typeIn}
@@ -581,6 +620,9 @@ export default function GroceriesScreen() {
           checked={entry.ticked}
           preview={swipeScene && writable[1]?.key === entry.key ? swipeScene : undefined}
           hasTouch={hasTouch}
+          // While the docked line is written in, ticking a row leaves the keyboard up
+          // With a real keyboard, or while an on-screen one is up for the line: put away, a tick doesn't bring it back
+          keepFocus={active === 'new' && (keyboard === 'physical' || keyboardUp)}
           act={act}
         />
       ),
@@ -599,6 +641,10 @@ export default function GroceriesScreen() {
       label={t('detail.more')}
       closeLabel={t('common.close')}
       actions={[
+        // What was ticked off before this visit, with Undo (no question: nothing still to buy goes)
+        ...(rows.ticked.length
+          ? [{ label: t('groceries.clearRecent'), icon: TrashIcon, destructive: true, onPress: () => removeRows(rows.ticked) }]
+          : []),
         {
           label: t('groceries.removeAll'),
           icon: TrashIcon,
@@ -656,6 +702,7 @@ export default function GroceriesScreen() {
         <ListLine
           ref={insertLine}
           mark="open"
+          size={rowSize}
           autoFocus
           value={inserted}
           onChangeText={typeIn}
@@ -696,19 +743,16 @@ export default function GroceriesScreen() {
     : '';
   const undoAction = { label: t('groceries.undo'), onPress: undo };
 
-  // What was ticked off is behind a switch after the list, the ticked rows opening below it, the last ticked first. Their
-  // room is there at once and they come in one after the other from the switch down; folded, they go one after the
-  // other from the far end, and only then their empty room closes
+  // What was ticked off is behind the switch above the line: on, the ticked rows follow the ones still to buy, the last
+  // ticked first, under a labelled line
   const shownTicked = tickedOpen || folding ? rows.ticked : [];
   const tickedItems = shownTicked.map((entry, index) => {
     const item = row(entry);
     const at = unfolded.indexOf(entry.key);
-    // Counted from the switch: coming in, the nearest first; going, the farthest first
+    // Counted from the rows still to buy: coming in, the nearest first; going, the farthest first
     const delay = (folding ? shownTicked.length - 1 - index : at < 0 ? 0 : index) * unfoldStep;
     return {
       ...item,
-      // Unfolding, their room is there at once and they come in themselves; one that comes back later (Undo) arrives as any row
-      still: at >= 0,
       node: (
         <Appear leaving={folding} delay={delay} distance={-4} duration={folding ? motion.quick : motion.fast}>
           {item.node}
@@ -716,30 +760,33 @@ export default function GroceriesScreen() {
       ),
     };
   });
-  const tickedLine = rows.ticked.length
-    ? [
-        {
-          key: 'ticked-line',
-          node: (
-            <View style={styles.tickedLine}>
-              <FoldLine
-                label={t('groceries.tickedOff', { count: rows.ticked.length })}
-                open={tickedOpen}
-                onToggle={() => {
-                  if (tickedOpen) setFoldingRows(rows.ticked.length);
-                  else {
-                    setFoldingRows(0);
-                    setUnfolded(rows.ticked.map((entry) => entry.key));
-                  }
-                  setTickedOpen(!tickedOpen);
-                }}
-                action={{ label: t('groceries.clearTicked'), onPress: () => removeRows(rows.ticked) }}
-              />
-            </View>
-          ),
-        },
-      ]
-    : [];
+  // The line between the rows still to buy and the ticked ones: a hairline with its label, as tall as a row
+  const tickedSection = {
+    key: 'ticked-section',
+    node: (
+      <View style={styles.tickedSection}>
+        <Divider label={t('groceries.tickedSection')} align="start" />
+      </View>
+    ),
+  };
+  // The switch, sticky above the line while anything is ticked off (`DockedLine bar`)
+  // Undo floats over it: while it shows the switch keeps its place unseen, so its ends don't peek out past Undo's
+  const tickedSwitch = rows.ticked.length ? (
+    <View style={removed !== null && styles.underUndo} pointerEvents={removed !== null ? 'none' : 'auto'}>
+      <FoldLine
+        label={t('groceries.tickedOff')}
+        open={tickedOpen}
+        onToggle={() => {
+          if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
+          else {
+            setFoldingRows(0);
+            setUnfolded(rows.ticked.map((entry) => entry.key));
+          }
+          setTickedOpen(!tickedOpen);
+        }}
+      />
+    </View>
+  ) : undefined;
   // Nothing on the list at all (once it is known): the card, which goes as the first item comes, its room closing as
   // that row's opens
   const emptyCard =
@@ -758,24 +805,38 @@ export default function GroceriesScreen() {
         ]
       : [];
   // Everything on the list ticked off (on a later visit: rows ticked now stay where they are): one quiet line says so
-  // above the switch, and goes the same way as the empty card as soon as something is to buy again
+  // where the list starts, and goes the same way as the empty card as soon as something is to buy again
   const doneLine =
     items && items.length > 0 && open.length === 0
-      ? [{ key: 'done', node: <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} /> }]
+      ? [
+          {
+            key: 'done',
+            node: (
+              // As tall as a row, its check where a row's box is
+              <View style={styles.doneLine}>
+                <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
+              </View>
+            ),
+          },
+        ]
       : [];
+  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
+  // dock (the line, or the switch's track over it), so the list stands as far from it as from the window's sides. The
+  // page's room for the tab bar ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes
+  // back. Undo floats over the switch and keeps no room
+  const overLine = (writingOnScreen ? 0 : dock.chips) + (dock.bar ? dock.bar - foldLineMarkRoom : 0);
   const list = (
     <>
-      <Presence items={[...emptyCard, ...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
-      <Presence items={[...tickedLine, ...tickedItems]} quick />
-      {/* The docked line's room at the end, and Undo's while it shows above the line */}
-      <ToastRoom shown={removed !== null} />
-      {/* (and the chips' over it while they show without an on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + (writingOnScreen ? 0 : dock.chips)} />
+      <Presence items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
+      <Presence items={[...(shownTicked.length ? [tickedSection] : []), ...tickedItems]} quick />
+      {/* The docked line's room at the end (and the chips' and the switch's over it while they show without an
+          on-screen keyboard; on one, `Screen docked` keeps theirs) */}
+      <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
   );
 
   return (
-    <>
+    <StillLayout.Provider value={stillLayout}>
       <Screen
         // A line added in the docked line goes to the top: the page glides there
         glideKey={glides}
@@ -792,8 +853,12 @@ export default function GroceriesScreen() {
           }}
         />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {/* One block of the page: its rows keep to each other, without the page's gap between blocks */}
-        <View>{list}</View>
+        {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
+            page, without the page's gap between blocks, so nothing is left as the card goes */}
+        <View>
+          <Presence items={emptyCard} />
+          {list}
+        </View>
       </Screen>
       <DockedLine
         onKeyboard={writingOnScreen}
@@ -803,7 +868,9 @@ export default function GroceriesScreen() {
             ? {
                 options: chipEntries.map((entry, index) => ({
                   key: String(index),
-                  label: entry.typed ? entry.name : shownIngredientName(entry.name, false),
+                  // Each chip shows the row it will make: what was typed as the list will write it ("mi" as "Mi"),
+                  // a suggestion with the amount typed before it ("2 l milk")
+                  label: chipPreview(entry),
                   icon: entry.onList ? CheckIcon : entry.source === 'history' ? ClockIcon : PlusIcon,
                 })),
                 onSelect: onChip,
@@ -812,12 +879,13 @@ export default function GroceriesScreen() {
         }
         onPressPaper={() => newLine.current?.focus()}
         onHeight={setDock}
-        // Undo rises above the line (and the chips over it)
+        bar={tickedSwitch}
+        // Undo rises above the line (over the switch, or the chips)
         above={<Toast visible={removed !== null} inBar="row" title={removedTitle} action={undoAction} />}
       >
         {dockedLine}
       </DockedLine>
-    </>
+    </StillLayout.Provider>
   );
 }
 
@@ -831,6 +899,7 @@ type GroceryRowViewProps = {
   checked: boolean;
   preview: 'ready' | 'held' | undefined;
   hasTouch: boolean;
+  keepFocus: boolean;
   act: (what: RowAction, key: string) => void;
 };
 
@@ -838,18 +907,19 @@ type GroceryRowViewProps = {
  * A row still to buy or ticked: a `CheckRow` to tick, hold or swipe away. Memoized on what it shows, so the screen
  * changing around it (another row ticked, the ticked ones folding, the keyboard) doesn't render every row again.
  */
-const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name, checked, preview, hasTouch, act }: GroceryRowViewProps) {
+const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name, checked, preview, hasTouch, keepFocus, act }: GroceryRowViewProps) {
   const { t } = useLanguage();
   return (
     <SwipeAway removeLabel={t('groceries.removeItem')} onRemove={() => act('remove', rowKey)} preview={preview}>
       <CheckRow
-        size="small"
+        size={rowSize}
         valueWeight="regular"
         value={value}
         label={label}
         checked={checked}
         onChange={(ticked) => act(ticked ? 'tick' : 'untick', rowKey)}
         onLongPress={() => act('edit', rowKey)}
+        keepFocus={keepFocus}
         // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
         trailingSize="row"
         trailing={
@@ -865,40 +935,54 @@ const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name
   );
 });
 
-/** The docked line's room at the list's end: it changes (the chips over the line coming and going) like a row's room. */
-function EndRoom({ height }: { height: number }) {
-  const reduce = useReduceMotion();
+/**
+ * The docked line's room at the list's end: it changes (the chips over the line coming and going) like a row's room.
+ * Until the dock has measured itself (`known`) there is nothing to glide from: its first height is there at once, so a
+ * list resting on the line doesn't move as the page opens.
+ */
+function EndRoom({ height: wanted, time = roomTime, known = true }: { height: number; time?: number; known?: boolean }) {
+  const reduce = useLayoutReduceMotion();
+  const height = Math.max(0, wanted);
   const [room] = useState(() => new Animated.Value(height));
+  const settled = useRef(known);
   useEffect(() => {
-    if (reduce) {
+    const first = !settled.current;
+    if (known) settled.current = true;
+    if (reduce || first || !known) {
       room.setValue(height);
       return;
     }
-    const change = Animated.timing(room, { toValue: height, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    const change = Animated.timing(room, { toValue: height, duration: time, easing: roomCurve, useNativeDriver: false });
     change.start();
     return () => change.stop();
-  }, [height, reduce, room]);
+  }, [height, time, known, reduce, room]);
   return <Animated.View style={{ height: room }} />;
 }
 
-/** The room the page keeps above the docked line while the Undo toast shows there: it opens and closes like a row's. */
-function ToastRoom({ shown }: { shown: boolean }) {
-  const room = useToggleValue(shown, motion.base);
-  return <Animated.View style={{ height: room.interpolate({ inputRange: [0, 1], outputRange: [0, toastRoom] }) }} />;
-}
 
 // How long after the one nearer the switch each ticked row comes in as they unfold (and goes, from the far end, as they fold)
 const unfoldStep = 10;
 /** How long the ticked rows take to go one after the other, before their room closes. */
 const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
 
+// The rows' size, and the room above and below their box
+const rowSize: ControlSize = 'default';
+const listMarkRoom = checkRowMarkRoom(rowSize);
+// Trying the list without its own layout motion: rows, rooms, the page, the dock and the tab bar jump; a tick and the
+// switch still move (`StillLayout`)
+const stillLayout = true;
+
 const styles = StyleSheet.create({
   // A line being written, with its card floating over what comes after it
   writing: { zIndex: 2 },
   // The pencil and the cross a row shows while hovered (with a mouse)
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },
-  // The step between rows around the switch line: from the box above to the line, and from the line to the box below
-  tickedLine: { paddingVertical: spacing.m - rowMarkRoom },
+  // From an inline empty state's small row to a list row's height
+  doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
+  // As tall as a (default size) row, so the rows' rhythm goes on through it
+  tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
+  // The switch while Undo floats over it
+  underUndo: { opacity: 0 },
   // The empty card, a step under the title (its room is what closes as the first row comes)
   empty: { paddingTop: spacing.xs },
 });

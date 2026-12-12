@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Easing, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { DrawnCheck } from './DrawnCheck';
-import { hoverGroup, instantPress, interaction } from './interaction';
+import { hoverGroup, interaction, quietTouchPress } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, SurfaceContext, useFills } from './surface';
 import { Tappable } from './Tappable';
@@ -51,6 +51,11 @@ type Props = {
   mixed?: boolean;
   /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
   onLongPress?: () => void;
+  /**
+   * Pressing it leaves the focus where it is: a list one writes in while ticking (the grocery list's line keeps the
+   * keyboard up). On iOS and Android the page's `keyboardShouldPersistTaps` does this already.
+   */
+  keepFocus?: boolean;
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
@@ -87,6 +92,7 @@ export function CheckRow({
   trailingSize = 'small',
   mixed = false,
   onLongPress,
+  keepFocus = false,
 }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
@@ -126,7 +132,10 @@ export function CheckRow({
     </View>
   );
   const press = {
-    ...instantPress,
+    // The tick is what a press shows: on touch the shade waits for a finger that stays
+    ...quietTouchPress,
+    // On the web a press doesn't take the focus from a field being written in (the keyboard stays up)
+    ...(keepFocus && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {}),
     accessibilityRole: 'checkbox' as const,
     accessibilityState: { checked: mixed && !checked ? ('mixed' as const) : checked },
     'aria-checked': mixed && !checked ? ('mixed' as const) : checked,
@@ -143,6 +152,8 @@ export function CheckRow({
     hitSlop,
   };
 
+  // Row-sized buttons keep the row as tall as its size; a small control makes it a small control's row
+  const trail = trailingSize === 'row' ? { height, room } : trailingRow.small;
   if (trailing !== undefined) {
     // The row is the hover, as one shape around the checkbox part and the control; the control takes the darker fill
     return (
@@ -153,8 +164,9 @@ export function CheckRow({
         style={[
           styles.row,
           styles.withTrailing,
-          trailingSize === 'row' && styles.withRowTrailing,
-          { minHeight: trailingRow[trailingSize].height, paddingVertical: (trailingRow[trailingSize].height - lineHeight) / 2, paddingStart: trailingRow[trailingSize].room, marginStart: -trailingRow[trailingSize].room,
+          // Row-sized buttons: every corner the mark's plus the room around it
+          trailingSize === 'row' && { borderTopLeftRadius: markRadius + room, borderBottomLeftRadius: markRadius + room, borderTopRightRadius: markRadius + room, borderBottomRightRadius: markRadius + room },
+          { minHeight: trail.height, paddingVertical: (trail.height - lineHeight) / 2, paddingStart: trail.room, marginStart: -trail.room,
             // A row of buttons reaches as far past the content's edge as a plain row does, so both end together
             marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
         ]}
@@ -165,10 +177,10 @@ export function CheckRow({
           style={[
             styles.checkPart,
             {
-              marginVertical: -(trailingRow[trailingSize].height - lineHeight) / 2,
-              paddingVertical: (trailingRow[trailingSize].height - lineHeight) / 2,
-              marginStart: -trailingRow[trailingSize].room,
-              paddingStart: trailingRow[trailingSize].room,
+              marginVertical: -(trail.height - lineHeight) / 2,
+              paddingVertical: (trail.height - lineHeight) / 2,
+              marginStart: -trail.room,
+              paddingStart: trail.room,
             },
           ]}
         >
@@ -269,14 +281,11 @@ const trailingInset = spacing.xs;
 // A row with a trailing control: the small control and its room above and below
 const rowHeight = controlMetrics('small').height + 2 * trailingInset;
 const rowRoom = (rowHeight - mark) / 2;
-// The 28px button of a small row (`IconButton size="row"`) keeps the row at 36px
-const smallRowHeight = controlMetrics('small').height;
-const trailingRow = {
-  small: { height: rowHeight, room: rowRoom },
-  row: { height: smallRowHeight, room: (smallRowHeight - mark) / 2 },
-};
-/** Above and below a row's mark in a list of `trailingSize="row"` rows: half the step between two marks. */
-export const rowMarkRoom = trailingRow.row.room;
+const trailingRow = { small: { height: rowHeight, room: rowRoom } };
+/** Above and below the mark of a row of this size (also with `trailingSize="row"`): half the step between two marks. */
+export const checkRowMarkRoom = (size: ControlSize) => (controlMetrics(size).height - mark) / 2;
+/** Above and below a small row's mark. */
+export const rowMarkRoom = checkRowMarkRoom('small');
 // The line heights of the text, default and small
 const line = 24;
 const smallLine = 23;
@@ -313,13 +322,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: markRadius + rowRoom,
     borderTopRightRadius: radius.small + trailingInset,
     borderBottomRightRadius: radius.small + trailingInset,
-  },
-  // Corners: the mark's 9 plus the 6 around it on the left; the button's 11 plus the 4 around it on the right
-  withRowTrailing: {
-    borderTopLeftRadius: markRadius + trailingRow.row.room,
-    borderBottomLeftRadius: markRadius + trailingRow.row.room,
-    borderTopRightRadius: markRadius + trailingRow.row.room,
-    borderBottomRightRadius: markRadius + trailingRow.row.room,
   },
   checkPart: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.m, alignSelf: 'stretch' },
   text: { fontSize: 17, lineHeight: line },

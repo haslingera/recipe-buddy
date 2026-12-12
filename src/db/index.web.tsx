@@ -373,13 +373,13 @@ const repository: RecipeRepository = {
     notify('groceries');
     return added;
   },
-  tickGroceries: async (ids, ticked) => {
+  tickGroceries: async (ids, ticked, position) => {
     const now = new Date().toISOString();
     await getDatabase()
       .groceries.where('id')
       .anyOf(ids)
       .filter((item) => !item.deletedAt)
-      .modify({ tickedAt: ticked ? now : null, updatedAt: now, changed: 1 });
+      .modify({ tickedAt: ticked ? now : null, ...(position === undefined ? {} : { position }), updatedAt: now, changed: 1 });
     notify('groceries');
   },
   editGroceries: async (ids, change) => {

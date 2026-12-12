@@ -12,8 +12,9 @@ import { Animated } from './animated';
  * `native` for a value that only moves or fades something, which then runs without the JS thread (smoother
  * while a page is loading). With reduced motion it jumps.
  */
-export function useToggleValue(on: boolean, duration: number = motion.dock, from: boolean = on, native = false): Animated.Value {
-  const reduce = useReduceMotion();
+export function useToggleValue(on: boolean, duration: number = motion.dock, from: boolean = on, native = false, instant = false): Animated.Value {
+  // `instant`: jumps like with reduced motion (the tab bar on a page without layout motion)
+  const reduce = useReduceMotion() || instant;
   const [value] = useState(() => new Animated.Value(from ? 1 : 0));
   // Where it is going (or is). A timing to where the value already is would still run every frame of its duration, which
   // on the web means a render of every animated view using it: on a page with a row per recipe, one per row and frame

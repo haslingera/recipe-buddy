@@ -52,8 +52,11 @@ export type RecipeRepository = {
    * the items made.
    */
   addGroceries: (items: GroceryInput[], collectionId: string | null, place?: GroceryPlace) => Promise<GroceryItem[]>;
-  /** Ticks items off, or puts them back on the list. */
-  tickGroceries: (ids: string[], ticked: boolean) => Promise<void>;
+  /**
+   * Ticks items off, or puts them back on the list; put back with a `position`, they move there too (the grocery list
+   * puts what is unticked from the recently ticked off at its top).
+   */
+  tickGroceries: (ids: string[], ticked: boolean, position?: string) => Promise<void>;
   /** Takes items off the list for good. */
   removeGroceries: (ids: string[]) => Promise<void>;
   /**

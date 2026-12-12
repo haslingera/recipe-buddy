@@ -15,7 +15,8 @@ import { remember } from '@/lib/useGroceries';
 import type { SentRecipe } from '@/lib/sendRecipe';
 import type { RecipeInput } from '@/types/recipe';
 
-export type AtlasData = 'none' | 'some' | 'many';
+// `few` is `some` with a short grocery list (five rows), for a list that rests on the docked line
+export type AtlasData = 'none' | 'few' | 'some' | 'many';
 
 /** The recipes and cookbooks a screen of the atlas can be opened with, by name. */
 export type FixtureIds = { recipes: Record<string, string>; cookbooks: Record<string, string> };
@@ -240,12 +241,14 @@ async function ensureGroceries(repository: RecipeRepository, data: AtlasData, la
   const ticked = (await repository.listGroceries()).map((item) => item.id);
   await repository.tickGroceries(ticked, true);
   await repository.addGroceries(
-    [
-      ...(await fromRecipe('full', 6)),
-      ...(await fromRecipe('shakshuka', 4)),
-      ...names.typed.map(typed),
-      ...(data === 'many' ? names.many.map(typed) : []),
-    ],
+    data === 'few'
+      ? [...(await fromRecipe('full', 2)), ...names.typed.slice(0, 3).map(typed)]
+      : [
+          ...(await fromRecipe('full', 6)),
+          ...(await fromRecipe('shakshuka', 4)),
+          ...names.typed.map(typed),
+          ...(data === 'many' ? names.many.map(typed) : []),
+        ],
     null,
   );
   remember(names.before.map((name) => ({ name, unit: '' })).reverse());
