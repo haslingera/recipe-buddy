@@ -173,7 +173,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
       <AnimatedPressable
         accessible={false}
         onPress={onPressPaper}
-        style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + spacing.s] }) }]}
+        style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
         onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
         // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
         {...(Platform.OS === 'web'
