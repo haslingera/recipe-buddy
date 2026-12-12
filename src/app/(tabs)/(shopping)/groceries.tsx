@@ -827,7 +827,8 @@ export default function GroceriesScreen() {
   const overLine = (writingOnScreen ? 0 : dock.chips) + (dock.bar ? dock.bar - foldLineMarkRoom : 0);
   const list = (
     <>
-      <Presence items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
+      {/* A new row fades in where it is (the one motion this page keeps of its own) */}
+      <Presence fadeIn items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
       <Presence items={[...(shownTicked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' and the switch's over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
