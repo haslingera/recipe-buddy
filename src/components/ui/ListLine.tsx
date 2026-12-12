@@ -7,6 +7,7 @@ import { colors, textStyles } from '@/theme';
 import { CheckMark } from './CheckRow';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { Keycap } from './Keycap';
+import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
 
 /** The line's text field, to focus or blur it. */
@@ -51,6 +52,8 @@ type Props = {
   onFocus?: () => void;
   onBlur?: () => void;
   autoFocus?: boolean;
+  /** small (default): as tall as a small `CheckRow`; default: as a default one, for a list of those rows. */
+  size?: ControlSize;
   /** Without the row's hover (a line that has its own paper, `DockedLine`). */
   noHover?: boolean;
   ref?: Ref<FieldRef>;
@@ -82,8 +85,11 @@ export function ListLine({
   onBlur,
   autoFocus,
   noHover = false,
+  size = 'small',
   ref,
 }: Props) {
+  // The room around the mark of a `CheckRow` of this size, so the line's mark sits where the rows' do
+  const room = (controlMetrics(size).height - mark) / 2;
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
   const [caretAtEnd, setCaretAtEnd] = useState(true);
   // Landing in a line puts the caret at its end, to go on writing (a text field on its own puts it at the start)
@@ -138,7 +144,7 @@ export function ListLine({
 
   return (
     // Hovered like the rows above it, as one more line of the list
-    <View style={styles.line} {...(noHover ? {} : hoverGroup.row('pill'))}>
+    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
       <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={kind === 'ticked'} />}</View>
       <View style={styles.text}>
         {ghost ? (
@@ -202,9 +208,6 @@ function AddMark() {
   );
 }
 
-// The room around the mark of a small CheckRow, so the line's mark sits where the rows' do
-const room = 6;
-const height = mark + 2 * room;
 
 /** Where a SuggestionCard under a line starts, from the line's start: its rows' text lines up with the line's text. */
 export const lineCardStart = 30;
@@ -214,13 +217,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: height,
-    paddingStart: room,
-    marginStart: -room,
+    // Its height, its room before the mark and its corners (a row's: its box's 9 plus the room around it, so the hover
+    // has the same shape) follow its size
     paddingEnd: 14,
     marginEnd: -14,
-    // A row's corners (`CheckRow`): its box's 9 plus the room around it, so the hover has the same shape
-    borderRadius: 9 + room,
   },
   mark: { width: mark, height: mark },
   text: { flex: 1, justifyContent: 'center' },

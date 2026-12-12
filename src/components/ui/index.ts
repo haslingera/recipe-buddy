@@ -1,12 +1,12 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
-export { Appear, MotionUnseen, useReduceMotion } from './Appear';
+export { Appear, MotionUnseen, StillLayout, useLayoutReduceMotion, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
-export { CheckMark, CheckRow, rowMarkRoom } from './CheckRow';
+export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
 export { DockedLine } from './DockedLine';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';
@@ -28,9 +28,10 @@ export {
   useRegisterBarActions,
   type BarAction,
   type FloatingKind,
+  useRegisterFloatingStill,
 } from './floating';
 export { FormSection } from './FormSection';
-export { FoldLine } from './FoldLine';
+export { FoldLine, foldLineMarkRoom } from './FoldLine';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
@@ -54,7 +55,7 @@ export { PhotoCollage } from './PhotoCollage';
 export { PhotoField } from './PhotoField';
 export { PhotoTiles } from './PhotoTiles';
 export { Keycap } from './Keycap';
-export { Presence, roomCurve, roomTime, type PresenceItem } from './Presence';
+export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
@@ -77,7 +78,7 @@ export { Tappable } from './Tappable';
 export { TextField, type TextFieldRef } from './TextField';
 export { TextLink } from './TextLink';
 export { Skeleton } from './Skeleton';
-export { Toast, toastRoom } from './Toast';
+export { Toast, toastHeight } from './Toast';
 export { Toggle } from './Toggle';
 export { useCompact, useWindowWidth } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';

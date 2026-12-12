@@ -16,8 +16,8 @@ export type AtlasState = {
   scene?: string;
   /** Opens at the end of the page (a band under a long recipe), or at its start (a page that opens at its end, scrolled up). */
   scroll?: 'end' | 'start';
-  /** Shown with this much made-up data, whatever is chosen (a long grocery list, an empty one). */
-  data?: 'many' | 'none';
+  /** Shown with this much made-up data, whatever is chosen (a long grocery list, a short one, an empty one). */
+  data?: 'many' | 'few' | 'none';
   /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), or read from this many photos. */
   draft?: 'link' | 'filled' | number;
   /** Photos waiting on the photo import page. */
@@ -160,6 +160,10 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
           { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
+          // A short list: the switch sticky over the docked line with room between them, and Undo over the switch
+          { key: 'short', label: 'groceriesShort', path: '/groceries', data: 'few' },
+          { key: 'shortTickedOpen', label: 'groceriesShortTickedOpen', path: '/groceries', data: 'few', scene: 'tickedOpen' },
+          { key: 'shortUndo', label: 'groceriesShortUndo', path: '/groceries', data: 'few', scene: 'undo' },
           { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
           { key: 'allTicked', label: 'groceriesAllTicked', path: '/groceries', scene: 'allTicked' },
           { key: 'inserting', label: 'groceriesInserting', path: '/groceries', scene: 'inserting' },

@@ -3,12 +3,12 @@ import { Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } fr
 
 import { colors, motion, radius, spacing } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { useLayoutReduceMotion } from './Appear';
 import { Animated } from './animated';
 
-/** Whether items just appear and vanish, without their room opening: with reduced motion. */
+/** Whether items just appear and vanish, without their room opening: with reduced motion, or a page without layout motion. */
 function useInstant() {
-  return useReduceMotion();
+  return useLayoutReduceMotion();
 }
 
 /** What a `Presence` item tells what is inside it: when its room is open. */

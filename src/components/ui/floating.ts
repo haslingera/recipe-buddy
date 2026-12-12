@@ -4,7 +4,7 @@ import { Keyboard, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, spacing } from '@/theme';
+import { controlHeight, floating, pagePadding, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
@@ -12,8 +12,8 @@ import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `floating.side` in from
- * its edges, with the page's add button above it; from 640px the bar is centered and the button sits at the top of the page.
+ * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `pagePadding` in from
+ * its edges (on the page's own edges, so it lines up with the page's rows and title), with the page's add button above it; from 640px the bar is centered and the button sits at the top of the page.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
@@ -26,9 +26,9 @@ export function useFloatingLayout() {
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** Room between the window's sides and the bar on a phone. */
-    left: compact ? floating.side + insets.left : 0,
-    right: compact ? floating.side + insets.right : 0,
+    /** Room between the window's sides and the bar on a phone: the page's own edges. */
+    left: compact ? pagePadding + insets.left : 0,
+    right: compact ? pagePadding + insets.right : 0,
     /**
      * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar, and on a phone of
      * the add button above it (`action`), whose row is the bar's width.
@@ -500,4 +500,31 @@ export function useBarActions(): BarAction[] | null {
     () => barActions,
     () => null,
   );
+}
+
+// A page in front without layout motion (`StillLayout`): the tab bar, drawn outside the page, steps aside and comes back
+// at once there too
+let barStill = false;
+const barStillListeners = new Set<() => void>();
+function subscribeBarStill(listener: () => void) {
+  barStillListeners.add(listener);
+  return () => {
+    barStillListeners.delete(listener);
+  };
+}
+/** Whether the page in front goes without layout motion, for the tab bar. */
+export function useFloatingStill(): boolean {
+  return useSyncExternalStore(subscribeBarStill, () => barStill, () => false);
+}
+/** Called by a page without layout motion: `on` while it is in front. */
+export function useRegisterFloatingStill(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    barStill = true;
+    barStillListeners.forEach((listener) => listener());
+    return () => {
+      barStill = false;
+      barStillListeners.forEach((listener) => listener());
+    };
+  }, [on]);
 }

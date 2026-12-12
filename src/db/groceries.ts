@@ -102,16 +102,25 @@ export async function addGroceries(
   return added;
 }
 
-export async function tickGroceries(db: SQLiteDatabase, ids: string[], ticked: boolean) {
+export async function tickGroceries(db: SQLiteDatabase, ids: string[], ticked: boolean, position?: string) {
   const now = new Date().toISOString();
   await db.withTransactionAsync(async () => {
     for (const id of ids) {
-      await db.runAsync(
-        'UPDATE groceries SET ticked_at = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
-        ticked ? now : null,
-        now,
-        id,
-      );
+      if (position === undefined)
+        await db.runAsync(
+          'UPDATE groceries SET ticked_at = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+          ticked ? now : null,
+          now,
+          id,
+        );
+      else
+        await db.runAsync(
+          'UPDATE groceries SET ticked_at = ?, position = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+          ticked ? now : null,
+          position,
+          now,
+          id,
+        );
     }
   });
 }

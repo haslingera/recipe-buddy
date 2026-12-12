@@ -136,7 +136,7 @@ Try each at phone width and at about 1280px.
   Return on an empty field closes it.
 - Suggestions under "Bought before" filter as you type. Tapping one after typing `2` adds it in the unit it was bought in.
 - Ticking moves a row to "Ticked off" a moment after its check is drawn. Unticking brings it back. "Remove" deletes
-  the ticked ones; the menu's "Remove all items" asks first.
+  the ticked ones; the menu's "Clear all" asks first, "Clear recently ticked off" has Undo.
 - The screen stays on while the list is open (check on a phone).
 
 **Sync and sharing** (two tabs, Lena and Max, or two devices signed in to one account)

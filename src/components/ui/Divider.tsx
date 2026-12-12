@@ -9,17 +9,19 @@ type Props = {
   tight?: boolean;
   /** A word in the middle of the line, like "or" between two ways of doing the same thing. Takes no space of its own. */
   label?: string;
+  /** With a `label`: `start` puts it at the line's start, as a section's name (the grocery list's "Recently ticked off"). */
+  align?: 'center' | 'start';
 };
 
 /**
  * A quiet hairline. Between the major blocks of a screen the space around it comes on top of the screen's own gap;
  * `tight` is for between the rows of a list, with no space of its own.
  */
-export function Divider({ tight = false, label }: Props) {
+export function Divider({ tight = false, label, align = 'center' }: Props) {
   if (label) {
     return (
       <View style={styles.labelled}>
-        <View style={[styles.line, styles.grow]} />
+        {align === 'center' ? <View style={[styles.line, styles.grow]} /> : null}
         <Text variant="hint">{label}</Text>
         <View style={[styles.line, styles.grow]} />
       </View>
