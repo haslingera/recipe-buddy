@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Dimensions, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { Dimensions, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, controlHeight, pagePadding, radius, roomyTitle, spacing, textStyles } from '@/theme';
@@ -54,6 +54,62 @@ export function useRoomyGeometry() {
 }
 
 type Geometry = ReturnType<typeof useRoomyGeometry>;
+type ViewHandle = ComponentRef<typeof View>;
+
+/**
+ * The fold as a path over the scroll: from `foldStart` until the sheet's edge reaches the bar (`end`) the title shrinks;
+ * its line is held by the sticky bar from `stick` on, and moved down (`drop`) so that it stays centred between the
+ * screen's top and the sheet's edge as that comes up. The drop is 0 at both ends and `peak` at `stick`, straight between.
+ */
+function foldPath(geometry: Geometry) {
+  const { folded: end, foldStart: start, stick, room, stuckTop, barHeight } = geometry;
+  const span = Math.max(1, end - start);
+  const half = controlHeight / 2;
+  const restTop = stick + stuckTop;
+  // From the title's centre down to the sheet's edge: at rest (the gap and half the line) and folded (half the bar)
+  const dRest = room - (restTop + half);
+  const dFold = barHeight - (stuckTop + half);
+  const drop = (y: number) => {
+    const p = Math.min(1, Math.max(0, (y - start) / span));
+    if (p <= 0 || p >= 1) return 0;
+    const held = Math.max(stuckTop, restTop - y) + half;
+    return room - y - (dRest + (dFold - dRest) * p) - held;
+  };
+  return { start, end, span, stick, drop, peak: drop(stick) };
+}
+
+/**
+ * Whether the browser runs an animation along the page's scroll (`animation-timeline: scroll()`): then the fold is
+ * that, moved by the browser in the same frame as the list. Moved from the scroll events instead, it trails the list a
+ * frame or more on a phone, whose browser scrolls on its own and tells the page afterwards: the title steps.
+ */
+const scrollTimeline =
+  Platform.OS === 'web' && typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
+
+/** Puts `@keyframes` rules in the document once per name. */
+function keyframes(name: string, body: string) {
+  if (typeof document === 'undefined' || document.getElementById(name)) return;
+  const style = document.createElement('style');
+  style.id = name;
+  style.textContent = `@keyframes ${name} { ${body} }`;
+  document.head.appendChild(style);
+}
+
+/** Runs `name` on the element along the nearest scroll, between two scroll offsets (the web with `scrollTimeline`). */
+function useScrollAnimation(ref: RefObject<unknown>, name: string | null, from: number, to: number) {
+  useEffect(() => {
+    const element = ref.current as HTMLElement | null;
+    if (!name || !element?.style) return;
+    element.style.setProperty('animation', `${name} linear both`);
+    element.style.setProperty('animation-timeline', 'scroll(nearest block)');
+    element.style.setProperty('animation-range', `${from}px ${to}px`);
+    return () => {
+      element.style.removeProperty('animation');
+      element.style.removeProperty('animation-timeline');
+      element.style.removeProperty('animation-range');
+    };
+  }, [ref, name, from, to]);
+}
 
 /** Whether the content is on a roomy page's sheet, and how tall the sheet's part over the line is (to centre in it). */
 const SheetContext = createContext<{ centre: number } | null>(null);
@@ -115,21 +171,13 @@ export function useRoomyTitle({
   const [progress] = useState(() => new Animated.Value(0));
   // How far the title's line is moved down from where the sticky bar holds it, so it stays centred over the sheet's edge
   const [drop] = useState(() => new Animated.Value(0));
-  const { folded: foldEnd, foldStart, stick, room, stuckTop, barHeight } = geometry;
-  // The fold runs until the sheet's edge reaches the bar, so the title is small exactly as the bar is its height
-  const span = Math.max(1, foldEnd - foldStart);
-  const half = controlHeight / 2;
-  // From the title's centre down to the sheet's edge: at rest (the gap and half the line) and folded (half the bar)
-  const restTop = stick + stuckTop;
-  const dRest = room - (restTop + half);
-  const dFold = barHeight - (stuckTop + half);
+  const { folded: foldEnd, foldStart } = geometry;
+  const path = foldPath(geometry);
+  // Where the browser runs the fold itself (`scrollTimeline`) nothing is moved from here
   const place = (y: number) => {
-    const p = Math.min(1, Math.max(0, (y - foldStart) / span));
-    progress.setValue(p);
-    // Where the sticky bar holds it, and where it belongs: between the screen's top and the sheet's edge as it comes up
-    const held = Math.max(stuckTop, restTop - y) + half;
-    const wanted = room - y - (dRest + (dFold - dRest) * p);
-    drop.setValue(p > 0 && p < 1 ? wanted - held : 0);
+    if (scrollTimeline) return;
+    progress.setValue(Math.min(1, Math.max(0, (y - path.start) / path.span)));
+    drop.setValue(path.drop(y));
   };
 
   useEffect(() => {
@@ -230,14 +278,35 @@ export function RoomyBar({
   const [width, setWidth] = useState(0);
   const left = (width * (1 - small)) / 2;
 
+  // On the web, a live page's fold runs along its scroll in the browser (`scrollTimeline`); the same path as below
+  const css = scrollTimeline && progress !== undefined;
+  const path = foldPath(geometry);
+  const x = Math.round((shift - left) * 100) / 100;
+  const titleName = css ? `roomy-fold-${x}-${Math.round(small * 1000)}`.replace(/\./g, '_') : null;
+  const peak = Math.round(path.peak * 100) / 100;
+  const at = Math.round(((path.stick - path.start) / path.span) * 10000) / 100;
+  const dropName = css ? `roomy-drop-${peak}-${at}`.replace(/\./g, '_') : null;
+  if (titleName) keyframes(titleName, `from { transform: translateX(0px) scale(1); } to { transform: translateX(${x}px) scale(${small}); }`);
+  if (dropName)
+    keyframes(dropName, `0% { transform: translateY(0px); } ${at}% { transform: translateY(${peak}px); } 100% { transform: translateY(0px); }`);
+  const rowRef = useRef<ViewHandle>(null);
+  const titleRef = useRef<ViewHandle>(null);
+  useScrollAnimation(titleRef, titleName, path.start, path.end);
+  useScrollAnimation(rowRef, dropName, path.start, path.end);
+
   return (
     <View style={[styles.bar, { height: geometry.barHeight }]}>
-      <Animated.View style={[styles.row, { top: geometry.stuckTop }, drop && { transform: [{ translateY: drop }] }]} pointerEvents="box-none">
+      <Animated.View
+        ref={rowRef}
+        style={[styles.row, { top: geometry.stuckTop }, !css && drop && { transform: [{ translateY: drop }] }]}
+        pointerEvents="box-none"
+      >
         <Animated.View
+          ref={titleRef}
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
           style={[
             styles.title,
-            {
+            !css && {
               transform: [
                 { translateX: fold.interpolate({ inputRange: [0, 1], outputRange: [0, shift - left] }) },
                 { scale: fold.interpolate({ inputRange: [0, 1], outputRange: [1, small] }) },
