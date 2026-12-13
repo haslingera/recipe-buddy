@@ -288,8 +288,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.large,
     borderTopRightRadius: radius.large,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    // No line round it: the step from the page's beige to the sheet's cream is its edge
     paddingTop: roomyTitle.sheetPad,
     paddingHorizontal: pagePadding,
     gap: spacing.m,
