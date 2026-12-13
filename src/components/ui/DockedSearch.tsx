@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { type ChoiceOption } from './ChoiceChips';
 import { DockedLine } from './DockedLine';
@@ -48,6 +50,13 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
+  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the add
+  // action comes back and the line goes back above the tab bar
+  useEffect(() => {
+    if (!focused || Platform.OS === 'web') return;
+    const hide = KeyboardEvents.addListener('keyboardDidHide', () => line.current?.blur());
+    return () => hide.remove();
+  }, [focused]);
   // Told only when a height changes (the dock reports again whenever this callback changes)
   const seen = useRef('');
   const reportHeight = useCallback(

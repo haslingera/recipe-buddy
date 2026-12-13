@@ -132,6 +132,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'list', label: 'list', path: '/cookbooks' },
           { key: 'selecting', label: 'selecting', path: '/cookbooks', scene: 'select' },
           { key: 'search', label: 'search', path: '/cookbooks', scene: 'search' },
+          { key: 'noMatch', label: 'noMatch', path: '/cookbooks', scene: 'noMatch' },
           { key: 'deleteSeveral', label: 'deleteCookbooks', path: '/cookbooks', scene: 'deleteSeveral' },
         ],
       },

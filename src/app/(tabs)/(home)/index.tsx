@@ -186,6 +186,8 @@ export default function RecipeListScreen() {
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        // With the search's keyboard up, the first tap on a result opens it
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.list,
           {

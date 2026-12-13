@@ -58,7 +58,7 @@ export default function CookbooksScreen() {
   const several = ids.length > 1;
   // On a phone a search is docked above the tab bar, the add button at its end. Only while the page is open
   // The atlas opens it searching, for a word in the description of one (in either language)
-  const [query, setQuery] = useState(() => (atlasScene('search') ? 'menu' : ''));
+  const [query, setQuery] = useState(() => (atlasScene('search') ? 'menu' : atlasScene('noMatch') ? 'lasagne' : ''));
   const shown = useMemo(() => {
     // From 640px there is no search field, so nothing is filtered
     const words = compact ? searchWords(query) : [];

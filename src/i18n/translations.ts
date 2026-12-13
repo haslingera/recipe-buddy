@@ -1048,7 +1048,7 @@ const en: Translations = {
     searchShort: 'Search',
     clearSearch: 'Clear search',
     tagFilters: 'Filter by tags',
-    noMatch: 'No recipes match “%{query}”',
+    noMatch: 'No recipes for “%{query}”',
     noMatchTags: 'No recipes with these tags',
     noMatchHint: 'Try another word.',
   },

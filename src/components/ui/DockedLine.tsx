@@ -201,7 +201,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
             styles.action,
             {
               opacity: shown,
-              transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.l, 0] }) }],
+              transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
             },
           ]}
         >
@@ -406,6 +406,11 @@ const styles = StyleSheet.create({
   action: {
     position: 'absolute',
     end: 0,
+    // As tall as the line: the hairline is drawn inside the circle, not around it
+    width: controlHeight,
+    height: controlHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth,
