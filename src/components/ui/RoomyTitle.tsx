@@ -186,7 +186,8 @@ export function useRoomyTitle({
 
 /**
  * The title's bar: sticky in the page's scroll content, so the title scrolls with the list until it reaches the top,
- * then stays there. Past half the fold it shrinks to the bar's size, and a hairline shows under the bar.
+ * then stays there. Past half the fold it shrinks to the bar's size. No line under the bar: the sheet under it is
+ * separation enough.
  */
 export function RoomyBar({
   geometry,
@@ -207,7 +208,6 @@ export function RoomyBar({
 
   return (
     <View style={[styles.bar, { height: geometry.barHeight }]}>
-      <Animated.View style={[styles.hairline, { opacity: fold }]} />
       <View style={[styles.row, { top: geometry.stuckTop }]} pointerEvents="box-none">
         <Animated.View
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
@@ -263,14 +263,6 @@ export function RoomySelection({
 
 const styles = StyleSheet.create({
   bar: { backgroundColor: colors.background, zIndex: 1 },
-  hairline: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-  },
   row: {
     position: 'absolute',
     left: pagePadding,

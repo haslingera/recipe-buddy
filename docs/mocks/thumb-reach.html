@@ -34,7 +34,7 @@ figcaption b{color:var(--text)}
 .ph .scroll::-webkit-scrollbar{display:none}
 .ph .list{display:block;width:390px}
 .fh{position:absolute;left:0;right:0;top:0;background:var(--bg);z-index:3;pointer-events:none}
-.fh.line{box-shadow:0 1px 0 var(--border)}
+.fh.line{}
 .fh .t{position:absolute;left:20px;height:38px;display:flex;align-items:center;gap:6px;transform-origin:left center;white-space:nowrap;font:600 34px/38px var(--serif);letter-spacing:-.5px;pointer-events:auto}
 .fh .t svg{flex:none}
 .fh .more{position:absolute;right:8px;width:48px;height:48px;display:grid;place-items:center;color:var(--accent);pointer-events:auto}
@@ -126,7 +126,6 @@ li{margin:4px 0}
     <tr><td>The fold</td><td>Title 34px → 20px (scale 1 → 0.59, from its left edge), its centre from 24px above the sheet onto the bar’s line (26px under the safe area); the ⋯ moves with it; the room 110 → 52 (the bar), evenly over the fold</td><td>The next 48px of scroll</td><td>none: follows the finger</td><td>The same</td></tr>
     <tr><td>The snap</td><td>Let go inside the fold: to its start or its end, whichever is nearer</td><td>A glide of <code>motion.fast</code> (150ms) once the finger is off and any fling has ended</td><td>easing out (the platform’s smooth scroll on the web)</td><td>Jumps there</td></tr>
     <tr><td>A row arriving in a short list</td><td>The rows above it move up by its height while its room opens; the line and the rows below stay put</td><td>The row’s <code>Presence</code> room, 250ms</td><td>the room curve</td><td>Jumps</td></tr>
-    <tr><td>The bar’s hairline</td><td>Shows once folded</td><td>At once, with the last pixel of the fold</td><td>–</td><td>–</td></tr>
     <tr><td>Focusing the docked line (keyboard up)</td><td>The page scrolls to where the fold starts (B3: the room down to 110px, the title still large), if it isn’t past it; it never folds the title</td><td>A glide (the platform’s smooth scroll), with the keyboard</td><td>platform</td><td>Jumps</td></tr>
     <tr><td>Adding a grocery row (glide to top)</td><td>While the line has the keyboard: to where the fold starts (B3); without it: to the very top</td><td><code>Screen glideKey</code> as today</td><td>platform</td><td>Jumps</td></tr>
     <tr><td>The clear cross in the line</td><td>Comes with the first letter, goes when the line is empty</td><td>Fades in and out, <code>motion.fast</code>; its room is there at once (it never moves the text)</td><td>easing out</td><td>Shows and hides</td></tr>
@@ -266,7 +265,7 @@ const B=[
    phone({tab:'recipes',t:150,dims:dims(150)})),
  fig('b3-fold-start-390','overview.list (scrolled R − 110)','<b>B3 · The fold starts.</b> The room is down to its least while the title is large (110px): the title still 24px above the sheet’s edge.',
    phone({tab:'recipes',t:R-HB})),
- fig('b4-folded-390','overview.list (folded)','<b>B4 · Folded.</b> 48px of scroll later the title is the bar’s small title (20px), on the bar’s line, with a hairline under the bar; the sheet’s corners have gone under it. A fold left half way glides to B3 or B4.',
+ fig('b4-folded-390','overview.list (folded)','<b>B4 · Folded.</b> 48px of scroll later the title is the bar’s small title (20px), on the bar’s line, no line under the bar (the sheet is separation enough); the sheet’s top edge meets the bar. A fold left half way glides to B3 or B4.',
    phone({tab:'recipes',t:R-HB+F+60})),
  fig('b5-groceries-390','groceries.list','<b>B5 · Grocery list, short.</b> The ⋯ sits on the title’s line at its right end, and folds with it into the bar. Short, the rows start under the title like any list; a new row arrives at the top of them, and the rows below move down to make its room.',
    phone({tab:'groc',more:true,listH:240,list:`<img class="list" alt="" src="${IMG.groc}" style="position:absolute;top:${R+SHEETPAD}px;clip-path:inset(0 0 312px 0)">`})),
