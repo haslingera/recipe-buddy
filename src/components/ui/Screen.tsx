@@ -147,6 +147,7 @@ export function Screen({
                     geometry={roomyTitle.geometry}
                     folded={roomyTitle.folded}
                     progress={roomyTitle.progress}
+                    drop={roomyTitle.drop}
                     selection={selection ? { cancelWidth } : null}
                   />,
                   <>

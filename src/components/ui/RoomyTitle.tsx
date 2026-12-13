@@ -113,8 +113,24 @@ export function useRoomyTitle({
   // How far the title has folded, 0 to 1: it follows the scroll over the last stretch before it reaches the bar, so
   // it shrinks under the finger and stops wherever the list stops (no snapping to either end)
   const [progress] = useState(() => new Animated.Value(0));
-  const { folded: foldEnd, foldStart, stick } = geometry;
-  const span = Math.max(1, stick - foldStart);
+  // How far the title's line is moved down from where the sticky bar holds it, so it stays centred over the sheet's edge
+  const [drop] = useState(() => new Animated.Value(0));
+  const { folded: foldEnd, foldStart, stick, room, stuckTop, barHeight } = geometry;
+  // The fold runs until the sheet's edge reaches the bar, so the title is small exactly as the bar is its height
+  const span = Math.max(1, foldEnd - foldStart);
+  const half = controlHeight / 2;
+  // From the title's centre down to the sheet's edge: at rest (the gap and half the line) and folded (half the bar)
+  const restTop = stick + stuckTop;
+  const dRest = room - (restTop + half);
+  const dFold = barHeight - (stuckTop + half);
+  const place = (y: number) => {
+    const p = Math.min(1, Math.max(0, (y - foldStart) / span));
+    progress.setValue(p);
+    // Where the sticky bar holds it, and where it belongs: between the screen's top and the sheet's edge as it comes up
+    const held = Math.max(stuckTop, restTop - y) + half;
+    const wanted = room - y - (dRest + (dFold - dRest) * p);
+    drop.setValue(p > 0 && p < 1 ? wanted - held : 0);
+  };
 
   useEffect(() => {
     if (!enabled || !startFolded) return;
@@ -143,16 +159,19 @@ export function useRoomyTitle({
     geometry,
     folded,
     progress,
+    drop,
     scrollProps: enabled
       ? {
           // These pages draw their own bar: the content starts at the screen's top
           contentInsetAdjustmentBehavior: 'never' as const,
+          // Every scroll position, so the fold keeps up with the list on a fast screen (the web drops events under 16ms)
+          scrollEventThrottle: 1,
           stickyHeaderIndices: [1],
           onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
             offset.current = event.nativeEvent.contentOffset.y;
-            progress.setValue(Math.min(1, Math.max(0, (offset.current - foldStart) / span)));
+            place(offset.current);
             // Folded once the title is in the bar (what reads the bar's title, e.g. the selection's count)
-            setFolded(offset.current >= stick);
+            setFolded(offset.current >= foldEnd);
           },
         }
       : {},
@@ -186,6 +205,7 @@ export function RoomyBar({
   geometry,
   folded,
   progress,
+  drop,
   title,
   menu,
   trailing,
@@ -195,6 +215,8 @@ export function RoomyBar({
   folded: boolean;
   /** How far it has folded, following the scroll (`useRoomyTitle`); without it, `folded` sets it at either end. */
   progress?: Animated.Value;
+  /** How far the title's line is moved down while it folds, to stay centred over the sheet's edge (`useRoomyTitle`). */
+  drop?: Animated.Value;
   selection?: { cancelWidth?: number } | null;
 }) {
   const [fixed] = useState(() => new Animated.Value(folded ? 1 : 0));
@@ -210,7 +232,7 @@ export function RoomyBar({
 
   return (
     <View style={[styles.bar, { height: geometry.barHeight }]}>
-      <View style={[styles.row, { top: geometry.stuckTop }]} pointerEvents="box-none">
+      <Animated.View style={[styles.row, { top: geometry.stuckTop }, drop && { transform: [{ translateY: drop }] }]} pointerEvents="box-none">
         <Animated.View
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
           style={[
@@ -226,7 +248,7 @@ export function RoomyBar({
           <LargeTitle title={title} watch={false} menu={menu} oneLine />
         </Animated.View>
         {trailing && !selection ? <View style={styles.trailing}>{trailing}</View> : null}
-      </View>
+      </Animated.View>
     </View>
   );
 }
