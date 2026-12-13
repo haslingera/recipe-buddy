@@ -74,6 +74,7 @@ import {
   PhotoTiles,
   ProgressBar,
   TagField,
+  RoomyBar,
   RowList,
   Screen,
   Sheet,
@@ -85,6 +86,7 @@ import {
   StarRating,
   DragHandle,
   useReorder,
+  useRoomyGeometry,
   Stepper,
   TabBar,
   TooltipBubble,
@@ -319,6 +321,7 @@ function Catalog() {
             forceShow
           />
         </Specimen>
+        <RoomyBarSpecimens />
         <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
           <View style={styles.row}>
             <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />
@@ -1614,6 +1617,27 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
         {children}
       </View>
     </SectionContext.Provider>
+  );
+}
+
+/** The roomy title's bar (a tab's own page on a phone), at rest and folded, outside its page: no status bar above it. */
+function RoomyBarSpecimens() {
+  const { t } = useLanguage();
+  const geometry = { ...useRoomyGeometry(), safe: 0, stuckTop: 2, barHeight: 52 };
+  const menu = <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />;
+  return (
+    <>
+      <Specimen name="RoomyBar (Screen roomy: the title's line on a phone tab page, at rest)">
+        <RoomyBar geometry={geometry} folded={false} title={t('list.title')} />
+      </Specimen>
+      <Specimen name="RoomyBar folded (once the room has scrolled away; no line under it)">
+        <RoomyBar geometry={geometry} folded title={t('list.title')} />
+      </Specimen>
+      <Specimen name="RoomyBar trailing (the grocery list's ⋯ at the line's end) and menu (a title that switches)">
+        <RoomyBar geometry={geometry} folded={false} title={t('groceries.title')} trailing={menu} />
+        <RoomyBar geometry={geometry} folded={false} title={t('collections.all')} menu={{ label: t('collections.choose'), onPress: noop }} />
+      </Specimen>
+    </>
   );
 }
 

@@ -80,6 +80,7 @@ export function Screen({
   const collapsing = useCollapsingTitle({ glideKey, glideTo: roomyOn && keyboard ? () => foldStart : undefined });
   const roomyTitle = useRoomyTitle({
     enabled: roomyOn,
+    startFolded: roomy?.startFolded,
     scroll: collapsing.scrollProps.ref,
     bottom: typeof pageEnd === 'number' ? pageEnd : floating ? layout.room(floating) : 0,
   });

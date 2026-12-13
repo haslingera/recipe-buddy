@@ -857,7 +857,7 @@ export default function GroceriesScreen() {
         docked={writingOnScreen ? dock.chips + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
         // On a phone the "⋯" is at the end of the title's line, and folds with it into the bar
-        roomy={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
+        roomy={{ title: t('groceries.title'), trailing: any ? menu : undefined, startFolded: atlasScene('folded') }}
       >
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
         {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the

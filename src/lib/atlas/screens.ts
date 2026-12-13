@@ -46,6 +46,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'search', label: 'search', path: '/', scene: 'search', needsRecipes: true },
           { key: 'noMatch', label: 'noMatch', path: '/', scene: 'noMatch', needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/', scene: 'select', needsRecipes: true },
+          { key: 'folded', label: 'folded', path: '/', scene: 'folded', needsRecipes: true },
         ],
       },
     ],
@@ -160,6 +161,7 @@ export const atlasGroups: AtlasGroup[] = [
           // With no recipes the list is empty too
           { key: 'list', label: 'groceriesList', path: '/groceries' },
           { key: 'empty', label: 'groceriesEmpty', path: '/groceries', data: 'none' },
+          { key: 'folded', label: 'folded', path: '/groceries', scene: 'folded' },
           { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
           { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },

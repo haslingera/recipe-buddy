@@ -873,7 +873,7 @@ const de = {
     states: {
       list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline',
       onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
-      blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt',
+      blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', folded: 'Eingeklappter Titel', translating: 'Wird übersetzt', translated: 'Übersetzt',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
       notesSheet: 'Notizen schreiben', cookbooksSheet: 'Zu Kochbüchern', addRecipesSheet: 'Rezepte ins Kochbuch', selecting: 'Mehrere ausgewählt', deleteCookbooks: 'Kochbücher löschen', sendSheet: 'Rezept senden', recipeGone: 'Rezept weg',
       cookbookSome: 'Ein paar Rezepte', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
@@ -1850,7 +1850,7 @@ const en: Translations = {
     states: {
       list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline',
       onePhoto: 'One photo', fourPhotos: 'Four photos (full)', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
-      blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', fromPhotos: 'From photos',
+      blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', folded: 'Title folded', translating: 'Being translated', translated: 'Translated', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
       notesSheet: 'Writing a note', cookbooksSheet: 'Add to cookbooks', addRecipesSheet: 'Recipes into a cookbook', selecting: 'Several selected', deleteCookbooks: 'Deleting cookbooks', sendSheet: 'Send recipe', recipeGone: 'Recipe gone',
       cookbookSome: 'A few recipes', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',

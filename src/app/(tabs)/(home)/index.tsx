@@ -233,7 +233,7 @@ export default function RecipeListScreen() {
           // The docked line's room (and the tags' over it) at the sheet's end
           contentContainerStyle={{ paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips }}
           // The title stands on the list's sheet and folds into the page's bar; with two sets of recipes it switches them
-          roomy={{ title, menu: titleMenu }}
+          roomy={{ title, menu: titleMenu, startFolded: atlasScene('folded') }}
         >
           {list}
         </Screen>

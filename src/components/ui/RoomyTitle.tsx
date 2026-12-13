@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Dimensions, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +20,8 @@ export type RoomyTitleProps = {
   menu?: TitleMenu;
   /** At the right end of the title's line (the grocery list's "⋯"); it folds into the bar with the title. */
   trailing?: ReactNode;
+  /** Opens already folded (the screen atlas). */
+  startFolded?: boolean;
 };
 
 /**
@@ -89,8 +91,10 @@ export function useRoomyTitle({
   scroll,
   bottom,
   sheetStyle,
+  startFolded = false,
 }: {
   enabled: boolean;
+  startFolded?: boolean;
   /** The page's scroll view, to glide it to either end of the fold. */
   scroll: RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
   /** The room the sheet keeps at its end for what floats over the page (the tab bar, the docked line). */
@@ -119,6 +123,13 @@ export function useRoomyTitle({
   };
 
   const { foldStart } = geometry;
+  useEffect(() => {
+    if (!enabled || !startFolded) return;
+    const timer = setTimeout(() => scroll.current?.scrollTo({ y: foldEnd, animated: false }), 50);
+    return () => clearTimeout(timer);
+    // Only as the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled]);
   useFocusEffect(
     useCallback(() => {
       if (!enabled) return;
