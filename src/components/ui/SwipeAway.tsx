@@ -7,6 +7,7 @@ import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { TrashIcon } from './icons';
 import { Animated } from './animated';
+import { useOnSheet } from './RoomyTitle';
 
 type Props = {
   children: ReactNode;
@@ -153,6 +154,7 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
  */
 export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview, nudge = 0 }: Props) {
   const reduce = useReduceMotion();
+  const onSheet = useOnSheet();
   // A preview stands still a little short of a third of a phone's row, or past it
   const [dx] = useState(() => new Animated.Value(preview === 'ready' ? -150 : preview === 'held' ? -84 : 0));
   const [ready] = useState(() => new Animated.Value(preview === 'ready' ? 1 : 0));
@@ -208,7 +210,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      <Animated.View style={[styles.row, held && styles.held, { transform: [{ translateX: dx }] }]}>{children}</Animated.View>
+      <Animated.View style={[styles.row, onSheet && styles.onSheet, held && styles.held, { transform: [{ translateX: dx }] }]}>{children}</Animated.View>
     </View>
   );
 }
@@ -225,5 +227,7 @@ const styles = StyleSheet.create({
   bin: { position: 'absolute', top: 0, bottom: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
   // The row covers the shape where it still is; held, it takes the hover beige with its own rounded ends
   row: { marginStart: -start, marginEnd: -end, paddingStart: start, paddingEnd: end, borderRadius: corners, backgroundColor: colors.background },
+  // On a roomy page's sheet the row is the sheet's paper
+  onSheet: { backgroundColor: colors.surface },
   held: { backgroundColor: colors.hoverFill },
 });

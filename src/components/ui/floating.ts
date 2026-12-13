@@ -4,7 +4,7 @@ import { Keyboard, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding, spacing } from '@/theme';
+import { colors, controlHeight, floating, pagePadding, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
@@ -553,4 +553,30 @@ export function useRegisterFloatingStill(on: boolean) {
       barStillListeners.forEach((listener) => listener());
     };
   }, [on]);
+}
+
+// Whether the page in front has its content on a roomy title's sheet: what floats over its foot fades into the sheet's
+// color instead of the page's
+let onSheet = false;
+const paperListeners = new Set<() => void>();
+
+/** A roomy page says it is in front (and that it no longer is). */
+export function setFloatingOnSheet(on: boolean) {
+  if (on === onSheet) return;
+  onSheet = on;
+  paperListeners.forEach((listener) => listener());
+}
+
+/** The color what floats at the window's foot fades into: the sheet's on a roomy page, the page's elsewhere. */
+export function useFloatingPaper(): string {
+  return useSyncExternalStore(
+    (listener) => {
+      paperListeners.add(listener);
+      return () => {
+        paperListeners.delete(listener);
+      };
+    },
+    () => (onSheet ? colors.surface : colors.background),
+    () => colors.background,
+  );
 }

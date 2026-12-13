@@ -1,5 +1,6 @@
+import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, type ScrollViewProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -8,11 +9,12 @@ import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
-import { useFloatingLayout, type FloatingKind } from './floating';
+import { useFloatingLayout, useKeyboardShown, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
+import { RoomyBar, RoomySelection, useRoomyGeometry, useRoomyTitle, type RoomyTitleProps } from './RoomyTitle';
 import { Animated } from './animated';
-import { useWindowWidth } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 /**
  * Scrollable screen content with the standard padding and spacing between blocks. The page itself does not animate:
@@ -42,6 +44,12 @@ type Props = ScrollViewProps & {
    * scroll context (`usePageScroll`), so it can say how much of this page it covers.
    */
   over?: ReactNode;
+  /**
+   * A tab's own page: on a phone its title stands large on the list's sheet under a tall room and folds into the page's
+   * own bar as the list scrolls (`RoomyTitle`); the navigation bar is hidden. From 640px it does nothing (the page's
+   * `PageHeader` shows the title).
+   */
+  roomy?: RoomyTitleProps;
 };
 
 export function Screen({
@@ -54,13 +62,28 @@ export function Screen({
   docked = 0,
   selection,
   over,
+  roomy,
   children,
   ...props
 }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const width = useWindowWidth();
   const layout = useFloatingLayout();
-  const collapsing = useCollapsingTitle({ glideKey });
+  const compact = useCompact();
+  const roomyOn = Boolean(roomy) && compact;
+  const keyboard = useKeyboardShown();
+  // What the page asks to keep free at its end (the docked line's room), or the room for what floats over it
+  const pageEnd = StyleSheet.flatten(contentContainerStyle)?.paddingBottom;
+  const { foldStart } = useRoomyGeometry();
+  // A roomy page glides to where its fold starts while the docked line has the keyboard (the room above the title goes,
+  // the title stays large), to its very top without it
+  const collapsing = useCollapsingTitle({ glideKey, glideTo: roomyOn && keyboard ? () => foldStart : undefined });
+  const roomyTitle = useRoomyTitle({
+    enabled: roomyOn,
+    scroll: collapsing.scrollProps.ref,
+    bottom: typeof pageEnd === 'number' ? pageEnd : floating ? layout.room(floating) : 0,
+  });
+  const [cancelWidth, setCancelWidth] = useState(0);
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
   // button, which step aside for the keyboard): the panel on it, and a little air. Nothing while nothing is docked
@@ -77,8 +100,21 @@ export function Screen({
   const Scroller = lifting ? KeyboardChatScrollView : ScrollView;
   const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'whenAtEnd' as const } : {};
 
+  const end = (
+    <>
+      {liftWithKeyboard && !lifting ? <DockedRoom shift={docked ? docked - spacing.xs - room : 0} /> : null}
+      {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
+      {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
+    </>
+  );
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    collapsing.scrollProps.onScroll(event);
+    roomyTitle.scrollProps.onScroll?.(event);
+  };
+
   return (
     <>
+      {roomy ? <Stack.Screen options={{ headerShown: !roomyOn }} /> : null}
       {collapsing.bar}
       {collapsing.wrap(
         <>
@@ -86,21 +122,45 @@ export function Screen({
             {...liftProps}
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[
-              styles.content,
-              { paddingTop: pageTopPadding(width, titleInContent) },
-              floating && { paddingBottom: layout.room(floating) },
-              contentContainerStyle,
-            ]}
+            contentContainerStyle={
+              roomyOn
+                ? styles.roomy
+                : [
+                    styles.content,
+                    { paddingTop: pageTopPadding(width, titleInContent) },
+                    floating && { paddingBottom: layout.room(floating) },
+                    contentContainerStyle,
+                  ]
+            }
             {...pageScroll}
             {...collapsing.scrollProps}
+            {...roomyTitle.scrollProps}
+            onScroll={onScroll}
             {...props}
           >
-            {children}
-            {liftWithKeyboard && !lifting ? <DockedRoom shift={docked ? docked - spacing.xs - room : 0} /> : null}
-            {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-            {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
+            {roomyOn && roomy
+              ? roomyTitle.content(
+                  <RoomyBar
+                    {...roomy}
+                    geometry={roomyTitle.geometry}
+                    folded={roomyTitle.folded}
+                    selection={selection ? { cancelWidth } : null}
+                  />,
+                  <>
+                    {children}
+                    {end}
+                  </>,
+                )
+              : (
+                  <>
+                    {children}
+                    {end}
+                  </>
+                )}
           </Scroller>
+          {roomyOn && selection ? (
+            <RoomySelection geometry={roomyTitle.geometry} selection={selection} onCancelWidth={setCancelWidth} />
+          ) : null}
           {over}
         </>,
       )}
@@ -131,5 +191,6 @@ function DockedRoom({ shift }: { shift: number }) {
 }
 
 const styles = StyleSheet.create({
+  roomy: { flexGrow: 1 },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });

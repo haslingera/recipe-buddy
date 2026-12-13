@@ -63,10 +63,13 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 export function useCollapsingTitle({
   back = true,
   glideKey,
+  glideTo,
 }: {
   back?: boolean;
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
+  /** Where that glide goes, when not to the top (a roomy page with its docked line on the keyboard). */
+  glideTo?: () => number;
 } = {}) {
   const width = useWindowWidth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -134,8 +137,11 @@ export function useCollapsingTitle({
   useEffect(() => {
     if (glideSeen.current === glideKey) return;
     glideSeen.current = glideKey;
-    offset.current = 0;
-    scroll.current?.scrollTo({ y: 0, animated: !reduce });
+    const y = glideTo?.() ?? 0;
+    offset.current = y;
+    scroll.current?.scrollTo({ y, animated: !reduce });
+    // Only a new key glides; where to is read as it does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glideKey, reduce]);
 
   return {
@@ -182,6 +188,8 @@ type Props = {
   menu?: TitleMenu;
   /** A control right beside the title, like the page's "⋯" menu, so it is easy to find. */
   trailing?: ReactNode;
+  /** Keeps the title on one line, ending in … (a page's roomy title, which folds into a bar). */
+  oneLine?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -189,7 +197,7 @@ type Props = {
 export type TitleMenu = { label: string; onPress: () => void };
 
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, trailing, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
 
@@ -211,7 +219,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, style }: Props
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined}>
+        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined} numberOfLines={oneLine ? 1 : undefined}>
           {title}
         </Text>
       )}

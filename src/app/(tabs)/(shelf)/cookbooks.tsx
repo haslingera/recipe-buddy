@@ -15,7 +15,7 @@ import {
   PhotoCollage,
   RowList,
   Screen,
-  selectionBarOptions,
+  SheetCentre,
   type SelectionProps,
   Toast,
   useCompact,
@@ -24,7 +24,6 @@ import {
   Text,
   useFloatingLayout,
 } from '@/components/ui';
-import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -148,14 +147,11 @@ export default function CookbooksScreen() {
         action={compact ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
         selection={selected ? selectAll : null}
         contentContainerStyle={compact ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        // On a phone the title stands on the list's sheet and folds into the page's bar; while selecting, the bar holds
+        // Cancel and Select all around the count
+        roomy={{ title }}
       >
-        <Stack.Screen
-          options={{
-            title,
-            // While selecting on a phone, the bar holds Cancel and Select all around the count
-            ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
-          }}
-        />
+        <Stack.Screen options={{ title }} />
         <PageHeader title={title} />
         {cookbooks?.length && !shown.length ? (
           <View style={styles.noMatch} accessibilityLiveRegion="polite">
@@ -198,9 +194,16 @@ export default function CookbooksScreen() {
             )}
           />
         ) : cookbooks && !cookbooks.length ? (
-          <Card>
-            <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
-          </Card>
+          compact ? (
+            // On the sheet, which is already the paper, centred in it
+            <SheetCentre>
+              <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+            </SheetCentre>
+          ) : (
+            <Card>
+              <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+            </Card>
+          )
         ) : null}
         <SheetPresence>
           {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}

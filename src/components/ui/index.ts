@@ -59,6 +59,7 @@ export { Keycap } from './Keycap';
 export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
+export { revealRoomyList, RoomyBar, SheetCentre, useOnSheet, useRoomyGeometry, type RoomyTitleProps } from './RoomyTitle';
 export { RowList } from './RowList';
 export { Screen } from './Screen';
 export { Sheet, SheetPresence } from './Sheet';

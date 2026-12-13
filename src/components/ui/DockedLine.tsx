@@ -7,7 +7,7 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, s
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-import { setFloatingDockRoom, thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, thinKeyboard, useFloatingBarWidth, useFloatingLayout, useFloatingPaper } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
 import { IconButton } from './IconButton';
@@ -104,6 +104,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(barWidth || floating.lineWidth, width - 2 * pagePadding);
   // The fade spans the window, as the tab bar's does (on a phone each side by its own inset)
   const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: -(width - lineWidth) / 2, right: -(width - lineWidth) / 2 };
+  const paper = useFloatingPaper();
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
   // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
@@ -135,7 +136,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
           <View style={styles.bar} onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}>
             {/* A band in the page's color across the window, down behind the line, with a soft edge above: the page
                 scrolls away under it, and its words stay clear of the rows going by */}
-            <View style={[styles.band, beside]} pointerEvents="none">
+            <View style={[styles.band, beside, { backgroundColor: paper }]} pointerEvents="none">
               <View style={styles.bandEdge}>
                 <Scrim id="dockedLineBarEdge" edge />
               </View>

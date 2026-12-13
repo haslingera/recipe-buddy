@@ -7,7 +7,6 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  BarTitleButton,
   Card,
   ChoiceChips,
   DockedSearch,
@@ -18,9 +17,10 @@ import {
   PageHeader,
   pageScroll,
   RowList,
-  selectionBarOptions,
+  Screen,
   SelectionControls,
   type SelectionProps,
+  SheetCentre,
   SheetPresence,
   Text,
   TextField,
@@ -31,7 +31,6 @@ import {
   useRegisterBarActions,
   useWindowWidth,
 } from '@/components/ui';
-import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -162,117 +161,139 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
+  // The list itself: the same on a phone (on the roomy title's sheet) and from 640px
+  const list = (
+    <>
+      {queued.length ? (
+        <RowList
+          items={queued}
+          keyOf={(link) => link.id}
+          renderItem={(link) => (
+            <QueuedLinkRow link={link} onOpen={() => openQueuedLink(link)} onRemove={() => removeQueuedLink(link.id)} />
+          )}
+        />
+      ) : null}
+      {recipes?.length && !shown.length ? (
+        <View style={styles.noMatch} accessibilityLiveRegion="polite">
+          <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
+        </View>
+      ) : null}
+      {shown.length ? (
+        <RowList
+          items={shown}
+          keyOf={(recipe) => recipe.id}
+          renderItem={(recipe) => (
+            <RecipeRow
+              recipe={recipe}
+              addedBy={addedByName(recipe, collections, userId)}
+              addedByYou={addedByYou(recipe, collections, userId)}
+              onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
+              selected={selected ? selected.has(recipe.id) : undefined}
+              onLongPress={several ? () => selection.start(recipe.id) : undefined}
+              menu={
+                <Menu
+                  size="small"
+                  tone="muted"
+                  label={t('select.rowActions', { title: recipe.title })}
+                  closeLabel={t('common.close')}
+                  actions={actions.rowActions(recipe)}
+                />
+              }
+            />
+          )}
+        />
+      ) : null}
+      {recipes && !recipes.length && !queued.length ? (
+        compact ? (
+          // On the sheet, which is already the paper, centred in it
+          <SheetCentre>
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          </SheetCentre>
+        ) : (
+          <Card>
+            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+          </Card>
+        )
+      ) : null}
+    </>
+  );
+
   return (
     <View style={styles.screen}>
       <Stack.Screen
         options={{
           title,
-          // On a phone the title is in the bar, so there it is the button that switches collections
-          ...(compact && titleMenu
-            ? {
-                headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} />,
-              }
-            : null),
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
+          // On a phone the page draws its own bar (`Screen roomy`); from 640px the title is in the content
         }}
       />
-      {collapsing.bar}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        // With the search's keyboard up, the first tap on a result opens it
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.list,
-          {
-            paddingTop: pageTopPadding(width),
-            paddingBottom: compact ? floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips : floating.room('action'),
-          },
-        ]}
-        {...pageScroll}
-        {...collapsing.scrollProps}
-      >
-        {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
-        {recipes?.length && !compact ? (
-          <View style={styles.finding}>
-            <TextField
-              accessibilityLabel={t('list.search')}
-              placeholder={t('list.search')}
-              icon={MagnifierIcon}
-              value={query}
-              onChangeText={setQuery}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              inputMode="search"
-              trailing={
-                query ? (
-                  <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
-                ) : undefined
-              }
-            />
-            {tags.length ? (
-              <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
-                <ChoiceChips
-                  scroll={compact}
-                  options={tags.map((tag) => ({ key: tag, label: tag }))}
-                  selectedKeys={filterTags}
-                  onSelect={(tag) =>
-                    setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
+      {compact ? (
+        <Screen
+          floating="bar"
+          selection={selected ? selectAll : null}
+          // The docked line's room (and the tags' over it) at the sheet's end
+          contentContainerStyle={{ paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips }}
+          // The title stands on the list's sheet and folds into the page's bar; with two sets of recipes it switches them
+          roomy={{ title, menu: titleMenu }}
+        >
+          {list}
+        </Screen>
+      ) : (
+        <>
+          {collapsing.bar}
+          <ScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            // With the search's keyboard up, the first tap on a result opens it
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.list,
+              {
+                paddingTop: pageTopPadding(width),
+                paddingBottom: floating.room('action'),
+              },
+            ]}
+            {...pageScroll}
+            {...collapsing.scrollProps}
+          >
+            {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
+            {recipes?.length && !compact ? (
+              <View style={styles.finding}>
+                <TextField
+                  accessibilityLabel={t('list.search')}
+                  placeholder={t('list.search')}
+                  icon={MagnifierIcon}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  inputMode="search"
+                  trailing={
+                    query ? (
+                      <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+                    ) : undefined
                   }
                 />
+                {tags.length ? (
+                  <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
+                    <ChoiceChips
+                      scroll={compact}
+                      options={tags.map((tag) => ({ key: tag, label: tag }))}
+                      selectedKeys={filterTags}
+                      onSelect={(tag) =>
+                        setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
+                      }
+                    />
+                  </View>
+                ) : null}
               </View>
             ) : null}
-          </View>
-        ) : null}
-        {queued.length ? (
-          <RowList
-            items={queued}
-            keyOf={(link) => link.id}
-            renderItem={(link) => (
-              <QueuedLinkRow link={link} onOpen={() => openQueuedLink(link)} onRemove={() => removeQueuedLink(link.id)} />
-            )}
-          />
-        ) : null}
-        {recipes?.length && !shown.length ? (
-          <View style={styles.noMatch} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
-          </View>
-        ) : null}
-        {shown.length ? (
-          <RowList
-            items={shown}
-            keyOf={(recipe) => recipe.id}
-            renderItem={(recipe) => (
-              <RecipeRow
-                recipe={recipe}
-                addedBy={addedByName(recipe, collections, userId)}
-                addedByYou={addedByYou(recipe, collections, userId)}
-                onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
-                selected={selected ? selected.has(recipe.id) : undefined}
-                onLongPress={several ? () => selection.start(recipe.id) : undefined}
-                menu={
-                  <Menu
-                    size="small"
-                    tone="muted"
-                    label={t('select.rowActions', { title: recipe.title })}
-                    closeLabel={t('common.close')}
-                    actions={actions.rowActions(recipe)}
-                  />
-                }
-              />
-            )}
-          />
-        ) : null}
-        {recipes && !recipes.length && !queued.length ? (
-          <Card>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
-        ) : null}
-        {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-        {/* Part of the page from 640px: on the title's line, scrolling with it. On a phone the docked line's plus adds */}
-        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : compact ? null : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
-      </ScrollView>
+            {list}
+            {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
+            {/* Part of the page from 640px: on the title's line, scrolling with it. On a phone the docked line's plus adds */}
+            {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : compact ? null : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
+          </ScrollView>
+        </>
+      )}
       {actions.sheets}
       {compact ? (
         <DockedSearch

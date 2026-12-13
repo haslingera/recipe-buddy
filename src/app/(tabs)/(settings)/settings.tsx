@@ -43,7 +43,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <Screen floating="bar">
+    <Screen floating="bar" roomy={{ title: t('settings.title') }}>
       <PageHeader title={t('settings.title')} />
       <AccountSection />
       <SharingSection />

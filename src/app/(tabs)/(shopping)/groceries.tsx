@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
@@ -12,19 +12,20 @@ import {
   EmptyState,
   FoldLine,
   foldLineMarkRoom,
-  HeaderActions,
   IconButton,
   ListLine,
   type ListLineRef,
   Menu,
   PageHeader,
   Presence,
+  revealRoomyList,
   roomCurve,
   roomTime,
   rowButtonGap,
   checkRowMarkRoom,
   type ControlSize,
   Screen,
+  SheetCentre,
   SwipeAway,
   Toast,
   useCompact,
@@ -677,6 +678,8 @@ export default function GroceriesScreen() {
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
           if (activeNow.current !== 'new') activate('new');
+          // On a phone the room above the title goes, so the list has room over the keyboard
+          revealRoomyList();
         }}
         onBlur={() => {
           if (activeNow.current === 'new') activate(null);
@@ -797,9 +800,16 @@ export default function GroceriesScreen() {
             key: 'empty',
             node: (
               <View style={styles.empty}>
-                <Card>
-                  <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                </Card>
+                {compact ? (
+                  // On the sheet, which is already the paper, centred in it
+                  <SheetCentre>
+                    <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+                  </SheetCentre>
+                ) : (
+                  <Card>
+                    <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+                  </Card>
+                )}
               </View>
             ),
           },
@@ -846,13 +856,9 @@ export default function GroceriesScreen() {
         // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
         docked={writingOnScreen ? dock.chips + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
+        // On a phone the "⋯" is at the end of the title's line, and folds with it into the bar
+        roomy={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
       >
-        <Stack.Screen
-          options={{
-            // Beside the title where it is in the content; in the navigation bar on a phone
-            headerRight: any && compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-          }}
-        />
         <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
         {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
             page, without the page's gap between blocks, so nothing is left as the card goes */}

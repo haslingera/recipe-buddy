@@ -174,6 +174,29 @@ export const floating = {
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
 
+/**
+ * The roomy title of a tab's own page on a phone (`RoomyTitle`, docs/design/layout.md): a room above the list, the title
+ * standing at its foot on the list's sheet, folding into a bar once the room has scrolled away.
+ */
+export const roomyTitle = {
+  /** The room from the screen's top to the sheet: this share of the window's height, read once as the page opens… */
+  share: 0.42,
+  /** …but at least this… */
+  min: 240,
+  /** …and at most this, so it doesn't grow on a tall screen. */
+  max: 380,
+  /** From the large title's foot to the sheet's top edge. */
+  gap: 24,
+  /** The bar the title folds into, under the status bar. */
+  bar: 52,
+  /** The scroll over which the title folds: it starts this far before the title reaches the bar. */
+  fold: 48,
+  /** The title's size in that bar. */
+  smallTitle: 20,
+  /** From the sheet's top edge to its first row. */
+  sheetPad: 20,
+};
+
 export const radius = {
   small: 12,
   medium: 20,

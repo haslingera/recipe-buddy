@@ -8,6 +8,7 @@ import { useKeyboardShown } from './floating';
 import { IconButton } from './IconButton';
 import { XIcon } from './icons';
 import { ListLine, type ListLineRef } from './ListLine';
+import { revealRoomyList } from './RoomyTitle';
 
 type Props = {
   value: string;
@@ -89,7 +90,11 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
         onChangeText={onChangeText}
         placeholder={placeholder}
         label={label}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          // On a roomy page the room above the title goes, so the matches have room over the keyboard
+          revealRoomyList();
+        }}
         onBlur={() => setFocused(false)}
         onReturn={() => line.current?.blur()}
         onEscape={() => line.current?.blur()}

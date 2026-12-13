@@ -1,0 +1,306 @@
+import { useFocusEffect } from 'expo-router';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Dimensions, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors, controlHeight, motion, pagePadding, radius, roomyTitle, spacing, textStyles } from '@/theme';
+
+import { useLayoutReduceMotion } from './Appear';
+import { Button } from './Button';
+import { LargeTitle, type TitleMenu } from './CollapsingTitle';
+import type { SelectionProps } from './FloatingAction';
+import { Animated } from './animated';
+import { setFloatingOnSheet } from './floating';
+import { useToggleValue } from './useToggleValue';
+
+/** What a tab's own page shows in its roomy title. */
+export type RoomyTitleProps = {
+  title: string;
+  /** Makes the title a button that opens a choice (the overview's sets of recipes). */
+  menu?: TitleMenu;
+  /** At the right end of the title's line (the grocery list's "⋯"); it folds into the bar with the title. */
+  trailing?: ReactNode;
+};
+
+/**
+ * Where the parts of a roomy title are, in the page's scroll content (whose top is the screen's top: these pages have
+ * no navigation bar). The room is read once as the page opens, so a keyboard coming up doesn't change it.
+ */
+export function useRoomyGeometry() {
+  const { top: safe } = useSafeAreaInsets();
+  const [window] = useState(() => Dimensions.get('window').height);
+  const room = Math.min(roomyTitle.max, Math.max(roomyTitle.min, Math.round(window * roomyTitle.share)));
+  // The title's line is a control tall (the "⋯" fits it); folded, it is centred on the bar's line
+  const stuckTop = safe + (roomyTitle.bar - controlHeight) / 2;
+  // At rest its text's foot is `gap` above the sheet
+  const restTop = room - roomyTitle.gap - textStyles.title.lineHeight / 2 - controlHeight / 2;
+  // The scroll at which the title reaches the bar and stays there
+  const stick = Math.max(0, restTop - stuckTop);
+  const barHeight = safe + roomyTitle.bar;
+  return {
+    safe,
+    window,
+    room,
+    stick,
+    /** Where the fold starts: the room is gone but for the bar's height and the title, still large. */
+    foldStart: Math.max(0, stick - roomyTitle.fold),
+    /** Folded: the title in the bar and the sheet's top edge right under it. */
+    folded: Math.max(stick, room - barHeight),
+    /** The sticky bar: from the screen's top, the status bar and the bar's line. */
+    barHeight,
+    stuckTop,
+  };
+}
+
+type Geometry = ReturnType<typeof useRoomyGeometry>;
+
+/** Whether the content is on a roomy page's sheet, and how tall the sheet's part over the line is (to centre in it). */
+const SheetContext = createContext<{ centre: number } | null>(null);
+
+/** True on a roomy page's sheet: a list there has no rule under its last row. */
+export function useOnSheet() {
+  return useContext(SheetContext) !== null;
+}
+
+/**
+ * Centres its content in the part of a roomy page's sheet that shows at rest, between the sheet's top and what floats
+ * at the bottom (an empty state: it isn't a list). Elsewhere it is a plain block.
+ */
+export function SheetCentre({ children }: { children: ReactNode }) {
+  const sheet = useContext(SheetContext);
+  if (!sheet) return <>{children}</>;
+  return <View style={[styles.centre, { minHeight: sheet.centre }]}>{children}</View>;
+}
+
+// The page that shows now lets the docked line reveal its list: with the keyboard up, the room above the title goes
+let reveal: (() => void) | null = null;
+
+/** Called by a docked line as it takes the focus: the page's room above its title goes (the title stays large). */
+export function revealRoomyList() {
+  reveal?.();
+}
+
+/**
+ * The roomy title of a tab's own page on a phone (`Screen roomy`). Spread `scrollProps` onto the page's scroll view and
+ * put `content(children)` in it: a room, the title's bar (sticky), and the sheet with the page's content.
+ */
+export function useRoomyTitle({
+  enabled,
+  scroll,
+  bottom,
+  sheetStyle,
+}: {
+  enabled: boolean;
+  /** The page's scroll view, to glide it to either end of the fold. */
+  scroll: RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
+  /** The room the sheet keeps at its end for what floats over the page (the tab bar, the docked line). */
+  bottom: number;
+  sheetStyle?: object;
+}) {
+  const geometry = useRoomyGeometry();
+  const reduce = useLayoutReduceMotion();
+  const offset = useRef(0);
+  const [folded, setFolded] = useState(false);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const momentum = useRef(false);
+
+  // Half way through the fold, it is folded
+  const foldAt = (geometry.foldStart + geometry.stick) / 2;
+  const { folded: foldEnd } = geometry;
+  // A fold left half way glides to the nearer end
+  const snap = () => {
+    const at = offset.current;
+    if (at <= geometry.foldStart || at >= foldEnd) return;
+    scroll.current?.scrollTo({ y: at < foldAt ? geometry.foldStart : foldEnd, animated: !reduce });
+  };
+  const later = (wait: number) => {
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(snap, wait);
+  };
+
+  const { foldStart } = geometry;
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled) return;
+      const mine = () => {
+        if (offset.current < foldStart) scroll.current?.scrollTo({ y: foldStart, animated: !reduce });
+      };
+      reveal = mine;
+      // What floats at the window's foot fades into the sheet
+      setFloatingOnSheet(true);
+      return () => {
+        if (reveal === mine) reveal = null;
+        setFloatingOnSheet(false);
+      };
+    }, [enabled, foldStart, reduce, scroll]),
+  );
+
+  return {
+    geometry,
+    folded,
+    scrollProps: enabled
+      ? {
+          // These pages draw their own bar: the content starts at the screen's top
+          contentInsetAdjustmentBehavior: 'never' as const,
+          stickyHeaderIndices: [1],
+          onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+            offset.current = event.nativeEvent.contentOffset.y;
+            setFolded(offset.current >= foldAt);
+            // The web has no end of a drag: it settles once the scroll has been still for a moment
+            if (Platform.OS === 'web') later(140);
+          },
+          onScrollEndDrag: () => {
+            momentum.current = false;
+            later(60);
+          },
+          onMomentumScrollBegin: () => {
+            momentum.current = true;
+            if (settle.current) clearTimeout(settle.current);
+          },
+          onMomentumScrollEnd: () => {
+            momentum.current = false;
+            snap();
+          },
+        }
+      : {},
+    // The scroll view's own children (not one fragment), so the bar can be its sticky second child
+    content: (bar: ReactNode, children: ReactNode) => [
+      <View key="room" style={{ height: geometry.stick }} />,
+      <View key="bar">{bar}</View>,
+      <View key="under" style={{ height: Math.max(0, geometry.room - geometry.stick - geometry.barHeight) }} />,
+      <SheetContext.Provider key="sheet" value={{ centre: geometry.window - geometry.room - roomyTitle.sheetPad - bottom }}>
+          <View
+            style={[
+              styles.sheet,
+              // Long enough that every page can fold its title, however short its list
+              { minHeight: geometry.window + foldEnd - geometry.room, paddingBottom: bottom },
+              sheetStyle,
+            ]}
+          >
+            {children}
+          </View>
+        </SheetContext.Provider>,
+    ],
+  };
+}
+
+/**
+ * The title's bar: sticky in the page's scroll content, so the title scrolls with the list until it reaches the top,
+ * then stays there. Past half the fold it shrinks to the bar's size, and a hairline shows under the bar.
+ */
+export function RoomyBar({
+  geometry,
+  folded,
+  title,
+  menu,
+  trailing,
+  selection,
+}: RoomyTitleProps & { geometry: Geometry; folded: boolean; selection?: { cancelWidth?: number } | null }) {
+  const fold = useToggleValue(folded, motion.fast, folded, true);
+  const small = roomyTitle.smallTitle / textStyles.title.fontSize;
+  // While selecting, Cancel is at the bar's start (`RoomySelection`): the folded count sits after it
+  const shift = selection ? (selection.cancelWidth ?? 0) + spacing.xs : 0;
+  // Scaled around its centre (a transform origin isn't kept the same on every platform), then moved back by what that
+  // took off its left: it shrinks towards the bar's start, its centre on the bar's line
+  const [width, setWidth] = useState(0);
+  const left = (width * (1 - small)) / 2;
+
+  return (
+    <View style={[styles.bar, { height: geometry.barHeight }]}>
+      <Animated.View style={[styles.hairline, { opacity: fold }]} />
+      <View style={[styles.row, { top: geometry.stuckTop }]} pointerEvents="box-none">
+        <Animated.View
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+          style={[
+            styles.title,
+            {
+              transform: [
+                { translateX: fold.interpolate({ inputRange: [0, 1], outputRange: [0, shift - left] }) },
+                { scale: fold.interpolate({ inputRange: [0, 1], outputRange: [1, small] }) },
+              ],
+            },
+          ]}
+        >
+          <LargeTitle title={title} watch={false} menu={menu} oneLine />
+        </Animated.View>
+        {trailing && !selection ? <View style={styles.trailing}>{trailing}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Cancel and Select all while rows are selected, on the bar's line at the screen's top: over the room at rest, in the
+ * bar once the title has folded. Render it over the page's scroll view; `onCancelWidth` tells the bar where the folded
+ * count starts.
+ */
+export function RoomySelection({
+  geometry,
+  selection,
+  onCancelWidth,
+}: {
+  geometry: Geometry;
+  selection: SelectionProps;
+  onCancelWidth: (width: number) => void;
+}) {
+  return (
+    <View style={[styles.selection, { top: geometry.safe }]} pointerEvents="box-none">
+      <View onLayout={(event) => onCancelWidth(event.nativeEvent.layout.width)}>
+        <Button variant="text" size="small" fit label={selection.cancelLabel} onPress={selection.onCancel} />
+      </View>
+      <View>
+        <Button
+          variant="text"
+          size="small"
+          fit
+          label={selection.allSelected ? selection.selectNoneLabel : selection.selectAllLabel}
+          onPress={selection.onToggleAll}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { backgroundColor: colors.background, zIndex: 1 },
+  hairline: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+  },
+  row: {
+    position: 'absolute',
+    left: pagePadding,
+    right: pagePadding - spacing.s,
+    height: controlHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s,
+  },
+  title: { flex: 1 },
+  trailing: { marginStart: 'auto' },
+  selection: {
+    position: 'absolute',
+    left: pagePadding - spacing.s,
+    right: pagePadding - spacing.s,
+    height: roomyTitle.bar,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.large,
+    borderTopRightRadius: radius.large,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    paddingTop: roomyTitle.sheetPad,
+    paddingHorizontal: pagePadding,
+    gap: spacing.m,
+  },
+  centre: { justifyContent: 'center' },
+});
