@@ -102,9 +102,11 @@ export default function CookbooksScreen() {
         ]
       : null,
   );
+  // Select all takes what the search shows, never a cookbook it hides
+  const shownIds = shown.map((cookbook) => cookbook.id);
   const selectAll: SelectionProps = {
-    allSelected: selected ? allShownSelected(selected, ids) : false,
-    onToggleAll: () => selection.toggleShown(ids),
+    allSelected: selected ? allShownSelected(selected, shownIds) : false,
+    onToggleAll: () => selection.toggleShown(shownIds),
     onCancel: selection.end,
     selectAllLabel: t('select.all'),
     selectNoneLabel: t('select.none'),

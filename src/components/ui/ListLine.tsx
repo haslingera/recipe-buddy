@@ -99,6 +99,9 @@ export function ListLine({
   trailing,
   ref,
 }: Props) {
+  // The last control at the end, kept while it fades out
+  const [keptTrailing, setKeptTrailing] = useState<ReactNode>(trailing ?? null);
+  if (trailing && trailing !== keptTrailing) setKeptTrailing(trailing);
   const search = kind === 'search';
   // The room around the mark of a `CheckRow` of this size, so the line's mark sits where the rows' do
   const room = (controlMetrics(size).height - mark) / 2;
@@ -213,7 +216,14 @@ export function ListLine({
         />
       </View>
       {trailing !== undefined ? (
-        <View style={styles.trailing}>{trailing ? <Appear distance={0} duration={motion.fast}>{trailing}</Appear> : null}</View>
+        // It fades in as it comes and out as it goes (the last one kept for that), its room always there
+        <View style={styles.trailing} pointerEvents={trailing ? 'auto' : 'none'} aria-hidden={!trailing}>
+          {keptTrailing ? (
+            <Appear distance={0} duration={motion.fast} leaving={!trailing}>
+              {keptTrailing}
+            </Appear>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

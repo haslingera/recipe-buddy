@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
@@ -6,7 +7,7 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, s
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
 import { IconButton } from './IconButton';
@@ -88,6 +89,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   useEffect(() => {
     onHeight?.({ line: lineHeight, chips: hasChips ? chipsHeight : 0, bar: showBar ? barHeight : 0 });
   }, [lineHeight, chipsHeight, hasChips, barHeight, showBar, onHeight]);
+  // While its page is in front, the tab bar puts what it shows above itself (timer chips, a toast) above all of this
+  const room = away || !lineHeight ? 0 : lineHeight + (hasChips ? chipsHeight : 0) + (showBar ? barHeight : 0) + floating.lineGap;
+  useFocusEffect(
+    useCallback(() => {
+      setFloatingDockRoom(room);
+      return () => setFloatingDockRoom(0);
+    }, [room]),
+  );
 
   // As wide as the tab bar: on a phone the window less its sides, from 640px the bar's own width (its labels decide it;
   // `floating.lineWidth` until it is known)
@@ -99,7 +108,8 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   const aside = useToggleValue(away, motion.dock, away, true);
   // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
   // end follows it, so this one is not on the native driver
-  const [actionWidth, setActionWidth] = useState(0);
+  // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
+  const [actionWidth, setActionWidth] = useState(controlHeight);
   const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const column = (
     <Animated.View
