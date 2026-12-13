@@ -287,10 +287,18 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
 test('the list starts under the title on every device, and a long one scrolls down to the line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
-  // Empty: the card is under the title, wherever the rows would go
+  // On a phone the title stands low, above the list's sheet; everywhere the list starts right under it
+  const title = page.getByRole('heading', { level: 1, name: 'Grocery list' });
+  const underTitle = async (row: typeof title, within: number) => {
+    const top = await title.boundingBox();
+    const y = (await row.boundingBox())!.y;
+    expect(y).toBeGreaterThan(top!.y + top!.height);
+    expect(y).toBeLessThan(top!.y + top!.height + within);
+  };
+  // Empty: the card is under the title, above the line
   const card = page.getByText('Nothing on the list');
   await expect(card).toBeVisible();
-  expect((await card.boundingBox())!.y).toBeLessThan(300);
+  await underTitle(card, 300);
 
   const line = page.getByPlaceholder('What do you need?');
   await line.click();
@@ -304,7 +312,7 @@ test('the list starts under the title on every device, and a long one scrolls do
   await expect(card).toHaveCount(0);
   // The newest first, under the title
   const docked = async () => (await line.boundingBox())!;
-  expect((await rows.first().boundingBox())!.y).toBeLessThan(300);
+  await underTitle(rows.first(), 120);
 
   // A list longer than the window opens at its top, whatever the device, and scrolls down to the line
   await line.click();
@@ -316,7 +324,7 @@ test('the list starts under the title on every device, and a long one scrolls do
   await expect(rows).toHaveCount(21);
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Limes' })).toBeInViewport();
-  expect((await page.getByRole('checkbox', { name: 'Limes' }).boundingBox())!.y).toBeLessThan(200);
+  await underTitle(page.getByRole('checkbox', { name: 'Limes' }), 120);
   // Its end is behind the line until one scrolls down
   expect((await rows.last().boundingBox())!.y).toBeGreaterThan((await docked()).y);
   expect(errors).toEqual([]);
