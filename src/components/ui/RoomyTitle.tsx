@@ -1,9 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Dimensions, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Dimensions, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, controlHeight, motion, pagePadding, radius, roomyTitle, spacing, textStyles } from '@/theme';
+import { colors, controlHeight, pagePadding, radius, roomyTitle, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { Button } from './Button';
@@ -11,7 +11,6 @@ import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import type { SelectionProps } from './FloatingAction';
 import { Animated } from './animated';
 import { setFloatingOnSheet, useFloatingDockRoom } from './floating';
-import { useToggleValue } from './useToggleValue';
 
 /** What a tab's own page shows in its roomy title. */
 export type RoomyTitleProps = {
@@ -111,24 +110,12 @@ export function useRoomyTitle({
   const reduce = useLayoutReduceMotion();
   const offset = useRef(0);
   const [folded, setFolded] = useState(false);
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const momentum = useRef(false);
+  // How far the title has folded, 0 to 1: it follows the scroll over the last stretch before it reaches the bar, so
+  // it shrinks under the finger and stops wherever the list stops (no snapping to either end)
+  const [progress] = useState(() => new Animated.Value(0));
+  const { folded: foldEnd, foldStart, stick } = geometry;
+  const span = Math.max(1, stick - foldStart);
 
-  // Half way through the fold, it is folded
-  const foldAt = (geometry.foldStart + geometry.stick) / 2;
-  const { folded: foldEnd } = geometry;
-  // A fold left half way glides to the nearer end
-  const snap = () => {
-    const at = offset.current;
-    if (at <= geometry.foldStart || at >= foldEnd) return;
-    scroll.current?.scrollTo({ y: at < foldAt ? geometry.foldStart : foldEnd, animated: !reduce });
-  };
-  const later = (wait: number) => {
-    if (settle.current) clearTimeout(settle.current);
-    settle.current = setTimeout(snap, wait);
-  };
-
-  const { foldStart } = geometry;
   useEffect(() => {
     if (!enabled || !startFolded) return;
     const timer = setTimeout(() => scroll.current?.scrollTo({ y: foldEnd, animated: false }), 50);
@@ -155,6 +142,7 @@ export function useRoomyTitle({
   return {
     geometry,
     folded,
+    progress,
     scrollProps: enabled
       ? {
           // These pages draw their own bar: the content starts at the screen's top
@@ -162,21 +150,9 @@ export function useRoomyTitle({
           stickyHeaderIndices: [1],
           onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
             offset.current = event.nativeEvent.contentOffset.y;
-            setFolded(offset.current >= foldAt);
-            // The web has no end of a drag: it settles once the scroll has been still for a moment
-            if (Platform.OS === 'web') later(140);
-          },
-          onScrollEndDrag: () => {
-            momentum.current = false;
-            later(60);
-          },
-          onMomentumScrollBegin: () => {
-            momentum.current = true;
-            if (settle.current) clearTimeout(settle.current);
-          },
-          onMomentumScrollEnd: () => {
-            momentum.current = false;
-            snap();
+            progress.setValue(Math.min(1, Math.max(0, (offset.current - foldStart) / span)));
+            // Folded once the title is in the bar (what reads the bar's title, e.g. the selection's count)
+            setFolded(offset.current >= stick);
           },
         }
       : {},
@@ -203,18 +179,27 @@ export function useRoomyTitle({
 
 /**
  * The title's bar: sticky in the page's scroll content, so the title scrolls with the list until it reaches the top,
- * then stays there. Past half the fold it shrinks to the bar's size. No line under the bar: the sheet under it is
+ * then stays there. Over the fold's last stretch it shrinks to the bar's size, following the scroll. No line under the bar: the sheet under it is
  * separation enough.
  */
 export function RoomyBar({
   geometry,
   folded,
+  progress,
   title,
   menu,
   trailing,
   selection,
-}: RoomyTitleProps & { geometry: Geometry; folded: boolean; selection?: { cancelWidth?: number } | null }) {
-  const fold = useToggleValue(folded, motion.fast, folded, true);
+}: RoomyTitleProps & {
+  geometry: Geometry;
+  folded: boolean;
+  /** How far it has folded, following the scroll (`useRoomyTitle`); without it, `folded` sets it at either end. */
+  progress?: Animated.Value;
+  selection?: { cancelWidth?: number } | null;
+}) {
+  const [fixed] = useState(() => new Animated.Value(folded ? 1 : 0));
+  useEffect(() => fixed.setValue(folded ? 1 : 0), [folded, fixed]);
+  const fold = progress ?? fixed;
   const small = roomyTitle.smallTitle / textStyles.title.fontSize;
   // While selecting, Cancel is at the bar's start (`RoomySelection`): the folded count sits after it
   const shift = selection ? (selection.cancelWidth ?? 0) + spacing.xs : 0;
