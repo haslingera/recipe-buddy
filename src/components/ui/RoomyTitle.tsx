@@ -10,7 +10,7 @@ import { Button } from './Button';
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import type { SelectionProps } from './FloatingAction';
 import { Animated } from './animated';
-import { setFloatingOnSheet } from './floating';
+import { setFloatingOnSheet, useFloatingDockRoom } from './floating';
 import { useToggleValue } from './useToggleValue';
 
 /** What a tab's own page shows in its roomy title. */
@@ -90,6 +90,7 @@ export function useRoomyTitle({
   enabled,
   scroll,
   bottom,
+  barRoom,
   sheetStyle,
   startFolded = false,
 }: {
@@ -99,8 +100,13 @@ export function useRoomyTitle({
   scroll: RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
   /** The room the sheet keeps at its end for what floats over the page (the tab bar, the docked line). */
   bottom: number;
+  /** The room for the tab bar alone; the docked line's is added as it is measured. */
+  barRoom: number;
   sheetStyle?: object;
 }) {
+  // What floats over the sheet's foot at rest, as it is now: the tab bar, and the docked line with its chips. The same
+  // on every page, whatever room each keeps at its end, so an empty state sits at the same height on every tab
+  const dockRoom = useFloatingDockRoom();
   const geometry = useRoomyGeometry();
   const reduce = useLayoutReduceMotion();
   const offset = useRef(0);
@@ -179,7 +185,7 @@ export function useRoomyTitle({
       <View key="room" style={{ height: geometry.stick }} />,
       <View key="bar">{bar}</View>,
       <View key="under" style={{ height: Math.max(0, geometry.room - geometry.stick - geometry.barHeight) }} />,
-      <SheetContext.Provider key="sheet" value={{ centre: geometry.window - geometry.room - roomyTitle.sheetPad - bottom }}>
+      <SheetContext.Provider key="sheet" value={{ centre: geometry.window - geometry.room - roomyTitle.sheetPad - barRoom - dockRoom }}>
           <View
             style={[
               styles.sheet,

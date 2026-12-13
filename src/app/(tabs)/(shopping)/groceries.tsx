@@ -799,7 +799,7 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              <View style={styles.empty}>
+              <View style={!compact && styles.empty}>
                 {compact ? (
                   // On the sheet, which is already the paper, centred in it
                   <SheetCentre>

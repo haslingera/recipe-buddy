@@ -83,6 +83,7 @@ export function Screen({
     startFolded: roomy?.startFolded,
     scroll: collapsing.scrollProps.ref,
     bottom: typeof pageEnd === 'number' ? pageEnd : floating ? layout.room(floating) : 0,
+    barRoom: floating ? layout.room(floating) : 0,
   });
   const [cancelWidth, setCancelWidth] = useState(0);
 
