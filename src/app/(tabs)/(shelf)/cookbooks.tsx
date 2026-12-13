@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import {
-  Button,
   Card,
   DockedSearch,
   EmptyState,
@@ -26,7 +25,7 @@ import {
   useFloatingLayout,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
-import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -161,8 +160,6 @@ export default function CookbooksScreen() {
         {cookbooks?.length && !shown.length ? (
           <View style={styles.noMatch} accessibilityLiveRegion="polite">
             <Text variant="bodyStrong">{t('cookbooks.noMatch', { query: query.trim() })}</Text>
-            <Text variant="hint">{t('list.noMatchHint')}</Text>
-            <Button variant="secondary" size="small" fit icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
           </View>
         ) : null}
         {shown.length ? (
