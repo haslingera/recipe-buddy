@@ -10,7 +10,9 @@ test('on a phone, the title stands on the list and folds into the bar as the lis
   await page.goto('/settings');
 
   const title = page.getByRole('heading', { name: 'Settings' });
-  await expect(title).toBeVisible();
+  // Wait for the page itself, not just its title: the room is laid out with the list
+  await expect(page.getByText('Account', { exact: true })).toBeVisible();
+  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
   // At rest the title is well down the screen, over the list
   const rest = await title.boundingBox();
   expect(rest!.y).toBeGreaterThan(150);
@@ -40,6 +42,8 @@ test('on a phone, searching takes the room above the title away, so the matches 
   const errors = collectErrors(page);
   await page.goto('/cookbooks');
   const title = page.getByRole('heading', { name: 'Cookbooks' });
+  await expect(page.getByRole('searchbox', { name: 'Search cookbooks' })).toBeVisible();
+  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
   const rest = await title.boundingBox();
 
   await page.getByRole('searchbox', { name: 'Search cookbooks' }).click();
