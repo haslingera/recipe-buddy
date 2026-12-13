@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, pagePadding, pageWidth } from '@/theme';
+import { colors, pagePadding, pageWidth, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -212,14 +212,14 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
         // The fill's room sits outside the text, so the title stays on the content's left edge
         <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
           <View style={styles.menuRow}>
-            <Text variant="title" accessibilityRole="header" style={styles.menuText} numberOfLines={1}>
+            <Text variant="title" accessibilityRole="header" style={[styles.menuText, styles.oneLine]} numberOfLines={1}>
               {title}
             </Text>
             <CaretDownIcon size={26} color={colors.muted} />
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined} numberOfLines={oneLine ? 1 : undefined}>
+        <Text variant="title" accessibilityRole="header" style={[Boolean(trailing) && styles.menuText, oneLine && styles.oneLine]} numberOfLines={oneLine ? 1 : undefined}>
           {title}
         </Text>
       )}
@@ -241,6 +241,9 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
 }
 
 const styles = StyleSheet.create({
+  // One line clips what reaches past the line's box (the web's ellipsis hides overflow): room under it for the display
+  // face's descenders (the "y" of "Grocery"), taken back so the title stays where it was
+  oneLine: { paddingBottom: spacing.s, marginBottom: -spacing.s },
   menu: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
