@@ -111,7 +111,7 @@ li{margin:4px 0}
   <div class="try">
     <div class="ph" id="live"></div>
     <div class="ctl">
-      <p>Scroll the list. The room shrinks with your finger, then the title folds into the bar. Let go in the middle of the fold, and it glides to the nearer end. Tap the line: the keyboard comes up and the page stays where it is; the matches start under the title. Switch tabs to compare the line.</p>
+      <p>Scroll the list. The room shrinks with your finger, then the title folds into the bar. Let go in the middle of the fold, and it glides to the nearer end. Tap the line: the keyboard comes up and the room above the title goes away, the title still large; the matches start under it. Switch tabs to compare the line.</p>
       <div class="readout" id="readout"></div>
     </div>
   </div>
@@ -127,8 +127,8 @@ li{margin:4px 0}
     <tr><td>The snap</td><td>Let go inside the fold: to its start or its end, whichever is nearer</td><td>A glide of <code>motion.fast</code> (150ms) once the finger is off and any fling has ended</td><td>easing out (the platform’s smooth scroll on the web)</td><td>Jumps there</td></tr>
     <tr><td>A row arriving in a short list</td><td>The rows above it move up by its height while its room opens; the line and the rows below stay put</td><td>The row’s <code>Presence</code> room, 250ms</td><td>the room curve</td><td>Jumps</td></tr>
     <tr><td>The bar’s hairline</td><td>Shows once folded</td><td>At once, with the last pixel of the fold</td><td>–</td><td>–</td></tr>
-    <tr><td>Focusing the docked line (keyboard up)</td><td>Nothing on the page moves: the title stays, the matches start under it; only the line rides up on the keyboard</td><td>–</td><td>–</td><td>The same</td></tr>
-    <tr><td>Adding a grocery row (glide to top)</td><td>To the very top, with or without the keyboard</td><td><code>Screen glideKey</code> as today</td><td>platform</td><td>Jumps</td></tr>
+    <tr><td>Focusing the docked line (keyboard up)</td><td>The page scrolls to where the fold starts (B3: the room down to 110px, the title still large), if it isn’t past it; it never folds the title</td><td>A glide (the platform’s smooth scroll), with the keyboard</td><td>platform</td><td>Jumps</td></tr>
+    <tr><td>Adding a grocery row (glide to top)</td><td>While the line has the keyboard: to where the fold starts (B3); without it: to the very top</td><td><code>Screen glideKey</code> as today</td><td>platform</td><td>Jumps</td></tr>
     <tr><td>The clear cross in the line</td><td>Comes with the first letter, goes when the line is empty</td><td>Fades in and out, <code>motion.fast</code>; its room is there at once (it never moves the text)</td><td>easing out</td><td>Shows and hides</td></tr>
     <tr><td>Tag chips over the search line</td><td>As the grocery chips today: their room opens over the line where it is; on the keyboard they come with the line as one piece</td><td><code>DockedLine chips</code>, unchanged</td><td>the room curve</td><td>As today</td></tr>
     <tr><td>The plus beside the search as it is tapped</td><td>Fades out and slides 24px to the right; the line’s end follows it into its room, so the line takes the whole width. Back the same way when the line lets go of the focus</td><td><code>motion.dock</code> (140ms), one value for both (the line’s end is layout, so not on the native driver)</td><td>easing out arriving, in and out leaving</td><td>Jumps</td></tr>
@@ -168,7 +168,7 @@ li{margin:4px 0}
   <ol>
     <li>Scroll Recipes slowly: the room shrinks with the finger and the list never jumps; past it the title folds into the bar.</li>
     <li>Let go in the middle of the fold, slowly and with a fling: it ends big or folded, never in between.</li>
-    <li>Tap the search line: the keyboard comes up, the line rides on it with the tags over it, the title stays where it is, and the results start under it.</li>
+    <li>Tap the search line: the keyboard comes up, the line rides on it with the tags over it, the room above the title goes away (the title stays large, B3), and the results start under it.</li>
     <li>On the grocery list, type “milk” and press Return: it is added at the top, the keyboard stays up, and the page shows the new row.</li>
     <li>Android’s back with the keyboard up puts it away; the line goes back above the tab bar.</li>
     <li>Switch tabs mid-scroll and come back: the page is where you left it, title folded or not.</li>
@@ -237,8 +237,8 @@ const tagChips=(on=[])=>['baking','cake','for guests','vegetarian','weeknight'].
 const A=[
  fig('a1-recipes-390','overview.list','<b>A1 · Recipes.</b> The magnifier and “Search” (its accessible name “Search recipes”; the page’s title says what), and beside the line a round terracotta plus, raised like the line (“Add recipe”), which opens “Add a recipe” (link, photos, write it yourself) as the floating button did. The floating “Add recipe” button is gone on a phone.',
    phone({tab:'recipes'})),
- fig('a2-search-390','overview.search','<b>A2 · Searching.</b> Tapped, the line takes the whole width: the plus fades and slides out to the right as the line’s end follows it into its room (<code>motion.dock</code>, 140ms), and comes back the same way when the line lets go of the focus. Keyboard up: the line rides on it with the tags over it (as the grocery chips do), the page doesn’t move: the title stays and the matches start under it like any list, between the title and the tags. On an 844px phone that leaves room for about one match with the tags showing and two without; more are a scroll away, and dragging the list puts the keyboard away. A cross clears the text; Return puts the keyboard away and keeps the search.',
-   phone({tab:'recipes',kb:true,lineOpt:{text:'cur',caret:true,chips:tagChips()},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${R+SHEETPAD-144}px;clip-path:inset(144px 0 78px 0)">`})),
+ fig('a2-search-390','overview.search','<b>A2 · Searching.</b> Tapped, the line takes the whole width: the plus fades and slides out to the right as the line’s end follows it into its room (<code>motion.dock</code>, 140ms), and comes back the same way when the line lets go of the focus. Keyboard up: the line rides on it with the tags over it (as the grocery chips do), the room above the title goes away (as in B3: the title still large, 24px above the sheet, never folded), and the matches start under it like any list, between the title and the tags: four of them on an 844px phone with the tags showing. More are a scroll away; dragging the list puts the keyboard away. A cross clears the text; Return puts the keyboard away and keeps the search.',
+   phone({tab:'recipes',t:R-HB,kb:true,lineOpt:{text:'',caret:true,chips:tagChips()},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${HB+SHEETPAD}px">`})),
  fig('a3-tag-390','overview.search (a tag chosen, keyboard away)','<b>A3 · A tag chosen, keyboard away.</b> While a tag is chosen the chips stay over the line, the chosen one green, so it is clear the list is filtered. The one match starts under the title.',
    phone({tab:'recipes',listH:73+44,lineOpt:{chips:tagChips(['vegetarian'])},list:`<img class="list" alt="" src="${IMG.recipes}" style="position:absolute;top:${R+SHEETPAD-71}px;clip-path:inset(71px 0 151px 0)">`})),
  fig('a4-nomatch-390','overview.noMatch','<b>A4 · Nothing found.</b> Just the one line, under the title where the list would start; the cross in the line clears the search, so nothing else is needed under it.',
@@ -249,8 +249,8 @@ const A=[
    phone({tab:'books'})),
  fig('a7-groceries-390','groceries.list','<b>A7 · Grocery list.</b> The same line with a pencil and “What do you need?”, across the full width and without a plus: writing is what the line is for, and Return adds.',
    phone({tab:'groc',more:true})),
- fig('a8-groceries-typing-390','groceries.list (writing)','<b>A8 · Writing an item.</b> As today: suggestions over the line on the keyboard. The page stays where it is, the title too; the list is a scroll away.',
-   phone({tab:'groc',more:true,kb:true,lineOpt:{text:'mil',caret:true,chips:[{l:'Milk',icon:'plus'},{l:'Oat milk',icon:'plus'},{l:'Millet',icon:'plus'}]}})),
+ fig('a8-groceries-typing-390','groceries.list (writing)','<b>A8 · Writing an item.</b> As today: suggestions over the line on the keyboard. The room above the title goes away, the title stays large (B3), and the list starts under it.',
+   phone({tab:'groc',more:true,t:R-HB,kb:true,listTop:HB+SHEETPAD,lineOpt:{text:'mil',caret:true,chips:[{l:'Milk',icon:'plus'},{l:'Oat milk',icon:'plus'},{l:'Millet',icon:'plus'}]}})),
  fig('a9-de-390','overview.list · de','<b>A9 · German.</b> “Suchen” with the plus beside it fits at 360px too; the full names (“Rezepte durchsuchen”, “Kochbücher durchsuchen”) are what a screen reader says.',
    phone({tab:'recipes',title:'Meine Rezepte',lineOpt:{ph:'Suchen',de:true}})),
 ];
@@ -294,7 +294,7 @@ function draw(){
   const tb=live.querySelector('#tb');
   if(tb)tb.addEventListener('click',e=>{const x=e.offsetX;tab=x<110?'recipes':x<195?'books':x<280?'groc':'set';kb=false;draw()});
   const paper=live.querySelector('.paper');
-  if(paper)paper.addEventListener('click',()=>{if(kb)return;kb=true;const t=sc.scrollTop;draw();const s2=live.querySelector('#sc');s2.scrollTop=t;});
+  if(paper)paper.addEventListener('click',()=>{if(kb)return;kb=true;const t=sc.scrollTop;draw();const s2=live.querySelector('#sc');s2.scrollTop=t;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(t<s1)s2.scrollTo({top:s1,behavior:rm?'auto':'smooth'})});
   const k=live.querySelector('.kb');if(k)k.addEventListener('click',()=>{const t=sc.scrollTop;kb=false;draw();live.querySelector('#sc').scrollTop=t});
 }
 draw();
