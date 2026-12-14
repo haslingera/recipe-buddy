@@ -200,11 +200,23 @@ const entries: [en: string, de: string][] = [
   ['Hand cream', 'Handcreme'], ['Lip balm', 'Lippenpflege'], ['Cotton pads', 'Wattepads'], ['Cotton buds', 'Wattestäbchen'], ['Plasters', 'Pflaster'],
   ['Painkillers', 'Schmerztabletten'], ['Tampons', 'Tampons'], ['Sanitary pads', 'Binden'], ['Nappies', 'Windeln'], ['Baby wipes', 'Feuchttücher'],
   ['Cat food', 'Katzenfutter'], ['Dog food', 'Hundefutter'], ['Cat litter', 'Katzenstreu'], ['Flowers', 'Blumen'],
+  // The odd things for the house one picks up while there
+  ['Glue', 'Kleber'], ['Super glue', 'Sekundenkleber'], ['Sticky tape', 'Klebeband'], ['Duct tape', 'Gewebeband'], ['Kitchen string', 'Küchengarn'],
+  ['Rubber bands', 'Gummiringe'], ['Cable ties', 'Kabelbinder'], ['Hair ties', 'Haargummis'], ['Tea lights', 'Teelichter'], ['Wrapping paper', 'Geschenkpapier'],
+  ['Greeting card', 'Glückwunschkarte'], ['Envelopes', 'Briefumschläge'], ['Pens', 'Kugelschreiber'], ['Coffee filters', 'Kaffeefilter'], ['Water filter', 'Wasserfilter'],
+  ['Clothes pegs', 'Wäscheklammern'], ['Vacuum cleaner bags', 'Staubsaugerbeutel'], ['Washing-up brush', 'Spülbürste'], ['Hand sanitiser', 'Handdesinfektion'], ['Shoe polish', 'Schuhcreme'],
+  ['Potting soil', 'Blumenerde'], ['Plant food', 'Pflanzendünger'], ['Vitamins', 'Vitamine'], ['Cough sweets', 'Hustenbonbons'],
   // The plain words, for when the kind doesn't matter ("cheese", not which one)
   ['Cheese', 'Käse'], ['Meat', 'Fleisch'], ['Fish', 'Fisch'], ['Cold cuts', 'Wurst'], ['Juice', 'Saft'], ['Wine', 'Wein'],
   ['Fruit', 'Obst'], ['Vegetables', 'Gemüse'], ['Salad', 'Salat'], ['Beef', 'Rindfleisch'], ['Nuts', 'Nüsse'],
   ['Cereal', 'Frühstücksflocken'], ['Oil', 'Öl'], ['Herbs', 'Kräuter'], ['Spices', 'Gewürze'], ['Wraps', 'Wraps'],
   ['Stock', 'Brühe'], ['Beans', 'Bohnen'], ['Pepper', 'Pfeffer'],
+  // A few brands that people say for the thing itself ("Tempo", not tissues), last, so the plain words come first
+  // ("tem" offers Tempeh before Tempo). Never another name of a plain word: "Frischkä" stays with cream cheese
+  ['Philadelphia', 'Philadelphia'], ['Nutella', 'Nutella'], ['Tempo', 'Tempo'], ['Kleenex', 'Kleenex'], ['Tesa', 'Tesa'],
+  ['Uhu', 'Uhu'], ['Post-its', 'Post-its'], ['Labello', 'Labello'], ['Nivea', 'Nivea'], ['Hansaplast', 'Hansaplast'],
+  ['Zewa', 'Zewa'], ['Maggi', 'Maggi'], ['Nesquik', 'Nesquik'], ['Ovomaltine', 'Ovomaltine'], ['Haribo', 'Haribo'],
+  ['Pringles', 'Pringles'], ['Red Bull', 'Red Bull'], ['Almdudler', 'Almdudler'], ['Manner wafers', 'Manner Schnitten'],
 ];
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));
