@@ -95,6 +95,6 @@ export function answersFrom(answer: string, asked: NutritionLine[]): NutritionLi
 /** Asks the model for the lines' weights and foods. Throws if the service cannot be reached. */
 export async function estimateNutrition(title: string, lines: NutritionLine[], options: Options): Promise<NutritionLineAnswer[]> {
   const recipe = { title, ingredients: lines.map(({ id, line, grams }) => ({ id, line, ...(grams !== undefined ? { grams } : {}) })) };
-  const answer = await askModel([{ text: `${prompt()}\n\nRECIPE:\n${JSON.stringify(recipe)}` }], options, 30_000);
+  const answer = await askModel([{ text: `${prompt()}\n\nRECIPE:\n${JSON.stringify(recipe)}` }], options, 30_000, 'minimal');
   return answersFrom(answer, lines);
 }
