@@ -32,7 +32,7 @@ import {
   useWindowWidth,
 } from '@/components/ui';
 import { tabBarDefaults } from '@/components/navigation/headerButtons';
-import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -253,7 +253,7 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes && !recipes.length && !queued.length ? (
           <Card>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         ) : null}
         {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
