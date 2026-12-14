@@ -3,7 +3,7 @@ import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } fro
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { Appear, useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { DrawnCheck } from './DrawnCheck';
 import { hoverGroup, interaction, quietTouchPress } from './interaction';
@@ -33,6 +33,11 @@ type Props = {
   done?: boolean;
   /** A quieter line under the label, e.g. what another step uses of it. */
   hint?: string | null;
+  /**
+   * A quiet figure at the end of the row, beside the first line, e.g. an ingredient's calories. It fades in when it
+   * comes and out when it goes; the label makes room for it.
+   */
+  detail?: string | null;
   /**
    * A control at the end of the row, outside the checkbox, e.g. a stepper for the amount. The row shows its hover as a
    * whole, the control included, and its corners follow the control's. Such a row is 44px tall, room for a small
@@ -88,6 +93,7 @@ export function CheckRow({
   size = 'default',
   done = true,
   hint,
+  detail,
   trailing,
   trailingSize = 'small',
   mixed = false,
@@ -129,6 +135,7 @@ export function CheckRow({
         </AnimatedText>
         {hint ? <Text variant="hint">{hint}</Text> : null}
       </View>
+      <RowDetail text={detail ?? null} lineHeight={lineHeight} />
     </View>
   );
   const press = {
@@ -292,6 +299,29 @@ const smallLine = 23;
 // The height of an `IconButton size="row"`
 const rowButton = 28;
 
+/** The figure at the end of a row: fades in, and out again before it is gone (at once with reduced motion). */
+function RowDetail({ text, lineHeight }: { text: string | null; lineHeight: number }) {
+  const reduce = useReduceMotion();
+  // The last text shown, kept while it fades out
+  const [shown, setShown] = useState(text);
+  if (text && text !== shown) setShown(text);
+  // With reduced motion it is gone at once
+  if (!text && shown && reduce) setShown(null);
+  useEffect(() => {
+    if (text || !shown) return;
+    const timer = setTimeout(() => setShown(null), motion.base);
+    return () => clearTimeout(timer);
+  }, [text, shown]);
+  if (!shown) return null;
+  return (
+    <Appear distance={0} leaving={!text}>
+      <Text variant="hint" style={[styles.detail, { lineHeight }]}>
+        {shown}
+      </Text>
+    </Appear>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -315,6 +345,8 @@ const styles = StyleSheet.create({
   dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
   line: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },
   content: { flex: 1 },
+  // Figures of one width, so a column of them reads evenly
+  detail: { fontVariant: ['tabular-nums'] },
   // The corners at the start follow the mark, those at the end the control, each with the room around it
   withTrailing: {
     paddingEnd: trailingInset,
