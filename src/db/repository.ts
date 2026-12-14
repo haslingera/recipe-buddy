@@ -33,6 +33,12 @@ export type RecipeRepository = {
    * change for sync but leaves the recipe where it is in the list.
    */
   setTranslations: (id: string, basedOn: string, language: string | null, translations: Recipe['translations']) => Promise<boolean>;
+  /**
+   * Stores a recipe's nutrition, worked out from its ingredients. Only if the recipe is still the version `basedOn`
+   * it was worked out for; answers whether it was stored. Like a translation, a change for sync that leaves the recipe
+   * where it is in the list.
+   */
+  setNutrition: (id: string, basedOn: string, nutrition: Recipe['nutrition']) => Promise<boolean>;
   /** The cookbooks a recipe is in (replacing the ones it was in). */
   setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
   /** Every cookbook, by name. */

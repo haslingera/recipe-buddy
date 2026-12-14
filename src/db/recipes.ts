@@ -30,6 +30,7 @@ type RecipeRow = {
   cookbook_ids: string;
   language: string | null;
   translations: string | null;
+  nutrition: string | null;
 };
 
 function toRecipe(row: RecipeRow): Recipe {
@@ -53,6 +54,7 @@ function toRecipe(row: RecipeRow): Recipe {
     cookbookIds: JSON.parse(row.cookbook_ids ?? '[]'),
     language: row.language ?? null,
     translations: JSON.parse(row.translations ?? '{}'),
+    nutrition: row.nutrition ? JSON.parse(row.nutrition) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -75,6 +77,7 @@ function toParams(input: RecipeInput) {
     $rating: input.rating,
     $language: input.language,
     $translations: JSON.stringify(input.translations ?? {}),
+    $nutrition: input.nutrition ? JSON.stringify(input.nutrition) : null,
   };
 }
 
@@ -95,9 +98,9 @@ export async function createRecipe(db: SQLiteDatabase, input: RecipeInput, colle
   const now = new Date().toISOString();
   await db.runAsync(
     `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, notes, rating, language, translations, created_at, updated_at, changed, on_account, collection_id)
+       image_path, source_note, source_url, tags, notes, rating, language, translations, nutrition, created_at, updated_at, changed, on_account, collection_id)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $now, $now, 1, 0, $collection_id)`,
+       $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $nutrition, $now, $now, 1, 0, $collection_id)`,
     { ...toParams(input), $id: id, $now: now, $collection_id: collectionId },
   );
   return id;
@@ -118,7 +121,7 @@ export async function updateRecipe(db: SQLiteDatabase, id: string, input: Recipe
     `UPDATE recipes SET title = $title, description = $description, servings = $servings,
        prep_time = $prep_time, cook_time = $cook_time, ingredients = $ingredients, steps = $steps,
        image_path = $image_path, source_note = $source_note, source_url = $source_url, tags = $tags, notes = $notes, rating = $rating,
-       language = $language, translations = $translations, updated_at = $now, changed = 1
+       language = $language, translations = $translations, nutrition = $nutrition, updated_at = $now, changed = 1
      WHERE id = $id AND deleted_at IS NULL`,
     { ...toParams(input), $id: id, $now: new Date().toISOString() },
   );
@@ -155,6 +158,21 @@ export async function setRecipeTranslations(
   return result.changes > 0;
 }
 
+/**
+ * Stores a recipe's nutrition, only if the recipe is still the version it was worked out for. One millisecond later,
+ * like a translation, so sync passes it on without moving the recipe in the list.
+ */
+export async function setRecipeNutrition(db: SQLiteDatabase, id: string, basedOn: string, nutrition: Recipe['nutrition']): Promise<boolean> {
+  const result = await db.runAsync(
+    'UPDATE recipes SET nutrition = ?, updated_at = ?, changed = 1 WHERE id = ? AND updated_at = ? AND deleted_at IS NULL',
+    nutrition ? JSON.stringify(nutrition) : null,
+    new Date(Date.parse(basedOn) + 1).toISOString(),
+    id,
+    basedOn,
+  );
+  return result.changes > 0;
+}
+
 /** The recipes that are in a cookbook. */
 export async function recipesInCookbook(db: SQLiteDatabase, cookbookId: string): Promise<Recipe[]> {
   // The ids are quoted in the JSON, so a plain text search finds exactly this one
@@ -171,7 +189,7 @@ export async function deleteRecipe(db: SQLiteDatabase, id: string) {
   await db.runAsync(
     `UPDATE recipes SET deleted_at = $now, updated_at = $now, changed = 1, image_path = NULL,
        description = NULL, ingredients = '[]', steps = '[]', tags = '[]', source_note = NULL, source_url = NULL, notes = NULL, rating = NULL,
-       cookbook_ids = '[]', translations = '{}'
+       cookbook_ids = '[]', translations = '{}', nutrition = NULL
      WHERE id = $id AND on_account = 1`,
     { $id: id, $now: now },
   );
@@ -207,10 +225,10 @@ export async function writeRemote(db: SQLiteDatabase, recipe: SyncRecipe) {
   }
   await db.runAsync(
     `INSERT OR REPLACE INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-       image_path, source_note, source_url, tags, notes, rating, language, translations, created_at, updated_at, deleted_at, changed,
+       image_path, source_note, source_url, tags, notes, rating, language, translations, nutrition, created_at, updated_at, deleted_at, changed,
        on_account, collection_id, added_by, cookbook_ids)
      VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-       $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $created_at, $updated_at, NULL, 0,
+       $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $nutrition, $created_at, $updated_at, NULL, 0,
        1, $collection_id, $added_by, $cookbook_ids)`,
     {
       ...toParams(recipe),
@@ -238,10 +256,10 @@ export async function adoptRecipes(db: SQLiteDatabase, defaultId: string, known:
       if (row.deleted_at) continue;
       await db.runAsync(
         `INSERT INTO recipes (id, title, description, servings, prep_time, cook_time, ingredients, steps,
-           image_path, source_note, source_url, tags, notes, rating, language, translations, created_at, updated_at,
+           image_path, source_note, source_url, tags, notes, rating, language, translations, nutrition, created_at, updated_at,
            changed, on_account, collection_id, cookbook_ids)
          VALUES ($id, $title, $description, $servings, $prep_time, $cook_time, $ingredients, $steps,
-           $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $created_at, $updated_at,
+           $image_path, $source_note, $source_url, $tags, $notes, $rating, $language, $translations, $nutrition, $created_at, $updated_at,
            1, 0, $collection_id, $cookbook_ids)`,
         {
           ...toParams(toRecipe(row)),

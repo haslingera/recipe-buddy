@@ -68,6 +68,8 @@ export async function sendRecipe(
       language: recipe.language,
       // Along with it, so the recipe opens in the reader's language when it was already translated
       translations: recipe.translations,
+      // So the reader sees the same figures without asking for them again
+      nutrition: recipe.nutrition,
     };
     const { data: token, error } = await supabase().rpc('send_recipe', { p_data: data, p_image_path: imagePath });
     if (error) {
@@ -126,6 +128,7 @@ export async function readSentRecipe(token: string): Promise<SentAnswer> {
       cookbookIds: [],
       language: stored.language ?? null,
       translations: stored.translations ?? {},
+      nutrition: stored.nutrition ?? null,
       createdAt: row.created_at,
       updatedAt: row.created_at,
     };

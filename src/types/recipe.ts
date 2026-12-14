@@ -60,6 +60,29 @@ export type RecipeTranslation = { card?: TranslatedCard; body?: TranslatedBody; 
 /** By app language ("de", "en"). Only ever written through the repository's `setTranslations`. */
 export type RecipeTranslations = { de?: RecipeTranslation; en?: RecipeTranslation };
 
+/** Calories and grams of protein, carbohydrate and fat. */
+export type NutritionValues = { kcal: number; protein: number; carbs: number; fat: number };
+
+/**
+ * One ingredient line's nutrition, for the line as written (the recipe's own servings). `stamp` is that of the line
+ * (`lineStamp` in `src/lib/nutrition/nutrition.ts`), so after an edit to the line it is asked again.
+ */
+export type IngredientNutrition = {
+  stamp: string;
+  /** Null for a line that can't be weighed (oil for frying), which is left out and named. */
+  values: NutritionValues | null;
+  /** How the sentence names it, in each app language, as it reads after "from" ("the eggs", "den Eiern"). */
+  name?: { de?: string; en?: string };
+};
+
+/** What is known about a recipe's nutrition. See `src/lib/nutrition/nutrition.ts`. */
+export type RecipeNutrition = {
+  /** The figures per serving the recipe's own web page gave, while its ingredients and servings are as they were imported. */
+  page?: { stamp: string; perServing: NutritionValues };
+  /** By ingredient id. */
+  ingredients: Record<string, IngredientNutrition>;
+};
+
 export type Recipe = {
   id: string;
   title: string;
@@ -101,6 +124,8 @@ export type Recipe = {
   language: string | null;
   /** The recipe in the app's other languages, made when needed. See `src/lib/translation.ts`. */
   translations: RecipeTranslations;
+  /** Its nutrition, worked out from the ingredients the first time it is opened, or null before then. */
+  nutrition: RecipeNutrition | null;
   createdAt: string;
   updatedAt: string;
 };
