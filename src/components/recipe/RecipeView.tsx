@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, rowMarkRoom, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -26,7 +26,7 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing } from '@/theme';
+import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing, textStyles } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
@@ -590,10 +590,13 @@ const styles = StyleSheet.create({
   // The title, description and source belong together
   header: { gap: spacing.xs },
   // The room under a heading, which the controls and then the list come after
-  section: { marginBottom: spacing.s },
+  // Playfair sits low in its line: pulled up by its line's room, a heading looks as far below the hairline above it
+  // as the buttons ending the section before look above that hairline
+  section: { marginTop: -(textStyles.heading.lineHeight - textStyles.heading.fontSize), marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
-  // As far below the last row's box as the buttons are below it: the row keeps room under its box of its own
-  nutrition: { marginTop: spacing.m - rowMarkRoom },
+  // Looks as far below the last ingredient's text as the buttons are below the sentence's: the row already keeps room
+  // under its box, a little more than that gap, so the sentence moves up into it
+  nutrition: { marginTop: -spacing.xs / 2 },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
