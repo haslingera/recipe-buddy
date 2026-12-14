@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, IconButton, PasteButton, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
@@ -14,6 +14,7 @@ import { firstWebAddress } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { queueLink, setQueuedToast } from '@/lib/linkQueue';
+import { takeSharedLink } from '@/lib/sharedLink';
 import { allTags } from '@/lib/tags';
 import { spacing } from '@/theme';
 
@@ -32,24 +33,37 @@ type Props = {
    * only. Its note then says where the link came from, and a cross clears it for good.
    */
   copied?: boolean;
+  /**
+   * Opened by a share from another app (the Add page's `shared` parameter, new for every share): what was shared goes
+   * into the field and is read at once, as if Import was pressed.
+   */
+  shared?: string;
 };
 
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
  * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
  */
-export function LinkImportField({ copied: offerCopied = false }: Props) {
+export function LinkImportField({ copied: offerCopied = false, shared }: Props) {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
   const repository = useRecipeRepository();
   // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
+  // Taken once: the page gives the field a new key for each share
+  const [sharedLink] = useState(() => (shared ? takeSharedLink(shared) : null));
   const [url, setUrl] = useState(() =>
-    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') ? atlasLink : atlasScene('copiedLink') ? atlasCopiedLink : '',
+    sharedLink !== null
+      ? sharedLink
+      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline')
+        ? atlasLink
+        : atlasScene('copiedLink')
+          ? atlasCopiedLink
+          : '',
   );
   // The link the field holds because it was copied, while it still holds just that
   const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
-  const [busy, setBusy] = useState(() => atlasScene('linkBusy'));
+  const [busy, setBusy] = useState(() => sharedLink !== null || atlasScene('linkBusy'));
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
@@ -110,8 +124,11 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
     setBusy(true);
     setFieldProblem(null);
     setProblem(null);
+    await read(withScheme(url));
+  }
 
-    const address = withScheme(url);
+  /** Imports the link; the field is already busy. */
+  async function read(address: string) {
     const result = await requestImport(address, allTags(await repository.list()));
     if ('error' in result && result.error === 'offline') {
       // Without a connection the link waits on the overview, and is read once there is one
@@ -145,6 +162,12 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   }
 
   const holdsCopied = fromClipboard !== null && url === fromClipboard;
+  // A shared link is read straight away, once
+  const startShared = useEffectEvent((link: string) => void read(withScheme(link)));
+  useEffect(() => {
+    if (sharedLink) startShared(sharedLink);
+  }, [sharedLink]);
+
   const note = busy
     ? t('importLink.readingHint')
     : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
