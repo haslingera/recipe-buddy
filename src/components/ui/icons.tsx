@@ -92,6 +92,14 @@ export const CheckCircleIcon = icon(
   </>,
 );
 
+/** Solar "Fire" (linear): calories, as in showing them per ingredient. */
+export const FireIcon = icon(
+  <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+    <Path d="M10.9333 22C13.9556 22 20 20.2222 20 13.1111C20 8.58427 17.1653 5.35127 14.6023 3.49767C13.4438 2.65985 12 3.58 12 5.00971V5.33334C12 6.7752 11.3938 9.40705 9.70932 10.5017C8.84932 11.0606 7.92052 10.2241 7.816 9.20382L7.73017 8.36598C7.6304 7.39197 6.63841 6.80069 5.85996 7.39454C4.46147 8.46138 3 10.3295 3 13.1111C3 20.2222 8.28889 22 10.9333 22Z" />
+    <Path d="M11.7333 22C10.4889 22 8 21.2889 8 18.4445C8 16.6814 9.10649 15.4091 10.1389 14.6589C10.6539 14.2847 11.2941 14.6968 11.2941 15.3333C11.2941 15.7956 11.2941 16.5638 11.5944 17.0759C11.9228 17.6359 12.5675 17.2437 12.7459 16.6195C12.8828 16.1408 13.4424 15.872 13.8404 16.1713C14.4107 16.6002 15 17.3434 15 18.4445C15 21.2889 12.8222 22 11.7333 22Z" />
+  </G>,
+);
+
 export const ChefHatIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -100,6 +108,30 @@ export const ChefHatIcon = icon(
       <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
       <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
       <Path strokeLinejoin="round" d="M5 18H19" />
+    </G>
+  </>,
+);
+
+/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat, as in the app icon (there 1.0 to the hat's 1.5). */
+const faceLine = 1.3;
+
+/**
+ * The chef hat with the app icon's quiet, happy face (closed, curved eyes and a small smile), as drawn by
+ * `scripts/icons.mjs`. For the places where the hat stands for the app itself, such as the empty overview.
+ */
+export const ChefHatFaceIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399" />
+      <Path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584" />
+      <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
+      <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
+      <Path strokeLinejoin="round" d="M5 18H19" />
+    </G>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={faceLine}>
+      <Path d="M8.4 11.4Q9.6 10.2 10.8 11.4" />
+      <Path d="M13.2 11.4Q14.4 10.2 15.6 11.4" />
+      <Path d="M10.2 13.9Q12 15.3 13.8 13.9" />
     </G>
   </>,
 );

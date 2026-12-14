@@ -31,7 +31,7 @@ import {
   useRegisterBarActions,
   useWindowWidth,
 } from '@/components/ui';
-import { ChefHatIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -207,11 +207,11 @@ export default function RecipeListScreen() {
         compact ? (
           // On the sheet, which is already the paper, centred in it
           <SheetCentre>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </SheetCentre>
         ) : (
           <Card>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         )
       ) : null}
