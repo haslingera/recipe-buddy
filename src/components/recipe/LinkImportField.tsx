@@ -52,15 +52,21 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
   // Only into an empty field: what the person typed is never replaced
-  const copied = useCopiedLink(offerCopied, (link) => {
-    if (url.trim()) return;
-    setUrl(link);
-    setFromClipboard(link);
-  });
+  const copied = useCopiedLink(
+    offerCopied,
+    () => !url.trim(),
+    (link) => {
+      if (url.trim()) return;
+      setUrl(link);
+      setFromClipboard(link);
+    },
+  );
+  // iOS can't tell one copied link from the next before it is pasted: once one is cleared, Paste stays away this visit
+  const [pasteDeclined, setPasteDeclined] = useState(false);
 
   function takePasted(text: string) {
-    const link = firstWebAddress(text) ?? text.trim();
-    setUrl(link);
+    const link = firstWebAddress(text);
+    setUrl(link ?? text.trim());
     setFromClipboard(link);
     setFieldProblem(null);
     setProblem(null);
@@ -68,6 +74,7 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
 
   function clearCopied() {
     if (fromClipboard) setUsedLink(fromClipboard);
+    setPasteDeclined(true);
     setUrl('');
     setFromClipboard(null);
     setFieldProblem(null);
@@ -101,12 +108,12 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
     setProblem(null);
 
     const address = withScheme(url);
-    // Once imported (or queued), a copied link isn't put in the field again
-    setUsedLink(address);
     const result = await requestImport(address, allTags(await repository.list()));
     if ('error' in result && result.error === 'offline') {
       // Without a connection the link waits on the overview, and is read once there is one
       queueLink(address, Crypto.randomUUID());
+      // Once queued or imported, a copied link isn't put in the field again
+      setUsedLink(address);
       setQueuedToast();
       if (router.canGoBack()) router.dismissTo('/');
       else router.replace('/');
@@ -115,6 +122,8 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
     if ('error' in result) {
       setBusy(false);
       if (fieldProblems.includes(result.error)) {
+        // Something about the link itself (no recipe there): trying it again on the next visit wouldn't help
+        setUsedLink(address);
         setFieldProblem(result.error as FieldProblem);
         input.current?.focus();
       } else {
@@ -123,6 +132,7 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
       return;
     }
 
+    setUsedLink(address);
     const photo = result.draft.imageUrl ? await importPhoto(result.draft.imageUrl) : null;
     const { recipe, fills } = importedRecipe(result.draft, result.sourceUrl);
     setPendingImport({ recipe, fills, photo });
@@ -136,7 +146,7 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
     : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
   const trailing = busy ? undefined : holdsCopied ? (
     <IconButton size="small" tone="muted" icon={XIcon} label={t('importLink.clear')} onPress={clearCopied} />
-  ) : copied.canPaste && !url ? (
+  ) : copied.canPaste && !pasteDeclined && !url ? (
     <PasteButton onPaste={takePasted} />
   ) : undefined;
   const button = (

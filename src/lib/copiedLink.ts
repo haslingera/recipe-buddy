@@ -32,15 +32,18 @@ export function setUsedLink(address: string) {
  * On Android `onLink` gets a link worth importing; on iOS, where the app only learns that a link is there, the answer
  * says whether to offer the system's Paste button.
  */
-export function useCopiedLink(enabled: boolean, onLink: (link: string) => void): { canPaste: boolean } {
+export function useCopiedLink(enabled: boolean, wanted: () => boolean, onLink: (link: string) => void): { canPaste: boolean } {
   const [canPaste, setCanPaste] = useState(false);
   const found = useEffectEvent(onLink);
+  // Read when it is time: a field that already holds something has no use for it (and Android would show its note)
+  const isWanted = useEffectEvent(wanted);
 
   useEffect(() => {
     if (!enabled || Platform.OS === 'web') return;
     let live = true;
 
     async function look() {
+      if (!isWanted()) return;
       try {
         if (Platform.OS === 'ios') {
           const has = Clipboard.isPasteButtonAvailable && (await Clipboard.hasUrlAsync());
@@ -55,11 +58,19 @@ export function useCopiedLink(enabled: boolean, onLink: (link: string) => void):
     }
 
     void look();
+    let again: ReturnType<typeof setTimeout> | undefined;
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void look();
+      if (state !== 'active') return;
+      void look();
+      // Android hands over the clipboard only once the window has focus, which can come a moment after "active"
+      if (Platform.OS === 'android') {
+        clearTimeout(again);
+        again = setTimeout(() => void look(), 400);
+      }
     });
     return () => {
       live = false;
+      clearTimeout(again);
       appState.remove();
     };
   }, [enabled]);
