@@ -3,11 +3,14 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
+import { Button, IconButton, PasteButton, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
+import { XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { atlasScene } from '@/lib/atlas/frame';
+import { setUsedLink, useCopiedLink } from '@/lib/copiedLink';
+import { firstWebAddress } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { queueLink, setQueuedToast } from '@/lib/linkQueue';
@@ -19,23 +22,57 @@ type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'no_caption' | 'n
 type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
 const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
 
+const atlasLink = 'https://www.example.com/recipes/lemon-pasta';
+
+type Props = {
+  /**
+   * Puts a link the person copied into the empty field (Android), or offers iOS's Paste button in it; on the Add page
+   * only. Its note then says where the link came from, and a cross clears it for good.
+   */
+  copied?: boolean;
+};
+
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
  * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
  */
-export function LinkImportField() {
+export function LinkImportField({ copied: offerCopied = false }: Props) {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
   const repository = useRecipeRepository();
   // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   const [url, setUrl] = useState(() =>
-    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') ? 'https://www.example.com/recipes/lemon-pasta' : '',
+    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') || atlasScene('copiedLink') ? atlasLink : '',
   );
+  // The link the field holds because it was copied, while it still holds just that
+  const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasLink : null));
   const [busy, setBusy] = useState(() => atlasScene('linkBusy'));
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
+  // Only into an empty field: what the person typed is never replaced
+  const copied = useCopiedLink(offerCopied, (link) => {
+    if (url.trim()) return;
+    setUrl(link);
+    setFromClipboard(link);
+  });
+
+  function takePasted(text: string) {
+    const link = firstWebAddress(text) ?? text.trim();
+    setUrl(link);
+    setFromClipboard(link);
+    setFieldProblem(null);
+    setProblem(null);
+  }
+
+  function clearCopied() {
+    if (fromClipboard) setUsedLink(fromClipboard);
+    setUrl('');
+    setFromClipboard(null);
+    setFieldProblem(null);
+    setProblem(null);
+  }
 
   const fieldError: Record<FieldProblem, string> = {
     invalid_url: t('importLink.errorInvalid'),
@@ -64,6 +101,8 @@ export function LinkImportField() {
     setProblem(null);
 
     const address = withScheme(url);
+    // Once imported (or queued), a copied link isn't put in the field again
+    setUsedLink(address);
     const result = await requestImport(address, allTags(await repository.list()));
     if ('error' in result && result.error === 'offline') {
       // Without a connection the link waits on the overview, and is read once there is one
@@ -91,7 +130,15 @@ export function LinkImportField() {
     router.replace('/recipe/new?from=import');
   }
 
-  const note = busy ? t('importLink.readingHint') : ((fieldProblem && fieldHint[fieldProblem]) ?? t('add.linkHint'));
+  const holdsCopied = fromClipboard !== null && url === fromClipboard;
+  const note = busy
+    ? t('importLink.readingHint')
+    : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
+  const trailing = busy ? undefined : holdsCopied ? (
+    <IconButton size="small" tone="muted" icon={XIcon} label={t('importLink.clear')} onPress={clearCopied} />
+  ) : copied.canPaste && !url ? (
+    <PasteButton onPaste={takePasted} />
+  ) : undefined;
   const button = (
     <Button
       label={busy ? t('importLink.reading') : t('importLink.submit')}
@@ -112,6 +159,7 @@ export function LinkImportField() {
         value={url}
         onChangeText={(text) => {
           setUrl(text);
+          if (text !== fromClipboard) setFromClipboard(null);
           setFieldProblem(null);
           setProblem(null);
         }}
@@ -123,6 +171,7 @@ export function LinkImportField() {
         returnKeyType="go"
         editable={!busy}
         onEnter={submit}
+        trailing={trailing}
         beside={compact ? undefined : button}
       />
       {compact ? button : null}

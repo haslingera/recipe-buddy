@@ -65,6 +65,7 @@ import {
   Select,
   PageHeader,
   Panes,
+  PasteButton,
   PeopleLine,
   Presence,
   Photo,
@@ -752,6 +753,9 @@ function Catalog() {
       <Section title={t('catalog.recipe')}>
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
+        </Specimen>
+        <Specimen name="PasteButton (iOS 16 and later only: Apple's own Paste button, in the link field while a link is copied; it draws nothing on Android and the web)">
+          <PasteButton onPaste={() => {}} />
         </Specimen>
         <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
           <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
