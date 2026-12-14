@@ -382,6 +382,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
         // Kept as they are: a translation of an older version of the recipe is simply no longer used
         language: initial?.language ?? null,
         translations: initial?.translations ?? {},
+        // Kept as it is: each line's values count only while the line is as it was (`src/lib/nutrition/nutrition.ts`)
+        nutrition: initial?.nutrition ?? null,
       });
       haptics.success();
     } catch {

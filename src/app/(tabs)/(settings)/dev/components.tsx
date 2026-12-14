@@ -722,6 +722,9 @@ function Catalog() {
             <Skeleton lines={3} label={t('translation.translating', { language: t('languageNames.en') })} />
           </>
         </Specimen>
+        <Specimen name="Skeleton small (for hint text, e.g. nutrition being worked out)">
+          <Skeleton small lines={3} label={t('nutrition.working')} />
+        </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
         </Specimen>

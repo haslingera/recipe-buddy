@@ -157,7 +157,13 @@ async function photoUrl(id: string): Promise<string | null> {
 /** The recipe without the bookkeeping, as screens see it. */
 function toRecipe({ deletedAt, changed, onAccount, ...recipe }: StoredRecipe): Recipe {
   // Recipes stored before cookbooks or translations were added (or by another tab's older version) have none
-  return { ...recipe, cookbookIds: recipe.cookbookIds ?? [], language: recipe.language ?? null, translations: recipe.translations ?? {} };
+  return {
+    ...recipe,
+    cookbookIds: recipe.cookbookIds ?? [],
+    language: recipe.language ?? null,
+    translations: recipe.translations ?? {},
+    nutrition: recipe.nutrition ?? null,
+  };
 }
 
 function toCookbook({ deletedAt, changed, onAccount, ...cookbook }: StoredCookbook): Cookbook {
@@ -194,6 +200,7 @@ async function deleteRecipe(before: StoredRecipe) {
       rating: null,
       cookbookIds: [],
       translations: {},
+      nutrition: null,
       deletedAt: now,
       updatedAt: now,
       changed: 1,
@@ -210,7 +217,7 @@ async function setCookbooks(id: string, cookbookIds: string[]) {
 }
 
 function toSyncRecipe({ changed, onAccount, ...recipe }: StoredRecipe): SyncRecipe {
-  return { ...recipe, language: recipe.language ?? null, translations: recipe.translations ?? {} };
+  return { ...recipe, language: recipe.language ?? null, translations: recipe.translations ?? {}, nutrition: recipe.nutrition ?? null };
 }
 
 async function getLive(id: string): Promise<StoredRecipe | null> {
@@ -297,6 +304,18 @@ const repository: RecipeRepository = {
       if (!recipe || recipe.deletedAt || recipe.updatedAt !== basedOn) return false;
       // One millisecond later, so sync passes it on, without moving the recipe in the list
       await recipes.update(id, { language, translations, updatedAt: new Date(Date.parse(basedOn) + 1).toISOString(), changed: 1 });
+      return true;
+    });
+    if (stored) notify();
+    return stored;
+  },
+  setNutrition: async (id, basedOn, nutrition) => {
+    const recipes = getDatabase().recipes;
+    const stored = await getDatabase().transaction('rw', recipes, async () => {
+      const recipe = await recipes.get(id);
+      if (!recipe || recipe.deletedAt || recipe.updatedAt !== basedOn) return false;
+      // One millisecond later, so sync passes it on, without moving the recipe in the list
+      await recipes.update(id, { nutrition, updatedAt: new Date(Date.parse(basedOn) + 1).toISOString(), changed: 1 });
       return true;
     });
     if (stored) notify();

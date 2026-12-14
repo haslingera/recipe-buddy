@@ -159,6 +159,7 @@ export function sampleRecipe(language: Language, kind: SampleKind = 'shakshuka')
     sourceUrl: null,
     language,
     translations: {},
+    nutrition: null,
     tags: [],
     notes: null,
     rating: null,

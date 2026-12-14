@@ -265,7 +265,8 @@ export async function reviewDraft(draft: ImportedDraft, options: Options, knownT
   const reviewed = await recipeFromText(JSON.stringify(data, null, 1), draft.imageUrl, options, 'data', knownTags);
   // The model keeps what the page said; a time the page gave stays the page's
   if (!reviewed) return null;
-  return { ...reviewed, title: reviewed.title || draft.title };
+  // The page's own nutrition stays as the page gave it
+  return { ...reviewed, title: reviewed.title || draft.title, ...(draft.nutrition ? { nutrition: draft.nutrition } : {}) };
 }
 
 /**

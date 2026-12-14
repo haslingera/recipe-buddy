@@ -7,6 +7,7 @@ import type { Ingredient, RecipeInput, RecipeTranslations, Step, StepIngredient 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
 import { mergeDuplicates } from './ingredientGroups';
+import { pageStamp } from './nutrition/nutrition';
 import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
 import { cardStamp } from './translation';
@@ -105,8 +106,11 @@ export function importedRecipe(draft: ImportedDraft, sourceUrl: string | null): 
     rating: null,
     language: draft.language ?? null,
     translations: {},
+    nutrition: null,
   };
   recipe.translations = cardsOf(draft, read, recipe);
+  // The page's own figures, while its ingredients and servings stay as imported (`src/lib/nutrition/nutrition.ts`)
+  if (draft.nutrition) recipe.nutrition = { page: { stamp: pageStamp(recipe), perServing: draft.nutrition }, ingredients: {} };
   return { recipe, fills: fillsOf(draft, read, recipe) };
 }
 

@@ -11,7 +11,7 @@ import { groupTitleOf } from '../ingredientGroups';
 import { parseDuration, plainText, recipeFromJsonLd, unshout, type ImportedDraft } from '../recipeImport/jsonLd';
 
 /** A recipe read as text, the way a link import reads one, plus what a recipe app keeps beside it. */
-export type FileDraft = ImportedDraft & {
+export type FileDraft = Omit<ImportedDraft, 'nutrition'> & {
   sourceUrl: string | null;
   /** Where it came from, when the file says so in words ("Grandma", a book) */
   sourceNote: string | null;
@@ -158,6 +158,7 @@ function ownRecipe(item: JsonObject): RecipeInput {
     // A file from this app says its language; the first translation finds out that of the others
     language: str(item.language),
     translations: {},
+    nutrition: null,
     title: str(item.title) ?? '',
     description: str(item.description),
     servings: positive(item.servings),
