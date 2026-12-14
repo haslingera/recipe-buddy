@@ -493,7 +493,7 @@ export function lineSuggestions(
   }));
   // Names that start with it before those with a later word that does (Milk before Oat milk), history first in each
   // and among the dictionary's, a plain name before the longer ones it begins (Cheese before Cheese slices, Käse before
-  // Käsescheiben), whatever their place in the dictionary
+  // Käsescheiben, Peanuts before Peanut butter), whatever their place in the dictionary
   const starts = (entry: LineSuggestion) => loose(entry.name).startsWith(loose(term));
   const fromDictionary = found.filter((entry) => starts(entry) && entry.source !== 'history');
   const plain = (entry: LineSuggestion) =>
@@ -543,11 +543,25 @@ export function lineSuggestions(
  * from the dictionary before Bread rolls bought before, so "bre" offers (and Tab finishes) Bread. Nothing else moves:
  * what was bought before still comes before the dictionary's other names.
  */
+/**
+ * Whether `longer` is a name made from `name`, its plural ending aside: "Peanut butter" from Peanuts (an English
+ * ending, then a new word), "Erdnussbutter" from Erdnüsse and "Mandelmilch" from Mandeln (a German ending, then a
+ * compound). "Strawberries" isn't made from Straws: an English ending needs a word after it.
+ */
+function madeFrom(longer: string, name: string): boolean {
+  if (longer.length <= name.length) return false;
+  if (longer.startsWith(name)) return true;
+  const english = ['es', 's'].some((end) => name.endsWith(end) && longer.startsWith(`${name.slice(0, -end.length)} `));
+  const german = ['en', 'n', 'e'].some((end) => name.endsWith(end) && name.length - end.length >= 4 && longer.startsWith(name.slice(0, -end.length)));
+  return english || german;
+}
+
 function beforeLonger(list: LineSuggestion[]): LineSuggestion[] {
   const ordered: LineSuggestion[] = [];
   for (const entry of list) {
     const name = loose(entry.name);
-    const at = ordered.findIndex((other) => loose(other.name).startsWith(name) && loose(other.name) !== name);
+    // Peanuts before Peanut butter, Erdnüsse before Erdnussbutter
+    const at = ordered.findIndex((other) => madeFrom(loose(other.name), name));
     if (at < 0) ordered.push(entry);
     else ordered.splice(at, 0, entry);
   }

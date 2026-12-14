@@ -1207,6 +1207,17 @@ test('the recently ticked off show each name once, the last ticked', async () =>
   assert.deepEqual(staleTicked(items, now), ['salt-old']);
 });
 
+test('a plain name comes before the longer ones made from it, a plural ending or not', async () => {
+  const { lineSuggestions } = await import('../src/lib/groceries.ts');
+  const { dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  const names = (typed, language) => lineSuggestions([], dictionaryIn(language), { text: typed, amount: null, name: typed }, []).rows.map((row) => row.name);
+  const en = names('peanu', 'en');
+  assert.ok(en.indexOf('Peanuts') < en.indexOf('Peanut butter'), en.join(', '));
+  assert.equal(lineSuggestions([], dictionaryIn('en'), { text: 'peanu', amount: null, name: 'peanu' }, []).ghost, 'ts');
+  const de = names('erdnu', 'de');
+  assert.ok(de.indexOf('Erdnüsse') < de.indexOf('Erdnussbutter'), de.join(', '));
+});
+
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {
