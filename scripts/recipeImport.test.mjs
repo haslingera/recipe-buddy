@@ -1169,6 +1169,9 @@ test('the grocery dictionary: household things and a few brands, the plain words
   // The odd things for the house
   assert.equal(tabIn('en', 'stick'), 'Sticky tape');
   assert.equal(tabIn('de', 'klebe'), 'Kleber');
+  // under their American names too, offered under the dictionary's own
+  assert.equal(tabIn('en', 'cotton sw'), 'Cotton swabs');
+  assert.equal(tabIn('en', 'diap'), 'Diapers');
 });
 
 test('ticked rows stay in place while the list is open, the newest at the end', async () => {

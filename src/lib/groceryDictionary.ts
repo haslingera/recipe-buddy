@@ -232,6 +232,9 @@ const otherNames: Record<'en' | 'de', Record<string, string[]>> = {
     'Pitta bread': ['pita'], 'Chicken stock': ['chicken broth'], 'Vegetable stock': ['vegetable broth'], 'Rapeseed oil': ['canola oil'],
     Yoghurt: ['yogurt'], 'Greek yoghurt': ['Greek yogurt'], 'Baking paper': ['parchment paper'], 'Aluminium foil': ['tin foil', 'aluminum foil'],
     'Cling film': ['plastic wrap'], 'Kitchen roll': ['paper towels'], 'Bin bags': ['trash bags'], 'Washing-up liquid': ['dish soap'],
+    'Cotton buds': ['cotton swabs'], 'Cotton pads': ['cotton rounds'], Nappies: ['diapers'], Plasters: ['bandages'], 'Sun cream': ['sunscreen'],
+    Sweets: ['candy'], 'Clothes pegs': ['clothespins'], 'Hand sanitiser': ['hand sanitizer'], 'Washing-up brush': ['dish brush'],
+    'Sticky tape': ['tape'], 'Kitchen string': ['twine'], 'Potting soil': ['potting mix'], 'Dishcloths': ['dish towels'],
   },
   de: {
     Karotten: ['Möhren', 'Mohrrüben', 'Gelbe Rüben'], Kartoffeln: ['Erdäpfel'], Tomaten: ['Paradeiser'], Blumenkohl: ['Karfiol'],
@@ -244,6 +247,7 @@ const otherNames: Record<'en' | 'de', Record<string, string[]>> = {
     Feldsalat: ['Vogerlsalat', 'Rapunzel'], Kopfsalat: ['Häuptelsalat'], Staudensellerie: ['Stangensellerie'], Hefe: ['Germ'],
     Trockenhefe: ['Trockengerm'], Champignons: ['Pilze'], Garnelen: ['Shrimps', 'Crevetten'], Marmelade: ['Konfitüre'],
     Speisestärke: ['Maisstärke'], Sprudelwasser: ['Mineralwasser'], Toilettenpapier: ['Klopapier'], Küchenrolle: ['Küchenpapier'],
+    Wattestäbchen: ['Ohrenstäbchen'], Handdesinfektion: ['Desinfektionsmittel'], Kugelschreiber: ['Kuli'], Briefumschläge: ['Kuverts'],
   },
 };
 
