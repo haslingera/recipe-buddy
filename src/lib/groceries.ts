@@ -20,6 +20,12 @@ export type GroceryRow = {
   recipes: string[];
   /** Who typed it in, by user id, when that was someone else on the list (from sync). */
   addedBy: string[];
+  /**
+   * A ticked row only: what else of the same name was ticked off before it, hidden (salt twice among the recently
+   * ticked off shows once, as the last one ticked). Removed with the row, and as it is unticked (back on the list,
+   * they are no longer needed).
+   */
+  duplicates?: GroceryItem[];
 };
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase();
@@ -124,8 +130,9 @@ function additions(rows: GroceryRow[]): GroceryRow[][] {
 export const recentTicked = { days: 7, most: 30 };
 
 /**
- * What ticked off has been there long enough to go by itself: ticked more than `recentTicked.days` ago, or past the
- * `recentTicked.most` most recently ticked. The ids of the items, for the list to remove (for everyone it is shared with).
+ * What ticked off has been there long enough to go by itself: ticked more than `recentTicked.days` ago, past the
+ * `recentTicked.most` most recently ticked, or ticked before something else of the same name (shown once anyway, see
+ * `GroceryRow.duplicates`). The ids of the items, for the list to remove (for everyone it is shared with).
  */
 export function staleTicked(items: GroceryItem[], now: number, keep: Iterable<string> = []): string[] {
   const kept = new Set(keep);
@@ -133,7 +140,34 @@ export function staleTicked(items: GroceryItem[], now: number, keep: Iterable<st
     .filter((item) => item.tickedAt && !kept.has(item.id))
     .sort((a, b) => byText(b.tickedAt ?? '', a.tickedAt ?? ''));
   const oldest = now - recentTicked.days * 24 * 60 * 60 * 1000;
-  return ticked.filter((item, index) => index >= recentTicked.most || Date.parse(item.tickedAt ?? '') < oldest).map((item) => item.id);
+  // The row each name was last ticked in: other items of that row are the same row, not a duplicate
+  const rowOf = new Map<string, string>();
+  let count = 0;
+  return ticked
+    .filter((item) => {
+      const name = nameKey(item.name);
+      const key = rowKey(item, true);
+      const first = rowOf.get(name);
+      if (first === undefined) rowOf.set(name, key);
+      else if (first !== key) return true;
+      return count++ >= recentTicked.most || Date.parse(item.tickedAt ?? '') < oldest;
+    })
+    .map((item) => item.id);
+}
+
+/** The ticked rows (the last ticked first) with each name once: the last ticked shows, the rest are its `duplicates`. */
+function onceEach(rows: GroceryRow[]): GroceryRow[] {
+  const byName = new Map<string, GroceryRow>();
+  const shown: GroceryRow[] = [];
+  for (const row of rows) {
+    const first = byName.get(nameKey(row.name));
+    if (first) first.duplicates = [...(first.duplicates ?? []), ...row.items, ...(row.duplicates ?? [])];
+    else {
+      byName.set(nameKey(row.name), row);
+      shown.push(row);
+    }
+  }
+  return shown;
 }
 
 /**
@@ -190,7 +224,8 @@ export function groceryRows(
   }
   return {
     open,
-    ticked: all.filter((row) => !inPlace(row)).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a))),
+    // Each name once: salt ticked off twice shows as the last one ticked
+    ticked: onceEach(all.filter((row) => !inPlace(row)).sort((a, b) => lastTicked(b).localeCompare(lastTicked(a)))),
   };
 }
 
@@ -458,7 +493,7 @@ export function lineSuggestions(
   }));
   // Names that start with it before those with a later word that does (Milk before Oat milk), history first in each
   // and among the dictionary's, a plain name before the longer ones it begins (Cheese before Cheese slices, Käse before
-  // Käsescheiben), whatever their place in the dictionary
+  // Käsescheiben, Peanuts before Peanut butter), whatever their place in the dictionary
   const starts = (entry: LineSuggestion) => loose(entry.name).startsWith(loose(term));
   const fromDictionary = found.filter((entry) => starts(entry) && entry.source !== 'history');
   const plain = (entry: LineSuggestion) =>
@@ -508,11 +543,25 @@ export function lineSuggestions(
  * from the dictionary before Bread rolls bought before, so "bre" offers (and Tab finishes) Bread. Nothing else moves:
  * what was bought before still comes before the dictionary's other names.
  */
+/**
+ * Whether `longer` is a name made from `name`, its plural ending aside: "Peanut butter" from Peanuts (an English
+ * ending, then a new word), "Erdnussbutter" from Erdnüsse and "Mandelmilch" from Mandeln (a German ending, then a
+ * compound). "Strawberries" isn't made from Straws: an English ending needs a word after it.
+ */
+function madeFrom(longer: string, name: string): boolean {
+  if (longer.length <= name.length) return false;
+  if (longer.startsWith(name)) return true;
+  const english = ['es', 's'].some((end) => name.endsWith(end) && longer.startsWith(`${name.slice(0, -end.length)} `));
+  const german = ['en', 'n', 'e'].some((end) => name.endsWith(end) && name.length - end.length >= 4 && longer.startsWith(name.slice(0, -end.length)));
+  return english || german;
+}
+
 function beforeLonger(list: LineSuggestion[]): LineSuggestion[] {
   const ordered: LineSuggestion[] = [];
   for (const entry of list) {
     const name = loose(entry.name);
-    const at = ordered.findIndex((other) => loose(other.name).startsWith(name) && loose(other.name) !== name);
+    // Peanuts before Peanut butter, Erdnüsse before Erdnussbutter
+    const at = ordered.findIndex((other) => madeFrom(loose(other.name), name));
     if (at < 0) ordered.push(entry);
     else ordered.splice(at, 0, entry);
   }

@@ -32,6 +32,7 @@ export {
   useRegisterFloatingStill,
 } from './floating';
 export { FormSection } from './FormSection';
+export { FoldLabel } from './FoldLabel';
 export { FoldLine, foldLineMarkRoom } from './FoldLine';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
@@ -50,6 +51,7 @@ export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
 export { PageSubmit, usePageSubmitRoom } from './PageSubmit';
 export { Panes } from './Panes';
+export { PasteButton } from './PasteButton';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';
 export { PhotoCollage } from './PhotoCollage';

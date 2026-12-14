@@ -48,6 +48,8 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
   );
   const tick = useCallback(
     async (row: GroceryRow, ticked: boolean, position?: string) => {
+      // Back on the list: the older ones of the same name it hid among the recently ticked off aren't needed any more
+      if (!ticked && row.duplicates?.length) await repository.removeGroceries(row.duplicates.map((item) => item.id));
       await repository.tickGroceries(
         row.items.map((item) => item.id),
         ticked,
@@ -65,13 +67,14 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
       ),
     [repository],
   );
+  // A row goes with the duplicates it hides (`GroceryRow.duplicates`), and comes back with them
   const remove = useCallback(
-    (removed: GroceryRow[]) => repository.removeGroceries(removed.flatMap((row) => row.items.map((item) => item.id))),
+    (removed: GroceryRow[]) => repository.removeGroceries(removed.flatMap((row) => withDuplicates(row).map((item) => item.id))),
     [repository],
   );
 
   // Undo of a removal: the rows' items come back as they were
-  const restore = useCallback((removed: GroceryRow[]) => repository.restoreGroceries(removed.flatMap((row) => row.items)), [repository]);
+  const restore = useCallback((removed: GroceryRow[]) => repository.restoreGroceries(removed.flatMap(withDuplicates)), [repository]);
 
   // What was ticked off long enough ago goes by itself (`staleTicked`), for everyone the list is shared with
   const removeStale = useCallback(
@@ -158,3 +161,6 @@ export function useBoughtBefore(): BoughtBefore {
     () => empty,
   );
 }
+
+/** A row's items and the ticked ones of the same name it hides. */
+const withDuplicates = (row: GroceryRow) => [...row.items, ...(row.duplicates ?? [])];

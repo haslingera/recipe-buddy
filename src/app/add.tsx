@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -16,6 +16,8 @@ export default function AddRecipeScreen() {
   const { t } = useLanguage();
   const [choosing, setChoosing] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
+  const { shared } = useLocalSearchParams<{ shared?: string }>();
 
   return (
     <Screen keyboardShouldPersistTaps="handled">
@@ -45,7 +47,7 @@ export default function AddRecipeScreen() {
           {photoError ? <Text variant="error">{photoError}</Text> : null}
         </View>
         <Divider label={t('add.or')} />
-        <LinkImportField />
+        <LinkImportField key={shared} copied shared={shared} />
       </View>
       <SheetPresence>
         {choosing ? (

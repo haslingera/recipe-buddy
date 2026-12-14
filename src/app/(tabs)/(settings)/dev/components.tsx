@@ -30,6 +30,7 @@ import {
   Composer,
   DockedLine,
   DockedSearch,
+  FoldLabel,
   FoldLine,
   Keycap,
   ListLine,
@@ -66,6 +67,7 @@ import {
   Select,
   PageHeader,
   Panes,
+  PasteButton,
   PeopleLine,
   Presence,
   Photo,
@@ -683,6 +685,12 @@ function Catalog() {
         <Specimen name="Divider label align=&quot;start&quot; (a section's name at the line's start: the grocery list's recently ticked off)">
           <Divider label={t('groceries.tickedSection')} align="start" />
         </Specimen>
+        <Specimen name="Divider label align=&quot;start&quot; fold (a FoldLabel as the section's name, the hairline after it: the grocery list's recently ticked off)">
+          <FoldDivider />
+        </Specimen>
+        <Specimen name="FoldLabel (a quiet section name that folds what is under it: a muted caret in the column of the boxes, turning down as it opens, then the name; caret and name are one button, but only the caret's round mark shows hover, pressed and focus)">
+          <FoldDivider plain />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.inputs')}>
@@ -756,6 +764,9 @@ function Catalog() {
       <Section title={t('catalog.recipe')}>
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
+        </Specimen>
+        <Specimen name="PasteButton (iOS 16 and later only: Apple's own Paste button, in the link field while a link is copied; it draws nothing on Android and the web)">
+          <PasteButton onPaste={() => {}} />
         </Specimen>
         <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
           <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
@@ -1787,6 +1798,15 @@ function ComposerPlayground() {
 }
 
 /** The pieces of a list one writes in, like the grocery list: the line, its suggestions, the swipe, the fold. */
+/** A labelled line that folds, with its state, for the catalog. */
+function FoldDivider({ plain = false }: { plain?: boolean }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((current) => !current);
+  if (plain) return <FoldLabel label={t('groceries.tickedSection')} open={open} onToggle={toggle} />;
+  return <Divider label={t('groceries.tickedSection')} align="start" fold={{ open, onToggle: toggle }} />;
+}
+
 function ListWritingPlayground() {
   const { t } = useLanguage();
   const [line, setLine] = useState('');
