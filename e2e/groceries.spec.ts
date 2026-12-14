@@ -185,7 +185,7 @@ test('the line to write in is docked above the tab bar, the newest goes to the t
   expect(errors).toEqual([]);
 });
 
-test('with a real keyboard, Tab takes the suggestion and a line is changed in place', async ({ page }, testInfo) => {
+test('with a real keyboard, Tab takes the suggestion, a line is changed in place, and a ticked one is not', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'computer', 'A real keyboard');
   const errors = collectErrors(page);
   await page.goto('/groceries');
@@ -197,31 +197,39 @@ test('with a real keyboard, Tab takes the suggestion and a line is changed in pl
   await line.press('Tab');
   await expect(page.getByRole('checkbox', { name: '2 chickpeas' })).toBeVisible();
 
-  // From the docked line, ↑ goes into the last row (the one nearest it); Return saves it there
+  // ↑ and ↓ stay in the line: they never move into a row
   const next = page.getByPlaceholder('What do you need?');
   await next.press('ArrowUp');
+  await expect(next).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toHaveCount(0);
+
+  // The pencil on a hovered row changes it in place; Return saves it there
+  await page.getByRole('checkbox', { name: '2 chickpeas' }).hover();
+  await page.getByRole('button', { name: 'Edit chickpeas' }).click();
+  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('3 chickpeas');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
 
   // Escape leaves the line as it was
-  await next.click();
-  await next.press('ArrowUp');
+  await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
+  await page.getByRole('button', { name: 'Edit chickpeas' }).click();
   await page.keyboard.type(' and more');
   await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeVisible();
 
-  // With a mouse, a click anywhere on the row ticks it, its words too; the pencil on a hovered row changes it in place
+  // With a mouse, a click anywhere on the row ticks it, its words too. Ticked, it is done: no pencil, only the cross
   await page.getByRole('checkbox', { name: '3 chickpeas' }).click({ position: { x: 120, y: 18 } });
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeChecked();
+  await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
+  await expect(page.getByRole('button', { name: 'Remove chickpeas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit chickpeas' })).toHaveCount(0);
   await page.getByRole('checkbox', { name: '3 chickpeas' }).click();
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).not.toBeChecked();
-  await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
-  await page.getByRole('button', { name: 'Edit chickpeas' }).click();
-  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
-  await page.keyboard.press('Escape');
 
   // The cross on a hovered row removes it, with Undo
   await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
@@ -236,9 +244,9 @@ test('with a real keyboard, Tab takes the suggestion and a line is changed in pl
   // Return adds what was typed, not the name the faint rest would finish
   await page.keyboard.press('Enter');
   await expect(page.getByRole('checkbox', { name: 'Basil' })).toBeVisible();
-  // Basil went to the top: ↑ twice, through the chickpeas
-  await next.press('ArrowUp');
-  await page.keyboard.press('ArrowUp');
+  // Basil went to the top
+  await page.getByRole('checkbox', { name: 'Basil' }).hover();
+  await page.getByRole('button', { name: 'Edit Basil' }).click();
   await expect(page.getByRole('textbox', { name: 'Edit Basil' })).toHaveValue('Basil');
 
   // A line emptied and left is removed, without a toast: the person cleared it themselves
@@ -248,13 +256,11 @@ test('with a real keyboard, Tab takes the suggestion and a line is changed in pl
   await expect(page.getByRole('checkbox', { name: 'Basil' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 
-  // A row crossed off in place is one the arrows stop at, and it keeps its check while it is changed
+  // Held, a ticked row doesn't open to be changed either (a touch screen has no pencil)
   await page.getByRole('checkbox', { name: '3 chickpeas' }).click();
-  await next.click();
-  await next.press('ArrowUp');
-  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toBeFocused();
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toBeChecked();
+  await page.getByRole('checkbox', { name: '3 chickpeas' }).click({ delay: 900 });
+  await expect(page.getByRole('textbox', { name: 'Edit chickpeas' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -145,7 +145,7 @@ export default function GroceriesScreen() {
     }, foldTime(foldingRows));
     return () => clearTimeout(timer);
   }, [foldingRows]);
-  // The same, for a line's blur: a line left because the writing moved on (Return, the arrows, Escape) isn't saved again
+  // The same, for a line's blur: a line left because the writing moved on (Return, Escape) isn't saved again
   const activeNow = useRef<string | null>(null);
   const activate = (next: string | null) => {
     activeNow.current = next;
@@ -330,7 +330,9 @@ export default function GroceriesScreen() {
 
   // ---- Moving between lines ----
 
+  // Only what is still to buy is changed: a ticked row (crossed off in place or among the recently ticked off) is done
   const startEditing = (row: GroceryRow) => {
+    if (row.ticked) return;
     activate(row.key);
     setChange(rowText(row));
   };
@@ -342,7 +344,7 @@ export default function GroceriesScreen() {
     remove([row]);
   };
   // What a changed row says until its save comes back: shown at once, so leaving the line (Tab on to the add line,
-  // Return, the arrows) never shows the old words for a moment. Dropped as soon as the list changes, the save with it
+  // Return) never shows the old words for a moment. Dropped as soon as the list changes, the save with it
   const [saving, setSaving] = useState<{ items: typeof items; rows: ReadonlyMap<string, { name: string; amount: number | null; unit: string }> } | null>(null);
   if (saving && saving.items !== items) setSaving(null);
   const saveChange = (text = change) => {
@@ -359,41 +361,17 @@ export default function GroceriesScreen() {
       edit(editing, { name: savedName(parts.name, parts.amount), amount: parts.amount, unit: parts.unit });
     }
   };
-  // The rows one can move through with the arrows: every row of the list, those crossed off in place too (a crossed-off
-  // row is changed like any other and keeps its check)
+  // The rows still on the list, in order: where the caret goes as a line is emptied or a new one opens
   const writable = open;
   const goTo = (target: GroceryRow | 'new' | null) => {
     if (target === 'new') {
       activate('new');
       newLine.current?.focus();
     } else if (target) startEditing(target);
+    else activate(null);
   };
-  const step = (direction: 'up' | 'down') => {
-    if (active === 'insert') {
-      // Leaving the new line saves what is in it; an empty one closes
-      const under = insertedUnder;
-      const at = under ? writable.findIndex((row) => row.key === under.key) : -1;
-      if (inserted.trim()) addInserted(inserted, false);
-      closeInsert();
-      goTo(direction === 'up' ? (writable[at] ?? null) : (writable[at + 1] ?? 'new'));
-      return;
-    }
-    if (active === 'new') {
-      // What was typed stays in the docked line for later; ↑ leads into the last row
-      if (direction === 'up') goTo(writable[writable.length - 1] ?? null);
-      return;
-    }
-    if (!editing) return;
-    const at = writable.findIndex((row) => row.key === editing.key);
-    saveChange();
-    // A ticked row being changed isn't among the lines to move through: the arrows just close it
-    if (at < 0) {
-      activate(null);
-      return;
-    }
-    // The docked line is past the last row
-    goTo(direction === 'up' ? (writable[at - 1] ?? null) : (writable[at + 1] ?? 'new'));
-  };
+  // The nearest row still to buy at `index` or above it (a ticked row isn't changed), or none
+  const openAbove = (index: number) => writable.slice(0, Math.max(0, index + 1)).reverse().find((row) => !row.ticked) ?? null;
 
   // ---- Suggestions ----
 
@@ -463,16 +441,12 @@ export default function GroceriesScreen() {
     else if (active === 'insert') setInserted(filled);
     else setChange(filled);
   };
-  const onArrow = (direction: 'up' | 'down') => {
-    step(direction);
-    return true;
-  };
   const onBackspaceEmpty = () => {
     if (active === 'insert') {
       // The empty new line closes, and the caret goes to the end of the row above it
       const under = insertedUnder;
       closeInsert();
-      goTo(under ?? null);
+      goTo(under ? openAbove(writable.findIndex((row) => row.key === under.key)) : null);
       return;
     }
     // On the empty docked line it does nothing: an empty field's Backspace is a common slip, and the last row may be far
@@ -482,7 +456,7 @@ export default function GroceriesScreen() {
     // An emptied line goes, without a toast, and the caret moves to the end of the line above
     const at = writable.findIndex((row) => row.key === editing.key);
     clearAway(editing);
-    goTo(writable[at - 1] ?? 'new');
+    goTo(at > 0 ? (openAbove(at - 1) ?? 'new') : 'new');
   };
 
   // The chips over the docked line while a line is written, on every device. On an on-screen keyboard they serve every
@@ -588,7 +562,6 @@ export default function GroceriesScreen() {
               onReturn={onReturn}
               onTab={onTab}
               onFill={onFill}
-              onArrow={onArrow}
               onBackspaceEmpty={onBackspaceEmpty}
               // Escape leaves the line as it was
               onEscape={() => {
@@ -681,7 +654,6 @@ export default function GroceriesScreen() {
         onReturn={onReturn}
         onTab={onTab}
         onFill={onFill}
-        onArrow={onArrow}
         onBackspaceEmpty={onBackspaceEmpty}
         onEscape={() => {
           activate(null);
@@ -721,7 +693,6 @@ export default function GroceriesScreen() {
           onReturn={onReturn}
           onTab={onTab}
           onFill={onFill}
-          onArrow={onArrow}
           onBackspaceEmpty={onBackspaceEmpty}
           // Escape closes it without adding
           onEscape={() => {
@@ -907,14 +878,15 @@ const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name
         label={label}
         checked={checked}
         onChange={(ticked) => act(ticked ? 'tick' : 'untick', rowKey)}
-        onLongPress={() => act('edit', rowKey)}
+        // Only what is still to buy is changed: a ticked row is done
+        onLongPress={checked ? undefined : () => act('edit', rowKey)}
         keepFocus={keepFocus}
         // With a mouse there is no holding or swiping: a pencil and a cross show while the row is hovered
         trailingSize="row"
         trailing={
           hasTouch ? undefined : (
             <View style={styles.rowButtons} {...hoverGroup.reveal}>
-              <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name })} onPress={() => act('edit', rowKey)} />
+              {checked ? null : <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name })} onPress={() => act('edit', rowKey)} />}
               <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeNamed', { name })} onPress={() => act('remove', rowKey)} />
             </View>
           )
