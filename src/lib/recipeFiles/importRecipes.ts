@@ -17,7 +17,8 @@ export const accountRecipeLimit = 2000;
 export function recipeFromFile(found: FileRecipe, nutritionLabel: string): RecipeInput {
   if (found.exact) return found.exact;
   const { draft } = found;
-  const recipe = recipeFromDraft(draft, draft.sourceUrl);
+  // Another app's nutrition is text for the notes, not figures this app reads
+  const recipe = recipeFromDraft({ ...draft, nutrition: undefined }, draft.sourceUrl);
   const notes = [draft.notes, draft.nutrition ? `${nutritionLabel}\n${draft.nutrition}` : null].filter(Boolean).join('\n\n');
   return {
     ...recipe,
