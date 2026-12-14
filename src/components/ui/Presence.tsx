@@ -3,12 +3,17 @@ import { Easing, Platform, StyleSheet, View, type StyleProp, type ViewStyle } fr
 
 import { colors, motion, radius, spacing } from '@/theme';
 
-import { useLayoutReduceMotion } from './Appear';
+import { useLayoutReduceMotion, useReduceMotion } from './Appear';
 import { Animated } from './animated';
 
-/** Whether items just appear and vanish, without their room opening: with reduced motion, or a page without layout motion. */
-function useInstant() {
-  return useLayoutReduceMotion();
+/**
+ * Whether items just appear and vanish, without their room opening: with reduced motion, or a page without layout
+ * motion unless the list `moves`.
+ */
+function useInstant(moves = false) {
+  const still = useLayoutReduceMotion();
+  const reduce = useReduceMotion();
+  return moves ? reduce : still;
 }
 
 /** What a `Presence` item tells what is inside it: when its room is open. */
@@ -69,6 +74,12 @@ type Props = {
    * often (the grocery list's ticked items), where the usual time feels slow. Not for things that come and go by
    * themselves, which keep the one time so two at once move as one. */
   quick?: boolean;
+  /**
+   * On a page without layout motion (`StillLayout`), its items still come and go as everywhere else (rooms opening and
+   * closing): for the one list such a page keeps moving (the grocery rows added and removed). With reduced motion, or
+   * a tab out of sight, they still just show and vanish.
+   */
+  moves?: boolean;
 };
 
 /**
@@ -79,8 +90,8 @@ type Props = {
  * removed item stays mounted (the same one, not a copy) until it has gone, so the list's owner removes it right away,
  * as usual. Space between items belongs inside a node, so it moves along; never switch it on and off around the list.
  */
-export function Presence({ items, swap = false, arrive = false, quick = false }: Props) {
-  const reduce = useInstant();
+export function Presence({ items, swap = false, arrive = false, quick = false, moves = false }: Props) {
+  const reduce = useInstant(moves);
   // Only the items of the first render just show: one that comes back later under the same key (a grocery unticked
   // again) arrives like any other, or it would appear at once while what it replaces is still closing
   const [initial, setInitial] = useState(() => new Set(arrive ? [] : items.map((item) => item.key)));
@@ -112,6 +123,7 @@ export function Presence({ items, swap = false, arrive = false, quick = false }:
           enters={!initial.has(item.key) && !item.still}
           leaving={item.leaving}
           time={quick ? quickRoomTime : roomTime}
+          moves={moves}
           onGone={() => setLeaving((list) => list.filter((other) => other.key !== item.key))}
         />
       ))}
@@ -156,10 +168,10 @@ function afterArrivals(run: () => void) {
   };
 }
 
-type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: number; onGone: () => void };
+type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: number; moves: boolean; onGone: () => void };
 
-function Item({ item, enters, leaving, time, onGone }: ItemProps) {
-  const reduce = useInstant();
+function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
+  const reduce = useInstant(moves);
   const start = enters ? 0 : 1;
   // How far the room is open, and how solid the content is
   const [room] = useState(() => new Animated.Value(start));
