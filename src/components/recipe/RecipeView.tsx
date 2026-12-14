@@ -9,7 +9,7 @@ import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTime
 import { StepRow } from './StepRow';
 import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
-import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
+import { BasketIcon, ChefHatFaceIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useCookingProgress } from '@/lib/cookingProgress';
@@ -294,7 +294,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       {recipe.steps.length ? (
         <View style={styles.controls}>
           {/* Level with the servings beside it. Once on, a line says what it does */}
-          <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
+          <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
           {cooking ? (
             <Text variant="hint" style={styles.cookingHint}>
               {canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}

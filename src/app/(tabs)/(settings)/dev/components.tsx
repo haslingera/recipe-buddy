@@ -100,7 +100,7 @@ import {
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -842,15 +842,25 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.emptyState')}>
+        <Specimen name="ChefHatFaceIcon (the app icon's hat with its face) beside ChefHatIcon, at 14, 24 and 32">
+          <View style={styles.iconRow}>
+            {[14, 24, 32].map((size) => (
+              <View key={size} style={styles.iconRow}>
+                <ChefHatFaceIcon size={size} color={colors.text} />
+                <ChefHatIcon size={size} color={colors.text} />
+              </View>
+            ))}
+          </View>
+        </Specimen>
         <Specimen name="EmptyState icon">
           <Card>
-            <EmptyState icon={ChefHatIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         </Specimen>
         <Specimen name="EmptyState icon text action">
           <Card>
             <EmptyState
-              icon={ChefHatIcon}
+              icon={ChefHatFaceIcon}
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
@@ -1306,7 +1316,7 @@ function CookingCatalog() {
       </Specimen>
       <Specimen name="Toggle (default and small; the switch first, then its label)">
         <Toggle label={t('cook.mode')} value={on} onChange={setOn} />
-        <Toggle size="small" icon={ChefHatIcon} label={t('cook.mode')} value={on} onChange={setOn} />
+        <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={on} onChange={setOn} />
       </Specimen>
       <Specimen name="StepRow cooking (large type) and cooking wide (from 900px)">
         <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
@@ -1657,6 +1667,7 @@ const styles = StyleSheet.create({
   // A column as narrow as a small phone's, so a long label wraps
   narrow: { maxWidth: 300 },
   rowButtons: { flexDirection: 'row', gap: 2 },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },
