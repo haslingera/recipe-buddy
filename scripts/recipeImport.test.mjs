@@ -477,6 +477,7 @@ test('recipe files: this app\'s export reads back exactly', () => {
     language: 'en',
     // Not read back: made again when needed
     translations: { de: { card: { stamp: 'x', title: 'Zitronennudeln', tags: [], ingredients: {} } } },
+    nutrition: { ingredients: {} },
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z',
   };
@@ -485,7 +486,7 @@ test('recipe files: this app\'s export reads back exactly', () => {
   const found = readRecipeFile(bytes);
   assert.equal(found.length, 2);
   const { id: _id, createdAt: _c, updatedAt: _u, ...input } = recipe;
-  assert.deepEqual(found[0].exact, { ...input, imagePath: null, translations: {} });
+  assert.deepEqual(found[0].exact, { ...input, imagePath: null, translations: {}, nutrition: null });
   assert.deepEqual([...found[0].photo], [...photoBytes]);
   assert.equal(found[1].photo, null);
   // Zipped once more to send it
@@ -1356,4 +1357,197 @@ test('a share from another app opens the Add page; other links go on as they cam
   assert.match(redirectSystemPath({ path: 'recipebuddy://expo-sharing', initial: true }), /^\/add\?shared=\d+$/);
   assert.equal(redirectSystemPath({ path: 'https://recipe-buddy.expo.app/sent/abc', initial: false }), 'https://recipe-buddy.expo.app/sent/abc');
   assert.equal(redirectSystemPath({ path: '/recipe/1', initial: false }), '/recipe/1');
+});
+
+test('nutrition: a page gives its own figures per serving', () => {
+  const draft = recipeFromJsonLd(
+    page({
+      '@type': 'Recipe',
+      name: 'Shakshuka',
+      recipeIngredient: ['6 eggs'],
+      recipeInstructions: ['Cook.'],
+      nutrition: { '@type': 'NutritionInformation', calories: '420 kcal', proteinContent: '22 g', carbohydrateContent: '38,5 g' },
+    }),
+    url,
+  );
+  assert.deepEqual(draft.nutrition, { kcal: 420, protein: 22, carbs: 38.5, fat: 0 });
+});
+
+test('nutrition: a page without calories, or in kJ', async () => {
+  const { parseNutrition } = await import('../src/lib/recipeImport/jsonLd.ts');
+  assert.equal(parseNutrition({ proteinContent: '22 g' }), null);
+  assert.equal(parseNutrition('nice'), null);
+  assert.equal(parseNutrition({ calories: '1757 kJ' }).kcal, 420);
+  assert.equal(parseNutrition([{ calories: 300 }]).kcal, 300);
+});
+
+test('nutrition: the server checks what the app sends and reads the model', async () => {
+  const { nutritionBody, answersFrom, valuesOf } = await import('../src/lib/recipeImport/nutrition.ts');
+  assert.equal(nutritionBody({ title: 'x', lines: [] }), null);
+  assert.equal(nutritionBody({ title: 'x', lines: [{ id: 'a' }] }), null);
+  assert.deepEqual(nutritionBody({ title: 'x', lines: [{ id: 'a', line: '6 eggs' }] }).lines, [{ id: 'a', line: '6 eggs' }]);
+
+  assert.deepEqual(valuesOf('egg', 300), { kcal: 429, protein: 37.8, carbs: 2.1, fat: 28.5 });
+  assert.equal(valuesOf('unicorn', 100), null);
+
+  const asked = [
+    { id: 'a', line: '6 eggs' },
+    { id: 'b', line: '100 g feta', grams: 100 },
+    { id: 'c', line: 'oil for frying' },
+    { id: 'd', line: '1 tbsp harissa' },
+  ];
+  const answer = JSON.stringify({
+    ingredients: [
+      { id: 'a', grams: 300, food: 'Egg', en: 'the eggs', de: 'den Eiern' },
+      // The app's weight wins over the model's
+      { id: 'b', grams: 120, food: 'feta', en: 'the feta', de: 'dem Feta' },
+      { id: 'c', grams: null, food: null, en: 'the oil', de: 'dem Öl' },
+      { id: 'd', grams: 15, food: 'harissa paste', en: 'the harissa', de: 'der Harissa' },
+      { id: 'z', grams: 1, food: 'egg' },
+    ],
+  });
+  const answers = answersFrom('```json\n' + answer + '\n```', asked);
+  assert.deepEqual(answers.map((item) => item.id), ['a', 'b', 'c', 'd']);
+  assert.equal(answers[0].values.kcal, 429);
+  assert.deepEqual(answers[0].name, { en: 'the eggs', de: 'den Eiern' });
+  assert.equal(answers[1].values.kcal, 265);
+  assert.equal(answers[2].values, null);
+  // Not in the table: left out rather than guessed
+  assert.equal(answers[3].values, null);
+  assert.deepEqual(answersFrom('not json', asked), []);
+});
+
+test('nutrition: adding up, per serving, and what most of it comes from', async () => {
+  const { shownNutrition, linesToAsk, withLines, lineStamp, pageStamp, mostlyFrom, roundedValues, canEstimate } = await import(
+    '../src/lib/nutrition/nutrition.ts'
+  );
+  const ingredients = [
+    { id: 'eggs', amount: 6, unit: '', name: 'eggs' },
+    { id: 'feta', amount: 100, unit: 'g', name: 'feta' },
+    { id: 'oil', amount: 2, unit: 'tbsp', name: 'olive oil' },
+    { id: 'salt', amount: null, unit: '', name: 'salt' },
+  ];
+  const v = (kcal) => ({ kcal, protein: 1, carbs: 1, fat: 1 });
+  const entry = (ingredient, values) => ({ stamp: lineStamp(ingredient), values });
+  const recipe = {
+    servings: 4,
+    ingredients,
+    nutrition: {
+      ingredients: {
+        eggs: entry(ingredients[0], v(429)),
+        feta: entry(ingredients[1], v(264)),
+        oil: entry(ingredients[2], v(239)),
+        salt: entry(ingredients[3], v(0)),
+      },
+    },
+  };
+  assert.equal(canEstimate(recipe), true);
+  assert.equal(canEstimate({ ingredients: [ingredients[3]] }), false);
+  assert.deepEqual(linesToAsk(recipe), []);
+  const shown = shownNutrition(recipe);
+  assert.equal(shown.source, 'estimate');
+  assert.equal(shown.total.kcal, 932);
+  assert.equal(shown.perServing.kcal, 233);
+  assert.deepEqual(shown.mostlyFrom, ['eggs', 'feta']);
+  assert.deepEqual(shown.leftOut, []);
+  assert.deepEqual(roundedValues({ kcal: 1243.4, protein: 15.6, carbs: 0.4, fat: 20.5 }), { kcal: 1240, protein: 16, carbs: 0, fat: 21 });
+
+  // A changed line is asked again, and until then nothing is shown
+  const edited = { ...recipe, ingredients: [{ ...ingredients[0], amount: 4 }, ...ingredients.slice(1)] };
+  assert.deepEqual(linesToAsk(edited).map((item) => item.id), ['eggs']);
+  assert.equal(shownNutrition(edited), null);
+  const merged = { ...edited, nutrition: withLines(edited, { eggs: entry(edited.ingredients[0], v(286)) }) };
+  assert.equal(shownNutrition(merged).total.kcal, 789);
+
+  // A line that can't be weighed is left out and named
+  const frying = { ...recipe, nutrition: withLines(recipe, { oil: entry(ingredients[2], null) }) };
+  assert.deepEqual(shownNutrition(frying).leftOut, ['oil']);
+  // One without an amount ("salt, to taste") isn't named
+  const toTaste = { ...recipe, nutrition: withLines(recipe, { salt: entry(ingredients[3], null) }) };
+  assert.deepEqual(shownNutrition(toTaste).leftOut, []);
+
+  // Without servings, only the whole recipe
+  assert.equal(shownNutrition({ ...recipe, servings: null }).perServing, null);
+
+  // A page's figures while the recipe is as imported; an estimate is asked for once it changes
+  const fromPage = { ...recipe, nutrition: { page: { stamp: pageStamp(recipe), perServing: v(420) }, ingredients: {} } };
+  assert.deepEqual(shownNutrition(fromPage), { source: 'page', perServing: v(420) });
+  assert.equal(shownNutrition({ ...fromPage, servings: 2 }), null);
+
+  // One clear source, two together, or none when it's spread out
+  assert.deepEqual(mostlyFrom(ingredients, { eggs: v(600), feta: v(100), oil: v(100), salt: v(0) }, 800), ['eggs']);
+  assert.deepEqual(mostlyFrom(ingredients, { eggs: v(100), feta: v(100), oil: v(100), salt: v(100) }, 400), []);
+  // An ingredient listed twice counts as one
+  const twice = [...ingredients, { id: 'eggs2', amount: 2, unit: '', name: 'Eggs' }];
+  assert.deepEqual(mostlyFrom(twice, { eggs: v(200), feta: v(150), oil: v(150), salt: v(0), eggs2: v(150) }, 650), ['eggs']);
+});
+
+test('nutrition: the sentence under the ingredients', async () => {
+  const { nutritionSentence } = await import('../src/lib/nutrition/sentence.ts');
+  const { shownNutrition, lineStamp, pageStamp } = await import('../src/lib/nutrition/nutrition.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  const translator = (language) => (key, options = {}) =>
+    key.split('.').reduce((node, part) => node[part], translations[language]).replace(/%\{(\w+)\}/g, (_, name) => String(options[name]));
+  const format = (language) => (value) => value.toLocaleString(language === 'de' ? 'de-DE' : 'en-US');
+  const said = (recipe, language = 'en') => nutritionSentence(shownNutrition(recipe), recipe, language, translator(language), format(language));
+  // Spaces as plain ones, for reading; the app keeps a number on the line of its unit
+  const sentence = (recipe, language) => said(recipe, language).sentence.replace(/\u00a0/g, ' ');
+
+  const ingredients = [
+    { id: 'eggs', amount: 4, unit: '', name: 'eggs' },
+    { id: 'feta', amount: 150, unit: 'g', name: 'feta' },
+    { id: 'tomatoes', amount: 2, unit: 'can', name: 'chopped tomatoes' },
+    { id: 'salt', amount: null, unit: '', name: 'salt, to taste' },
+  ];
+  const v = (kcal, protein, carbs, fat) => ({ kcal, protein, carbs, fat });
+  const entry = (index, values, name) => ({ stamp: lineStamp(ingredients[index]), values, ...(name ? { name } : {}) });
+  const recipe = {
+    servings: 4,
+    ingredients,
+    sourceNote: null,
+    sourceUrl: null,
+    nutrition: {
+      ingredients: {
+        eggs: entry(0, v(572, 50, 3, 38), { en: 'the eggs', de: 'den Eiern' }),
+        feta: entry(1, v(396, 21, 6, 32), { en: 'the feta', de: 'dem Feta' }),
+        tomatoes: entry(2, v(256, 13, 59, 2)),
+        salt: entry(3, null),
+      },
+    },
+  };
+  assert.equal(
+    sentence(recipe),
+    'Per serving about 306 kcal, with 21 g protein, 17 g carbs and 18 g fat. Most of it comes from the eggs and the feta. Estimated from the ingredients.',
+  );
+  assert.equal(
+    sentence(recipe, 'de'),
+    'Pro Portion etwa 306 kcal, mit 21 g Eiweiß, 17 g Kohlenhydraten und 18 g Fett. Das meiste davon steckt in den Eiern und dem Feta. Aus den Zutaten geschätzt.',
+  );
+
+  // A line with an amount that couldn't be weighed is named, without its note
+  const vanilla = { id: 'vanilla', amount: 1, unit: '', name: 'vanilla pod, split' };
+  const withVanilla = {
+    ...recipe,
+    ingredients: [...ingredients, vanilla],
+    nutrition: { ingredients: { ...recipe.nutrition.ingredients, vanilla: { stamp: lineStamp(vanilla), values: null } } },
+  };
+  assert.match(sentence(withVanilla), /Estimated from the ingredients \(vanilla pod not counted\)\.$/);
+
+  // Without names in the language, no "most of it"; without servings, the whole recipe
+  assert.doesNotMatch(sentence({ ...recipe, servings: null }, 'en'), /Per serving/);
+  const unnamed = { ...recipe, nutrition: { ingredients: { ...recipe.nutrition.ingredients, feta: entry(1, v(396, 21, 6, 32)) } } };
+  assert.doesNotMatch(sentence(unnamed), /Most of it/);
+  assert.match(sentence({ ...recipe, servings: null }), /^The whole recipe has about 1,220 kcal/);
+
+  // A page's own figures, no "about", and where they are from
+  const fromPage = {
+    ...recipe,
+    sourceUrl: 'https://www.example.com/shakshuka',
+    sourceNote: 'www.example.com',
+    nutrition: { page: { stamp: pageStamp(recipe), perServing: v(268, 14, 14, 17) }, ingredients: {} },
+  };
+  assert.equal(sentence(fromPage), 'Per serving 268 kcal, with 14 g protein, 14 g carbs and 17 g fat.');
+  assert.equal(said(fromPage).from, 'From example.com');
+  assert.equal(said({ ...fromPage, sourceUrl: null, sourceNote: null }).from, "From the recipe's website");
+  assert.equal(said(recipe).from, null);
 });

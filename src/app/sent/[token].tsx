@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
+import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
@@ -165,6 +166,7 @@ export default function SentRecipeScreen() {
       <RecipeView
         recipe={sent.recipe}
         photo={sent.photo}
+        nutrition={{ shown: shownNutrition(sent.recipe), working: false }}
         top={note}
         tryIt={newcomer && !savedId}
         bottom={

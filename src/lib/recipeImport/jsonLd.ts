@@ -1,5 +1,6 @@
 // Reads a recipe from the schema.org/Recipe data that most recipe sites put in their pages (JSON-LD).
-// Pure code with no imports from the app, so it runs on the server (the import API route) and in tests alike.
+// Pure code with no imports from the app but types, so it runs on the server (the import API route) and in tests alike.
+import type { NutritionValues } from '@/types/recipe';
 
 /** What the import finds on a page. The app turns it into a recipe (ids, units) when it opens the draft. */
 export type ImportedDraft = {
@@ -30,6 +31,8 @@ export type ImportedDraft = {
   filled?: FilledIn;
   /** The search card in the app's languages other than the recipe's own. Only from the model. */
   cards?: Partial<Record<'de' | 'en', DraftCard>>;
+  /** The page's own nutrition per serving (schema.org `nutrition`), when it gives the calories. Only from a page's data. */
+  nutrition?: NutritionValues;
 };
 
 /**
@@ -206,6 +209,35 @@ export function unshout(text: string): string {
   return lower.slice(0, first) + lower.charAt(first).toLocaleUpperCase() + lower.slice(first + 1);
 }
 
+/** A number at the start of a nutrition value ("420 kcal", "22 g", "12,5 g", 7), or null. */
+function amountIn(value: Json): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(/^(\d+(?:[.,]\d+)?)/);
+  return match ? Number(match[1].replace(',', '.')) : null;
+}
+
+/**
+ * The page's nutrition per serving (schema.org `NutritionInformation`), only when it gives the calories (in kcal; a
+ * value in kJ is converted). Missing grams count as 0, as a page leaves out what isn't there.
+ */
+export function parseNutrition(value: Json): NutritionValues | null {
+  const info = (Array.isArray(value) ? value[0] : value) as JsonObject | undefined;
+  if (!info || typeof info !== 'object') return null;
+  let kcal = amountIn(info.calories);
+  if (kcal !== null && typeof info.calories === 'string' && /kj/i.test(info.calories)) kcal = kcal / 4.184;
+  if (kcal === null || kcal <= 0 || kcal > 10_000) return null;
+  const grams = (key: string) => {
+    const amount = amountIn(info[key]);
+    return amount !== null && amount < 2000 ? amount : 0;
+  };
+  return { kcal: Math.round(kcal), protein: grams('proteinContent'), carbs: grams('carbohydrateContent'), fat: grams('fatContent') };
+}
+
+function withNutrition(nutrition: NutritionValues | null): { nutrition?: NutritionValues } {
+  return nutrition ? { nutrition } : {};
+}
+
 /** The recipe in a page's JSON-LD, or null when there is none or it has no title, ingredients or steps to speak of. */
 export function recipeFromJsonLd(html: string, pageUrl: string): ImportedDraft | null {
   for (const block of jsonLdBlocks(html)) {
@@ -231,6 +263,7 @@ export function recipeFromJsonLd(html: string, pageUrl: string): ImportedDraft |
       ingredients,
       steps,
       imageUrl: parseImage(recipe.image, pageUrl),
+      ...withNutrition(parseNutrition(recipe.nutrition)),
     };
   }
   return null;

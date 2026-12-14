@@ -13,11 +13,13 @@ import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIco
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useCookingProgress } from '@/lib/cookingProgress';
-import { formatMinutes } from '@/lib/format';
+import { formatAmount, formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
+import type { ShownNutrition } from '@/lib/nutrition/nutrition';
+import { nutritionSentence } from '@/lib/nutrition/sentence';
 import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { shortSource, sourceLink } from '@/lib/source';
@@ -75,6 +77,11 @@ type Props = {
    * last only while the page is open, and there are no timers.
    */
   progressKey?: string;
+  /**
+   * What is in it, said in a sentence under the ingredients (src/lib/nutrition/). `shown` is worked out from the recipe
+   * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
+   */
+  nutrition?: { shown: ShownNutrition | null; working: boolean };
 };
 
 /**
@@ -82,7 +89,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey, nutrition }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -191,6 +198,31 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
+      {/* What is in it, closing the list as a cookbook's footnote does: quiet, and only where there is something to say */}
+      <Presence
+        swap
+        items={
+          nutrition?.shown
+            ? [
+                {
+                  key: 'nutrition',
+                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} />,
+                },
+              ]
+            : nutrition?.working
+              ? [
+                  {
+                    key: 'nutritionWorking',
+                    node: (
+                      <View style={styles.nutrition}>
+                        <Skeleton small lines={3} label={t('nutrition.working')} />
+                      </View>
+                    ),
+                  },
+                ]
+              : []
+        }
+      />
       {recipe.ingredients.length ? (
         // To any app: a shopping list, a note, a message. For the servings shown
         <View style={styles.share}>
@@ -532,6 +564,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   );
 }
 
+/** What is in it, closing the ingredient list; a website's own figures say where they are from on a line of their own. */
+function NutritionSentence({ sentence, from }: { sentence: string; from: string | null }) {
+  return (
+    <View style={styles.nutrition}>
+      <Text variant="hint">{sentence}</Text>
+      {from ? (
+        <Text variant="hint" style={styles.nutritionFrom}>
+          {from}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
   // Room above a timer for its halo, inside it so the room opens and closes with it
@@ -546,6 +592,8 @@ const styles = StyleSheet.create({
   // The room under a heading, which the controls and then the list come after
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
+  nutrition: { marginTop: spacing.m },
+  nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   column: { gap: spacing.l },

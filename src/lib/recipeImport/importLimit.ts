@@ -1,5 +1,5 @@
 // How often a visitor may have the language model read a recipe each day, so one stranger can't use up the model's
-// daily quota for everyone. Every import that asks the model counts; translations have a limit of their own. Runs on the server only.
+// daily quota for everyone. Every import that asks the model counts; translations and nutrition have limits of their own. Runs on the server only.
 import { supabasePublishableKey, supabaseUrl } from '../supabaseConfig';
 
 /** Model imports a day without an account (per network address), and with one. */
@@ -10,6 +10,8 @@ export const accountLimit = 40;
  * opened recipe, so this is enough to translate a whole collection and to open many recipes in a day.
  */
 const translateLimits = { anonymous: 60, account: 300 };
+/** Nutrition requests a day, counted apart too: one per recipe opened without its nutrition, or after an edit. */
+const nutritionLimits = { anonymous: 60, account: 300 };
 
 type Env = { SUPABASE_SECRET_KEY?: string };
 
@@ -40,7 +42,7 @@ async function addressOf(request: Request): Promise<string> {
  * Counts one model import for whoever sent the request and answers whether it is within today's limit. Without the
  * secret key, or when the count can't be reached, the import goes ahead: the limit only guards the quota.
  */
-export async function withinImportLimit(request: Request, env: Env, kind: 'import' | 'translate' = 'import'): Promise<boolean> {
+export async function withinImportLimit(request: Request, env: Env, kind: 'import' | 'translate' | 'nutrition' = 'import'): Promise<boolean> {
   const secret = env.SUPABASE_SECRET_KEY;
   if (!secret) {
     console.warn('Import limit off: SUPABASE_SECRET_KEY is not set');
@@ -49,8 +51,9 @@ export async function withinImportLimit(request: Request, env: Env, kind: 'impor
   try {
     const account = await accountOf(request);
     const who = account ? `account:${account}` : `address:${await addressOf(request)}`;
-    const key = kind === 'translate' ? `translate:${who}` : who;
-    const limit = kind === 'translate' ? (account ? translateLimits.account : translateLimits.anonymous) : account ? accountLimit : anonymousLimit;
+    const key = kind === 'import' ? who : `${kind}:${who}`;
+    const limits = kind === 'translate' ? translateLimits : kind === 'nutrition' ? nutritionLimits : { anonymous: anonymousLimit, account: accountLimit };
+    const limit = account ? limits.account : limits.anonymous;
     const response = await fetch(`${supabaseUrl}/rest/v1/rpc/count_import`, {
       method: 'POST',
       headers: { apikey: secret, 'content-type': 'application/json' },

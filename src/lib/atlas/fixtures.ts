@@ -13,7 +13,8 @@ import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { remember } from '@/lib/useGroceries';
 import type { SentRecipe } from '@/lib/sendRecipe';
-import type { RecipeInput } from '@/types/recipe';
+import { lineStamp, pageStamp } from '@/lib/nutrition/nutrition';
+import type { NutritionValues, RecipeInput } from '@/types/recipe';
 
 // `few` is `some` with a short grocery list (five rows), for a list that rests on the docked line
 export type AtlasData = 'none' | 'few' | 'some' | 'many';
@@ -39,6 +40,7 @@ function input(base: Partial<RecipeInput> & { title: string }, draft: Draft = { 
   return {
     language: null,
     translations: {},
+    nutrition: null,
     description: null,
     servings: null,
     prepTime: null,
@@ -55,10 +57,36 @@ function input(base: Partial<RecipeInput> & { title: string }, draft: Draft = { 
   };
 }
 
+type Line = [kcal: number, protein: number, carbs: number, fat: number] | null;
+
+/**
+ * An estimate as the model and the food table would give it, line by line in the recipe's order, so the recipe page
+ * shows its sentence without asking. `names` are what "most of it comes from" says, by line.
+ */
+function estimated(recipe: RecipeInput, lines: Line[], names: Record<number, { de: string; en: string }> = {}): RecipeInput {
+  const ingredients: NonNullable<RecipeInput['nutrition']>['ingredients'] = {};
+  recipe.ingredients.forEach((ingredient, index) => {
+    const line = lines[index];
+    const values: NutritionValues | null = line ? { kcal: line[0], protein: line[1], carbs: line[2], fat: line[3] } : null;
+    ingredients[ingredient.id] = { stamp: lineStamp(ingredient), values, ...(names[index] ? { name: names[index] } : {}) };
+  });
+  return { ...recipe, nutrition: { ingredients } };
+}
+
+/** The figures a recipe's page gave, per serving. */
+function fromPage(recipe: RecipeInput, perServing: NutritionValues): RecipeInput {
+  return { ...recipe, nutrition: { page: { stamp: pageStamp(recipe), perServing }, ingredients: {} } };
+}
+
 /** Everything filled in: photo, notes, rating, tags, steps linked to their ingredients. */
 function full(language: Language, imagePath: string): RecipeInput {
+  const recipe = estimated(
+    sampleRecipe(language, 'curry'),
+    [[239, 0, 0, 27], [60, 2, 14, 0], [9, 0, 2, 0], [13, 1, 2, 1], [552, 37, 100, 2], [788, 8, 11, 85], [68, 6, 13, 1], [44, 1, 10, 0], null],
+    { 4: { de: 'den Riesenbohnen', en: 'the butter beans' }, 5: { de: 'der Kokosmilch', en: 'the coconut milk' } },
+  );
   return {
-    ...sampleRecipe(language, 'curry'),
+    ...recipe,
     imagePath,
     tags: language === 'de' ? ['vegetarisch', 'unter der woche'] : ['vegetarian', 'weeknight'],
     notes:
@@ -72,7 +100,8 @@ function full(language: Language, imagePath: string): RecipeInput {
 /** The longest a recipe gets: a long title, groups, many ingredients and steps, a web address as its source. */
 function long(language: Language): RecipeInput {
   const de = language === 'de';
-  return input(
+  // Partly counted: the vanilla pod has no weight the model could give
+  return estimated(input(
     {
       title: de
         ? 'Omas sonntäglicher Apfel-Zimt-Schichtkuchen mit Nussbutterglasur und gerösteten Haselnüssen'
@@ -95,7 +124,11 @@ function long(language: Language): RecipeInput {
         ? ['Den Ofen auf 175 °C vorheizen und drei Springformen mit Backpapier auslegen.', 'Butter und Zucker cremig schlagen, dann die Eier einzeln unterrühren, bis die Masse hell und luftig ist.', 'Mehl, Backpulver, Salz und Zimt mischen und abwechselnd mit der Milch unterheben.', 'Den Teig auf die Formen verteilen und 25 Minuten backen, bis ein Holzstäbchen sauber herauskommt.', 'Die Äpfel schälen, würfeln und mit Zitronensaft, braunem Zucker, Vanillemark und Butter weich schmoren.', 'Die Füllung abkühlen lassen, bis sie nur noch lauwarm ist.', 'Für die Glasur die Butter bräunen, bis sie nussig duftet, dann etwas abkühlen lassen.', 'Puderzucker, Sahne und Salz unter die Nussbutter rühren.', 'Die Böden mit der Füllung stapeln und die Glasur über den Kuchen laufen lassen.', 'Mit Haselnüssen bestreuen und mindestens eine Stunde ruhen lassen.']
         : ['Heat the oven to 175 °C and line three springform tins with baking paper.', 'Beat the butter and sugar until creamy, then add the eggs one at a time until the mixture is pale and airy.', 'Mix the flour, baking powder, salt and cinnamon and fold them in, taking turns with the milk.', 'Divide the batter between the tins and bake for 25 minutes, until a skewer comes out clean.', 'Peel and dice the apples and braise them with the lemon juice, brown sugar, vanilla seeds and butter until soft.', 'Leave the filling to cool until it is only just warm.', 'For the glaze, brown the butter until it smells nutty, then let it cool a little.', 'Stir the icing sugar, cream and salt into the brown butter.', 'Stack the layers with the filling between them and pour the glaze over the cake.', 'Scatter with hazelnuts and leave to rest for at least an hour.'],
     },
-  );
+  ), [
+    [1456, 41, 305, 4], [1793, 2, 0, 203], [774, 0, 200, 0], [286, 25, 1, 19], [8, 0, 4, 0], [0, 0, 0, 0], [122, 6, 10, 7], [7, 0, 2, 0],
+    [562, 3, 149, 2], [7, 0, 2, 0], [228, 0, 59, 0], null, [215, 0, 0, 24],
+    [860, 1, 0, 97], [778, 0, 200, 0], [155, 1, 1, 16], [0, 0, 0, 0], [503, 12, 13, 49],
+  ]);
 }
 
 /** A recipe as an import would bring it, for the form's draft. */
@@ -179,7 +212,11 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
       );
     }
   }
-  recipes.shakshuka = await repository.create(sampleRecipe(language), null);
+  // With the figures its page gave
+  recipes.shakshuka = await repository.create(
+    fromPage({ ...sampleRecipe(language), sourceUrl: 'https://www.example.com/shakshuka-with-feta', sourceNote: 'www.example.com' }, { kcal: 268, protein: 14, carbs: 14, fat: 17 }),
+    null,
+  );
   recipes.bare = await repository.create(bare(language), null);
   recipes.long = await repository.create(long(language), null);
   recipes.full = await repository.create(full(language, photo), null);
