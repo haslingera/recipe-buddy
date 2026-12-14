@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, rowMarkRoom, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -592,7 +592,8 @@ const styles = StyleSheet.create({
   // The room under a heading, which the controls and then the list come after
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },
-  nutrition: { marginTop: spacing.m },
+  // As far below the last row's box as the buttons are below it: the row keeps room under its box of its own
+  nutrition: { marginTop: spacing.m - rowMarkRoom },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
