@@ -33,22 +33,25 @@ type Props = {
    * only. Its note then says where the link came from, and a cross clears it for good.
    */
   copied?: boolean;
-  /** Opened by a share from another app: what was shared goes into the field and is read at once, as if Import was pressed. */
-  shared?: boolean;
+  /**
+   * Opened by a share from another app (the Add page's `shared` parameter, new for every share): what was shared goes
+   * into the field and is read at once, as if Import was pressed.
+   */
+  shared?: string;
 };
 
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
  * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
  */
-export function LinkImportField({ copied: offerCopied = false, shared = false }: Props) {
+export function LinkImportField({ copied: offerCopied = false, shared }: Props) {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
   const repository = useRecipeRepository();
   // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   // Taken once: the page gives the field a new key for each share
-  const [sharedLink] = useState(() => (shared ? takeSharedLink() : null));
+  const [sharedLink] = useState(() => (shared ? takeSharedLink(shared) : null));
   const [url, setUrl] = useState(() =>
     sharedLink !== null
       ? sharedLink

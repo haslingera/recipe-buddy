@@ -47,7 +47,7 @@ export default function AddRecipeScreen() {
           {photoError ? <Text variant="error">{photoError}</Text> : null}
         </View>
         <Divider label={t('add.or')} />
-        <LinkImportField key={shared} copied shared={Boolean(shared)} />
+        <LinkImportField key={shared} copied shared={shared} />
       </View>
       <SheetPresence>
         {choosing ? (

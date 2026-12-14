@@ -5,9 +5,22 @@ import { Platform } from 'react-native';
 
 import { firstWebAddress } from './copiedLinkRules';
 
-/** The first web address in what was shared, or the shared text itself (so the field says it isn't a link); null if nothing. */
-export function takeSharedLink(): string | null {
+// The share last taken, by the value the Add page was opened with: asked twice for the same share (React may run a
+// state's first value twice while developing), it answers the same, as the system's copy is cleared once taken
+let last: { share: string; link: string | null } | null = null;
+
+/**
+ * The first web address in what was shared, or the shared text itself (so the field says it isn't a link); null if
+ * nothing. `share` is the value of the Add page's `shared` parameter, new for every share.
+ */
+export function takeSharedLink(share: string): string | null {
   if (Platform.OS === 'web') return null;
+  if (last?.share === share) return last.link;
+  last = { share, link: readShared() };
+  return last.link;
+}
+
+function readShared(): string | null {
   try {
     const text = getSharedPayloads()
       .filter((payload) => payload.shareType === 'text' || payload.shareType === 'url')
