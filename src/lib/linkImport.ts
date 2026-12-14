@@ -25,13 +25,14 @@ export function withScheme(text: string): string {
 }
 
 /** Asks the server to import a link. `tags` are those of the collection, for the tags it suggests. */
-export async function requestImport(url: string, tags: string[] = []): Promise<LinkImportResult> {
+/** `page`: the page as the browser showed it, handed over by the browser extension (src/lib/extensionHandoff.ts). */
+export async function requestImport(url: string, tags: string[] = [], page?: string): Promise<LinkImportResult> {
   let response: Response;
   try {
     response = await fetch('/import', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ url, tags }),
+      body: JSON.stringify(page ? { url, tags, page } : { url, tags }),
     });
   } catch {
     return { error: 'offline' };

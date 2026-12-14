@@ -1,4 +1,5 @@
-// The whole import on the server: fetch the page, read the recipe from its data, or from its text if it has none.
+// The whole import on the server: fetch the page, read the recipe from its data, or from its text if it has none. The
+// browser extension sends the page as the browser saw it (`sentPage`), so the server reads that instead of fetching.
 import { recipeFromJsonLd, type ImportedDraft } from './jsonLd';
 import { recipeFromText, reviewDraft } from './llm';
 import { fetchPage, pageImage, pageText, publicUrl, type ImportError } from './page';
@@ -23,14 +24,23 @@ type Env = {
  */
 export const defaultModel = 'gemini-3.5-flash-lite';
 
-export async function importRecipe(address: string, env: Env): Promise<ImportResult> {
+/** The most of a page the browser extension may send: its recipe data, sharing tags and text, not the whole page. */
+export const maxSentPageLength = 200_000;
+
+/**
+ * `sentPage` is the page as the person's browser showed it (the browser extension's hand-off: its recipe data, title,
+ * sharing tags and main text, as HTML). It is read like a fetched page, so a recipe behind a login or a paywall comes
+ * through, and the address is only the recipe's source.
+ */
+export async function importRecipe(address: string, env: Env, sentPage?: string): Promise<ImportResult> {
   const knownTags = env.knownTags ?? [];
   const url = publicUrl(address);
   if (!url) return { error: 'invalid_url' };
 
   const platform = socialPlatform(url);
   if (platform) {
-    const post = await readPost(platform, url);
+    // A post the browser showed: its text holds the caption, which the platform may hide from our server
+    const post = sentPage ? { caption: pageText(sentPage), imageUrl: pageImage(sentPage, url.toString()) } : await readPost(platform, url);
     if (!post) return { error: 'no_caption', reason: `${platform} showed no caption for this post` };
     if (!env.GEMINI_API_KEY) return { error: 'no_recipe_in_post', reason: 'GEMINI_API_KEY is not set' };
     if (env.withinLimit && !(await env.withinLimit())) return { error: 'limit' };
@@ -43,10 +53,14 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
   }
 
   let page: { html: string; finalUrl: string };
-  try {
-    page = await fetchPage(url);
-  } catch (error) {
-    return { error: typeof error === 'string' ? (error as ImportError) : 'unreachable' };
+  if (sentPage) {
+    page = { html: sentPage, finalUrl: url.toString() };
+  } else {
+    try {
+      page = await fetchPage(url);
+    } catch (error) {
+      return { error: typeof error === 'string' ? (error as ImportError) : 'unreachable' };
+    }
   }
 
   // The page's own recipe data comes first, as it is exact; the model only tidies and completes it

@@ -421,6 +421,8 @@ const de = {
     soon: 'Kommt bald',
     linkLabel: 'Von einem Link',
     linkHint: 'Eine Rezeptseite oder ein Beitrag auf Instagram oder TikTok. Du siehst es, bevor etwas gespeichert wird.',
+    extensionHint: 'Oder direkt von der Seite sichern, mit der %{link}.',
+    extensionLink: 'Erweiterung für\u00a0%{browser}',
     or: 'oder',
   },
   importLink: {
@@ -872,7 +874,7 @@ const de = {
       sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
-      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
+      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline', copiedLink: 'Kopierter Link', extensionHint: 'Hinweis auf die Erweiterung', extensionHintNoRecipe: 'Kein Rezept, mit Hinweis auf die Erweiterung',
       onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', translating: 'Wird übersetzt', translated: 'Übersetzt',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
@@ -1398,6 +1400,8 @@ const en: Translations = {
     soon: 'Coming soon',
     linkLabel: 'From a link',
     linkHint: 'A recipe page, or an Instagram or TikTok post. You see it before anything is saved.',
+    extensionHint: 'Or save it straight from the page with the %{link}.',
+    extensionLink: 'extension for\u00a0%{browser}',
     or: 'or',
   },
   importLink: {
@@ -1849,7 +1853,7 @@ const en: Translations = {
       sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
-      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline', copiedLink: 'Copied link',
+      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline', copiedLink: 'Copied link', extensionHint: 'Extension line', extensionHintNoRecipe: 'No recipe, with the extension line',
       onePhoto: 'One photo', fourPhotos: 'Four photos (full)', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', translating: 'Being translated', translated: 'Translated', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
