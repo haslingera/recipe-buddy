@@ -1149,6 +1149,31 @@ test('writing a line on the list: what was typed first, then the names that go o
   assert.equal(own.ghost, 'lk');
 });
 
+test('the grocery dictionary: household things and a few brands, the plain words first', async () => {
+  const { lineSuggestions } = await import('../src/lib/groceries.ts');
+  const { dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  const line = (text) => ({ text, amount: null, name: text });
+  const tabIn = (language, text) => {
+    const found = lineSuggestions([], dictionaryIn(language), line(text), []);
+    return found.rows[found.tab].name;
+  };
+  // A brand is found under its own name, in both languages
+  assert.equal(tabIn('de', 'phil'), 'Philadelphia');
+  assert.equal(tabIn('en', 'phil'), 'Philadelphia');
+  assert.equal(tabIn('de', 'uh'), 'Uhu');
+  // and never under the plain word: cream cheese stays cream cheese
+  assert.ok(!lineSuggestions([], dictionaryIn('de'), line('frischkä'), []).rows.some((row) => row.name === 'Philadelphia'));
+  // The plain words come before the brands that start the same way
+  assert.equal(tabIn('en', 'tem'), 'Tempeh');
+  assert.equal(tabIn('de', 'mag'), 'Maggi');
+  // The odd things for the house
+  assert.equal(tabIn('en', 'stick'), 'Sticky tape');
+  assert.equal(tabIn('de', 'klebe'), 'Kleber');
+  // under their American names too, offered under the dictionary's own
+  assert.equal(tabIn('en', 'cotton sw'), 'Cotton swabs');
+  assert.equal(tabIn('en', 'diap'), 'Diapers');
+});
+
 test('ticked rows stay in place while the list is open, the newest at the end', async () => {
   const { groceryRows } = await import('../src/lib/groceries.ts');
   const at = (minute) => `2026-12-01T10:0${minute}:00.000Z`;
