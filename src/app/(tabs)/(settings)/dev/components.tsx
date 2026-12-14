@@ -679,6 +679,9 @@ function Catalog() {
         <Specimen name="Divider label align=&quot;start&quot; (a section's name at the line's start: the grocery list's recently ticked off)">
           <Divider label={t('groceries.tickedSection')} align="start" />
         </Specimen>
+        <Specimen name="Divider label align=&quot;start&quot; fold (the label with a caret before it folds the section under it away: pointing right while folded, down while open; the grocery list's recently ticked off)">
+          <FoldDivider />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.inputs')}>
@@ -1762,6 +1765,13 @@ function ComposerPlayground() {
 }
 
 /** The pieces of a list one writes in, like the grocery list: the line, its suggestions, the swipe, the fold. */
+/** A labelled line that folds, with its state, for the catalog. */
+function FoldDivider() {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  return <Divider label={t('groceries.tickedSection')} align="start" fold={{ open, onToggle: () => setOpen((current) => !current) }} />;
+}
+
 function ListWritingPlayground() {
   const { t } = useLanguage();
   const [line, setLine] = useState('');

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { collectErrors, writeRecipe } from './helpers';
 
-test('items are written into the list, each a line of its own, cross off in place, fold away under a switch and come back with Undo', async ({ page }, testInfo) => {
+test('items are written into the list, each a line of its own, cross off in place, fold away under their line and come back with Undo', async ({ page }, testInfo) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
 
@@ -33,55 +33,46 @@ test('items are written into the list, each a line of its own, cross off in plac
   await expect(page.getByRole('tab', { name: 'Grocery list, 2' })).toBeVisible();
   await page.getByRole('tab', { name: /Recipes/ }).click();
   await page.getByRole('tab', { name: /Grocery list/ }).click();
-  // Then it is behind the switch just above the line to write in, off whenever the list opens
-  const fold = page.getByRole('switch', { name: 'Show recently ticked off' });
+  // Then it is folded under its labelled line after the rows still to buy, folded whenever the list opens
+  const fold = page.getByRole('button', { name: 'Recently ticked off' });
   await expect(fold).toBeVisible();
-  await expect(fold).not.toBeChecked();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
-  const docked = await line.boundingBox();
+  expect((await fold.boundingBox())!.y).toBeGreaterThan((await page.getByRole('checkbox', { name: 'Milk' }).boundingBox())!.y);
   const before = await fold.boundingBox();
-  expect(docked!.y - (before!.y + before!.height)).toBeLessThan(20);
-  // Nothing moves as the list opens: it is where it stays
-  await page.waitForTimeout(400);
-  expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  // Pressing the label unfolds the ticked rows under it; the label stays where it is
   await fold.click();
-  await expect(fold).toBeChecked();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
-  // The ticked rows follow the ones still to buy under a labelled line; the switch and the line stay where they are
-  const section = page.getByText('Recently ticked off', { exact: true });
-  await expect(section).toBeVisible();
-  expect((await section.boundingBox())!.y).toBeLessThan((await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox())!.y);
   expect((await fold.boundingBox())!.y).toBeCloseTo(before!.y, 0);
-  expect((await line.boundingBox())!.y).toBeCloseTo(docked!.y, 0);
   const [flour, milk, rule] = [
     await page.getByRole('checkbox', { name: '500 g flour' }).boundingBox(),
     await page.getByRole('checkbox', { name: 'Milk' }).boundingBox(),
     await fold.boundingBox(),
   ];
-  expect(milk!.y < flour!.y && flour!.y < rule!.y).toBe(true);
+  expect(milk!.y < rule!.y && rule!.y < flour!.y).toBe(true);
 
   // The menu's "Clear recently ticked off" takes what was ticked off away, and Undo brings it back as it was, still open
   await page.getByRole('button', { name: 'More actions' }).first().click();
   await page.getByText('Clear recently ticked off').click();
-  await expect(page.getByRole('switch', { name: /ticked off/ })).toHaveCount(0);
+  await expect(fold).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(fold).toBeChecked();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
 
-  // Unticked from the recently ticked off, it goes to the very top of the list, and the switch and its line go with
-  // the last of them
+  // Unticked from the recently ticked off, it goes to the very top of the list, and the labelled line goes with the
+  // last of them
   await page.getByRole('checkbox', { name: '500 g flour' }).click();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).not.toBeChecked();
   await expect.poll(async () => (await page.getByRole('checkbox').first().getAttribute('aria-label')) ?? (await page.getByRole('checkbox').first().textContent())).toContain('500 g flour');
-  await expect(section).toHaveCount(0);
-  await expect(page.getByRole('switch', { name: /ticked off/ })).toHaveCount(0);
-  // Ticked again it stays in its place, and is behind the switch on the next visit
+  await expect(fold).toHaveCount(0);
+  // Ticked again it stays in its place, and is folded away on the next visit
   await page.getByRole('checkbox', { name: '500 g flour' }).click();
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toBeChecked();
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: 'Milk' })).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Show recently ticked off' })).not.toBeChecked();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('checkbox', { name: '500 g flour' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

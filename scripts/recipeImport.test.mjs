@@ -1187,6 +1187,26 @@ test('what was ticked off goes after a week, and only the 30 most recent stay', 
   assert.deepEqual(staleTicked(many, now), ['i30', 'i31', 'i32']);
 });
 
+test('the recently ticked off show each name once, the last ticked', async () => {
+  const { groceryRows, staleTicked } = await import('../src/lib/groceries.ts');
+  const now = Date.parse('2026-12-10T12:00:00.000Z');
+  const hoursAgo = (hours) => new Date(now - hours * 60 * 60 * 1000).toISOString();
+  const items = [
+    grocery('Salt', null, '', { id: 'salt-old', tickedAt: hoursAgo(5) }),
+    grocery('bread', null, '', { id: 'bread', tickedAt: hoursAgo(3) }),
+    grocery('salt', 1, 'kg', { id: 'salt-new', tickedAt: hoursAgo(1) }),
+    grocery('flour', 500, 'g', { id: 'flour-a', recipeId: 'a', tickedAt: hoursAgo(2) }),
+    grocery('flour', 200, 'g', { id: 'flour-b', recipeId: 'b', tickedAt: hoursAgo(4) }),
+  ];
+  const { ticked } = groceryRows(items);
+  assert.deepEqual(ticked.map((row) => `${row.amount ?? ''}${row.name}`), ['1salt', '700flour', 'bread']);
+  assert.deepEqual(ticked[0].duplicates?.map((item) => item.id), ['salt-old']);
+  // A recipe's row is one row, not duplicates of itself
+  assert.equal(ticked[1].duplicates, undefined);
+  // Opening the list tidies the hidden ones away
+  assert.deepEqual(staleTicked(items, now), ['salt-old']);
+});
+
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {

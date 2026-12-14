@@ -10,8 +10,6 @@ import {
   Divider,
   DockedLine,
   EmptyState,
-  FoldLine,
-  foldLineMarkRoom,
   HeaderActions,
   IconButton,
   ListLine,
@@ -50,9 +48,9 @@ import { Animated } from '@/components/ui/animated';
 
 /**
  * The grocery list, written like a note on the fridge: the rows still to buy, the newest first, then what was ticked off,
- * shown below them while the switch above the line is on ("Show recently ticked off"). The line to write the next thing in
- * is docked at the bottom of the window, just above the tab bar (`DockedLine`), on every device, the switch sticky over
- * it; the list starts under the title. Pressing
+ * shown below them under a "Recently ticked off" line whose label folds them away. The line to write the next thing in
+ * is docked at the bottom of the window, just above the tab bar (`DockedLine`), on every device; the list starts under
+ * the title. Pressing
  * a row crosses it off; it stays where it is until the list is left, so a mis-tap is fixed on the spot. Holding a row
  * (with a mouse, its pencil) changes it in place. Swiping a row to the left (with a mouse, its cross) removes it, with
  * Undo. While a line is written on an on-screen keyboard, the docked line rides on it with suggestions as chips above
@@ -132,9 +130,9 @@ export default function GroceriesScreen() {
   // Each opening is a line of its own: one closing still fades out while the next opens (and takes the focus)
   const [insertCount, setInsertCount] = useState(0);
   const insertLine = useRef<ListLineRef>(null);
-  // What was ticked off is shown when its switch is on. Off whenever the list is opened
+  // What was ticked off is shown when its line is unfolded. Folded whenever the list is opened
   const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
-  // The ticked rows that came in with the switch, in order (rows ticked later just show)
+  // The ticked rows that came in as it unfolded, in order (rows ticked later just show)
   const [unfolded, setUnfolded] = useState<readonly string[]>([]);
   // While folding: how many rows go one after the other before their room closes
   const [foldingRows, setFoldingRows] = useState(0);
@@ -743,13 +741,13 @@ export default function GroceriesScreen() {
     : '';
   const undoAction = { label: t('groceries.undo'), onPress: undo };
 
-  // What was ticked off is behind the switch above the line: on, the ticked rows follow the ones still to buy, the last
-  // ticked first, under a labelled line
+  // What was ticked off follows the rows still to buy, under a labelled line that folds it away: folded whenever the
+  // list is opened, open it shows the ticked rows, the last ticked first
   const shownTicked = tickedOpen || folding ? rows.ticked : [];
   const tickedItems = shownTicked.map((entry, index) => {
     const item = row(entry);
     const at = unfolded.indexOf(entry.key);
-    // Counted from the rows still to buy: coming in, the nearest first; going, the farthest first
+    // Counted from the line: coming in, the nearest first; going, the farthest first
     const delay = (folding ? shownTicked.length - 1 - index : at < 0 ? 0 : index) * unfoldStep;
     return {
       ...item,
@@ -760,33 +758,24 @@ export default function GroceriesScreen() {
       ),
     };
   });
-  // The line between the rows still to buy and the ticked ones: a hairline with its label, as tall as a row
+  const toggleTicked = () => {
+    if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
+    else {
+      setFoldingRows(0);
+      setUnfolded(rows.ticked.map((entry) => entry.key));
+    }
+    setTickedOpen(!tickedOpen);
+  };
+  // The line between the rows still to buy and the ticked ones: a hairline with its label, as tall as a row. The label
+  // with its caret is the button that folds them (there while anything is ticked off)
   const tickedSection = {
     key: 'ticked-section',
     node: (
       <View style={styles.tickedSection}>
-        <Divider label={t('groceries.tickedSection')} align="start" />
+        <Divider label={t('groceries.tickedSection')} align="start" fold={{ open: tickedOpen, onToggle: toggleTicked }} />
       </View>
     ),
   };
-  // The switch, sticky above the line while anything is ticked off (`DockedLine bar`)
-  // Undo floats over it: while it shows the switch keeps its place unseen, so its ends don't peek out past Undo's
-  const tickedSwitch = rows.ticked.length ? (
-    <View style={removed !== null && styles.underUndo} pointerEvents={removed !== null ? 'none' : 'auto'}>
-      <FoldLine
-        label={t('groceries.tickedOff')}
-        open={tickedOpen}
-        onToggle={() => {
-          if (tickedOpen && !stillLayout) setFoldingRows(rows.ticked.length);
-          else {
-            setFoldingRows(0);
-            setUnfolded(rows.ticked.map((entry) => entry.key));
-          }
-          setTickedOpen(!tickedOpen);
-        }}
-      />
-    </View>
-  ) : undefined;
   // Nothing on the list at all (once it is known): the card, which goes as the first item comes, its room closing as
   // that row's opens
   const emptyCard =
@@ -821,16 +810,16 @@ export default function GroceriesScreen() {
         ]
       : [];
   // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
-  // dock (the line, or the switch's track over it), so the list stands as far from it as from the window's sides. The
-  // page's room for the tab bar ends with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes
-  // back. Undo floats over the switch and keeps no room
-  const overLine = (writingOnScreen ? 0 : dock.chips) + (dock.bar ? dock.bar - foldLineMarkRoom : 0);
+  // dock (the line), so the list stands as far from it as from the window's sides. The page's room for the tab bar ends
+  // with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. Undo floats over the line and
+  // keeps no room
+  const overLine = writingOnScreen ? 0 : dock.chips;
   const list = (
     <>
       {/* Rows added and removed open and close their room (the one layout motion this page keeps) */}
       <Presence moves items={[...doneLine, ...open.flatMap((entry) => (insertedUnder?.key === entry.key ? [row(entry), insertItem] : [row(entry)]))]} />
-      <Presence items={[...(shownTicked.length ? [tickedSection] : []), ...tickedItems]} quick />
-      {/* The docked line's room at the end (and the chips' and the switch's over it while they show without an
+      <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
+      {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
       <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
@@ -880,8 +869,7 @@ export default function GroceriesScreen() {
         }
         onPressPaper={() => newLine.current?.focus()}
         onHeight={setDock}
-        bar={tickedSwitch}
-        // Undo rises above the line (over the switch, or the chips)
+        // Undo rises above the line (over the chips)
         above={<Toast visible={removed !== null} inBar="row" title={removedTitle} action={undoAction} />}
       >
         {dockedLine}
@@ -961,7 +949,7 @@ function EndRoom({ height: wanted, time = roomTime, known = true }: { height: nu
 }
 
 
-// How long after the one nearer the switch each ticked row comes in as they unfold (and goes, from the far end, as they fold)
+// How long after the one nearer the line each ticked row comes in as they unfold (and goes, from the far end, as they fold)
 const unfoldStep = 10;
 /** How long the ticked rows take to go one after the other, before their room closes. */
 const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
@@ -969,8 +957,8 @@ const foldTime = (rows: number) => rows * unfoldStep + motion.quick;
 // The rows' size, and the room above and below their box
 const rowSize: ControlSize = 'default';
 const listMarkRoom = checkRowMarkRoom(rowSize);
-// Trying the list without its own layout motion: rows, rooms, the page, the dock and the tab bar jump; a tick and the
-// switch still move (`StillLayout`)
+// Trying the list without its own layout motion: rows, rooms, the page, the dock and the tab bar jump; a tick still
+// moves (`StillLayout`)
 const stillLayout = true;
 
 const styles = StyleSheet.create({
@@ -982,8 +970,6 @@ const styles = StyleSheet.create({
   doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
   // As tall as a (default size) row, so the rows' rhythm goes on through it
   tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
-  // The switch while Undo floats over it
-  underUndo: { opacity: 0 },
   // The empty card, a step under the title (its room is what closes as the first row comes)
   empty: { paddingTop: spacing.xs },
 });
