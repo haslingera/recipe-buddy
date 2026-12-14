@@ -2,7 +2,7 @@
 // links or the one last cleared or imported. Pure, so `npm test` checks it.
 
 // Characters that end a sentence around a link rather than belong to it ("Look: https://…/pasta." or "(https://…)")
-const trailingPunctuation = /[.,;:!?'"»”’)\]}>]+$/;
+const trailingPunctuation = /[.,;:!?'"»”’…)\]}>]+$/;
 
 /** The first http(s) address in a text, without the punctuation of the sentence around it; null without one. */
 export function firstWebAddress(text: string): string | null {

@@ -1304,6 +1304,7 @@ test('the link a person copied', async () => {
   assert.equal(firstWebAddress('Lemon pasta (https://example.com/pasta).'), 'https://example.com/pasta');
   assert.equal(firstWebAddress('See https://en.wikipedia.org/wiki/Pasta_(dish).'), 'https://en.wikipedia.org/wiki/Pasta_(dish)');
   assert.equal(firstWebAddress('»https://example.com/a«'), 'https://example.com/a');
+  assert.equal(firstWebAddress('Try https://example.com/pasta…'), 'https://example.com/pasta');
   assert.equal(firstWebAddress('first https://a.com/1 then https://b.com/2'), 'https://a.com/1');
   assert.equal(firstWebAddress('200 g spaghetti'), null);
   assert.equal(firstWebAddress('www.example.com'), null);

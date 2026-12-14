@@ -23,6 +23,8 @@ type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
 const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
 
 const atlasLink = 'https://www.example.com/recipes/lemon-pasta';
+// Long, so the atlas shows how a copied address is cut at the cross
+const atlasCopiedLink = 'https://www.example.com/recipes/2024/spring/lemon-pasta-with-ricotta-and-peas.html';
 
 type Props = {
   /**
@@ -43,10 +45,10 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   const repository = useRecipeRepository();
   // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   const [url, setUrl] = useState(() =>
-    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') || atlasScene('copiedLink') ? atlasLink : '',
+    atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline') ? atlasLink : atlasScene('copiedLink') ? atlasCopiedLink : '',
   );
   // The link the field holds because it was copied, while it still holds just that
-  const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasLink : null));
+  const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
   const [busy, setBusy] = useState(() => atlasScene('linkBusy'));
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
@@ -54,9 +56,10 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   // Only into an empty field: what the person typed is never replaced
   const copied = useCopiedLink(
     offerCopied,
-    () => !url.trim(),
+    // An empty field, or one that still holds only an earlier copied link (a newer one replaces it)
+    () => !busy && (!url.trim() || url === fromClipboard),
     (link) => {
-      if (url.trim()) return;
+      if (busy || (url.trim() && url !== fromClipboard)) return;
       setUrl(link);
       setFromClipboard(link);
     },
@@ -73,6 +76,7 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   }
 
   function clearCopied() {
+    if (busy) return;
     if (fromClipboard) setUsedLink(fromClipboard);
     setPasteDeclined(true);
     setUrl('');
@@ -144,9 +148,10 @@ export function LinkImportField({ copied: offerCopied = false }: Props) {
   const note = busy
     ? t('importLink.readingHint')
     : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
-  const trailing = busy ? undefined : holdsCopied ? (
+  // The cross stays while reading (pressing it does nothing then), so the text keeps its room and doesn't jump
+  const trailing = holdsCopied ? (
     <IconButton size="small" tone="muted" icon={XIcon} label={t('importLink.clear')} onPress={clearCopied} />
-  ) : copied.canPaste && !pasteDeclined && !url ? (
+  ) : !busy && copied.canPaste && !pasteDeclined && !url ? (
     <PasteButton onPaste={takePasted} />
   ) : undefined;
   const button = (
