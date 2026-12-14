@@ -1,6 +1,14 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Dimensions, Platform, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import {
+  Dimensions,
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, controlHeight, pagePadding, radius, roomyTitle, spacing, textStyles } from '@/theme';
@@ -10,7 +18,8 @@ import { Button } from './Button';
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import type { SelectionProps } from './FloatingAction';
 import { Animated } from './animated';
-import { setFloatingOnSheet, useFloatingDockRoom } from './floating';
+import { setFloatingOnSheet, useFloatingDockRoom, useKeyboardInset, useKeyboardShown } from './floating';
+import { roomCurve, roomTime } from './Presence';
 
 /** What a tab's own page shows in its roomy title. */
 export type RoomyTitleProps = {
@@ -112,7 +121,7 @@ function useScrollAnimation(ref: RefObject<unknown>, name: string | null, from: 
 }
 
 /** Whether the content is on a roomy page's sheet, and how tall the sheet's part over the line is (to centre in it). */
-const SheetContext = createContext<{ centre: number } | null>(null);
+const SheetContext = createContext<{ centre: Animated.Value; shown: (on: boolean) => void } | null>(null);
 
 /** True on a roomy page's sheet: a list there has no rule under its last row. */
 export function useOnSheet() {
@@ -125,8 +134,14 @@ export function useOnSheet() {
  */
 export function SheetCentre({ children }: { children: ReactNode }) {
   const sheet = useContext(SheetContext);
+  // While it shows, the page has nothing to scroll to with the keyboard up
+  useEffect(() => {
+    if (!sheet) return;
+    sheet.shown(true);
+    return () => sheet.shown(false);
+  }, [sheet]);
   if (!sheet) return <>{children}</>;
-  return <View style={[styles.centre, { minHeight: sheet.centre }]}>{children}</View>;
+  return <Animated.View style={[styles.centre, { minHeight: sheet.centre }]}>{children}</Animated.View>;
 }
 
 // The page that shows now lets the docked line reveal its list: with the keyboard up, the room above the title goes
@@ -148,8 +163,11 @@ export function useRoomyTitle({
   barRoom,
   sheetStyle,
   startFolded = false,
+  nativeFold = false,
 }: {
   enabled: boolean;
+  /** The scroll view sends its scroll to `scrollY` on the native side (`Animated.event`, native driver). */
+  nativeFold?: boolean;
   startFolded?: boolean;
   /** The page's scroll view, to glide it to either end of the fold. */
   scroll: RefObject<{ scrollTo: (options: { y: number; animated?: boolean }) => void } | null>;
@@ -164,21 +182,47 @@ export function useRoomyTitle({
   const dockRoom = useFloatingDockRoom();
   const geometry = useRoomyGeometry();
   const reduce = useLayoutReduceMotion();
+  const keyboard = useKeyboardShown();
+  // On iOS and Android the keyboard covers the window; a browser makes the window itself shorter (`viewport`)
+  const covered = useKeyboardInset();
   const offset = useRef(0);
   const [folded, setFolded] = useState(false);
-  // How far the title has folded, 0 to 1: it follows the scroll over the last stretch before it reaches the bar, so
-  // it shrinks under the finger and stops wherever the list stops (no snapping to either end)
-  const [progress] = useState(() => new Animated.Value(0));
-  // How far the title's line is moved down from where the sticky bar holds it, so it stays centred over the sheet's edge
-  const [drop] = useState(() => new Animated.Value(0));
-  const { folded: foldEnd, foldStart } = geometry;
-  const path = foldPath(geometry);
-  // Where the browser runs the fold itself (`scrollTimeline`) nothing is moved from here
-  const place = (y: number) => {
-    if (scrollTimeline) return;
-    progress.setValue(Math.min(1, Math.max(0, (y - path.start) / path.span)));
-    drop.setValue(path.drop(y));
-  };
+  // The scroll, which the title's fold follows (`RoomyBar`): on iOS and Android moved there by the scroll itself
+  // (`nativeFold`, Animated's native driver), so the title keeps step with the list; where the browser runs the fold
+  // (`scrollTimeline`) it isn't needed
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const { folded: foldEnd, foldStart, room } = geometry;
+  // The scroll view's height as it is now: shorter in a browser while the keyboard is up
+  const [viewport, setViewport] = useState(geometry.window);
+  // How tall the page's own content on the sheet is, to know whether it fits over the keyboard
+  const [listHeight, setListHeight] = useState(0);
+
+  // With the keyboard up the page stands where the fold starts (the room above the title gone): what shows of the sheet
+  // reaches from there to the line on the keyboard. At rest, from the room's foot to what floats at the window's foot
+  const sheetTopAtFoldStart = room - foldStart;
+  const overKeyboard = viewport - covered - dockRoom - sheetTopAtFoldStart - roomyTitle.sheetPad;
+  const atRest = viewport - room - roomyTitle.sheetPad - barRoom - dockRoom;
+  const centre = Math.max(0, keyboard ? overKeyboard : atRest);
+  // An empty state, or a list that fits over the keyboard, doesn't scroll while it is up: there is nothing more to see
+  const [empty, setEmpty] = useState(false);
+  // Held once the page has glided to where the fold starts (held earlier, it would stop the glide on its way)
+  const [arrived, setArrived] = useState(false);
+  const still = keyboard && arrived && (empty || listHeight <= overKeyboard + 1);
+
+  // An empty state glides to the middle of what shows, as the page glides to where the fold starts
+  const [centreValue] = useState(() => new Animated.Value(centre));
+  const keyboardSeen = useRef(keyboard);
+  useEffect(() => {
+    const moving = keyboardSeen.current !== keyboard;
+    keyboardSeen.current = keyboard;
+    if (!moving || reduce) {
+      centreValue.setValue(centre);
+      return;
+    }
+    const glide = Animated.timing(centreValue, { toValue: centre, duration: roomTime, easing: roomCurve, useNativeDriver: false });
+    glide.start();
+    return () => glide.stop();
+  }, [centre, keyboard, reduce, centreValue]);
 
   useEffect(() => {
     if (!enabled || !startFolded) return;
@@ -202,12 +246,35 @@ export function useRoomyTitle({
       };
     }, [enabled, foldStart, reduce, scroll]),
   );
+  // A tab is at rest each time one comes back to it: as its tab is left (while its own page is the one on top, so a
+  // recipe opened from it and closed again still finds the list where it was), the page goes back to its top unseen
+  const navigation = useNavigation();
+  useEffect(() => {
+    if (!enabled) return;
+    const tab = navigation.getParent();
+    if (!tab) return;
+    return tab.addListener('blur', () => {
+      if (navigation.getState()?.index !== 0) return;
+      offset.current = 0;
+      scroll.current?.scrollTo({ y: 0, animated: false });
+    });
+  }, [enabled, navigation, scroll]);
+
+  const [sheetValue] = useState(() => ({ centre: centreValue, shown: setEmpty }));
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    offset.current = event.nativeEvent.contentOffset.y;
+    setArrived(Math.abs(offset.current - foldStart) < 2);
+    if (!nativeFold && !scrollTimeline) scrollY.setValue(offset.current);
+    // Folded once the title is in the bar (what reads the bar's title, e.g. the selection's count)
+    setFolded(offset.current >= foldEnd);
+  };
 
   return {
     geometry,
     folded,
-    progress,
-    drop,
+    scrollY,
+    onScroll,
+    onLayout: (event: LayoutChangeEvent) => setViewport(event.nativeEvent.layout.height),
     scrollProps: enabled
       ? {
           // These pages draw their own bar: the content starts at the screen's top
@@ -215,29 +282,29 @@ export function useRoomyTitle({
           // Every scroll position, so the fold keeps up with the list on a fast screen (the web drops events under 16ms)
           scrollEventThrottle: 1,
           stickyHeaderIndices: [1],
-          onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-            offset.current = event.nativeEvent.contentOffset.y;
-            place(offset.current);
-            // Folded once the title is in the bar (what reads the bar's title, e.g. the selection's count)
-            setFolded(offset.current >= foldEnd);
-          },
+          scrollEnabled: !still,
         }
       : {},
     // The scroll view's own children (not one fragment), so the bar can be its sticky second child
-    content: (bar: ReactNode, children: ReactNode) => [
+    content: (bar: ReactNode, children: ReactNode, end?: ReactNode) => [
       <View key="room" style={{ height: geometry.stick }} />,
       <View key="bar">{bar}</View>,
       <View key="under" style={{ height: Math.max(0, geometry.room - geometry.stick - geometry.barHeight) }} />,
-      <SheetContext.Provider key="sheet" value={{ centre: geometry.window - geometry.room - roomyTitle.sheetPad - barRoom - dockRoom }}>
+      <SheetContext.Provider key="sheet" value={sheetValue}>
           <View
             style={[
               styles.sheet,
-              // Long enough that every page can fold its title, however short its list
-              { minHeight: geometry.window + foldEnd - geometry.room, paddingBottom: bottom },
+              // Long enough that every page can fold its title, however short its list (as tall as the window is now:
+              // with the keyboard up in a browser, no further than that)
+              { minHeight: viewport + foldEnd - geometry.room, paddingBottom: bottom },
               sheetStyle,
             ]}
           >
-            {children}
+            <View style={styles.sheetContent} onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}>
+              {children}
+            </View>
+            {/* What the page keeps after its list (a room for what floats): not part of what has to fit */}
+            {end}
           </View>
         </SheetContext.Provider>,
     ],
@@ -252,8 +319,7 @@ export function useRoomyTitle({
 export function RoomyBar({
   geometry,
   folded,
-  progress,
-  drop,
+  scrollY,
   title,
   menu,
   trailing,
@@ -261,15 +327,22 @@ export function RoomyBar({
 }: RoomyTitleProps & {
   geometry: Geometry;
   folded: boolean;
-  /** How far it has folded, following the scroll (`useRoomyTitle`); without it, `folded` sets it at either end. */
-  progress?: Animated.Value;
-  /** How far the title's line is moved down while it folds, to stay centred over the sheet's edge (`useRoomyTitle`). */
-  drop?: Animated.Value;
+  /** The page's scroll (`useRoomyTitle`), which the fold follows; without it, `folded` sets it at either end. */
+  scrollY?: Animated.Value;
   selection?: { cancelWidth?: number } | null;
 }) {
   const [fixed] = useState(() => new Animated.Value(folded ? 1 : 0));
   useEffect(() => fixed.setValue(folded ? 1 : 0), [folded, fixed]);
-  const fold = progress ?? fixed;
+  const path = foldPath(geometry);
+  // How far it has folded (0 to 1), and how far its line is moved down to stay centred over the sheet's edge: both
+  // straight lines over the scroll, so the native driver can follow them
+  const fold = scrollY
+    ? scrollY.interpolate({ inputRange: [path.start, path.start + path.span], outputRange: [0, 1], extrapolate: 'clamp' })
+    : fixed.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const drop =
+    scrollY && path.stick > path.start && path.end > path.stick
+      ? scrollY.interpolate({ inputRange: [path.start, path.stick, path.end], outputRange: [0, path.peak, 0], extrapolate: 'clamp' })
+      : null;
   const small = roomyTitle.smallTitle / textStyles.title.fontSize;
   // While selecting, Cancel is at the bar's start (`RoomySelection`): the folded count sits after it
   const shift = selection ? (selection.cancelWidth ?? 0) + spacing.xs : 0;
@@ -279,8 +352,7 @@ export function RoomyBar({
   const left = (width * (1 - small)) / 2;
 
   // On the web, a live page's fold runs along its scroll in the browser (`scrollTimeline`); the same path as below
-  const css = scrollTimeline && progress !== undefined;
-  const path = foldPath(geometry);
+  const css = scrollTimeline && scrollY !== undefined;
   const x = Math.round((shift - left) * 100) / 100;
   const titleName = css ? `roomy-fold-${x}-${Math.round(small * 1000)}`.replace(/\./g, '_') : null;
   const peak = Math.round(path.peak * 100) / 100;
@@ -384,7 +456,7 @@ const styles = StyleSheet.create({
     // No line round it: the step from the page's beige to the sheet's cream is its edge
     paddingTop: roomyTitle.sheetPad,
     paddingHorizontal: pagePadding,
-    gap: spacing.m,
   },
+  sheetContent: { gap: spacing.m },
   centre: { justifyContent: 'center' },
 });

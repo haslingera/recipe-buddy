@@ -343,6 +343,24 @@ export function useKeyboardShown(): boolean {
   return Platform.OS === 'web' ? touch && webUp : shown;
 }
 
+/**
+ * How much of the window the on-screen keyboard covers, on iOS and Android (where the window keeps its height and the
+ * keyboard lies over it). A browser makes the window itself shorter instead: there this is 0.
+ */
+export function useKeyboardInset(): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const show = KeyboardEvents.addListener('keyboardWillShow', (event) => setInset(event.height >= thinKeyboard ? event.height : 0));
+    const hide = KeyboardEvents.addListener('keyboardWillHide', () => setInset(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return inset;
+}
+
 // How long after the last sheet went the keyboard is asked about again: its way down is over by then
 const sheetGoneSettle = 400;
 

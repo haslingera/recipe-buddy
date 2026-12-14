@@ -1,6 +1,14 @@
 import { Stack } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewProps,
+} from 'react-native';
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -78,8 +86,14 @@ export function Screen({
   // A roomy page glides to where its fold starts while the docked line has the keyboard (the room above the title goes,
   // the title stays large), to its very top without it
   const collapsing = useCollapsingTitle({ glideKey, glideTo: roomyOn && keyboard ? () => foldStart : undefined });
+  // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
+  // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)
+  const lifting = liftWithKeyboard && Platform.OS === 'ios';
+  // On iOS and Android a roomy page's scroll reaches its title's fold on the native side, in step with the list
+  const nativeFold = roomyOn && Platform.OS !== 'web' && !lifting;
   const roomyTitle = useRoomyTitle({
     enabled: roomyOn,
+    nativeFold,
     startFolded: roomy?.startFolded,
     scroll: collapsing.scrollProps.ref,
     bottom: typeof pageEnd === 'number' ? pageEnd : floating ? layout.room(floating) : 0,
@@ -94,12 +108,9 @@ export function Screen({
   useEffect(() => {
     lift.value = docked ? docked + spacing.l - room : -100000;
   }, [docked, room, lift]);
-  // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
-  // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)
-  const lifting = liftWithKeyboard && Platform.OS === 'ios';
   // Lifting moves the scroll position along with the keyboard on the UI thread, so nothing is laid out again per frame.
   // Only at the page's end: a page read from its top (the grocery list, whose newest rows are there) stays where it is
-  const Scroller = lifting ? KeyboardChatScrollView : ScrollView;
+  const Scroller = lifting ? KeyboardChatScrollView : nativeFold ? Animated.ScrollView : ScrollView;
   const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'whenAtEnd' as const } : {};
 
   const end = (
@@ -109,9 +120,30 @@ export function Screen({
       {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     collapsing.scrollProps.onScroll(event);
-    roomyTitle.scrollProps.onScroll?.(event);
+    if (roomyOn) roomyTitle.onScroll(event);
+  };
+  // The newest handler, for the native scroll event made once
+  const latest = useRef(onScrollJs);
+  useEffect(() => {
+    latest.current = onScrollJs;
+  });
+  const { scrollY } = roomyTitle;
+  const nativeOnScroll = useMemo(
+    () =>
+      // The listener reads the ref only as a scroll comes, never while rendering
+      // eslint-disable-next-line react-hooks/refs
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+        listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => latest.current(event),
+      }),
+    [scrollY],
+  );
+  const onScroll = nativeFold ? nativeOnScroll : onScrollJs;
+  const onLayout = (event: LayoutChangeEvent) => {
+    collapsing.scrollProps.onLayout(event);
+    if (roomyOn) roomyTitle.onLayout(event);
   };
 
   return (
@@ -138,6 +170,7 @@ export function Screen({
             {...collapsing.scrollProps}
             {...roomyTitle.scrollProps}
             onScroll={onScroll}
+            onLayout={onLayout}
             {...props}
           >
             {roomyOn && roomy
@@ -146,14 +179,11 @@ export function Screen({
                     {...roomy}
                     geometry={roomyTitle.geometry}
                     folded={roomyTitle.folded}
-                    progress={roomyTitle.progress}
-                    drop={roomyTitle.drop}
+                    scrollY={roomyTitle.scrollY}
                     selection={selection ? { cancelWidth } : null}
                   />,
-                  <>
-                    {children}
-                    {end}
-                  </>,
+                  children,
+                  end,
                 )
               : (
                   <>
