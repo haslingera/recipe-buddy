@@ -2,8 +2,9 @@
 // happy face, on terracotta.
 // Run it after changing the drawing: `npm run icons`. It writes the PNGs into assets/ (see `targets`).
 //
-// The hat takes 44/64 of the icon's square, as approved in docs/mocks/browser-extension.html. Its lines are the kit's
-// 1.9; the face (closed, happy eyes and a smile) is drawn finer, 1.2, so it reads as a face at home screen size.
+// The hat takes 44/64 of the icon's square, as approved in docs/mocks/browser-extension.html. Its lines are 1.5
+// (Solar's own weight, lighter than the kit's 1.9, which is tuned for 24px buttons); the face (closed, happy eyes and a
+// smile) is drawn finer still, 1.0, so it reads as a face at home screen size.
 // On Android the launcher shows only the middle 72 of the adaptive icon's 108dp, so there the hat is that share of the
 // visible part.
 import { chromium } from 'playwright';
@@ -19,7 +20,7 @@ const hat = `
   <path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584"/>
   <path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7"/>
   <path stroke-linejoin="round" d="M5 18H19"/>
-  <g stroke-width="1.2" stroke-linejoin="round">
+  <g stroke-width="1" stroke-linejoin="round">
     <path d="M8.4 11.4Q9.6 10.2 10.8 11.4"/>
     <path d="M13.2 11.4Q14.4 10.2 15.6 11.4"/>
     <path d="M10.2 13.9Q12 15.3 13.8 13.9"/>
@@ -40,7 +41,7 @@ function icon({ size, share, color, background = null, radius = 0 }) {
     : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fill}
     <svg x="${offset}" y="${offset}" width="${box}" height="${box}" viewBox="0 0 24 24" fill="none" stroke="${color}"
-      stroke-width="1.9" stroke-linecap="round">${hat}</svg></svg>`;
+      stroke-width="1.5" stroke-linecap="round">${hat}</svg></svg>`;
 }
 
 const targets = [
