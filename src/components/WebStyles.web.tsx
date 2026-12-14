@@ -66,6 +66,14 @@ body {
 [data-presence-item="true"]:has(:focus-visible) {
   z-index: 1;
 }
+/* A control that shows its state on one part only (FoldLabel: the caret's round mark): the ring goes round that part */
+[data-focus-ring="mark"]:focus-visible {
+  outline: none;
+}
+[data-focus-ring="mark"]:focus-visible [data-focus-mark="true"] {
+  outline: ${ring.width}px solid ${colors.accent};
+  outline-offset: ${ring.offset}px;
+}
 [data-focus-ring="inset"]:focus-visible {
   outline-offset: ${ring.insetOffset}px;
   border-radius: ${frameInnerRadius}px;

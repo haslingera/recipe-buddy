@@ -31,6 +31,7 @@ export {
   useRegisterFloatingStill,
 } from './floating';
 export { FormSection } from './FormSection';
+export { FoldLabel } from './FoldLabel';
 export { FoldLine, foldLineMarkRoom } from './FoldLine';
 export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';

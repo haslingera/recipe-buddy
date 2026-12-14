@@ -36,14 +36,12 @@ type Props = {
   fit?: boolean;
   /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
   wide?: boolean;
-  /** For a button that shows or hides something (e.g. a section it folds): whether it is shown, read out as expanded or collapsed. */
-  expanded?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, expanded, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, style, ref }: Props) {
   const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -57,7 +55,6 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       accessibilityRole="button"
       disabled={disabled || busy}
       accessibilityState={{ disabled: disabled || busy, busy }}
-      aria-expanded={expanded}
       onPress={withTap(onPress)}
       hitSlop={metrics.hitSlop}
       style={(state) => {

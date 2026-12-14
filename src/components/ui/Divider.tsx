@@ -2,9 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/theme';
 
-import { Button } from './Button';
-import { CaretDownIcon, CaretRightIcon } from './icons';
-import { controlMetrics } from './size';
+import { FoldLabel } from './FoldLabel';
 import { Text } from './Text';
 
 type Props = {
@@ -15,8 +13,8 @@ type Props = {
   /** With a `label`: `start` puts it at the line's start, as a section's name (the grocery list's "Recently ticked off"). */
   align?: 'center' | 'start';
   /**
-   * With `align="start"`: the label is a small text `Button` that folds the section under it away, its caret before it
-   * (pointing right while folded, down while open) on the line's start, where a list's boxes are.
+   * With `align="start"`: the label folds the section under it away (`FoldLabel`: a muted caret in the column of a
+   * list's boxes, then the name; only the caret shows hover, pressed and focus).
    */
   fold?: { open: boolean; onToggle: () => void };
 };
@@ -31,15 +29,7 @@ export function Divider({ tight = false, label, align = 'center', fold }: Props)
       <View style={styles.labelled}>
         {align === 'center' ? <View style={[styles.line, styles.grow]} /> : null}
         {fold && align === 'start' ? (
-          <Button
-            variant="text"
-            size="small"
-            icon={fold.open ? CaretDownIcon : CaretRightIcon}
-            label={label}
-            expanded={fold.open}
-            onPress={fold.onToggle}
-            style={styles.fold}
-          />
+          <FoldLabel label={label} open={fold.open} onToggle={fold.onToggle} />
         ) : (
           <Text variant="hint">{label}</Text>
         )}
@@ -50,13 +40,9 @@ export function Divider({ tight = false, label, align = 'center', fold }: Props)
   return <View accessibilityRole="none" style={[styles.line, !tight && styles.spaced]} />;
 }
 
-// The button's pill sits outside its caret and words, so the caret starts on the line's start
-const foldPadding = controlMetrics('small').padding;
-
 const styles = StyleSheet.create({
   line: { height: 1, backgroundColor: colors.border },
   spaced: { marginVertical: spacing.s },
   labelled: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   grow: { flex: 1 },
-  fold: { marginStart: -foldPadding, marginEnd: -foldPadding + spacing.xs },
 });
