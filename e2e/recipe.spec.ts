@@ -161,3 +161,34 @@ test('what is in a recipe is said under its ingredients, worked out once and kep
   expect(asked).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("the menu shows each ingredient's calories for the servings shown, and hides them again", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/nutrition', async (route) => {
+    const { lines } = route.request().postDataJSON() as { lines: { id: string; line: string }[] };
+    const kcal: Record<string, number> = { 'olive oil': 239, onion: 60, 'coconut milk': 788 };
+    const ingredients = lines.map(({ id, line }) => {
+      const food = Object.keys(kcal).find((name) => line.includes(name));
+      return { id, values: food ? { kcal: kcal[food], protein: 1, carbs: 1, fat: 1 } : null };
+    });
+    await route.fulfill({ json: { ingredients } });
+  });
+  await writeRecipe(page);
+  await expect(page.getByText(/^Per serving about/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'More actions' }).first().click();
+  await page.getByRole('menuitem', { name: 'Show calories per ingredient' }).click();
+  await expect(page.getByText('239\u00a0kcal', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,087\u00a0kcal for 2 servings')).toBeVisible();
+
+  // For the servings shown, like the amounts
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByText('1,182\u00a0kcal', { exact: true })).toBeVisible();
+  await expect(page.getByText('1,631\u00a0kcal for 3 servings')).toBeVisible();
+
+  await page.getByRole('button', { name: 'More actions' }).first().click();
+  await page.getByRole('menuitem', { name: 'Hide calories per ingredient' }).click();
+  await expect(page.getByText('1,182\u00a0kcal', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/kcal for 3 servings/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

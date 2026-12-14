@@ -632,6 +632,12 @@ const de = {
     fromPage: 'Von %{site}',
     fromPageUnnamed: 'Von der Webseite des Rezepts',
     working: 'Nährwerte werden geschätzt …',
+    showPerIngredient: 'Kalorien je Zutat zeigen',
+    hidePerIngredient: 'Kalorien je Zutat ausblenden',
+    kcal: '%{kcal}\u00a0kcal',
+    total: '%{kcal}\u00a0kcal für %{count} Portionen',
+    totalOne: '%{kcal}\u00a0kcal für 1 Portion',
+    totalWhole: '%{kcal}\u00a0kcal für das ganze Rezept',
   },
   detail: {
     addedBy: 'Hinzugefügt von %{name}',
@@ -891,7 +897,7 @@ const de = {
     states: {
       list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
       onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
-      blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt',
+      blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
       notesSheet: 'Notizen schreiben', cookbooksSheet: 'Zu Kochbüchern', addRecipesSheet: 'Rezepte ins Kochbuch', selecting: 'Mehrere ausgewählt', deleteCookbooks: 'Kochbücher löschen', sendSheet: 'Rezept senden', recipeGone: 'Rezept weg',
       cookbookSome: 'Ein paar Rezepte', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
@@ -1626,6 +1632,12 @@ const en: Translations = {
     fromPage: 'From %{site}',
     fromPageUnnamed: "From the recipe's website",
     working: 'Estimating nutrition…',
+    showPerIngredient: 'Show calories per ingredient',
+    hidePerIngredient: 'Hide calories per ingredient',
+    kcal: '%{kcal}\u00a0kcal',
+    total: '%{kcal}\u00a0kcal for %{count} servings',
+    totalOne: '%{kcal}\u00a0kcal for 1 serving',
+    totalWhole: '%{kcal}\u00a0kcal for the whole recipe',
   },
   detail: {
     addedBy: 'Added by %{name}',
@@ -1885,7 +1897,7 @@ const en: Translations = {
     states: {
       list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkOffline: 'Offline', copiedLink: 'Copied link',
       onePhoto: 'One photo', fourPhotos: 'Four photos (full)', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
-      blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', fromPhotos: 'From photos',
+      blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
       notesSheet: 'Writing a note', cookbooksSheet: 'Add to cookbooks', addRecipesSheet: 'Recipes into a cookbook', selecting: 'Several selected', deleteCookbooks: 'Deleting cookbooks', sendSheet: 'Send recipe', recipeGone: 'Recipe gone',
       cookbookSome: 'A few recipes', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
