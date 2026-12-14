@@ -1165,10 +1165,26 @@ test('the grocery dictionary: household things and a few brands, the plain words
   assert.ok(!lineSuggestions([], dictionaryIn('de'), line('frischkä'), []).rows.some((row) => row.name === 'Philadelphia'));
   // The plain words come before the brands that start the same way
   assert.equal(tabIn('en', 'tem'), 'Tempeh');
-  assert.equal(tabIn('de', 'mag'), 'Maggi');
+  assert.equal(tabIn('de', 'mag'), 'Magermilch');
+  assert.equal(tabIn('de', 'magg'), 'Maggi');
   // The odd things for the house
   assert.equal(tabIn('en', 'stick'), 'Sticky tape');
   assert.equal(tabIn('de', 'klebe'), 'Kleber');
+  // A brand only in the language where it's said: Sellotape in English, Tixo in German
+  const has = (language, name) => dictionaryIn(language).some((word) => word.name === name);
+  assert.ok(has('en', 'Sellotape') && !has('de', 'Sellotape'));
+  assert.ok(has('de', 'Tixo') && !has('en', 'Tixo'));
+  assert.ok(has('de', 'Tempo') && !has('en', 'Tempo'));
+  // and a thing only where it's sold: Spekulatiusgewürz isn't mixed spice
+  assert.ok(has('en', 'Mixed spice') && has('de', 'Spekulatiusgewürz') && !has('de', 'Mixed spice'));
+  // What no market buys is gone; what is rare comes after the common words ("mor": Mortadella before Morels)
+  assert.ok(!has('en', 'Kalettes') && !has('en', 'Nivea') && !has('de', 'Nivea'));
+  assert.equal(tabIn('en', 'mor'), 'Mortadella');
+  // Regional names find their entry, written as typed
+  const offered = (language, text) => lineSuggestions([], dictionaryIn(language), line(text), []).rows.map((row) => row.name);
+  assert.ok(offered('en', 'garbanzo').includes('Garbanzo beans'));
+  assert.ok(offered('de', 'kren').includes('Kren'));
+  assert.ok(offered('de', 'rüebli').includes('Rüebli'));
   // under their American names too, offered under the dictionary's own
   assert.equal(tabIn('en', 'cotton sw'), 'Cotton swabs');
   assert.equal(tabIn('en', 'diap'), 'Diapers');
@@ -1246,7 +1262,7 @@ test('a plain name comes before the longer ones made from it, a plural ending or
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {
-    const names = groceryDictionary.map((entry) => entry[language].toLocaleLowerCase());
+    const names = groceryDictionary.flatMap((entry) => (entry[language] === null ? [] : [entry[language].toLocaleLowerCase()]));
     assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), [], language);
     // Another name is never an entry of its own
     const others = dictionaryIn(language).flatMap((word) => word.also.map((name) => name.toLocaleLowerCase()));
