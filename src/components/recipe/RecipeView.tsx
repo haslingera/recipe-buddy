@@ -81,7 +81,7 @@ type Props = {
    * What is in it, said in a sentence under the ingredients (src/lib/nutrition/). `shown` is worked out from the recipe
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
-  nutrition?: { shown: ShownNutrition | null; working: boolean };
+  nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
 };
 
 /**
@@ -160,6 +160,22 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
   const converted = quantities.some((quantity) => quantity.converted) || names.some((name, index) => name !== recipe.ingredients[index].name);
 
+  // Each ingredient's calories for the servings shown, and what they come to, while the menu has them shown
+  const estimate = nutrition?.shown?.source === 'estimate' ? nutrition.shown : null;
+  const perIngredient = Boolean(nutrition?.perIngredient && estimate);
+  const kcalText = (kcal: number) => t('nutrition.kcal', { kcal: formatAmount(Math.round(kcal * factor), language) });
+  const ingredientKcal = (id: string) => {
+    // None for a line that couldn't be weighed, nor for one that has next to none (salt)
+    const values = estimate?.byIngredient[id];
+    return values && Math.round(values.kcal * factor) > 0 ? kcalText(values.kcal) : null;
+  };
+  const totalText =
+    perIngredient && estimate
+      ? recipe.servings && shownServings
+        ? t(shownServings === 1 ? 'nutrition.totalOne' : 'nutrition.total', { kcal: formatAmount(Math.round(estimate.total.kcal * factor), language), count: shownServings })
+        : t('nutrition.totalWhole', { kcal: formatAmount(Math.round(estimate.total.kcal), language) })
+      : null;
+
   const ingredients = (
     <View>
       <Text variant="heading" style={styles.section}>
@@ -192,6 +208,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             label={shownIngredientName(names[index], Boolean(quantities[index].text))}
             checked={Boolean(ticks[index])}
             onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
+            detail={perIngredient ? ingredientKcal(ingredient.id) : null}
           />
           </Fragment>
         ))
@@ -199,6 +216,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
       {/* What is in it, closing the list as a cookbook's footnote does: quiet, and only where there is something to say */}
+      {/* What the ingredients come to, for the servings shown, while the calories are shown per ingredient */}
+      <Presence items={totalText ? [{ key: 'total', node: <Text variant="hint" style={styles.nutritionTotal}>{totalText}</Text> }] : []} />
       <Presence
         swap
         items={
@@ -206,7 +225,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'nutrition',
-                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} />,
+                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} afterTotal={Boolean(totalText)} />,
                 },
               ]
             : nutrition?.working
@@ -565,9 +584,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 }
 
 /** What is in it, closing the ingredient list; a website's own figures say where they are from on a line of their own. */
-function NutritionSentence({ sentence, from }: { sentence: string; from: string | null }) {
+function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; from: string | null; afterTotal: boolean }) {
   return (
-    <View style={styles.nutrition}>
+    <View style={afterTotal ? styles.nutritionAfterTotal : styles.nutrition}>
       <Text variant="hint">{sentence}</Text>
       {from ? (
         <Text variant="hint" style={styles.nutritionFrom}>
@@ -597,6 +616,9 @@ const styles = StyleSheet.create({
   // Looks as far below the last ingredient's text as the buttons are below the sentence's: the row already keeps room
   // under its box, a little more than that gap, so the sentence moves up into it
   nutrition: { marginTop: -spacing.xs / 2 },
+  // The total sits where the sentence would, and the sentence a line's gap below it
+  nutritionTotal: { marginTop: -spacing.xs / 2 },
+  nutritionAfterTotal: { marginTop: spacing.s },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },

@@ -4,7 +4,7 @@ What is in a recipe, said in one quiet sentence that closes its ingredient list,
 
 > Per serving about 310 kcal, with 16 g protein, 17 g carbs and 20 g fat. Most of it comes from the eggs and the feta. Estimated from the ingredients.
 
-RecipeBuddy is not a diet app, so there is no setting, no tiles, no daily goals: the sentence is always there where it can be said, in the hint style, after the last ingredient and before "Share ingredients". Approved mock: `docs/mocks/nutrition.html`. Showing calories per ingredient from the recipe page's ⋯ menu comes in a later pull request.
+RecipeBuddy is not a diet app, so there is no setting, no tiles, no daily goals: the sentence is always there where it can be said, in the hint style, after the last ingredient and before "Share ingredients". Approved mock: `docs/mocks/nutrition.html`. Each ingredient's calories can be shown from the recipe page's ⋯ menu (see "Calories per ingredient" below).
 
 ## Where the numbers come from
 
@@ -39,8 +39,17 @@ A recipe someone sent (`/sent/[token]`) shows what it carries and never asks. Th
 
 `useNutrition` asks once per recipe and set of lines while the app runs; without a connection it asks again after a minute, after any other failure not until the app starts anew, so a recipe the model can't do never loops. The server route counts against its own limit (`nutritionLimits` in `src/lib/recipeImport/importLimit.ts`: 60 a day without an account, 300 with one), separate from imports. Without a model key (`503`) or over the limit (`429`) the page simply shows no sentence.
 
+## Calories per ingredient
+
+For an estimate (a website's figures have no values per line), the recipe page's ⋯ menu has "Show calories per ingredient" right after Edit (Solar's Fire icon). It is kept only while the page is open, like cooking mode, and the item then reads "Hide calories per ingredient". While on:
+
+- each ingredient row shows its calories at its end, in the hint style with figures of one width (`CheckRow detail`), for the servings shown: they change with the stepper like the amounts. A line that couldn't be weighed, or that rounds to 0 kcal (salt), shows none. The figures fade in and out (`motion.base`, at once with reduced motion); the label makes room for them;
+- a total closes the list, above the sentence: "1,240 kcal for 4 servings" ("… for 1 serving", or "… for the whole recipe" without servings), coming and going in a `Presence`. The sentence moves a line's gap below it.
+
+The sentence itself stays per serving.
+
 ## Screen atlas
 
-Recipe page: `full` (estimated, "most of it" from the coconut milk and the butter beans), `long` (partly counted: the vanilla pod), `nutritionFromPage` (the shakshuka with its page's figures), `nutritionWorking` (the lines). `nutritionFromPage` shows its "From example.com" line. The sentence and its lines come and go in a `Presence swap`.
+Recipe page: `full` (estimated, "most of it" from the coconut milk and the butter beans), `long` (partly counted: the vanilla pod), `nutritionFromPage` (the shakshuka with its page's figures), `nutritionWorking` (the lines), `nutritionPerIngredient` (calories per ingredient shown, scene `nutritionPerIngredient`). `nutritionFromPage` shows its "From example.com" line. The sentence and its lines come and go in a `Presence swap`.
 
 Only a recipe the person may change is worked out: storing the answer is a change, and in a collection they may only view, sync would turn it into a copy of their own. A view-only recipe shows what an editor's device worked out. The made-up recipes carry their values in `src/lib/atlas/fixtures.ts` (`estimated`, `fromPage`).

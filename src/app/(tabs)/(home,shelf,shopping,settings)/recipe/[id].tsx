@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
-import { RestartIcon } from '@/components/ui/icons';
+import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -61,6 +61,8 @@ export default function RecipeDetailScreen() {
   // The atlas shows the made-up recipe as if its nutrition were still being worked out
   const [atlasNutritionWorking] = useState(() => atlasScene('nutritionWorking'));
   const nutrition = recipe && !atlasNutritionWorking ? shownNutrition(recipe) : null;
+  // Each ingredient's calories, from the menu: only while the page is open, like cooking mode
+  const [perIngredient, setPerIngredient] = useState(() => atlasScene('nutritionPerIngredient'));
 
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
@@ -93,6 +95,15 @@ export default function RecipeDetailScreen() {
     ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, onPress: () => startOver(recipe.id) }] : []),
     ...actions.rowActions(recipe),
   ];
+  // Right after Edit (or first, where it can't be edited): only an estimate has values per line
+  if (nutrition?.source === 'estimate') {
+    const at = menuActions.findIndex((action) => action.label === t('detail.edit')) + 1;
+    menuActions.splice(at, 0, {
+      label: perIngredient ? t('nutrition.hidePerIngredient') : t('nutrition.showPerIngredient'),
+      icon: FireIcon,
+      onPress: () => setPerIngredient((shown) => !shown),
+    });
+  }
   const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
 
   return (
@@ -116,7 +127,7 @@ export default function RecipeDetailScreen() {
         // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
         version={version}
         progressKey={recipe.id}
-        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking }}
+        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking, perIngredient }}
         mine={{ editable, onSave: saveMine }}
         titleAction={compact ? undefined : menu}
         tabBar

@@ -100,7 +100,7 @@ import {
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -809,6 +809,7 @@ function Catalog() {
               closeLabel={t('common.close')}
               actions={[
                 { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
+                { label: t('nutrition.showPerIngredient'), icon: FireIcon, onPress: noop },
                 { label: t('select.action'), icon: CheckCircleIcon, onPress: noop },
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
@@ -1118,6 +1119,12 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} />
           <Divider tight />
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow detail (a quiet figure at the end, fading in and out: an ingredient's calories)">
+        <View>
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} detail={checked ? null : t('nutrition.kcal', { kcal: 239 })} />
+          <CheckRow size="small" value="2" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} detail={t('nutrition.kcal', { kcal: 1456 })} />
         </View>
       </Specimen>
       <Specimen name="CheckRow onLongPress (a grocery: a tap ticks, holding it edits)">
