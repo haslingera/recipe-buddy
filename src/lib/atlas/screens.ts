@@ -61,6 +61,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'linkBusy', label: 'linkBusy', path: '/add', scene: 'linkBusy' },
           { key: 'linkNoRecipe', label: 'linkNoRecipe', path: '/add', scene: 'linkNoRecipe' },
           { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
+          { key: 'copiedLink', label: 'copiedLink', path: '/add', scene: 'copiedLink' },
         ],
       },
       {
@@ -164,7 +165,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
           { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
           { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
-          // A short list: the switch sticky over the docked line with room between them, and Undo over the switch
+          // A short list: the recently ticked off folded under their line, with room before the docked line, and Undo over it
           { key: 'short', label: 'groceriesShort', path: '/groceries', data: 'few' },
           { key: 'shortTickedOpen', label: 'groceriesShortTickedOpen', path: '/groceries', data: 'few', scene: 'tickedOpen' },
           { key: 'shortUndo', label: 'groceriesShortUndo', path: '/groceries', data: 'few', scene: 'undo' },

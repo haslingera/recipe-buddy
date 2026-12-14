@@ -1196,6 +1196,37 @@ test('what was ticked off goes after a week, and only the 30 most recent stay', 
   assert.deepEqual(staleTicked(many, now), ['i30', 'i31', 'i32']);
 });
 
+test('the recently ticked off show each name once, the last ticked', async () => {
+  const { groceryRows, staleTicked } = await import('../src/lib/groceries.ts');
+  const now = Date.parse('2026-12-10T12:00:00.000Z');
+  const hoursAgo = (hours) => new Date(now - hours * 60 * 60 * 1000).toISOString();
+  const items = [
+    grocery('Salt', null, '', { id: 'salt-old', tickedAt: hoursAgo(5) }),
+    grocery('bread', null, '', { id: 'bread', tickedAt: hoursAgo(3) }),
+    grocery('salt', 1, 'kg', { id: 'salt-new', tickedAt: hoursAgo(1) }),
+    grocery('flour', 500, 'g', { id: 'flour-a', recipeId: 'a', tickedAt: hoursAgo(2) }),
+    grocery('flour', 200, 'g', { id: 'flour-b', recipeId: 'b', tickedAt: hoursAgo(4) }),
+  ];
+  const { ticked } = groceryRows(items);
+  assert.deepEqual(ticked.map((row) => `${row.amount ?? ''}${row.name}`), ['1salt', '700flour', 'bread']);
+  assert.deepEqual(ticked[0].duplicates?.map((item) => item.id), ['salt-old']);
+  // A recipe's row is one row, not duplicates of itself
+  assert.equal(ticked[1].duplicates, undefined);
+  // Opening the list tidies the hidden ones away
+  assert.deepEqual(staleTicked(items, now), ['salt-old']);
+});
+
+test('a plain name comes before the longer ones made from it, a plural ending or not', async () => {
+  const { lineSuggestions } = await import('../src/lib/groceries.ts');
+  const { dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
+  const names = (typed, language) => lineSuggestions([], dictionaryIn(language), { text: typed, amount: null, name: typed }, []).rows.map((row) => row.name);
+  const en = names('peanu', 'en');
+  assert.ok(en.indexOf('Peanuts') < en.indexOf('Peanut butter'), en.join(', '));
+  assert.equal(lineSuggestions([], dictionaryIn('en'), { text: 'peanu', amount: null, name: 'peanu' }, []).ghost, 'ts');
+  const de = names('erdnu', 'de');
+  assert.ok(de.indexOf('Erdnüsse') < de.indexOf('Erdnussbutter'), de.join(', '));
+});
+
 test('the grocery dictionary has each name once', async () => {
   const { groceryDictionary, dictionaryIn } = await import('../src/lib/groceryDictionary.ts');
   for (const language of ['en', 'de']) {
@@ -1303,4 +1334,35 @@ test('a plain name comes before longer ones that start with it', async () => {
     const found = lineSuggestions([], dictionaryIn(language), { text: typed, amount: null, name: typed }, []);
     assert.equal(found.rows[found.tab].name, plain, `${typed} → ${found.rows.map((row) => row.name).join(', ')}`);
   }
+});
+
+test('the link a person copied', async () => {
+  const { firstWebAddress, isOwnLink, linkToOffer, sameLink } = await import('../src/lib/copiedLinkRules.ts');
+  assert.equal(firstWebAddress('https://www.chefkoch.de/rezepte/1234/pasta.html'), 'https://www.chefkoch.de/rezepte/1234/pasta.html');
+  // TikTok and Instagram put words around it
+  assert.equal(firstWebAddress('Look at this! https://vm.tiktok.com/ZGabc123/ #pasta'), 'https://vm.tiktok.com/ZGabc123/');
+  assert.equal(firstWebAddress('Lemon pasta (https://example.com/pasta).'), 'https://example.com/pasta');
+  assert.equal(firstWebAddress('See https://en.wikipedia.org/wiki/Pasta_(dish).'), 'https://en.wikipedia.org/wiki/Pasta_(dish)');
+  assert.equal(firstWebAddress('»https://example.com/a«'), 'https://example.com/a');
+  assert.equal(firstWebAddress('Try https://example.com/pasta…'), 'https://example.com/pasta');
+  assert.equal(firstWebAddress('first https://a.com/1 then https://b.com/2'), 'https://a.com/1');
+  assert.equal(firstWebAddress('200 g spaghetti'), null);
+  assert.equal(firstWebAddress('www.example.com'), null);
+  assert.equal(firstWebAddress('http://localhost'), null);
+
+  assert.equal(isOwnLink('https://recipe-buddy.expo.app/sent/abc'), true);
+  assert.equal(isOwnLink('https://recipe-buddy--dev.expo.app/invite/x'), true);
+  assert.equal(isOwnLink('https://www.chefkoch.de/'), false);
+
+  assert.equal(linkToOffer('https://recipe-buddy.expo.app/sent/abc', null), null);
+  assert.equal(linkToOffer('https://example.com/pasta', 'https://EXAMPLE.com/pasta/'), null);
+  assert.equal(linkToOffer('https://example.com/pasta', 'https://example.com/other'), 'https://example.com/pasta');
+  assert.equal(sameLink('https://example.com/a?x=1', 'https://example.com/a?x=2'), false);
+});
+
+test('a share from another app opens the Add page; other links go on as they came', async () => {
+  const { redirectSystemPath } = await import('../src/app/+native-intent.ts');
+  assert.match(redirectSystemPath({ path: 'recipebuddy://expo-sharing', initial: true }), /^\/add\?shared=\d+$/);
+  assert.equal(redirectSystemPath({ path: 'https://recipe-buddy.expo.app/sent/abc', initial: false }), 'https://recipe-buddy.expo.app/sent/abc');
+  assert.equal(redirectSystemPath({ path: '/recipe/1', initial: false }), '/recipe/1');
 });
