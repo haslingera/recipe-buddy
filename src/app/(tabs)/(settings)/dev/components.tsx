@@ -29,6 +29,7 @@ import {
   CheckRow,
   Composer,
   DockedLine,
+  FoldLabel,
   FoldLine,
   Keycap,
   ListLine,
@@ -679,6 +680,12 @@ function Catalog() {
         </Specimen>
         <Specimen name="Divider label align=&quot;start&quot; (a section's name at the line's start: the grocery list's recently ticked off)">
           <Divider label={t('groceries.tickedSection')} align="start" />
+        </Specimen>
+        <Specimen name="Divider label align=&quot;start&quot; fold (a FoldLabel as the section's name, the hairline after it: the grocery list's recently ticked off)">
+          <FoldDivider />
+        </Specimen>
+        <Specimen name="FoldLabel (a quiet section name that folds what is under it: a muted caret in the column of the boxes, turning down as it opens, then the name; caret and name are one button, but only the caret's round mark shows hover, pressed and focus)">
+          <FoldDivider plain />
         </Specimen>
       </Section>
 
@@ -1766,6 +1773,15 @@ function ComposerPlayground() {
 }
 
 /** The pieces of a list one writes in, like the grocery list: the line, its suggestions, the swipe, the fold. */
+/** A labelled line that folds, with its state, for the catalog. */
+function FoldDivider({ plain = false }: { plain?: boolean }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const toggle = () => setOpen((current) => !current);
+  if (plain) return <FoldLabel label={t('groceries.tickedSection')} open={open} onToggle={toggle} />;
+  return <Divider label={t('groceries.tickedSection')} align="start" fold={{ open, onToggle: toggle }} />;
+}
+
 function ListWritingPlayground() {
   const { t } = useLanguage();
   const [line, setLine] = useState('');
