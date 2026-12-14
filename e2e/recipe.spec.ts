@@ -127,3 +127,37 @@ test('deleting a recipe asks first and takes it out of the overview', async ({ p
   await expect(page.getByText(curry.title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('what is in a recipe is said under its ingredients, worked out once and kept', async ({ page }) => {
+  const errors = collectErrors(page);
+  // The model's answer, as the server would give it for these lines
+  const known: Record<string, { values: { kcal: number; protein: number; carbs: number; fat: number }; name?: { en: string; de: string } }> = {
+    'olive oil': { values: { kcal: 239, protein: 0, carbs: 0, fat: 27 } },
+    onion: { values: { kcal: 60, protein: 2, carbs: 14, fat: 0 } },
+    'coconut milk': { values: { kcal: 788, protein: 8, carbs: 11, fat: 85 }, name: { en: 'the coconut milk', de: 'der Kokosmilch' } },
+  };
+  let asked = 0;
+  await page.route('**/nutrition', async (route) => {
+    asked++;
+    const { lines } = route.request().postDataJSON() as { lines: { id: string; line: string }[] };
+    const ingredients = lines.map(({ id, line }) => {
+      const food = Object.keys(known).find((name) => line.includes(name));
+      return { id, values: food ? known[food].values : null, ...(food && known[food].name ? { name: known[food].name } : {}) };
+    });
+    await route.fulfill({ json: { ingredients } });
+  });
+  await writeRecipe(page);
+
+  // A number stays on the line of its unit
+  const sentence = 'Per serving about 544\u00a0kcal, with 5\u00a0g protein, 13\u00a0g carbs and 56\u00a0g fat. Most of it comes from the coconut milk. Estimated from the ingredients.';
+  await expect(page.getByText(sentence)).toBeVisible();
+  // Per serving, so more servings change the amounts but not the sentence
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByText(sentence)).toBeVisible();
+
+  // Stored with the recipe: a reload shows it without asking again
+  await page.reload();
+  await expect(page.getByText(sentence)).toBeVisible();
+  expect(asked).toBe(1);
+  expect(errors).toEqual([]);
+});

@@ -65,10 +65,11 @@ type RemoteRow = {
   collection_id: string;
   /** Who added it; null once that account is gone. */
   user_id: string | null;
-  data: Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'imagePath' | 'createdAt' | 'updatedAt' | 'cookbookIds' | 'language' | 'translations'> & {
+  data: Omit<Recipe, 'id' | 'collectionId' | 'addedBy' | 'imagePath' | 'createdAt' | 'updatedAt' | 'cookbookIds' | 'language' | 'translations' | 'nutrition'> & {
     cookbookIds?: string[];
     language?: string | null;
     translations?: Recipe['translations'];
+    nutrition?: Recipe['nutrition'];
   };
   image_path: string | null;
   created_at: string;
@@ -306,6 +307,8 @@ async function download(store: SyncStore, userId: string) {
         // Nor a language or translations
         language: row.data.language ?? null,
         translations: row.data.translations ?? {},
+        // Nor nutrition
+        nutrition: row.data.nutrition ?? null,
         id: row.id,
         collectionId: row.collection_id,
         addedBy: row.user_id,

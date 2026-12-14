@@ -14,6 +14,8 @@ import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { hasProgress, startOver, useCookingProgress } from '@/lib/cookingProgress';
 import { useTimers } from '@/lib/timers';
 import { useGroceries } from '@/lib/useGroceries';
+import { shownNutrition } from '@/lib/nutrition/nutrition';
+import { useNutrition } from '@/lib/useNutrition';
 import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
 
@@ -51,6 +53,14 @@ export default function RecipeDetailScreen() {
   // The atlas shows a recipe being translated, and one translated, as if it was written in the other language
   const [atlasTranslation] = useState<'translating' | 'translated' | null>(() => (atlasScene('translating') ? 'translating' : atlasScene('translated') ? 'translated' : null));
   const translationState = atlasTranslation ?? shownState;
+  // What is in it, worked out from the recipe as written (its lines' stamps), and said under the ingredients
+  // Only where the person may change the recipe: storing it is a change, which in a collection they may only view
+  // would come back as a copy of their own. A recipe in a collection not known yet waits for it
+  const workedOn = recipe?.collectionId ? collections?.find((collection) => collection.id === recipe.collectionId) : null;
+  const nutritionWorking = useNutrition(recipe && (!recipe.collectionId || (workedOn && canEdit(workedOn))) ? recipe : null);
+  // The atlas shows the made-up recipe as if its nutrition were still being worked out
+  const [atlasNutritionWorking] = useState(() => atlasScene('nutritionWorking'));
+  const nutrition = recipe && !atlasNutritionWorking ? shownNutrition(recipe) : null;
 
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
@@ -61,7 +71,7 @@ export default function RecipeDetailScreen() {
 
   // The ticks, servings and cooking mode as this device keeps them for the recipe as written, and its timers, so its
   // menu can offer to start over
-  const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null }) : '';
+  const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : '';
   const [progress] = useCookingProgress(recipe?.id ?? null, version);
   const timers = useTimers();
 
@@ -106,6 +116,7 @@ export default function RecipeDetailScreen() {
         // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
         version={version}
         progressKey={recipe.id}
+        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking }}
         mine={{ editable, onSave: saveMine }}
         titleAction={compact ? undefined : menu}
         tabBar

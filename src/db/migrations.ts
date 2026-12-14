@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 10;
+const DATABASE_VERSION = 11;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
@@ -124,6 +124,12 @@ export async function migrateDb(db: SQLiteDatabase) {
       UPDATE groceries SET position = created_at;
     `);
     version = 10;
+  }
+
+  if (version === 10) {
+    // A recipe's nutrition (JSON), worked out from its ingredients the first time it is opened
+    await db.execAsync('ALTER TABLE recipes ADD COLUMN nutrition TEXT;');
+    version = 11;
   }
 
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);

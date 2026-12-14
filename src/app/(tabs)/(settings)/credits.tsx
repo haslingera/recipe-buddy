@@ -6,6 +6,7 @@ import { spacing } from '@/theme';
 
 const ccBy = 'https://creativecommons.org/licenses/by/4.0/';
 const ofl = 'https://openfontlicense.org';
+const usda = 'https://fdc.nal.usda.gov';
 
 /**
  * What the app is made with, a section per kind, each row opening its license. The icons' license (CC BY 4.0) asks for
@@ -22,6 +23,8 @@ export default function CreditsScreen() {
         { name: t('credits.sourceSans'), license: t('credits.fontLicense'), url: ofl },
       ],
     },
+    // The food table the nutrition is worked out from (src/lib/nutrition/foods.ts); public domain, credited all the same
+    { title: t('credits.data'), items: [{ name: t('credits.usda'), license: t('credits.usdaLicense'), url: usda }] },
   ];
 
   return (
