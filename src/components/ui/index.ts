@@ -49,6 +49,7 @@ export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
 export { PageSubmit, usePageSubmitRoom } from './PageSubmit';
 export { Panes } from './Panes';
+export { PasteButton } from './PasteButton';
 export { pageScroll } from './pageScroll';
 export { Photo } from './Photo';
 export { PhotoCollage } from './PhotoCollage';

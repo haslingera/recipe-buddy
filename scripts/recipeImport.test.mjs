@@ -1295,3 +1295,27 @@ test('a plain name comes before longer ones that start with it', async () => {
     assert.equal(found.rows[found.tab].name, plain, `${typed} → ${found.rows.map((row) => row.name).join(', ')}`);
   }
 });
+
+test('the link a person copied', async () => {
+  const { firstWebAddress, isOwnLink, linkToOffer, sameLink } = await import('../src/lib/copiedLinkRules.ts');
+  assert.equal(firstWebAddress('https://www.chefkoch.de/rezepte/1234/pasta.html'), 'https://www.chefkoch.de/rezepte/1234/pasta.html');
+  // TikTok and Instagram put words around it
+  assert.equal(firstWebAddress('Look at this! https://vm.tiktok.com/ZGabc123/ #pasta'), 'https://vm.tiktok.com/ZGabc123/');
+  assert.equal(firstWebAddress('Lemon pasta (https://example.com/pasta).'), 'https://example.com/pasta');
+  assert.equal(firstWebAddress('See https://en.wikipedia.org/wiki/Pasta_(dish).'), 'https://en.wikipedia.org/wiki/Pasta_(dish)');
+  assert.equal(firstWebAddress('»https://example.com/a«'), 'https://example.com/a');
+  assert.equal(firstWebAddress('Try https://example.com/pasta…'), 'https://example.com/pasta');
+  assert.equal(firstWebAddress('first https://a.com/1 then https://b.com/2'), 'https://a.com/1');
+  assert.equal(firstWebAddress('200 g spaghetti'), null);
+  assert.equal(firstWebAddress('www.example.com'), null);
+  assert.equal(firstWebAddress('http://localhost'), null);
+
+  assert.equal(isOwnLink('https://recipe-buddy.expo.app/sent/abc'), true);
+  assert.equal(isOwnLink('https://recipe-buddy--dev.expo.app/invite/x'), true);
+  assert.equal(isOwnLink('https://www.chefkoch.de/'), false);
+
+  assert.equal(linkToOffer('https://recipe-buddy.expo.app/sent/abc', null), null);
+  assert.equal(linkToOffer('https://example.com/pasta', 'https://EXAMPLE.com/pasta/'), null);
+  assert.equal(linkToOffer('https://example.com/pasta', 'https://example.com/other'), 'https://example.com/pasta');
+  assert.equal(sameLink('https://example.com/a?x=1', 'https://example.com/a?x=2'), false);
+});
