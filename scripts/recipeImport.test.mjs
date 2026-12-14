@@ -1319,3 +1319,10 @@ test('the link a person copied', async () => {
   assert.equal(linkToOffer('https://example.com/pasta', 'https://example.com/other'), 'https://example.com/pasta');
   assert.equal(sameLink('https://example.com/a?x=1', 'https://example.com/a?x=2'), false);
 });
+
+test('a share from another app opens the Add page; other links go on as they came', async () => {
+  const { redirectSystemPath } = await import('../src/app/+native-intent.ts');
+  assert.match(redirectSystemPath({ path: 'recipebuddy://expo-sharing', initial: true }), /^\/add\?shared=\d+$/);
+  assert.equal(redirectSystemPath({ path: 'https://recipe-buddy.expo.app/sent/abc', initial: false }), 'https://recipe-buddy.expo.app/sent/abc');
+  assert.equal(redirectSystemPath({ path: '/recipe/1', initial: false }), '/recipe/1');
+});
