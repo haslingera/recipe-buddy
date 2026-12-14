@@ -58,6 +58,7 @@
     "lint": "eslint .",
     "test": "node --test scripts/recipeImport.test.mjs",
     "e2e": "playwright test",
+    "icons": "node scripts/icons.mjs",
     "ui:shoot": "node --no-warnings scripts/ui/shoot.mjs",
     "ui:motion": "node --no-warnings scripts/ui/motion.mjs",
     "ui:compare": "node --no-warnings scripts/ui/compare.mjs",
