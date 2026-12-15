@@ -233,7 +233,8 @@ export function useRoomyTitle({
         reachingNow.current = true;
         setReaching(true);
       };
-      reveal = mine;
+      // Only a phone's keyboard covers the page; from 640px the line just takes the focus
+      if (compact) reveal = mine;
       // What floats at the window's foot fades into the card's color on a phone
       setFloatingOnSheet(compact);
       return () => {
@@ -328,7 +329,7 @@ export function useRoomyTitle({
             // What the page keeps after its list on a phone (the add button, the room for the keyboard's panel) is on the
             // title's line or not needed here
             <View style={{ minHeight: pageMin, paddingBottom: foot - roomyTitle.cardGap }}>
-              <View style={[styles.card, { marginLeft: geometry.cardLeft, width: geometry.cardWidth, minHeight: cardMin }]}>{own}</View>
+              <View style={[styles.card, { width: geometry.cardWidth, minHeight: cardMin }]}>{own}</View>
             </View>
           )}
         </SheetContext.Provider>,
@@ -404,11 +405,21 @@ export function RoomyBar({
 
   // Tall enough for the title at rest and for the card's corners under the bar; it takes no room below the bar itself
   const height = Math.max(geometry.sheetTop, geometry.barHeight + radius.large);
+  // From 640px the card is centred in the page's content, which on the web keeps the scrollbar's room at both sides
+  // (`pageScroll`): the title's line and the corners are placed on the bar's own width, not the window's
+  const [barWidth, setBarWidth] = useState<number | null>(null);
+  const cardLeft = !geometry.compact && barWidth !== null ? (barWidth - geometry.cardWidth) / 2 : geometry.cardLeft;
+  const edge = cardLeft + (geometry.rowLeft - geometry.cardLeft);
+  const edgeEnd = cardLeft + (geometry.rowRight - geometry.cardLeft);
   return (
-    <View style={[styles.bar, { height, marginBottom: geometry.barHeight - height }]} pointerEvents="box-none">
+    <View
+      style={[styles.bar, { height, marginBottom: geometry.barHeight - height }]}
+      pointerEvents="box-none"
+      onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+    >
       <View style={[styles.barFill, { height: geometry.barHeight }]} pointerEvents="none" />
       <View
-        style={[styles.corners, { top: geometry.barHeight, left: geometry.cardLeft, width: geometry.cardWidth }]}
+        style={[styles.corners, { top: geometry.barHeight, left: cardLeft, width: geometry.cardWidth }]}
         pointerEvents="none"
       >
         <Corner />
@@ -418,7 +429,7 @@ export function RoomyBar({
         ref={rowRef}
         style={[
           styles.row,
-          { top: geometry.rowTop, left: geometry.rowLeft, right: geometry.rowRight },
+          { top: geometry.rowTop, left: edge, right: edgeEnd },
           !css && { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, rise] }) }] },
         ]}
         pointerEvents="box-none"
@@ -515,6 +526,7 @@ const styles = StyleSheet.create({
     paddingVertical: roomyTitle.sheetPad,
     paddingHorizontal: roomyTitle.cardInset,
     marginBottom: roomyTitle.cardGap,
+    alignSelf: 'center',
   },
   sheetContent: { gap: spacing.m },
   centre: { justifyContent: 'center' },

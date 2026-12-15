@@ -4,6 +4,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -187,10 +188,15 @@ export function Screen({
                   <RoomyBar
                     {...roomy}
                     trailing={
+                      // The line's end leaves room for an icon button's own padding; a filled button ends on the card's edge
                       wideRoomy && selection ? (
-                        <SelectionControls {...selection} placement="inline" />
+                        <View style={styles.onEdge}>
+                          <SelectionControls {...selection} placement="inline" />
+                        </View>
                       ) : wideRoomy && action ? (
-                        <FloatingAction label={action.label} onPress={action.onPress} placement="inline" />
+                        <View style={styles.onEdge}>
+                          <FloatingAction label={action.label} onPress={action.onPress} placement="inline" />
+                        </View>
                       ) : (
                         roomy.trailing
                       )
@@ -245,5 +251,6 @@ function DockedRoom({ shift }: { shift: number }) {
 
 const styles = StyleSheet.create({
   roomy: { flexGrow: 1 },
+  onEdge: { marginEnd: spacing.s },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
 });
