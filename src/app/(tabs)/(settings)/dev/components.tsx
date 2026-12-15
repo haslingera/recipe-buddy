@@ -15,6 +15,8 @@ import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   CheckMark,
+  ShrinkingTitle,
+  useShrinkingTitleSize,
   SelectionControls,
   AddButton,
   Appear,
@@ -100,6 +102,7 @@ import {
   SheetPresence,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
+import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
@@ -321,6 +324,7 @@ function Catalog() {
             forceShow
           />
         </Specimen>
+        <ShrinkingTitleSpecimens />
         <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
           <View style={styles.row}>
             <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />
@@ -1661,6 +1665,35 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
         {children}
       </View>
     </View>
+  );
+}
+
+
+/**
+ * A tab page's shrinking title at rest, halfway and shrunk (`Screen shrinkingTitle` moves it with the page's scroll),
+ * with the grocery list's ⋯ at the end of its line.
+ */
+function ShrinkingTitleSpecimens() {
+  const { t } = useLanguage();
+  const size = useShrinkingTitleSize();
+  const [values] = useState(() => [0, size.fold / 2, size.fold].map((y) => new Animated.Value(y)));
+  const names = ['at rest', 'halfway', 'shrunk into the bar, with the hairline under it'];
+  return (
+    <>
+      {values.map((scrollY, index) => (
+        <Specimen key={names[index]} name={`ShrinkingTitle · ${names[index]}`}>
+          <View style={{ height: size.top }}>
+            <ShrinkingTitle
+              title={t('groceries.title')}
+              trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+              scrollY={scrollY}
+              timeline={null}
+              width={0}
+            />
+          </View>
+        </Specimen>
+      ))}
+    </>
   );
 }
 

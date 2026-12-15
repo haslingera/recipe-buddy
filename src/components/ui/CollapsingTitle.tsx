@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, pagePadding, pageWidth } from '@/theme';
+import { colors, pagePadding, pageWidth, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -182,6 +182,8 @@ type Props = {
   menu?: TitleMenu;
   /** A control right beside the title, like the page's "⋯" menu, so it is easy to find. */
   trailing?: ReactNode;
+  /** On one line, ending in "…" (a title that shrinks into a bar). */
+  oneLine?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -189,7 +191,7 @@ type Props = {
 export type TitleMenu = { label: string; onPress: () => void };
 
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, trailing, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
 
@@ -211,7 +213,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, style }: Props
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined}>
+        <Text variant="title" accessibilityRole="header" style={[trailing ? styles.menuText : undefined, oneLine && styles.oneLine]} numberOfLines={oneLine ? 1 : undefined}>
           {title}
         </Text>
       )}
@@ -233,6 +235,9 @@ export function LargeTitle({ title, watch = true, menu, trailing, style }: Props
 }
 
 const styles = StyleSheet.create({
+  // One line clips what reaches below its line box, and the display face's descenders (the "g" of "Settings") do: room
+  // for them under it, taken back so the title stays where it was
+  oneLine: { paddingBottom: spacing.s, marginBottom: -spacing.s },
   menu: {
     alignSelf: 'flex-start',
     maxWidth: '100%',

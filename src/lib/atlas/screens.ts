@@ -186,7 +186,10 @@ export const atlasGroups: AtlasGroup[] = [
   {
     key: 'account',
     screens: [
-      { key: 'settings', route: 'settings', states: [{ key: 'start', label: 'start', path: '/settings' }] },
+      { key: 'settings', route: 'settings', states: [
+          { key: 'start', label: 'start', path: '/settings' },
+          { key: 'shrunk', label: 'shrunk', path: '/settings', scene: 'shrunk' },
+        ] },
       { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },

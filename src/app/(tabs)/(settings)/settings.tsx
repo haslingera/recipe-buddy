@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { NameSheet } from '@/components/account/NameSheet';
-import { haptics, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
+import { haptics, ListGroup, ListRow, Screen, Text, SheetPresence } from '@/components/ui';
 import { CheckCircleIcon, ClockIcon, CloudUploadIcon, DangerCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
@@ -11,6 +11,7 @@ import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
 import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
+import { atlasScene } from '@/lib/atlas/frame';
 import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
@@ -43,8 +44,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <Screen floating="bar">
-      <PageHeader title={t('settings.title')} />
+    <Screen floating="bar" shrinkingTitle={{ title: t('settings.title'), startShrunk: atlasScene('shrunk') }}>
       <AccountSection />
       <SharingSection />
 
