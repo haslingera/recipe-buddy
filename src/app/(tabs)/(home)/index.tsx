@@ -1,37 +1,29 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  BarTitleButton,
   Card,
   ChoiceChips,
   DockedSearch,
   EmptyState,
-  FloatingAction,
   IconButton,
   Menu,
-  PageHeader,
-  pageScroll,
   RowList,
-  selectionBarOptions,
-  SelectionControls,
+  Screen,
   type SelectionProps,
   SheetPresence,
   Text,
   TextField,
   Toast,
-  useCollapsingTitle,
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
-  useWindowWidth,
 } from '@/components/ui';
-import { tabBarDefaults } from '@/components/navigation/headerButtons';
 import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -45,11 +37,10 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { colors, floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
-  const width = useWindowWidth();
   const compact = useCompact();
   const floating = useFloatingLayout();
   const repository = useRecipeRepository();
@@ -153,8 +144,6 @@ export default function RecipeListScreen() {
   }, [repository]);
 
   useFocusEffect(load);
-  // The list has no back button
-  const collapsing = useCollapsingTitle({ back: false });
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
   const addRecipe = () => {
@@ -164,35 +153,17 @@ export default function RecipeListScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title,
-          // On a phone the title is in the bar, so there it is the button that switches collections
-          ...(compact && titleMenu
-            ? {
-                headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} />,
-              }
-            : null),
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
-        }}
-      />
-      {collapsing.bar}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        // With the search's keyboard up, the first tap on a result opens it
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.list,
-          {
-            paddingTop: pageTopPadding(width),
-            paddingBottom: compact ? floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips : floating.room('action'),
-          },
-        ]}
-        {...pageScroll}
-        {...collapsing.scrollProps}
+      <Stack.Screen options={{ title }} />
+      <Screen
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds
+        action={compact ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        floating="bar"
+        selection={selected ? selectAll : null}
+        // On a phone the docked line's room, and its tags' over it
+        contentContainerStyle={compact ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
+        shrinkingTitle={{ title, menu: titleMenu }}
       >
-        {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
         {recipes?.length && !compact ? (
           <View style={styles.finding}>
             <TextField
@@ -269,10 +240,7 @@ export default function RecipeListScreen() {
             <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         ) : null}
-        {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-        {/* Part of the page from 640px: on the title's line, scrolling with it. On a phone the docked line's plus adds */}
-        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : compact ? null : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
-      </ScrollView>
+      </Screen>
       {actions.sheets}
       {compact ? (
         <DockedSearch
@@ -309,12 +277,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
   noMatch: { gap: labelGap, paddingTop: spacing.s },
-  list: {
-    width: '100%',
-    maxWidth: pageWidth,
-    alignSelf: 'center',
-    padding: pagePadding,
-    gap: spacing.m,
-    paddingBottom: 48,
-  },
 });
