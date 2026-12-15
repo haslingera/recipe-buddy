@@ -8,6 +8,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
 export { DockedLine } from './DockedLine';
+export { DockedSearch } from './DockedSearch';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';
@@ -61,6 +62,7 @@ export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from 
 export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
+export { ShrinkingTitle, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 export { Screen } from './Screen';
 export { Sheet, SheetPresence } from './Sheet';
 export { SideNavLayout, sideNavFrom } from './SideNavLayout';

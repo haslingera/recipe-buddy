@@ -183,6 +183,23 @@ export const floating = {
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
 
+/**
+ * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
+ */
+export const shrinkingTitle = {
+  /** Above and below the large title at rest: on a phone… */
+  pad: 32,
+  /** …and from 640px. */
+  widePad: 40,
+  /** The bar it shrinks into, under the status bar: on a phone… */
+  bar: 52,
+  /** …and from 640px. */
+  wideBar: 64,
+  /** Its size in that bar, the same as every other page's bar title. */
+  smallTitle: 20,
+};
+
 export const radius = {
   small: 12,
   medium: 18,

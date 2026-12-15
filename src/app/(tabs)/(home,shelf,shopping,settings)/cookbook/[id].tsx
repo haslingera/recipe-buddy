@@ -20,7 +20,6 @@ import {
   type SelectionProps,
   Text,
   TextField,
-  TextLink,
   Toast,
   useCompact,
   useRegisterBarActions,
@@ -175,9 +174,6 @@ export default function CookbookScreen() {
       {recipes.length && !shown.length ? (
         <View style={styles.noMatch}>
           <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
-          <Text variant="hint">
-            {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={() => setQuery('')} />.
-          </Text>
         </View>
       ) : null}
       {shown.length ? (

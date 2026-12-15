@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
@@ -10,12 +10,10 @@ import {
   Divider,
   DockedLine,
   EmptyState,
-  HeaderActions,
   IconButton,
   ListLine,
   type ListLineRef,
   Menu,
-  PageHeader,
   Presence,
   roomCurve,
   roomTime,
@@ -25,7 +23,6 @@ import {
   Screen,
   SwipeAway,
   Toast,
-  useCompact,
   useKeyboardKind,
   useKeyboardShown,
   useLayoutReduceMotion,
@@ -58,7 +55,6 @@ import { Animated } from '@/components/ui/animated';
  * suggestion). The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
-  const compact = useCompact();
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
@@ -642,6 +638,7 @@ export default function GroceriesScreen() {
         value={line}
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}
+        mark="write"
         noHover
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
@@ -755,11 +752,10 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              <View>
-                <Card>
-                  <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                </Card>
-              </View>
+              // At the same height as the other tabs' empty cards, right under the title's room
+              <Card>
+                <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+              </Card>
             ),
           },
         ]
@@ -806,14 +802,9 @@ export default function GroceriesScreen() {
         // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
         docked={writingOnScreen ? dock.chips + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
+        // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
+        shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
       >
-        <Stack.Screen
-          options={{
-            // Beside the title where it is in the content; in the navigation bar on a phone
-            headerRight: any && compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-          }}
-        />
-        <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
         {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
             page, without the page's gap between blocks, so nothing is left as the card goes */}
         <View>

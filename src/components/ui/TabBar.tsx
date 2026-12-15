@@ -13,6 +13,7 @@ import {
   useFloatingCondensed,
   useFloatingLayout,
   useFloatingStill,
+  useFloatingDockRoom,
   setFloatingBarWidth,
   useKeyboardShown,
   type BarAction,
@@ -114,6 +115,8 @@ export function TabBar({
   const [keptToast, setKeptToast] = useState(rowToast);
   if (rowToast && rowToast !== keptToast) setKeptToast(rowToast);
   const add = useFloatingAddState();
+  // A line docked above the bar (search, the grocery line): what sits above the bar goes above it
+  const dockRoom = useFloatingDockRoom();
   // On a phone a toast that doesn't take the add button's place pushes what sits above the bar (timer chips) up by its
   // own height, so a running timer stays in view
   const [toastHeight, setToastHeight] = useState(60);
@@ -302,8 +305,8 @@ export function TabBar({
             {
               bottom:
                 compact && add.spec && add.present
-                  ? Animated.add(addRowBottom(folded), controlHeight + floating.gap)
-                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.toastGap] })),
+                  ? Animated.add(addRowBottom(folded), controlHeight + floating.gap + dockRoom)
+                  : Animated.add(addRowBottom(folded), pushUp.interpolate({ inputRange: [0, 1], outputRange: [dockRoom, dockRoom + toastHeight + floating.toastGap] })),
             },
           ]}
         >
@@ -315,7 +318,7 @@ export function TabBar({
         <Animated.View
           pointerEvents="box-none"
           onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.toastGap - floating.gap) }]}
+          style={[styles.toastRow, { bottom: Animated.add(addRowBottom(folded), floating.toastGap - floating.gap + dockRoom) }]}
         >
           <Toast
             visible={rowToast !== null}

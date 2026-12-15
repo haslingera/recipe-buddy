@@ -30,8 +30,8 @@ export default function TabStack({ segment }: { segment: string }) {
   const stack = useMemo(
     () => (
       <Stack screenOptions={pageStackOptions}>
-        {/* A tab's own page shows its title in the bar on a phone and large in the content (PageHeader) from 640px.
-            `title` also names "back" */}
+        {/* A tab's own page draws its own top, its title shrinking as it scrolls (`Screen shrinkingTitle`), and hides
+            this bar. `title` also names "back" */}
         {segment === '(home)' && <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(shelf)' && <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(shopping)' && <Stack.Screen name="groceries" options={{ title: t('groceries.title'), headerTitle: barTitle, ...tabPage }} />}

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The large title that shrinks</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5EDE0;--surface:#FBF6EC;--track:#E9DCC6;--text:#2A1D16;--muted:#6B5645;--border:#E4D5BE;--strong:#CDB99B;--accent:#B23F25;--accentPressed:#88301C;--green:#3E5A3B;--mustard:#E3A93C;--serif:'Playfair Display',Georgia,serif;--sans:'Source Sans 3',system-ui,sans-serif}
+.tabbar{position:absolute;height:60px;border-radius:30px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px rgba(42,29,22,.12);display:flex;justify-content:space-around;align-items:center;padding:0 8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:14px;font-weight:600;color:var(--text);width:82px;padding:6px 0;border-radius:24px}
+.tabbar.wide .tab{flex-direction:row;gap:8px;width:auto;padding:9px 16px;font-size:15px;line-height:20px}
+.tab.on{background:var(--track);color:var(--accent)}
+.line{pointer-events:auto;cursor:text;position:absolute;height:48px;border-radius:24px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px rgba(42,29,22,.12);display:flex;align-items:center;gap:10px;padding:0 14px;color:#A8957F}
+.plus{position:absolute;width:48px;height:48px;border-radius:24px;background:var(--accent);border:1px solid var(--accentPressed);color:#F5EDE0;display:grid;place-items:center;box-shadow:0 6px 20px rgba(42,29,22,.12)}
+.plus svg *{stroke:#F5EDE0}
+.addbtn{height:44px;border-radius:22px;background:var(--accent);color:#F5EDE0;display:flex;align-items:center;gap:6px;padding:0 18px 0 14px;font-weight:600;font-size:16px;white-space:nowrap}
+.addbtn svg *{stroke:#F5EDE0}
+.thumb{width:64px;height:48px;border-radius:12px;background:var(--track);display:grid;place-items:center;color:var(--muted);flex:none;overflow:hidden}
+.thumb.photo{background:radial-gradient(circle at 30% 35%,#E8B04A 0 18%,transparent 19%),radial-gradient(circle at 65% 60%,#B23F25 0 22%,transparent 23%),radial-gradient(circle at 45% 70%,#5F7A3E 0 14%,transparent 15%),#D9A777}
+.thumb.photo2{background:radial-gradient(circle at 50% 50%,#F0D58A 0 30%,transparent 31%),radial-gradient(circle at 30% 30%,#7A9A4A 0 12%,transparent 13%),#C98C5A}
+.dots{color:var(--muted);flex:none;width:32px;display:grid;place-items:center}
+.seg button{font:inherit;font-size:15px;border:1px solid var(--strong);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#F5EDE0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.ctl label{display:block;font-weight:600;font-size:14px;line-height:19px;margin-bottom:6px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;margin:18px 0 18px}
+.tag{display:inline-block;font-size:12px;letter-spacing:1.7px;text-transform:uppercase;font-weight:600;color:var(--muted);margin-bottom:10px}
+.note{font-size:14px;line-height:19px;color:var(--muted)}
+.readout{font-size:13px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.dev.phone{border-radius:44px;box-shadow:0 0 0 10px #2A1D16,0 20px 60px rgba(42,29,22,.35)}
+.dev.tablet{border-radius:28px;box-shadow:0 0 0 14px #2A1D16,0 20px 60px rgba(42,29,22,.35)}
+.dev.computer{border-radius:10px;box-shadow:0 0 0 1px #CDB99B,0 20px 60px rgba(42,29,22,.25)}
+</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#EFE5D5;color:var(--text);font-family:var(--sans);font-size:16px;line-height:23px}
+.page{max-width:1360px;margin:0 auto;padding:28px 20px 80px}
+h1{font-family:var(--serif);font-weight:600;font-size:34px;line-height:38px;letter-spacing:-.5px;margin:0 0 6px}
+h2{font-family:var(--serif);font-weight:600;font-size:24px;line-height:30px;margin:44px 0 6px}
+p{margin:0 0 10px;max-width:760px}
+ul.rules{margin:6px 0 0;padding-left:20px;max-width:780px} ul.rules li{margin-bottom:8px}
+.stage{display:flex;justify-content:center;margin-top:8px}
+.frame{position:relative;flex:none}
+.dev{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden;isolation:isolate}
+.scroller{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.scroller.still{overflow:hidden}
+.col{margin:0 auto;position:relative}
+.bar{position:absolute;left:0;right:0;top:0;z-index:3;background:var(--bg);pointer-events:none}
+.bar.edge{box-shadow:0 1px 0 var(--border)}
+.tline{position:absolute;z-index:4;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.ttl{font-family:var(--serif);font-weight:600;color:var(--text);white-space:nowrap;transform-origin:0 50%;font-size:34px;line-height:38px;letter-spacing:-.5px}
+.trail{display:flex;align-items:center;gap:8px}
+.icb{width:44px;height:44px;display:grid;place-items:center;color:var(--text)}
+.status{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:600;font-size:15px;pointer-events:none}
+.row{position:relative;display:flex;align-items:center;gap:12px;height:73px}
+.row::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--border)}
+.row:last-child::after{display:none}
+.rt{flex:1;min-width:0}.rt b{display:block;font-weight:600;font-size:17px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rt span{display:block;color:var(--muted);font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.check{width:24px;height:24px;border-radius:7px;border:1.6px solid var(--strong);flex:none}
+.qty{color:var(--muted);font-size:15px}
+.grow{height:56px}
+.sgroup{margin-bottom:22px}.sgroup h3{font-size:13px;line-height:18px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
+.sbox{background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+.srow{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 16px;position:relative}
+.srow+.srow{border-top:1px solid var(--border)}
+.srow span{color:var(--muted)}
+.wsearch{height:48px;border-radius:24px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 14px;color:#A8957F;margin-bottom:12px}
+.chips{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.chip{border:1px solid var(--strong);border-radius:999px;padding:5px 12px;font-size:15px;line-height:20px;background:var(--surface)}
+.dock{position:absolute;inset:0;z-index:5;pointer-events:none}
+.empty{text-align:center;color:var(--text);padding:0 24px}.empty svg{margin:0 auto 10px;display:block;color:var(--muted)}
+.empty b{display:block;font-weight:600;font-size:19px;line-height:25px;margin-bottom:6px}.empty span{display:block;color:var(--muted)}
+.gal{display:grid;gap:30px 30px;margin-top:18px;padding:0 14px}
+.cap{font-size:14px;line-height:19px;color:var(--muted);margin-top:8px;max-width:330px}
+.cap b{color:var(--text)}
+</style>
+</head><body><div class="page">
+<span class="tag">Spec mock · approved: 20px, the hairline</span>
+<h1>The large title that shrinks</h1>
+<p>Built on #128 as it is: the search line and the plus stay at the bottom on a phone, and the pages above them keep their layout. One thing changes: the large title is on every tab page at every width, a phone included, and it shrinks into the bar as the page scrolls.</p>
+<ul class="rules">
+<li><b>At rest</b> the title is large (34px) at the page's left, with the same room above and below it (24px on a phone, 32px from 640px).</li>
+<li><b>Scrolling</b> shrinks it, following the finger, until it sits in the bar at the size chosen below. The room above and below shrinks with it and stays equal. No snapping, nothing fades in, and nothing else moves: what was beside it (the add button, the ⋯) stays on its line.</li>
+<li><b>A page that fits</b> doesn't scroll, and its title stays large. Try “A few” below.</li>
+<li><b>Once folded</b> the bar shows that the list goes on under it. Three looks to compare (switch below): the beige with a hairline; the lighter cream of the rows' paper with round bottom corners (24px) and a soft shadow, like the tab bar at the foot; or a darker beige with the same corners. The color and the corners come in with the fold itself, following the finger, so nothing fades in on its own.</li>
+</ul>
+<div class="controls" id="controls"></div>
+<div class="readout" id="readout"></div>
+<div class="stage"><div id="main"></div></div>
+<h2>Side by side</h2>
+<p class="note">Each device at rest, part way, and folded, at the size chosen above.</p>
+<div id="gal"></div>
+</div>
+<script>
+const ICONS = {"ChefHatIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399\" /> <path d=\"M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584\" /> <path d=\"M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584\" /> <path d=\"M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7\" /> <path stroke-linejoin=\"round\" d=\"M5 18H19\" /> </g>", "ChefHatFaceIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399\" /> <path d=\"M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584\" /> <path d=\"M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584\" /> <path d=\"M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7\" /> <path stroke-linejoin=\"round\" d=\"M5 18H19\" /> </g> <g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.3\"> <path d=\"M8.4 11.4Q9.6 10.2 10.8 11.4\" /> <path d=\"M13.2 11.4Q14.4 10.2 15.6 11.4\" /> <path d=\"M10.2 13.9Q12 15.3 13.8 13.9\" /> </g>", "ForkKnifeIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\"> <path d=\"M5.5 2.41028V7.58728C5.5 9.50778 7.05 10.5933 7.05 11.9293L6.8 20.1123C6.75 21.2813 7.35 21.9493 8.15 21.9493C8.95 21.9493 9.55 21.2813 9.5 20.1123L9.25 11.9293C9.25 10.5933 10.8 9.50778 10.8 7.58728V2.41028\" /> <path d=\"M5.5 7.58728C6.75 8.47798 9.55 8.47798 10.8 7.58728\" /> <path d=\"M8.1499 2.41028V8.25528\" /> <path d=\"M17.1999 21.9493C16.0999 21.9493 15.8499 21.1143 15.8999 19.9453L15.9999 13.7663C16.0499 13.0148 15.0499 12.7643 14.5499 11.5953C13.9499 9.84181 14.5499 5.75031 16.9499 2.41031C17.4499 1.74231 18.4999 1.99281 18.4999 3.24531V19.9453C18.4999 21.1143 18.1999 21.9493 17.1999 21.9493Z\" /> </g>", "BookIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M10 22H14C16.8284 22 18.2426 22 19.1213 21.1213C20 20.2426 20 18.8284 20 16V8C20 5.17157 20 3.75736 19.1213 2.87868C18.2426 2 16.8284 2 14 2H10C7.17157 2 5.75736 2 4.87868 2.87868C4 3.75736 4 5.17157 4 8V16C4 18.8284 4 20.2426 4.87868 21.1213C5.75736 22 7.17157 22 10 22Z\" /> <path d=\"M19.8978 16H7.89778C6.96781 16 6.50282 16 6.12132 16.1022C5.08604 16.3796 4.2774 17.1883 4 18.2235\" /> <path d=\"M8 7H16\" /> <path d=\"M8 10.5H13\" /> </g>", "BasketIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M9.6851 21H14.3158C16.5656 21 17.6906 21 18.5044 20.3646C19.3181 19.7292 19.591 18.6379 20.1366 16.4552C20.9946 13.0234 21.4236 11.3075 20.5227 10.1538C19.6219 9 17.8532 9 14.3158 9H9.6851C6.14769 9 4.37899 9 3.47816 10.1538C2.57733 11.3075 3.0063 13.0234 3.86425 16.4552C4.40992 18.6379 4.68275 19.7292 5.49654 20.3646C6.31032 21 7.43525 21 9.6851 21Z\" /> <path d=\"M19.4601 9.39865L18.7892 6.89465C18.5152 5.89005 18.3783 5.38775 18.0974 5.00946C17.8176 4.63273 17.4374 4.34234 17.0003 4.17152C16.5615 4 16.0408 4 14.9996 4M4.53897 9.39861L5.20996 6.89465C5.48389 5.89005 5.62085 5.38775 5.90178 5.00946C6.18156 4.63273 6.56172 4.34234 6.99879 4.17152C7.43765 4 7.95829 4 8.99957 4\" /> <path d=\"M10 5H14C14.5523 5 15 4.55228 15 4C15 3.44772 14.5523 3 14 3H10C9.44772 3 9 3.44772 9 4C9 4.55228 9.44772 5 10 5Z\" /> <path stroke-linejoin=\"round\" d=\"M8 13V17\" /> <path stroke-linejoin=\"round\" d=\"M16 13V17\" /> <path stroke-linejoin=\"round\" d=\"M12 13V17\" /> </g>", "SlidersHorizontalIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M9.5 14C11.1569 14 12.5 15.3431 12.5 17C12.5 18.6568 11.1569 20 9.5 20C7.84315 20 6.5 18.6568 6.5 17C6.5 15.3431 7.84315 14 9.5 14Z\" /> <path d=\"M14.5 3.99998C12.8431 3.99998 11.5 5.34312 11.5 6.99998C11.5 8.65683 12.8431 9.99998 14.5 9.99998C16.1569 9.99998 17.5 8.65683 17.5 6.99998C17.5 5.34312 16.1569 3.99998 14.5 3.99998Z\" /> <path d=\"M15 16.9585L22 16.9585\" /> <path d=\"M9 6.9585L2 6.9585\" /> <path d=\"M2 16.9585L4 16.9585\" /> <path d=\"M22 6.9585L20 6.9585\" /> </g>", "MagnifierIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <circle cx=\"11.5\" cy=\"11.5\" r=\"9.5\" /> <path d=\"M18.2168 18.2178L21.9994 22.0004\" /> </g>", "PencilLineIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M22 10.5V12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2H13.5\" /> <path d=\"M16.652 3.45506L17.3009 2.80624C18.3759 1.73125 20.1188 1.73125 21.1938 2.80624C22.2687 3.88124 22.2687 5.62415 21.1938 6.69914L20.5449 7.34795M16.652 3.45506C16.652 3.45506 16.7331 4.83379 17.9497 6.05032C19.1662 7.26685 20.5449 7.34795 20.5449 7.34795M16.652 3.45506L10.6872 9.41993C10.2832 9.82394 10.0812 10.0259 9.90743 10.2487C9.70249 10.5114 9.52679 10.7957 9.38344 11.0965C9.26191 11.3515 9.17157 11.6225 8.99089 12.1646L8.41242 13.9M8.41242 13.9L8.03811 15.0229C7.9492 15.2897 8.01862 15.5837 8.21744 15.7826C8.41626 15.9814 8.71035 16.0508 8.97709 15.9619L10.1 15.5876L11.8354 15.0091C12.3775 14.8284 12.6485 14.7381 12.9035 14.6166C13.2043 14.4732 13.4886 14.2975 13.7513 14.0926C13.9741 13.9188 14.1761 13.7168 14.5801 13.3128L20.5449 7.34795M10.1 15.5876L8.41242 13.9\" /> </g>", "PencilSimpleIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M4 22H20\" /> <path d=\"M13.8881 3.66293L14.6296 2.92142C15.8581 1.69286 17.85 1.69286 19.0786 2.92142C20.3071 4.14999 20.3071 6.14188 19.0786 7.37044L18.3371 8.11195M13.8881 3.66293C13.8881 3.66293 13.9807 5.23862 15.3711 6.62894C16.7614 8.01926 18.3371 8.11195 18.3371 8.11195M13.8881 3.66293L7.07106 10.4799C6.60933 10.9416 6.37846 11.1725 6.17992 11.4271C5.94571 11.7273 5.74491 12.0522 5.58107 12.396C5.44219 12.6874 5.33894 12.9972 5.13245 13.6167L4.25745 16.2417M4.25745 16.2417L4.04356 16.8833C3.94194 17.1882 4.02128 17.5243 4.2485 17.7515C4.47573 17.9787 4.81182 18.0581 5.11667 17.9564L5.75834 17.7426L8.38334 16.8675C9.00282 16.6611 9.31256 16.5578 9.60398 16.4189C9.94775 16.2551 10.2727 16.0543 10.5729 15.8201C10.8275 15.6215 11.0584 15.3907 11.5201 14.9289L18.3371 8.11195M5.75834 17.7426L4.25745 16.2417\" /> </g>", "PlusIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M4 12L20 12\" /> <path d=\"M12.0204 4L12.0205 20.0003\" /> </g>", "DotsThreeIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <circle cx=\"5\" cy=\"12\" r=\"2\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <circle cx=\"19\" cy=\"12\" r=\"2\" /> </g>", "XIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M19.0068 5L5.00684 19\" /> <path d=\"M19 19L5 5\" /> </g>", "CaretRightIcon": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M9 5L15 12L9 19\" />", "CheckIcon": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M7 12.9L10.1429 16.5L18 7.5\" />", "StarFilledIcon": "<path fill=\"currentColor\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z\" />"};
+const ic = (n, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const DEV = {
+  phone: { W: 390, H: 844, safe: 47, wide: false, pad: 24, edge: 20 },
+  tablet: { W: 820, H: 1180, safe: 24, wide: true, pad: 32, edge: 32 },
+  computer: { W: 1280, H: 800, safe: 0, wide: true, pad: 32, edge: 32 },
+};
+const BIG = 34, BIG_LH = 38;
+const LH = { 20: 26, 22: 28, 24: 30, 26: 32 };
+const barFor = (d, small) => (d.wide ? 64 : Math.max(52, LH[small] + 24));
+const ROWS = {
+  recipes: [['Shakshuka with feta', '35 min · Sample recipe', 'photo'], ['Golden butter bean curry', '45 min · Sample recipe', 'photo2'], ['Lemon pasta with peas', '20 min · www.example.com', ''], ['Grandma’s Sunday apple cake', '2 h 5 min · www.example.com', ''], ['Pasta e fagioli', '40 min · Written by you', 'photo'], ['Warm up bakery bread', '15 min · Sample recipe', ''], ['Tomato soup with grilled cheese', '30 min · www.example.com', 'photo2'], ['Sunday roast chicken', '1 h 40 min · Written by Max', ''], ['Cardamom buns', '2 h 30 min · www.example.com', ''], ['Lentil dal', '35 min · Written by you', 'photo'], ['Ratatouille', '1 h · www.example.com', ''], ['Banana bread', '1 h 10 min · Written by Max', 'photo2'], ['Mushroom risotto', '45 min · www.example.com', ''], ['Chili sin carne', '50 min · Written by you', '']],
+  cookbooks: [['Weeknight dinners', '14 recipes'], ['Baking', '9 recipes'], ['Summer', '6 recipes'], ['Christmas', '5 recipes'], ['From Lena’s mum', '8 recipes'], ['Soups', '4 recipes'], ['Summer salads', '7 recipes'], ['Breakfast', '3 recipes'], ['Sunday lunch', '6 recipes'], ['Picnic', '5 recipes'], ['Party food', '9 recipes'], ['Bread', '4 recipes']],
+  groceries: [['Lemons', '3'], ['Spaghetti', '500 g'], ['Frozen peas', '300 g'], ['Parmesan', '80 g'], ['Eggs', '6'], ['Feta', '200 g'], ['Tinned tomatoes', '2'], ['Butter beans', '2 tins'], ['Coriander', '1 bunch'], ['Greek yoghurt', '500 g'], ['Flour', '1 kg'], ['Oat milk', '1 l'], ['Apples', '6'], ['Rocket', '1 bag'], ['Onions', '4'], ['Garlic', '1 bulb'], ['Rice', '1 kg']],
+};
+const TITLES = { recipes: 'My recipes', cookbooks: 'Cookbooks', groceries: 'Grocery list', settings: 'Settings' };
+const SETTINGS = [['Account', [['Sign in', '']]], ['The app', [['Language', 'Device'], ['Units', 'As written'], ['Keep the screen on while cooking', 'On']]], ['Your data', [['Export recipes', ''], ['Import recipes', '']]], ['About', [['Credits', ''], ['Version', '1.0']]]];
+const TABS = [['ChefHatIcon', 'Recipes', 'recipes'], ['BookIcon', 'Cookbooks', 'cookbooks'], ['BasketIcon', 'Groceries', 'groceries'], ['SlidersHorizontalIcon', 'Settings', 'settings']];
+
+function content(st, d) {
+  const many = st.amount === 'many';
+  let h = '';
+  if (st.page === 'settings') {
+    const groups = many ? SETTINGS : SETTINGS.slice(0, 2);
+    return groups.map(([g, rows]) => `<div class="sgroup"><h3>${g}</h3><div class="sbox">${rows.map(([a, b]) => `<div class="srow">${esc(a)}<span>${b || ic('CaretRightIcon', 18)}</span></div>`).join('')}</div></div>`).join('');
+  }
+  if (d.wide && st.page !== 'groceries') {
+    h += `<div class="wsearch">${ic('MagnifierIcon', 20)}Search</div>`;
+    if (st.page === 'recipes') h += `<div class="chips">${['Dinner', 'Quick', 'Baking', 'Vegetarian', 'Soup'].map((c) => `<span class="chip">${c}</span>`).join('')}</div>`;
+  }
+  const rows = ROWS[st.page].slice(0, many ? 99 : 3);
+  h += '<div>' + rows.map(([a, b, p]) => {
+    if (st.page === 'groceries') return `<div class="row grow"><div class="check"></div><div class="rt"><b>${esc(a)}</b></div><span class="qty">${esc(b)}</span></div>`;
+    const th = st.page === 'cookbooks' ? `<div class="thumb">${ic('BookIcon', 22)}</div>` : `<div class="thumb ${p}">${p ? '' : ic('ChefHatIcon', 22)}</div>`;
+    return `<div class="row">${th}<div class="rt"><b>${esc(a)}</b><span>${esc(b)}</span></div><div class="dots">${ic('DotsThreeIcon', 22)}</div></div>`;
+  }).join('') + '</div>';
+  return h;
+}
+
+function device(st) {
+  const d = DEV[st.dev], small = +st.small, bar = barFor(d, small);
+  const band = d.pad * 2 + BIG_LH;               // the title's room at rest
+  const fold = band - bar;                        // scroll over which it shrinks
+  const colW = d.wide ? Math.min(960, d.W - 2 * d.edge) : d.W - 2 * d.edge;
+  const left = (d.W - colW) / 2;
+  const el = document.createElement('div');
+  el.className = 'dev ' + st.dev; el.style.width = d.W + 'px'; el.style.height = d.H + 'px';
+  // what floats at the foot
+  let dock = '', foot;
+  const tabsHtml = (wide) => TABS.map(([i, l, k]) => `<div class="tab${k === st.page ? ' on' : ''}">${ic(i, 22)}${l}</div>`).join('');
+  if (d.wide) {
+    const tw = 560, tl = (d.W - tw) / 2;
+    dock += `<div class="tabbar wide" style="left:${tl}px;width:${tw}px;bottom:16px">${tabsHtml(true)}</div>`;
+    foot = 16 + 60 + 24;
+    if (st.page === 'groceries') { dock += `<div class="line" style="left:${tl}px;width:${tw}px;bottom:${16 + 60 + 6}px">${ic('PencilLineIcon', 20)}What do you need?</div>`; foot += 54; }
+  } else {
+    dock += `<div class="tabbar" style="left:20px;right:20px;bottom:16px">${tabsHtml(false)}</div>`;
+    foot = 16 + 60 + 24;
+    if (st.page !== 'settings') {
+      const plus = st.page !== 'groceries';
+      dock += `<div class="line" style="left:20px;right:${plus ? 20 + 48 + 6 : 20}px;bottom:${16 + 60 + 6}px">${ic(plus ? 'MagnifierIcon' : 'PencilLineIcon', 20)}${plus ? 'Search' : 'What do you need?'}</div>`;
+      if (plus) dock += `<div class="plus" style="right:20px;bottom:${16 + 60 + 6}px">${ic('PlusIcon', 22)}</div>`;
+      foot += 54;
+    }
+  }
+  // what stands on the title's line
+  let trail = '';
+  if (st.page === 'groceries') trail = `<div class="icb">${ic('DotsThreeIcon', 24)}</div>`;
+  else if (d.wide && st.page === 'recipes') trail = `<div class="addbtn">${ic('PlusIcon', 20)}Add recipe</div>`;
+  else if (d.wide && st.page === 'cookbooks') trail = `<div class="addbtn">${ic('PlusIcon', 20)}New cookbook</div>`;
+  el.innerHTML = `
+    ${d.safe ? `<div class="status" style="height:${d.safe}px"><span>9:41</span><span>●●● ▮</span></div>` : ''}
+    <div class="bar" style="height:${d.safe + band}px"></div>
+    <div class="tline" style="left:${left}px;width:${colW}px;top:${d.safe + d.pad}px;height:${BIG_LH}px"><div class="ttl">${TITLES[st.page]}</div><div class="trail">${trail}</div></div>
+    <div class="scroller"><div class="col" style="width:${colW}px;padding-top:${d.safe + band}px;padding-bottom:${foot}px">${content(st, d)}</div></div>
+    <div class="dock">${dock}</div>`;
+  const sc = el.querySelector('.scroller'), col = el.querySelector('.col'), barEl = el.querySelector('.bar'), tl = el.querySelector('.tline'), ttl = el.querySelector('.ttl');
+  const s = small / BIG;
+  const update = () => {
+    const y = Math.min(sc.scrollTop, fold), p = fold > 0 ? y / fold : 0;
+    const bandNow = band - y;                     // shrinks as fast as the list rises
+    const titleH = BIG_LH + (LH[small] - BIG_LH) * p;
+    const padNow = (bandNow - titleH) / 2;        // equal above and below
+    barEl.style.height = d.safe + bandNow + 'px';
+    const look = st.barLook || 'line';
+    barEl.classList.toggle('edge', look === 'line' && sc.scrollTop >= fold - 0.5 && sc.scrollTop > 0);
+    // the folded look comes in with the fold itself, following the finger
+    const mix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * p));
+    const BG = [245, 237, 224], LOOK = { surface: [251, 246, 236], track: [233, 220, 198] };
+    barEl.style.background = look === 'line' ? '' : `rgb(${mix(BG, LOOK[look]).join(',')})`;
+    barEl.style.borderRadius = look === 'line' ? '' : `0 0 ${24 * p}px ${24 * p}px`;
+    barEl.style.boxShadow = look === 'line' ? '' : `0 ${6 * p}px ${20 * p}px rgba(42,29,22,${0.10 * p})`;
+    tl.style.top = d.safe + padNow + 'px'; tl.style.height = titleH + 'px';
+    ttl.style.transform = `scale(${1 + (s - 1) * p})`;
+    el._p = p; el._size = Math.round(BIG + (small - BIG) * p); el._pad = Math.round(padNow);
+    if (el.onfold) el.onfold();
+  };
+  sc.addEventListener('scroll', update, { passive: true });
+  el._setup = () => {
+    // a page that fits doesn't scroll; one that doesn't can always fold fully
+    const need = col.scrollHeight;
+    if (need <= d.H) { sc.classList.add('still'); col.style.minHeight = ''; }
+    else col.style.minHeight = d.H + fold + 'px';
+    el._fits = need <= d.H;
+    update();
+  };
+  el._fold = fold;
+  return el;
+}
+
+function framed(st, scale, scroll) {
+  const d = DEV[st.dev];
+  const f = document.createElement('div'); f.className = 'frame';
+  f.style.width = d.W * scale + 'px'; f.style.height = d.H * scale + 'px';
+  const el = device(st); el.style.transform = `scale(${scale})`; f.appendChild(el);
+  requestAnimationFrame(() => { el._setup(); if (scroll) { el.querySelector('.scroller').scrollTop = scroll === 'half' ? el._fold / 2 : scroll === 'fold' ? el._fold + 160 : scroll; } });
+  f._dev = el;
+  return f;
+}
+
+const state = { dev: 'phone', page: 'recipes', amount: 'many', small: '20', barLook: 'line' };
+const CTL = [
+  ['dev', 'Device', [['phone', 'Phone'], ['tablet', 'Tablet'], ['computer', 'Computer']]],
+  ['page', 'Page', [['recipes', 'Recipes'], ['cookbooks', 'Cookbooks'], ['groceries', 'Grocery list'], ['settings', 'Settings']]],
+  ['amount', 'How much is on it', [['few', 'A few (fits)'], ['many', 'Many (scrolls)']]],
+  ['barLook', 'The folded bar', [['line', 'Beige, a hairline under it'], ['surface', 'Lighter, round corners'], ['track', 'Darker, round corners']]],
+  ['small', 'The title shrinks to', [['20', '20px (the bar title)'], ['22', '22px'], ['24', '24px'], ['26', '26px']]],
+];
+const controls = document.getElementById('controls');
+controls.className = 'controls';
+for (const [k, label, opts] of CTL) {
+  const c = document.createElement('div'); c.className = 'ctl';
+  c.innerHTML = `<label>${label}</label><div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  controls.appendChild(c);
+}
+controls.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state[b.dataset.k] = b.dataset.v; render(); if (b.dataset.k === 'small' || b.dataset.k === 'barLook') gallery(); });
+function render() {
+  for (const b of controls.querySelectorAll('button')) b.setAttribute('aria-pressed', String(state[b.dataset.k] === b.dataset.v));
+  const d = DEV[state.dev];
+  const avail = Math.min(document.querySelector('.page').clientWidth - 40, 1100);
+  const scale = Math.min(1, avail / d.W, 760 / d.H);
+  const main = document.getElementById('main'); main.innerHTML = '';
+  const f = framed(state, scale); main.appendChild(f);
+  const ro = document.getElementById('readout');
+  f._dev.onfold = () => { const el = f._dev; ro.textContent = el._fits ? 'Fits: the page doesn’t scroll, the title stays 34px.' : `Title ${el._size}px · room above and below ${el._pad}px · ${Math.round(el._p * 100)}% folded`; };
+}
+function gallery() {
+  const g = document.getElementById('gal'); g.innerHTML = '';
+  for (const dev of ['phone', 'tablet', 'computer']) {
+    const row = document.createElement('div'); row.className = 'gal';
+    const sc = dev === 'phone' ? 0.42 : dev === 'tablet' ? 0.3 : 0.26;
+    row.style.gridTemplateColumns = `repeat(auto-fill,minmax(${DEV[dev].W * sc}px,1fr))`;
+    const h = document.createElement('h3'); h.textContent = dev[0].toUpperCase() + dev.slice(1); h.style.margin = '26px 0 0'; g.appendChild(h);
+    for (const [page, scroll, cap] of [['recipes', 0, '<b>At rest.</b> Large, 34px.'], ['recipes', 'half', '<b>Part way.</b> Shrinking, room equal above and below.'], ['recipes', 'fold', '<b>Folded.</b> In the bar, which has taken on the look chosen above.'], ['groceries', 'fold', '<b>Grocery list, folded.</b> The ⋯ stays on the line.'], ['settings', 0, '<b>Settings, fits.</b> Doesn’t scroll.']]) {
+      const st = { dev, page, amount: page === 'settings' ? 'few' : 'many', small: state.small, barLook: state.barLook };
+      const cell = document.createElement('div'); cell.appendChild(framed(st, sc, scroll));
+      const c = document.createElement('div'); c.className = 'cap'; c.innerHTML = cap; cell.appendChild(c); row.appendChild(cell);
+    }
+    g.appendChild(row);
+  }
+}
+render(); gallery();
+addEventListener('resize', render);
+
+</script>
+</body></html>

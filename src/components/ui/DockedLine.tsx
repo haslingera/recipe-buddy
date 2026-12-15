@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
@@ -6,10 +7,13 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, s
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-import { thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, thinKeyboard, useFloatingBarWidth, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { IconButton } from './IconButton';
+import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
+import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
 
@@ -37,6 +41,21 @@ type Props = {
    * the line. It floats over the `bar` while it shows: nothing moves for it.
    */
   above?: ReactNode;
+  /**
+   * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like the
+   * line (`IconButton filled`, the default size, with the line's shadow and a darker hairline edge), its label the accessible name ("Add recipe", "Add cookbook").
+   */
+  action?: { label: string; onPress: () => void };
+  /**
+   * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
+   * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
+   */
+  actionAway?: boolean;
+  /**
+   * The line steps aside (while rows of the page are selected and the tab bar holds what can be done with them): it
+   * slides down out of sight and fades (`motion.dock`), and comes back the same way.
+   */
+  away?: boolean;
   /** A press anywhere on the paper: the page focuses the line (the paper shows a text cursor). */
   onPressPaper?: () => void;
   /**
@@ -55,7 +74,9 @@ type Props = {
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPaper, onHeight }: Props) {
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -68,6 +89,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPap
   useEffect(() => {
     onHeight?.({ line: lineHeight, chips: hasChips ? chipsHeight : 0, bar: showBar ? barHeight : 0 });
   }, [lineHeight, chipsHeight, hasChips, barHeight, showBar, onHeight]);
+  // While its page is in front, the tab bar puts what it shows above itself (timer chips, a toast) above all of this
+  const room = away || !lineHeight ? 0 : lineHeight + (hasChips ? chipsHeight : 0) + (showBar ? barHeight : 0) + floating.lineGap;
+  useFocusEffect(
+    useCallback(() => {
+      setFloatingDockRoom(room);
+      return () => setFloatingDockRoom(0);
+    }, [room]),
+  );
 
   // As wide as the tab bar: on a phone the window less its sides, from 640px the bar's own width (its labels decide it;
   // `floating.lineWidth` until it is known)
@@ -75,8 +104,24 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPap
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(barWidth || floating.lineWidth, width - 2 * pagePadding);
   // The fade spans the window, as the tab bar's does (on a phone each side by its own inset)
   const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: -(width - lineWidth) / 2, right: -(width - lineWidth) / 2 };
+  // Stepping aside: down by its own room and the tab bar's, fading as it goes
+  const aside = useToggleValue(away, motion.dock, away, true);
+  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
+  // end follows it, so this one is not on the native driver
+  // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
+  const [actionWidth, setActionWidth] = useState(controlHeight);
+  const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const column = (
-    <View pointerEvents="box-none" style={{ width: lineWidth, alignSelf: 'center' }}>
+    <Animated.View
+      pointerEvents={away ? 'none' : 'box-none'}
+      aria-hidden={away}
+      style={{
+        width: lineWidth,
+        alignSelf: 'center',
+        opacity: aside.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+        transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
+      }}
+    >
       {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard (at rest there
           is none: the line's paper is enough, and a second fade over the tab bar's would show as bands) */}
       {onKeyboard ? (
@@ -134,19 +179,37 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, onPressPap
         }
       />
       {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
-      <Pressable
+      <View style={styles.lineRow}>
+      <AnimatedPressable
         accessible={false}
         onPress={onPressPaper}
-        style={styles.paper}
+        style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
         onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
         // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
         {...(Platform.OS === 'web'
           ? ({ onMouseDown: (event: { target: unknown; preventDefault: () => void }) => !/^(INPUT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && event.preventDefault() } as object)
           : {})}
       >
-        {children}
-      </Pressable>
-    </View>
+        <View style={styles.line}>{children}</View>
+      </AnimatedPressable>
+      {action ? (
+        <Animated.View
+          pointerEvents={actionAway ? 'none' : 'auto'}
+          aria-hidden={actionAway}
+          onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
+          style={[
+            styles.action,
+            {
+              opacity: shown,
+              transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
+            },
+          ]}
+        >
+          <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
+        </Animated.View>
+      ) : null}
+      </View>
+    </Animated.View>
   );
 
   if (Platform.OS === 'ios') return <IOSLift rest={rest} on={onKeyboard}>{column}</IOSLift>;
@@ -323,6 +386,9 @@ const styles = StyleSheet.create({
   // The tab bar's paper: its surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {
     minHeight: controlHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s,
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
@@ -333,4 +399,23 @@ const styles = StyleSheet.create({
     ...shadow.floatingBar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
+  // With the add button beside it, the paper takes what is left of the row
+  lineRow: { flexDirection: 'row', alignItems: 'center' },
+  // The add action beside the line, at the row's end over the room the line leaves it: a round accent plus of the
+  // line's height, raised like the line (its shadow, and a hairline edge a shade darker than its fill)
+  action: {
+    position: 'absolute',
+    end: 0,
+    // As tall as the line: the hairline is drawn inside the circle, not around it
+    width: controlHeight,
+    height: controlHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.accentPressed,
+    ...shadow.floatingBar,
+  },
+  line: { flex: 1 },
 });
