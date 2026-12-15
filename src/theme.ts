@@ -1,23 +1,23 @@
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
-// Eucalyptus, blueberry and honey on almost-white (chosen in the look playground, December 2026). Every color, size and
+// Eucalyptus, blueberry and honey on a warm, almost-white linen (chosen in the look playground, December 2026). Every color, size and
 // font of the app comes from this file. The component catalog (/dev/components) shows all of it.
 // The keys keep their old names (`green`, `mustard`) so the components need no change: `green` is now blueberry, the
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  background: '#F9FAF9',
+  background: '#FAF8F4',
   surface: '#FFFFFF',
-  track: '#EFF1EE',
-  text: '#1F2322',
-  muted: '#5F6664',
-  border: '#E6E9E5',
-  borderStrong: '#C6CCC5',
-  // The same grey a little darker while hovered and pressed, for a switch that is off
-  borderStrongHover: '#BBC1BA',
-  borderStrongPressed: '#AEB3AD',
+  track: '#F1EDE6',
+  text: '#23201C',
+  muted: '#645E56',
+  border: '#E8E3DA',
+  borderStrong: '#C9C2B6',
+  // The same warm grey a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#BEB8AC',
+  borderStrongPressed: '#B0AAA0',
   // Eucalyptus: interaction
   accent: '#4A6B6C',
   onAccent: '#FFFFFF',
@@ -39,8 +39,8 @@ export const colors = {
   accentHover: '#425F60',
   accentPressed: '#395253',
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
-  hoverFill: '#F6F7F5',
-  pressedFill: '#F3F5F2',
+  hoverFill: '#F7F4EF',
+  pressedFill: '#F5F1EC',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
   onAccentWash: 'rgba(255, 255, 255, 0.16)',
   onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
@@ -48,7 +48,7 @@ export const colors = {
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(74, 107, 108, 0.16)',
   // Dims the page behind a sheet
-  scrim: 'rgba(31, 35, 34, 0.4)',
+  scrim: 'rgba(35, 32, 28, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
@@ -56,7 +56,6 @@ export const fontFiles = {
   DMSans_600SemiBold,
   IBMPlexSans_400Regular,
   IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
 };
 
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
@@ -64,7 +63,8 @@ export const fonts = {
   display: 'DMSans_600SemiBold',
   body: 'IBMPlexSans_400Regular',
   bodyMedium: 'IBMPlexSans_500Medium',
-  bodySemiBold: 'IBMPlexSans_600SemiBold',
+  // IBM Plex Sans at 600 is heavier than the old Source Sans 3 at the same weight, so bold text is its 500 (medium)
+  bodySemiBold: 'IBMPlexSans_500Medium',
 } satisfies Record<string, keyof typeof fontFiles>;
 
 export const textStyles = {
