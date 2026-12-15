@@ -17,10 +17,10 @@ import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
-import { useFloatingLayout, useKeyboardShown, type FloatingKind } from './floating';
+import { useFloatingLayout, useKeyboardInset, useKeyboardShown, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
-import { RoomyBar, RoomySelection, useRoomyGeometry, useRoomyTitle, type RoomyTitleProps } from './RoomyTitle';
+import { RoomyBar, RoomySelection, useRoomyTitle, type RoomyTitleProps } from './RoomyTitle';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
 
@@ -82,10 +82,11 @@ export function Screen({
   const keyboard = useKeyboardShown();
   // What the page asks to keep free at its end (the docked line's room), or the room for what floats over it
   const pageEnd = StyleSheet.flatten(contentContainerStyle)?.paddingBottom;
-  const { foldStart } = useRoomyGeometry();
-  // A roomy page glides to where its fold starts while the docked line has the keyboard (the room above the title goes,
-  // the title stays large), to its very top without it
-  const collapsing = useCollapsingTitle({ glideKey, glideTo: roomyOn && keyboard ? () => foldStart : undefined });
+  // A roomy page glides to where its title has folded while the docked line has the keyboard, to its very top without
+  // it (the roomy title is made after the scroll it glides, so it is read through a ref)
+  const foldedOffset = useRef<() => number>(() => 0);
+  const collapsing = useCollapsingTitle({ glideKey, glideTo: roomyOn && keyboard ? () => foldedOffset.current() : undefined });
+  const keyboardInset = useKeyboardInset();
   // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
   // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)
   const lifting = liftWithKeyboard && Platform.OS === 'ios';
@@ -98,6 +99,12 @@ export function Screen({
     scroll: collapsing.scrollProps.ref,
     bottom: typeof pageEnd === 'number' ? pageEnd : floating ? layout.room(floating) : 0,
     barRoom: floating ? layout.room(floating) : 0,
+    // On iOS and Android the keyboard covers the window's foot: the sheet's end reaches past it (a browser shortens the
+    // page instead, and a lifting page keeps its own room)
+    keyboardRoom: Platform.OS === 'web' || lifting ? 0 : Math.max(0, keyboardInset - (floating ? layout.room(floating) : 0)),
+  });
+  useEffect(() => {
+    foldedOffset.current = roomyTitle.foldedOffset;
   });
   const [cancelWidth, setCancelWidth] = useState(0);
 
@@ -179,6 +186,7 @@ export function Screen({
                     {...roomy}
                     geometry={roomyTitle.geometry}
                     folded={roomyTitle.folded}
+                    held={roomyTitle.held}
                     scrollY={roomyTitle.scrollY}
                     selection={selection ? { cancelWidth } : null}
                   />,

@@ -37,21 +37,38 @@ test('on a phone, the title stands on the list and folds into the bar as the lis
   expect(errors).toEqual([]);
 });
 
-test('on a phone, searching takes the room above the title away, so the matches have room over the keyboard', async ({ page }, testInfo) => {
+test('on a phone, tapping the search folds the title, and the keyboard holds the fold until it goes', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'The docked search is for a phone');
   const errors = collectErrors(page);
   await page.goto('/cookbooks');
   const title = page.getByRole('heading', { name: 'Cookbooks' });
-  await expect(page.getByRole('searchbox', { name: 'Search cookbooks' })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search cookbooks' });
+  await expect(search).toBeVisible();
   await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
   const rest = await title.boundingBox();
+  const isFolded = async () => {
+    const box = await title.boundingBox();
+    expect(box!.y).toBeLessThan(30);
+    expect(box!.height).toBeLessThan(rest!.height);
+  };
 
-  await page.getByRole('searchbox', { name: 'Search cookbooks' }).click();
-  // The title glides up but stays large
-  await expect(async () => {
-    const up = await title.boundingBox();
-    expect(up!.y).toBeLessThan(rest!.y - 100);
-    expect(up!.height).toBeCloseTo(rest!.height, 0);
-  }).toPass();
+  // Tapping the line folds the title into the bar, so the list sits between the bar and the keyboard
+  await search.click();
+  await expect(isFolded).toPass();
+
+  // A keyboard on the screen (the window shrinks, as a phone's browser does): the list can't be pulled back past the fold
+  await page.setViewportSize({ width: 390, height: 520 });
+  await page.waitForTimeout(500);
+  await page.mouse.move(195, 300);
+  await page.mouse.wheel(0, -1000);
+  await page.waitForTimeout(500);
+  await isFolded();
+
+  // The keyboard goes: nothing moves, and then the page scrolls back to rest
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  await isFolded();
+  await page.mouse.wheel(0, -1000);
+  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
   expect(errors).toEqual([]);
 });

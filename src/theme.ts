@@ -180,11 +180,13 @@ export const controlHeight = 48;
  */
 export const roomyTitle = {
   /** The room from the screen's top to the sheet: this share of the window's height, read once as the page opens… */
-  share: 0.42,
+  share: 0.38,
   /** …but at least this… */
   min: 240,
   /** …and at most this, so it doesn't grow on a tall screen. */
   max: 380,
+  /** In a window lower than this (a phone on its side, split screen) there is no room: the page starts folded. */
+  minWindow: 580,
   /** From the large title's foot to the sheet's top edge. */
   gap: 24,
   /** The bar the title folds into, under the status bar. */
