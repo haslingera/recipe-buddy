@@ -180,9 +180,9 @@ export const controlHeight = 48;
  */
 export const shrinkingTitle = {
   /** Above and below the large title at rest: on a phone… */
-  pad: 24,
+  pad: 32,
   /** …and from 640px. */
-  widePad: 32,
+  widePad: 40,
   /** The bar it shrinks into, under the status bar: on a phone… */
   bar: 52,
   /** …and from 640px. */

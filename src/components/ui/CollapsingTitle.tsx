@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, pagePadding, pageWidth } from '@/theme';
+import { colors, pagePadding, pageWidth, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -213,7 +213,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined} numberOfLines={oneLine ? 1 : undefined}>
+        <Text variant="title" accessibilityRole="header" style={[trailing ? styles.menuText : undefined, oneLine && styles.oneLine]} numberOfLines={oneLine ? 1 : undefined}>
           {title}
         </Text>
       )}
@@ -235,6 +235,9 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
 }
 
 const styles = StyleSheet.create({
+  // One line clips what reaches below its line box, and the display face's descenders (the "g" of "Settings") do: room
+  // for them under it, taken back so the title stays where it was
+  oneLine: { paddingBottom: spacing.s, marginBottom: -spacing.s },
   menu: {
     alignSelf: 'flex-start',
     maxWidth: '100%',

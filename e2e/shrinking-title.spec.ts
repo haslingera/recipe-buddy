@@ -28,8 +28,8 @@ test('a tab page has its title large at its top, and it shrinks into the bar as 
 
   await scrollPage(page, 400);
   const shrunk = (await title.boundingBox())!;
-  // The bar title's size, still on the content's edge, higher up
-  expect(shrunk.height).toBeLessThan(26);
+  // The bar title's size (20 of 34), still on the content's edge, higher up
+  expect(shrunk.height / rest.height).toBeCloseTo(20 / 34, 1);
   expect(Math.abs(shrunk.x - rest.x)).toBeLessThan(2);
   expect(shrunk.y).toBeLessThan(rest.y);
 
