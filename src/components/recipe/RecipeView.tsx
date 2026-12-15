@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
   // The title, description and source belong together
   header: { gap: spacing.xs },
   // The room under a heading, which the controls and then the list come after
-  // Playfair sits low in its line: pulled up by its line's room, a heading looks as far below the hairline above it
+  // A heading sits low in its line: pulled up by its line's room, a heading looks as far below the hairline above it
   // as the buttons ending the section before look above that hairline
   section: { marginTop: -(textStyles.heading.lineHeight - textStyles.heading.fontSize), marginBottom: spacing.s },
   controls: { marginBottom: spacing.xs },

@@ -19,8 +19,8 @@ export default function CreditsScreen() {
     {
       title: t('credits.fonts'),
       items: [
-        { name: t('credits.playfair'), license: t('credits.fontLicense'), url: ofl },
-        { name: t('credits.sourceSans'), license: t('credits.fontLicense'), url: ofl },
+        { name: t('credits.dmSans'), license: t('credits.fontLicense'), url: ofl },
+        { name: t('credits.ibmPlexSans'), license: t('credits.fontLicense'), url: ofl },
       ],
     },
     // The food table the nutrition is worked out from (src/lib/nutrition/foods.ts); public domain, credited all the same

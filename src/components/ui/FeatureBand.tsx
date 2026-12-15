@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   feature: { flexDirection: 'row', gap: spacing.m },
   half: { width: '47%', flexGrow: 1 },
   // A lighter green disc behind the mustard icon
-  icon: { width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245, 237, 224, 0.14)' },
+  icon: { width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.14)' },
   text: { flex: 1, gap: labelGap / 2 },
   quiet: { opacity: 0.8 },
   action: { gap: spacing.s },

@@ -22,10 +22,10 @@ export async function themeCss() {
     vars.push(`--shadow-${kebab(name)}: ${shadowOffset.width}px ${shadowOffset.height}px ${shadowRadius}px rgba(42, 29, 22, ${shadowOpacity});`);
   }
   const families = {
-    PlayfairDisplay_600SemiBold: "'PlayfairDisplay_600SemiBold', 'Playfair Display', serif",
-    SourceSans3_400Regular: "'SourceSans3_400Regular', 'Source Sans 3', sans-serif",
-    SourceSans3_500Medium: "'SourceSans3_500Medium', 'Source Sans 3', sans-serif",
-    SourceSans3_600SemiBold: "'SourceSans3_600SemiBold', 'Source Sans 3', sans-serif",
+    DMSans_600SemiBold: "'DMSans_600SemiBold', 'DM Sans', sans-serif",
+    IBMPlexSans_400Regular: "'IBMPlexSans_400Regular', 'IBM Plex Sans', sans-serif",
+    IBMPlexSans_500Medium: "'IBMPlexSans_500Medium', 'IBM Plex Sans', sans-serif",
+    IBMPlexSans_600SemiBold: "'IBMPlexSans_600SemiBold', 'IBM Plex Sans', sans-serif",
   };
   const text = Object.entries(theme.textStyles).map(([name, style]) => {
     const rules = [
