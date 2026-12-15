@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   },
   fit: { alignSelf: 'flex-start' },
   wide: { alignSelf: 'stretch' },
-  label: { fontFamily: fonts.bodySemiBold },
+  label: { fontFamily: fonts.bodyMedium },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   // With a hint, the label goes left and the hint right, so a long label can't run into it

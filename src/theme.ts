@@ -1,5 +1,5 @@
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 // Eucalyptus, blueberry and honey on silver white (chosen in the look playground, December 2026). Every color, size and
@@ -60,15 +60,16 @@ export const fontFiles = {
   DMSans_600SemiBold,
   IBMPlexSans_400Regular,
   IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
 };
 
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
 export const fonts = {
   display: 'DMSans_600SemiBold',
   body: 'IBMPlexSans_400Regular',
+  // Button labels: at 600 a filled button reads too heavy, so buttons take the 500
   bodyMedium: 'IBMPlexSans_500Medium',
-  // IBM Plex Sans at 600 is heavier than the old Source Sans 3 at the same weight, so bold text is its 500 (medium)
-  bodySemiBold: 'IBMPlexSans_500Medium',
+  bodySemiBold: 'IBMPlexSans_600SemiBold',
 } satisfies Record<string, keyof typeof fontFiles>;
 
 export const textStyles = {
