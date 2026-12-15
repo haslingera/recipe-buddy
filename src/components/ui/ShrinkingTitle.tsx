@@ -7,7 +7,7 @@ import { colors, controlHeight, pagePadding, pageWidth, shrinkingTitle, spacing,
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { Text } from './Text';
 import { Animated } from './animated';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 /** What a tab's own page shows at its top (`Screen shrinkingTitle`). */
 export type ShrinkingTitleProps = {
@@ -110,7 +110,10 @@ export function ShrinkingTitle({
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
   const { safe, pad, band, fold } = useShrinkingTitleSize();
-  const [outer, setOuter] = useState(0);
+  // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
+  const windowWidth = useWindowWidth();
+  const [measured, setOuter] = useState(0);
+  const outer = measured || windowWidth;
   const small = shrinkingTitle.smallTitle / textStyles.title.fontSize;
   const edge = (outer - Math.min(width || outer, pageWidth)) / 2 + pagePadding;
 
@@ -122,11 +125,9 @@ export function ShrinkingTitle({
   const f = Math.round(fold);
   useAlongScroll(fillRef, timeline, `shrink-fill-${f}`, `to { transform: translateY(${-fold}px); }`, 0, fold);
   useAlongScroll(lineRef, timeline, 'shrink-line', 'from { opacity: 0; } to { opacity: 1; }', fold - 1, fold);
-  // The row is there once the bar's width is known
-  const rowTimeline = outer ? timeline : null;
-  useAlongScroll(rowRef, rowTimeline, `shrink-row-${f}`, `to { transform: translateY(${-fold / 2}px); }`, 0, fold);
+  useAlongScroll(rowRef, timeline, `shrink-row-${f}`, `to { transform: translateY(${-fold / 2}px); }`, 0, fold);
   const s = Math.round(small * 1000);
-  useAlongScroll(titleRef, alwaysSmall ? null : rowTimeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
+  useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
   const css = timeline !== null;
 
   return (
@@ -142,35 +143,33 @@ export function ShrinkingTitle({
           ]}
         />
       </Animated.View>
-      {outer ? (
+    <Animated.View
+        ref={rowRef}
+        style={[
+          styles.row,
+          { top: safe + pad + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
+          !css && { transform: [{ translateY: along(-fold / 2) }] },
+        ]}
+        pointerEvents="box-none"
+      >
         <Animated.View
-          ref={rowRef}
+          ref={titleRef}
           style={[
-            styles.row,
-            { top: safe + pad + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
-            !css && { transform: [{ translateY: along(-fold / 2) }] },
+            styles.title,
+            !alwaysSmall &&
+              !css && { transform: [{ scale: scrollY.interpolate({ inputRange: [0, fold], outputRange: [1, small], extrapolate: 'clamp' }) }] },
           ]}
-          pointerEvents="box-none"
         >
-          <Animated.View
-            ref={titleRef}
-            style={[
-              styles.title,
-              !alwaysSmall &&
-                !css && { transform: [{ scale: scrollY.interpolate({ inputRange: [0, fold], outputRange: [1, small], extrapolate: 'clamp' }) }] },
-            ]}
-          >
-            {alwaysSmall ? (
-              <Text variant="barTitle" accessibilityRole="header" numberOfLines={1}>
-                {title}
-              </Text>
-            ) : (
-              <LargeTitle title={title} watch={false} menu={menu} oneLine />
-            )}
-          </Animated.View>
-          {trailing}
+          {alwaysSmall ? (
+            <Text variant="barTitle" accessibilityRole="header" numberOfLines={1}>
+              {title}
+            </Text>
+          ) : (
+            <LargeTitle title={title} watch={false} menu={menu} oneLine />
+          )}
         </Animated.View>
-      ) : null}
+        {trailing}
+      </Animated.View>
     </View>
   );
 }

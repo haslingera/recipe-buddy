@@ -752,11 +752,10 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              <View style={styles.empty}>
-                <Card>
-                  <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                </Card>
-              </View>
+              // At the same height as the other tabs' empty cards, right under the title's room
+              <Card>
+                <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+              </Card>
             ),
           },
         ]
@@ -934,6 +933,4 @@ const styles = StyleSheet.create({
   doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
   // As tall as a (default size) row, so the rows' rhythm goes on through it
   tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
-  // The empty card, a step under the title (its room is what closes as the first row comes)
-  empty: { paddingTop: spacing.xs },
 });

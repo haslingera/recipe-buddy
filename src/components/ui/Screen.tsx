@@ -1,4 +1,3 @@
-import { Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Platform,
@@ -180,7 +179,6 @@ export function Screen({
 
   const page = (
     <>
-      {shrinking ? <Stack.Screen options={{ headerShown: false }} /> : null}
       {collapsing.bar}
       {collapsing.wrap(
         <>

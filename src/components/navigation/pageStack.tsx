@@ -22,7 +22,9 @@ export const pageStackOptions = {
 } as const;
 
 // A tab's own page (see src/lib/tabs.ts) is the start of its stack: no back button and no swiping back
-export const tabPage = { headerLeft: tabHeaderLeft, headerBackVisible: false, gestureEnabled: false } as const;
+// Its bar is hidden from the start: the page draws its own top, a title that shrinks as it scrolls (`Screen
+// shrinkingTitle`). Hidden only once the page had rendered, the bar showed its small title alone for a moment
+export const tabPage = { headerLeft: tabHeaderLeft, headerBackVisible: false, gestureEnabled: false, headerShown: false } as const;
 
 /** A phone has the page's title in the bar; from 640px it is large in the content (PageHeader) and the bar has none. */
 export function useBarTitle() {
