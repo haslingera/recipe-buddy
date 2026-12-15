@@ -255,6 +255,10 @@ function Catalog() {
           <Button variant="secondary" wide label={t('form.discardRecipe')} onPress={noop} />
           <Button variant="text" wide label={t('form.keepEditing')} onPress={noop} />
         </Specimen>
+        <Specimen name='Button destructive (deleting or ending something: cherry instead of eucalyptus)'>
+          <Button label={t('detail.deleteConfirmAction')} onPress={noop} destructive />
+          <Button variant="text" label={t('detail.deleteConfirmAction')} onPress={noop} destructive />
+        </Specimen>
         <ConfirmedButton />
       </Section>
 

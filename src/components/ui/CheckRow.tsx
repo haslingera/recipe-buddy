@@ -75,8 +75,8 @@ const growCurve = Easing.bezier(0.2, 0.7, 0.3, 1);
 const drawCurve = Easing.bezier(0.45, 0, 0.25, 1);
 // The check starts a little after the fill
 const drawDelay = 80;
-// The green with nothing of it, so a color fades between the two without a grey in between
-const clear = 'rgba(62, 90, 59, 0)';
+// The selection color (blueberry) with nothing of it, so a color fades between the two without a grey in between
+const clear = 'rgba(88, 115, 176, 0)';
 
 /**
  * A row to tick off: a rounded square mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its

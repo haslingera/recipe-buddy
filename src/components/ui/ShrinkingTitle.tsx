@@ -132,7 +132,7 @@ export function ShrinkingTitle({
 
   return (
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
-      {/* The bar's beige: it rises with the page, so it ends where the page's first line is */}
+      {/* The bar's background: it rises with the page, so it ends where the page's first line is */}
       <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
         <Animated.View
           ref={lineRef}

@@ -1,97 +1,106 @@
-import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display';
-import { SourceSans3_400Regular, SourceSans3_500Medium, SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3';
+import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
-// Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
-// The component catalog (/dev/components) shows all of it.
+// Eucalyptus, blueberry and honey on silver white (chosen in the look playground, December 2026). Every color, size and
+// font of the app comes from this file. The component catalog (/dev/components) shows all of it.
+// The keys keep their old names (`green`, `mustard`) so the components need no change: `green` is now blueberry, the
+// color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  background: '#F5EDE0',
-  surface: '#FBF6EC',
-  track: '#E9DCC6',
-  text: '#2A1D16',
-  muted: '#6B5645',
-  border: '#E4D5BE',
-  borderStrong: '#CDB99B',
-  // The same beige a little darker while hovered and pressed, for a switch that is off
-  borderStrongHover: '#C2AC8B',
-  borderStrongPressed: '#B49D7A',
-  accent: '#B23F25',
-  onAccent: '#F5EDE0',
-  green: '#3E5A3B',
-  // The same green darker while hovered and pressed, for a switch that is on
-  greenHover: '#344D32',
-  greenPressed: '#2B4029',
-  mustard: '#E3A93C',
-  mustardHover: '#D49A2E',
-  mustardPressed: '#C48B26',
-  peach: '#EBC3A8',
-  // A field the import filled in: a mustard frame on a faint mustard wash
-  filledWash: '#FBF0D9',
-  // A translucent mustard wash, for the circle of a note about something filled in
-  mustardWash: 'rgba(227, 169, 60, 0.28)',
+  background: '#F3F4F2',
+  surface: '#FFFFFF',
+  track: '#ECEFEB',
+  text: '#1F2322',
+  muted: '#5F6664',
+  border: '#E3E6E2',
+  borderStrong: '#C3C9C2',
+  // The same grey a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#B9BFB8',
+  borderStrongPressed: '#B0B5AF',
+  // Eucalyptus: interaction
+  accent: '#5A716C',
+  onAccent: '#FFFFFF',
+  // Cherry: destructive actions (Delete) and errors, a red that sits with the blueberry
+  danger: '#B23A48',
+  dangerHover: '#A0343F',
+  dangerPressed: '#8E2E39',
+  // Blueberry: selection and done
+  green: '#5873B0',
+  // The same blueberry darker while hovered and pressed, for a switch that is on
+  greenHover: '#4A6194',
+  greenPressed: '#3D4F79',
+  // Honey: information from the app, and the star rating
+  mustard: '#DFA73A',
+  mustardHover: '#D09C36',
+  mustardPressed: '#C09032',
+  peach: '#F3E2C2',
+  // A field the import filled in: a honey frame on a faint honey wash
+  filledWash: '#FCF6EB',
+  // A translucent honey wash, for the circle of a note about something filled in
+  mustardWash: 'rgba(223, 167, 58, 0.28)',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
-  accentHover: '#9E3720',
-  accentPressed: '#88301C',
-  // Translucent fills, so they work on both background and surface
-  // Hover is a darker beige, pressed a darker one still. Nothing gets lighter.
-  hoverFill: '#F1E8D6',
-  pressedFill: '#EADFCB',
+  accentHover: '#516661',
+  accentPressed: '#485A56',
+  // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
+  hoverFill: '#EFF0EE',
+  pressedFill: '#ECEDEB',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
-  onAccentWash: 'rgba(245, 237, 224, 0.16)',
-  onAccentWashHover: 'rgba(245, 237, 224, 0.24)',
-  onAccentWashPressed: 'rgba(245, 237, 224, 0.32)',
+  onAccentWash: 'rgba(255, 255, 255, 0.16)',
+  onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
+  onAccentWashPressed: 'rgba(255, 255, 255, 0.32)',
   // A translucent accent wash, for the circle of an add button
-  accentWash: 'rgba(178, 63, 37, 0.16)',
+  accentWash: 'rgba(90, 113, 108, 0.16)',
   // Dims the page behind a sheet
-  scrim: 'rgba(42, 29, 22, 0.4)',
+  scrim: 'rgba(31, 35, 34, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
 export const fontFiles = {
-  PlayfairDisplay_600SemiBold,
-  SourceSans3_400Regular,
-  SourceSans3_500Medium,
-  SourceSans3_600SemiBold,
+  DMSans_600SemiBold,
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
 };
 
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
 export const fonts = {
-  display: 'PlayfairDisplay_600SemiBold',
-  body: 'SourceSans3_400Regular',
-  bodyMedium: 'SourceSans3_500Medium',
-  bodySemiBold: 'SourceSans3_600SemiBold',
+  display: 'DMSans_600SemiBold',
+  body: 'IBMPlexSans_400Regular',
+  // Button labels: at 600 a filled button reads too heavy, so buttons take the 500
+  bodyMedium: 'IBMPlexSans_500Medium',
+  bodySemiBold: 'IBMPlexSans_600SemiBold',
 } satisfies Record<string, keyof typeof fontFiles>;
 
 export const textStyles = {
-  title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.5, color: colors.text },
-  heading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  title: { fontFamily: fonts.display, fontSize: 33, lineHeight: 40, letterSpacing: -0.5, color: colors.text },
+  heading: { fontFamily: fonts.display, fontSize: 23, lineHeight: 32, color: colors.text },
   /** A small sans heading, for a block's title where a serif one would compete with the page title (an empty state). */
-  subheading: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 25, color: colors.text },
+  subheading: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 26, color: colors.text },
   // The title in the navigation bar, as the stack's own bar sets it (src/app/_layout.tsx)
-  barTitle: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: colors.text },
-  cardTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text },
+  barTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 27, color: colors.text },
+  cardTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 25, color: colors.text },
   eyebrow: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 17,
     letterSpacing: 1.7,
     textTransform: 'uppercase',
     color: colors.muted,
   },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
-  bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text },
+  bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 24, color: colors.text },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.text },
+  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
-  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 33, color: colors.text },
-  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 39, color: colors.text },
-  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 22, color: colors.muted },
-  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 24, color: colors.muted },
+  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 35, color: colors.text },
+  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 41, color: colors.text },
+  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 23, color: colors.muted },
+  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 25, color: colors.muted },
   // What a step uses, listed under it while cooking: smaller than the step, so the step stays the main thing
-  cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
-  cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.text },
-  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
+  cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.text },
+  cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 28, color: colors.text },
+  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 22, color: colors.danger },
 } satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof textStyles;
@@ -193,15 +202,15 @@ export const shrinkingTitle = {
 
 export const radius = {
   small: 12,
-  medium: 20,
-  large: 28,
+  medium: 18,
+  large: 26,
   pill: 999,
 };
 
 export const shadow = {
   raised: {
     shadowColor: colors.text,
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
@@ -209,7 +218,7 @@ export const shadow = {
   /** The tab bar, floating over the page: soft and wide, so it lifts off without a hard edge. */
   floatingBar: {
     shadowColor: colors.text,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.13,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
@@ -217,7 +226,7 @@ export const shadow = {
   /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
   sheet: {
     shadowColor: colors.text,
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.15,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
@@ -225,7 +234,7 @@ export const shadow = {
   /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
   chip: {
     shadowColor: colors.text,
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.24,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
@@ -233,7 +242,7 @@ export const shadow = {
   /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
   floatingAction: {
     shadowColor: colors.text,
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.11,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
@@ -241,7 +250,7 @@ export const shadow = {
   /** The knob of a switch: a hairline of depth, no more. */
   thumb: {
     shadowColor: colors.text,
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.28,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,

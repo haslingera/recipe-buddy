@@ -15,7 +15,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** A cover photo: 4:3 unless it `fill`s a box, cropped to fill, fading in over a beige frame once it has loaded. */
+/** A cover photo: 4:3 unless it `fill`s a box, cropped to fill, fading in over a light grey frame once it has loaded. */
 export function Photo({ source, label, rounded = false, fill = false, style }: Props) {
   return (
     <View style={[styles.frame, fill ? styles.fill : styles.ratio, rounded && styles.rounded, style]}>
