@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   withIcon: { paddingStart: withIconStart },
   icon: { position: 'absolute', start: textInset, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
-  invalid: { borderColor: colors.accent },
+  invalid: { borderColor: colors.danger },
   marked: { borderColor: colors.mustard, backgroundColor: colors.filledWash },
   code: { fontFamily: fonts.bodySemiBold, fontSize: 22, letterSpacing: 8, fontVariant: ['tabular-nums'] },
   // Takes back the field's own gap, which would otherwise be there with no note

@@ -174,7 +174,8 @@ The look was chosen in December 2026 in the look playground (https://claude.ai/a
 
 Each color has one job, so it reads the same everywhere:
 
-- **Eucalyptus (`accent`) is interaction**: buttons, links, the focus ring, an icon that can be pressed. Errors and destructive actions (Delete) use it too, as they want something done. Never for a state or for information.
+- **Eucalyptus (`accent`) is interaction**: buttons, links, the focus ring, an icon that can be pressed. Never for a state or for information.
+- **Cherry (`danger`) is destruction and errors**: Delete and other actions that end something (`Button destructive`, `ListRow destructive`, a destructive menu entry), an error at its input. A red with a little blue in it, so it sits with the blueberry.
 - **Blueberry (`green`, the key keeps its old name) is selection and done**: a ticked mark (`CheckRow`), a chosen chip, the chosen radio, the toast's check.
 - **Honey (`mustard`, the key keeps its old name) is information from the app**: what it filled in or estimated (`FilledMark`, marked fields, the fill notice), the grocery count, and the person's star rating.
 - Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color.

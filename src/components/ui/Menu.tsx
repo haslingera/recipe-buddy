@@ -93,7 +93,7 @@ export function Menu({ label, closeLabel, actions, size, tone }: Props) {
 
 function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void }) {
   const IconComponent = action.icon;
-  const color = action.destructive ? colors.accent : colors.text;
+  const color = action.destructive ? colors.danger : colors.text;
 
   return (
     <Pressable

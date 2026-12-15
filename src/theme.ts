@@ -21,6 +21,10 @@ export const colors = {
   // Eucalyptus: interaction
   accent: '#5A716C',
   onAccent: '#FFFFFF',
+  // Cherry: destructive actions (Delete) and errors, a red that sits with the blueberry
+  danger: '#B23A48',
+  dangerHover: '#A0343F',
+  dangerPressed: '#8E2E39',
   // Blueberry: selection and done
   green: '#5873B0',
   // The same blueberry darker while hovered and pressed, for a switch that is on
@@ -95,7 +99,7 @@ export const textStyles = {
   // What a step uses, listed under it while cooking: smaller than the step, so the step stays the main thing
   cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.text },
   cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 28, color: colors.text },
-  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 22, color: colors.accent },
+  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 22, color: colors.danger },
 } satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof textStyles;

@@ -74,11 +74,11 @@ export function ListRow({ title, description, icon: IconComponent, avatar, iconC
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={styles.title} color={destructive ? colors.accent : undefined}>
+        <Text style={styles.title} color={destructive ? colors.danger : undefined}>
           {title}
         </Text>
         {description ? (
-          <Text variant="hint" color={descriptionAlert ? colors.accent : undefined}>
+          <Text variant="hint" color={descriptionAlert ? colors.danger : undefined}>
             {description}
           </Text>
         ) : null}

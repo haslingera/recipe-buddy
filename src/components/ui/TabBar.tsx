@@ -390,7 +390,7 @@ export function TabBar({
 /** One of the selection's actions, shaped like a tab: an icon over its label on a phone, beside it from 640px. */
 function ActionItem({ action, compact }: { action: BarAction; compact: boolean }) {
   const ActionIcon = action.icon;
-  const color = action.destructive ? colors.accent : colors.text;
+  const color = action.destructive ? colors.danger : colors.text;
   return (
     <View style={[{ height: compact ? floating.tabHeight : floating.tabHeightWide }, compact && styles.tabBox]}>
       <Pressable
