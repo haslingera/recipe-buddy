@@ -2,24 +2,24 @@ import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { IBMPlexSans_400Regular, IBMPlexSans_500Medium } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
-// Eucalyptus, blueberry and honey on a warm, almost-white linen (chosen in the look playground, December 2026). Every color, size and
+// Eucalyptus, blueberry and honey on silver white (chosen in the look playground, December 2026). Every color, size and
 // font of the app comes from this file. The component catalog (/dev/components) shows all of it.
 // The keys keep their old names (`green`, `mustard`) so the components need no change: `green` is now blueberry, the
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  background: '#FAFAF8',
+  background: '#F3F4F2',
   surface: '#FFFFFF',
-  track: '#F0F0EC',
-  text: '#21211F',
-  muted: '#62615C',
-  border: '#E7E6E1',
-  borderStrong: '#C8C6BF',
-  // The same warm grey a little darker while hovered and pressed, for a switch that is off
-  borderStrongHover: '#BDBBB4',
-  borderStrongPressed: '#AFADA7',
+  track: '#ECEFEB',
+  text: '#1F2322',
+  muted: '#5F6664',
+  border: '#E3E6E2',
+  borderStrong: '#C3C9C2',
+  // The same grey a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#B9BFB8',
+  borderStrongPressed: '#B0B5AF',
   // Eucalyptus: interaction
-  accent: '#4A6B6C',
+  accent: '#5A716C',
   onAccent: '#FFFFFF',
   // Blueberry: selection and done
   green: '#5873B0',
@@ -36,19 +36,19 @@ export const colors = {
   // A translucent honey wash, for the circle of a note about something filled in
   mustardWash: 'rgba(223, 167, 58, 0.28)',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
-  accentHover: '#425F60',
-  accentPressed: '#395253',
+  accentHover: '#516661',
+  accentPressed: '#485A56',
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
-  hoverFill: '#F6F6F3',
-  pressedFill: '#F3F3F0',
+  hoverFill: '#EFF0EE',
+  pressedFill: '#ECEDEB',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
   onAccentWash: 'rgba(255, 255, 255, 0.16)',
   onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
   onAccentWashPressed: 'rgba(255, 255, 255, 0.32)',
   // A translucent accent wash, for the circle of an add button
-  accentWash: 'rgba(74, 107, 108, 0.16)',
+  accentWash: 'rgba(90, 113, 108, 0.16)',
   // Dims the page behind a sheet
-  scrim: 'rgba(33, 33, 31, 0.4)',
+  scrim: 'rgba(31, 35, 34, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
