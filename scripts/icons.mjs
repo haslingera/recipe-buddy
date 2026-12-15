@@ -1,5 +1,5 @@
-// Draws the app's icons from one drawing: the cream chef hat (Solar's, from src/components/ui/icons.tsx) with a quiet,
-// happy face, on terracotta.
+// Draws the app's icons from one drawing: the white chef hat (Solar's, from src/components/ui/icons.tsx) with a quiet,
+// happy face, on eucalyptus (the theme's `accent`).
 // Run it after changing the drawing: `npm run icons`. It writes the PNGs into assets/ (see `targets`).
 //
 // The hat takes 44/64 of the icon's square, as approved in docs/mocks/browser-extension.html. Its lines are 1.5
@@ -11,8 +11,8 @@ import { chromium } from 'playwright';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const accent = '#B23F25';
-const cream = '#F5EDE0';
+const accent = '#5A716C';
+const cream = '#FFFFFF';
 
 const hat = `
   <path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399"/>
@@ -47,7 +47,7 @@ function icon({ size, share, color, background = null, radius = 0 }) {
 const targets = [
   // iOS and the stores: full bleed, the system rounds the corners
   { file: 'assets/icon.png', size: 1024, share: hatShare, color: cream, background: accent },
-  // Android's adaptive icon: the hat on its own layer, the terracotta behind it, and the hat alone for themed icons
+  // Android's adaptive icon: the hat on its own layer, the eucalyptus behind it, and the hat alone for themed icons
   { file: 'assets/android-icon-foreground.png', size: 512, share: adaptiveShare, color: cream },
   { file: 'assets/android-icon-background.png', size: 512, share: 0, color: cream, background: accent },
   { file: 'assets/android-icon-monochrome.png', size: 432, share: adaptiveShare, color: '#FFFFFF' },
