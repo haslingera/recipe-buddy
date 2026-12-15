@@ -8,16 +8,16 @@ import type { TextStyle, ViewStyle } from 'react-native';
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  background: '#FAF8F4',
+  background: '#FAFAF8',
   surface: '#FFFFFF',
-  track: '#F1EDE6',
-  text: '#23201C',
-  muted: '#645E56',
-  border: '#E8E3DA',
-  borderStrong: '#C9C2B6',
+  track: '#F0F0EC',
+  text: '#21211F',
+  muted: '#62615C',
+  border: '#E7E6E1',
+  borderStrong: '#C8C6BF',
   // The same warm grey a little darker while hovered and pressed, for a switch that is off
-  borderStrongHover: '#BEB8AC',
-  borderStrongPressed: '#B0AAA0',
+  borderStrongHover: '#BDBBB4',
+  borderStrongPressed: '#AFADA7',
   // Eucalyptus: interaction
   accent: '#4A6B6C',
   onAccent: '#FFFFFF',
@@ -39,8 +39,8 @@ export const colors = {
   accentHover: '#425F60',
   accentPressed: '#395253',
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
-  hoverFill: '#F7F4EF',
-  pressedFill: '#F5F1EC',
+  hoverFill: '#F6F6F3',
+  pressedFill: '#F3F3F0',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
   onAccentWash: 'rgba(255, 255, 255, 0.16)',
   onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
@@ -48,7 +48,7 @@ export const colors = {
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(74, 107, 108, 0.16)',
   // Dims the page behind a sheet
-  scrim: 'rgba(35, 32, 28, 0.4)',
+  scrim: 'rgba(33, 33, 31, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
