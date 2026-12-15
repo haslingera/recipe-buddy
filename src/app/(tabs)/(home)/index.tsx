@@ -1,35 +1,28 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   ChoiceChips,
   DockedSearch,
   EmptyState,
-  FloatingAction,
   IconButton,
   Menu,
-  PageHeader,
-  pageScroll,
   RowList,
   Screen,
-  SelectionControls,
   type SelectionProps,
   SheetCentre,
   SheetPresence,
   Text,
   TextField,
   Toast,
-  useCollapsingTitle,
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
-  useWindowWidth,
 } from '@/components/ui';
 import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -44,11 +37,10 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { colors, floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
-  const width = useWindowWidth();
   const compact = useCompact();
   const floating = useFloatingLayout();
   const repository = useRecipeRepository();
@@ -152,8 +144,6 @@ export default function RecipeListScreen() {
   }, [repository]);
 
   useFocusEffect(load);
-  // The list has no back button
-  const collapsing = useCollapsingTitle({ back: false });
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
   const addRecipe = () => {
@@ -204,16 +194,10 @@ export default function RecipeListScreen() {
         />
       ) : null}
       {recipes && !recipes.length && !queued.length ? (
-        compact ? (
-          // On the sheet, which is already the paper, centred in it
-          <SheetCentre>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </SheetCentre>
-        ) : (
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
-        )
+        // On the card, which is already the paper, centred in it
+        <SheetCentre>
+          <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+        </SheetCentre>
       ) : null}
     </>
   );
@@ -226,74 +210,50 @@ export default function RecipeListScreen() {
           // On a phone the page draws its own bar (`Screen roomy`); from 640px the title is in the content
         }}
       />
-      {compact ? (
-        <Screen
-          floating="bar"
-          selection={selected ? selectAll : null}
-          // The docked line's room (and the tags' over it) at the sheet's end
-          contentContainerStyle={{ paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips }}
-          // The title stands on the list's sheet and folds into the page's bar; with two sets of recipes it switches them
-          roomy={{ title, menu: titleMenu, startFolded: atlasScene('folded') }}
-        >
+      <Screen
+        floating={compact ? 'bar' : undefined}
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds
+        action={compact ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        selection={selected ? selectAll : null}
+        // The docked line's room (and the tags' over it) at the card's end
+        contentContainerStyle={compact ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        // The title stands over the list's card and shrinks into the page's bar; with two sets of recipes it switches them
+        roomy={{ title, menu: titleMenu, startFolded: atlasScene('folded') }}
+      >
+          {recipes?.length && !compact ? (
+            <View style={styles.finding}>
+              <TextField
+                accessibilityLabel={t('list.search')}
+                placeholder={t('list.search')}
+                icon={MagnifierIcon}
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+                inputMode="search"
+                trailing={
+                  query ? (
+                    <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+                  ) : undefined
+                }
+              />
+              {tags.length ? (
+                <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
+                  <ChoiceChips
+                    scroll={compact}
+                    options={tags.map((tag) => ({ key: tag, label: tag }))}
+                    selectedKeys={filterTags}
+                    onSelect={(tag) =>
+                      setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
+                    }
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           {list}
-        </Screen>
-      ) : (
-        <>
-          {collapsing.bar}
-          <ScrollView
-            contentInsetAdjustmentBehavior="automatic"
-            // With the search's keyboard up, the first tap on a result opens it
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[
-              styles.list,
-              {
-                paddingTop: pageTopPadding(width),
-                paddingBottom: floating.room('action'),
-              },
-            ]}
-            {...pageScroll}
-            {...collapsing.scrollProps}
-          >
-            {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
-            {recipes?.length && !compact ? (
-              <View style={styles.finding}>
-                <TextField
-                  accessibilityLabel={t('list.search')}
-                  placeholder={t('list.search')}
-                  icon={MagnifierIcon}
-                  value={query}
-                  onChangeText={setQuery}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="search"
-                  inputMode="search"
-                  trailing={
-                    query ? (
-                      <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
-                    ) : undefined
-                  }
-                />
-                {tags.length ? (
-                  <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
-                    <ChoiceChips
-                      scroll={compact}
-                      options={tags.map((tag) => ({ key: tag, label: tag }))}
-                      selectedKeys={filterTags}
-                      onSelect={(tag) =>
-                        setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
-                      }
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-            {list}
-            {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-            {/* Part of the page from 640px: on the title's line, scrolling with it. On a phone the docked line's plus adds */}
-            {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : compact ? null : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
-          </ScrollView>
-        </>
-      )}
+      </Screen>
       {actions.sheets}
       {compact ? (
         <DockedSearch
@@ -330,12 +290,4 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
   noMatch: { gap: labelGap, paddingTop: spacing.s },
-  list: {
-    width: '100%',
-    maxWidth: pageWidth,
-    alignSelf: 'center',
-    padding: pagePadding,
-    gap: spacing.m,
-    paddingBottom: 48,
-  },
 });

@@ -1651,22 +1651,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The roomy title's bar (a tab's own page on a phone), at rest and folded, outside its page: no status bar above it. */
+/** The title's bar over a tab page's card, at rest and folded, outside its page: no status bar above it. */
 function RoomyBarSpecimens() {
   const { t } = useLanguage();
-  const geometry = { ...useRoomyGeometry(), safe: 0, stuckTop: 2, barHeight: 52 };
+  const geometry = { ...useRoomyGeometry(), safe: 0 };
   const menu = <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />;
+  // The bar reaches down over the room to where the card starts
+  const frame = { height: geometry.sheetTop };
   return (
     <>
-      <Specimen name="RoomyBar (Screen roomy: the title's line on a phone tab page, at rest)">
-        <RoomyBar geometry={geometry} folded={false} title={t('list.title')} />
+      <Specimen name="RoomyBar (Screen roomy: the large title over a tab page's card, at rest)">
+        <View style={frame}>
+          <RoomyBar geometry={geometry} folded={false} title={t('list.title')} />
+        </View>
       </Specimen>
-      <Specimen name="RoomyBar folded (once the room has scrolled away; no line under it)">
-        <RoomyBar geometry={geometry} folded title={t('list.title')} />
+      <Specimen name="RoomyBar folded (scrolled: shrunk into the bar, no line under it)">
+        <View style={frame}>
+          <RoomyBar geometry={geometry} folded title={t('list.title')} />
+        </View>
       </Specimen>
-      <Specimen name="RoomyBar trailing (the grocery list's ⋯ at the line's end) and menu (a title that switches)">
-        <RoomyBar geometry={geometry} folded={false} title={t('groceries.title')} trailing={menu} />
-        <RoomyBar geometry={geometry} folded={false} title={t('collections.all')} menu={{ label: t('collections.choose'), onPress: noop }} />
+      <Specimen name="RoomyBar trailing (the grocery list's ⋯, from 640px the add button) and menu (a title that switches)">
+        <View style={frame}>
+          <RoomyBar geometry={geometry} folded={false} title={t('groceries.title')} trailing={menu} />
+        </View>
+        <View style={frame}>
+          <RoomyBar geometry={geometry} folded={false} title={t('collections.all')} menu={{ label: t('collections.choose'), onPress: noop }} />
+        </View>
       </Specimen>
     </>
   );

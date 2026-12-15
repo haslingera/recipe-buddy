@@ -175,28 +175,24 @@ export const floating = {
 export const controlHeight = 48;
 
 /**
- * The roomy title of a tab's own page on a phone (`RoomyTitle`, docs/design/layout.md): a room above the list, the title
- * standing at its foot on the list's sheet, folding into a bar once the room has scrolled away.
+ * The title over the card on a tab's own page (`RoomyTitle`, docs/design/layout.md): the large title on the page's
+ * beige with the same padding above and below it, the page's content on a card under it. Scrolling shrinks the title
+ * into the bar, the padding shrinking with it, equal above and below.
  */
 export const roomyTitle = {
-  /** The room from the screen's top to the sheet: this share of the window's height, read once as the page opens… */
-  share: 0.38,
-  /** …but at least this… */
-  min: 240,
-  /** …and at most this, so it doesn't grow on a tall screen. */
-  max: 380,
-  /** In a window lower than this (a phone on its side, split screen) there is no room: the page starts folded. */
-  minWindow: 580,
-  /** From the large title's foot to the sheet's top edge. */
-  gap: 24,
-  /** The bar the title folds into, under the status bar. */
+  /** Above and below the large title, at rest. */
+  pad: 32,
+  /** The bar the title shrinks into, under the status bar: on a phone… */
   bar: 52,
-  /** The scroll over which the title folds: it starts this far before the title reaches the bar. */
-  fold: 48,
+  /** …and from 640px. */
+  wideBar: 64,
   /** The title's size in that bar. */
   smallTitle: 20,
-  /** From the sheet's top edge to its first row. */
+  /** From the card's top edge to its first row. */
   sheetPad: 20,
+  /** From 640px: the card's padding at its sides, and the room between its end and what floats over the page. */
+  cardInset: 24,
+  cardGap: 16,
 };
 
 export const radius = {

@@ -2,20 +2,16 @@ import { expect, test } from '@playwright/test';
 
 import { collectErrors } from './helpers';
 
-// On a phone a tab's own page has its title standing on the list under a tall room; scrolling the list takes the room
-// away and folds the title into the page's own bar, where it stays
-test('on a phone, the title stands on the list and folds into the bar as the list scrolls', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'The roomy title is for a phone; from 640px the title is in the content');
+// A tab's own page has its large title over the card with its content; scrolling the list shrinks the title into the
+// page's own bar, where it stays
+test('the title stands over the card and shrinks into the bar as the list scrolls', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/settings');
 
   const title = page.getByRole('heading', { name: 'Settings' });
   // Wait for the page itself, not just its title: the room is laid out with the list
   await expect(page.getByText('Account', { exact: true })).toBeVisible();
-  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
-  // At rest the title is well down the screen, over the list
   const rest = await title.boundingBox();
-  expect(rest!.y).toBeGreaterThan(150);
 
   // Scrolled well past the room, the title has folded into the bar at the top and stayed there
   await page.mouse.move(195, 600);
@@ -28,12 +24,9 @@ test('on a phone, the title stands on the list and folds into the bar as the lis
   await expect(page.getByText('Account', { exact: true })).not.toBeInViewport();
   await expect(title).toBeInViewport();
 
-  // Back at the top, it stands on the list again
+  // Back at the top, it is large again
   await page.mouse.wheel(0, -2000);
-  await expect(async () => {
-    const back = await title.boundingBox();
-    expect(back!.y).toBeGreaterThan(150);
-  }).toPass();
+  await expect(async () => expect((await title.boundingBox())!.height).toBeCloseTo(rest!.height, 0)).toPass();
   expect(errors).toEqual([]);
 });
 
@@ -44,7 +37,7 @@ test('on a phone, tapping the search folds the title, and the keyboard holds the
   const title = page.getByRole('heading', { name: 'Cookbooks' });
   const search = page.getByRole('searchbox', { name: 'Search cookbooks' });
   await expect(search).toBeVisible();
-  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
+  await expect(page.getByText('No cookbooks yet')).toBeVisible();
   const rest = await title.boundingBox();
   const isFolded = async () => {
     const box = await title.boundingBox();
@@ -69,6 +62,25 @@ test('on a phone, tapping the search folds the title, and the keyboard holds the
   await page.waitForTimeout(500);
   await isFolded();
   await page.mouse.wheel(0, -1000);
-  await expect(async () => expect((await title.boundingBox())!.y).toBeGreaterThan(150)).toPass();
+  await expect(async () => expect((await title.boundingBox())!.height).toBeCloseTo(rest!.height, 0)).toPass();
+  expect(errors).toEqual([]);
+});
+
+// A page whose content fits doesn't scroll, and its title stays large; from 640px the add button is on the title's line
+test('a short tab page does not scroll, and from 640px its add button is on the title line', async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  await page.goto('/cookbooks');
+  const title = page.getByRole('heading', { name: 'Cookbooks' });
+  await expect(page.getByText('No cookbooks yet')).toBeVisible();
+  const rest = await title.boundingBox();
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(400);
+  expect(await title.boundingBox()).toEqual(rest);
+  if (testInfo.project.name === 'computer') {
+    const add = await page.getByRole('button', { name: 'Add cookbook' }).boundingBox();
+    // On the title's line: their middles at the same height (the title's box has a little room for descenders)
+    expect(Math.abs(add!.y + add!.height / 2 - (rest!.y + rest!.height / 2))).toBeLessThanOrEqual(5);
+  }
   expect(errors).toEqual([]);
 });

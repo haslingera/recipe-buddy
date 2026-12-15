@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tab pages on phone, tablet and computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5EDE0;--surface:#FBF6EC;--track:#E9DCC6;--text:#2A1D16;--muted:#6B5645;--border:#E4D5BE;--strong:#CDB99B;--accent:#B23F25;--accentPressed:#88301C;--green:#3E5A3B;--mustard:#E3A93C;--serif:'Playfair Display',Georgia,serif;--sans:'Source Sans 3',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#EFE5D5;color:var(--text);font-family:var(--sans);font-size:16px;line-height:23px}
+.page{max-width:1360px;margin:0 auto;padding:28px 20px 80px}
+h1{font-family:var(--serif);font-weight:600;font-size:34px;line-height:38px;letter-spacing:-.5px;margin:0 0 6px}
+h2{font-family:var(--serif);font-weight:600;font-size:24px;line-height:30px;margin:44px 0 6px}
+.tag{display:inline-block;font-size:12px;letter-spacing:1.7px;text-transform:uppercase;font-weight:600;color:var(--muted);margin-bottom:10px}
+p{margin:0 0 10px;max-width:760px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;margin:18px 0 18px}
+.ctl label{display:block;font-weight:600;font-size:14px;line-height:19px;margin-bottom:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:15px;border:1px solid var(--strong);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#F5EDE0}
+.seg button:disabled{opacity:.4;cursor:default}
+ol.rules{margin:6px 0 0;padding-left:20px;max-width:780px}
+ol.rules li{margin-bottom:8px}
+.note{font-size:14px;line-height:19px;color:var(--muted)}
+.readout{font-size:13px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.stage{display:flex;justify-content:center}
+.frame-wrap{position:relative}
+.dev{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);overflow:hidden;isolation:isolate}
+.dev.phone{border-radius:44px;box-shadow:0 0 0 10px #2A1D16,0 20px 60px rgba(42,29,22,.35)}
+.dev.tablet{border-radius:28px;box-shadow:0 0 0 14px #2A1D16,0 20px 60px rgba(42,29,22,.35)}
+.dev.computer{border-radius:10px;box-shadow:0 0 0 1px #CDB99B,0 20px 60px rgba(42,29,22,.25)}
+.chrome{position:absolute;left:0;right:0;top:0;height:0}
+.scroller{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:1}
+.scroller::-webkit-scrollbar{display:none}
+.content{position:relative}
+.sheet{position:absolute;background:var(--surface);border-radius:28px 28px 0 0}
+.status{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-weight:600;font-size:15px;pointer-events:none}
+.barbg{position:absolute;left:0;right:0;top:0;background:var(--bg);z-index:3;pointer-events:none}
+.cap{position:absolute;height:28px;z-index:3;pointer-events:none;background:radial-gradient(circle at 28px 28px,transparent 27.5px,var(--bg) 28.5px) left top/28px 28px no-repeat,radial-gradient(circle at 0 28px,transparent 27.5px,var(--bg) 28.5px) right top/28px 28px no-repeat}
+.title{position:absolute;top:0;z-index:4;font-family:var(--serif);font-weight:600;font-size:34px;line-height:38px;letter-spacing:-.5px;white-space:nowrap;transform-origin:0 0;pointer-events:none;will-change:transform}
+.lineend{position:absolute;z-index:4;display:flex;align-items:center;gap:8px;will-change:transform}
+.iconbtn{width:40px;height:40px;display:grid;place-items:center;color:var(--text)}
+.addbtn{height:44px;border-radius:22px;background:var(--accent);color:#F5EDE0;display:flex;align-items:center;gap:6px;padding:0 18px 0 14px;font-weight:600;font-size:16px;white-space:nowrap}
+.addbtn svg *{stroke:#F5EDE0}
+svg{display:block}
+.row{position:absolute;display:flex;align-items:center;gap:12px;height:73px}
+.row::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--border)}
+.row.last::after{display:none}
+.thumb{width:64px;height:48px;border-radius:12px;background:var(--track);display:grid;place-items:center;color:var(--muted);flex:none;overflow:hidden}
+.thumb.photo{background:radial-gradient(circle at 30% 35%,#E8B04A 0 18%,transparent 19%),radial-gradient(circle at 65% 60%,#B23F25 0 22%,transparent 23%),radial-gradient(circle at 45% 70%,#5F7A3E 0 14%,transparent 15%),#D9A777}
+.thumb.photo2{background:radial-gradient(circle at 50% 50%,#F0D58A 0 30%,transparent 31%),radial-gradient(circle at 30% 30%,#7A9A4A 0 12%,transparent 13%),#C98C5A}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-family:var(--serif);font-weight:600;font-size:19px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt span{display:block;font-size:14px;line-height:19px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{color:var(--muted);flex:none;width:32px;display:grid;place-items:center}
+.box{width:24px;height:24px;border:1.9px solid var(--strong);border-radius:7px;flex:none;margin:0 6px 0 0}
+.grow{position:absolute;display:flex;align-items:center;gap:8px;height:52px}
+.grow b{font-weight:400;font-size:16px}
+.grow span{color:var(--muted);font-size:16px;margin-left:auto}
+.srow{position:absolute;display:flex;align-items:center;height:52px;font-size:16px}
+.srow span{margin-left:auto;color:var(--muted);display:flex;align-items:center;gap:4px}
+.srow::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--border)}
+.srow.last::after{display:none}
+.shead{position:absolute;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.empty{position:absolute;text-align:center}
+.empty svg{margin:0 auto 10px}
+.empty b{display:block;font-weight:600;font-size:19px;line-height:25px;margin-bottom:6px}
+.empty span{display:block;color:var(--muted);font-size:16px;line-height:23px}
+.field{position:absolute;height:48px;border-radius:24px;background:var(--bg);border:1px solid var(--strong);display:flex;align-items:center;gap:10px;padding:0 14px;color:#A8957F}
+.wchips{position:absolute;display:flex;gap:8px;flex-wrap:wrap}
+.wchip{height:36px;padding:0 14px;border-radius:18px;background:var(--surface);border:1px solid var(--strong);display:flex;align-items:center;font-size:15px;white-space:nowrap}
+.dbar{position:absolute;z-index:4;display:flex;align-items:center;gap:4px}
+.dbar .back svg{transform:scaleX(-1)}
+.smalltitle{font-family:var(--serif);font-weight:600;font-size:20px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity 180ms ease-out,transform 180ms ease-out}
+.dtitle{font-family:var(--serif);font-weight:600;font-size:34px;line-height:38px;letter-spacing:-.5px}
+.dtext{margin:10px 0 0;color:var(--text)}
+.dmeta{display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--muted);font-size:15px}
+.dmeta a{color:var(--accent);text-decoration:none}
+.dh{font-family:var(--serif);font-weight:600;font-size:22px;line-height:28px;margin-bottom:10px;display:flex;align-items:baseline;gap:10px}
+.dh span{font-family:var(--sans);font-weight:400;font-size:15px;color:var(--muted)}
+.ding{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.ding:last-child{border-bottom:0}
+.ding b{font-weight:600;min-width:72px}
+.dstep{display:flex;gap:14px;padding:10px 0}
+.dstep b{font-family:var(--serif);font-weight:600;font-size:22px;line-height:24px;color:var(--accent);min-width:18px}
+/* docked */
+.dock{position:absolute;inset:0;z-index:5;pointer-events:none}
+.tabbar{position:absolute;height:60px;border-radius:30px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px rgba(42,29,22,.12);display:flex;justify-content:space-around;align-items:center;padding:0 8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:14px;font-weight:600;color:var(--text);width:82px;padding:6px 0;border-radius:24px}
+.tabbar.wide .tab{flex-direction:row;gap:8px;width:auto;padding:9px 16px;font-size:15px;line-height:20px}
+.tab.on{background:var(--track);color:var(--accent)}
+.line{pointer-events:auto;cursor:text;position:absolute;height:48px;border-radius:24px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 20px rgba(42,29,22,.12);display:flex;align-items:center;gap:10px;padding:0 14px;color:#A8957F}
+.line.focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(178,63,37,.16),0 6px 20px rgba(42,29,22,.12)}
+.line .caret{display:inline-block;width:1.5px;height:20px;background:var(--accent);vertical-align:-4px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.plus{position:absolute;width:48px;height:48px;border-radius:24px;background:var(--accent);border:1px solid var(--accentPressed);color:#F5EDE0;display:grid;place-items:center;box-shadow:0 6px 20px rgba(42,29,22,.12)}
+.plus svg *{stroke:#F5EDE0}
+.kb{position:absolute;left:0;right:0;bottom:0;height:336px;background:#E6E1DA;z-index:7;padding:10px 4px 0;pointer-events:none}
+.kb .sug{display:flex;justify-content:space-around;height:40px;align-items:center;color:#5a524a;font-size:15px;border-bottom:1px solid #d6cfc6;margin-bottom:8px}
+.kb .r{display:flex;justify-content:center;gap:5px;margin-bottom:9px}
+.kb .k{width:33px;height:46px;border-radius:7px;background:#fff;display:grid;place-items:center;font-size:20px;color:#2b2723;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.kb .k.w{width:48px;background:#D2CBC2;font-size:13px}
+.kb .k.sp{width:170px}
+.kb .go{pointer-events:auto;cursor:pointer;background:#B9D0C0;outline:2px solid var(--accent);outline-offset:1px}
+.kb .nav{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;justify-content:center;align-items:center}
+.kb .nav i{width:110px;height:4px;border-radius:2px;background:#2b2723;opacity:.55}
+.gal{display:flex;flex-wrap:wrap;gap:28px 24px;margin-top:16px;align-items:flex-start}
+.gal .cell .cap-t{font-size:13px;line-height:18px;margin-top:10px;color:var(--muted);max-width:300px}
+.gal .cell .cap-t b{color:var(--text)}
+.sketch{display:inline-block;font-size:12px;letter-spacing:1.7px;text-transform:uppercase;font-weight:600;color:#F5EDE0;background:var(--muted);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="sketch">Spec mock · approved (tab pages in this pull request; the recipe and cookbook pages follow)</span>
+  <h1>The title over the card, on phone, tablet and computer</h1>
+  <p>Pick a device, a page and how much is on it, then scroll inside. Everything is drawn from the app's colours, fonts and icons. Further down, each device at rest, part-way and folded, and a short page that doesn't scroll.</p>
+
+  <div class="controls">
+    <div class="ctl"><label>Device</label><div class="seg" data-k="dev"><button data-v="phone">Phone · 390 × 844</button><button data-v="tablet">Tablet · 820 × 1180</button><button data-v="computer">Computer · 1280 × 800</button></div></div>
+    <div class="ctl"><label>Page</label><div class="seg" data-k="page"><button data-v="recipes">Recipes</button><button data-v="cookbooks">Cookbooks</button><button data-v="groceries">Grocery list</button><button data-v="settings">Settings</button><button data-v="recipe">A recipe</button><button data-v="cookbook">A cookbook</button></div></div>
+    <div class="ctl"><label>What is on it</label><div class="seg" data-k="amount"><button data-v="none">Nothing</button><button data-v="one">One</button><button data-v="few">A few (fits)</button><button data-v="many">Many</button></div></div>
+    <div class="ctl"><label>Phone: the line at the bottom</label><div class="seg" data-k="line"><button data-v="closed">Not in use</button><button data-v="open">Tapped, keyboard up</button></div></div>
+    <div class="ctl"><label>The title folds to</label><div class="seg" data-k="small"><button data-v="20">20px</button><button data-v="24">24px</button><button data-v="26">26px</button><button data-v="28">28px</button></div></div>
+    <div class="ctl"><label>Phone: space above the title</label><div class="seg" data-k="proom"><button data-v="0">None, as on tablet and computer</button><button data-v="38">38% (before)</button></div></div>
+    <div class="ctl"><label>Tablet: space above the title</label><div class="seg" data-k="troom"><button data-v="0">None (recommended)</button><button data-v="19">19% (One UI's tablet figure)</button></div></div>
+  </div>
+  <div class="stage"><div id="main"></div></div>
+  <div class="readout" id="readout" style="text-align:center"></div>
+
+  <h2>The rules</h2>
+  <ol class="rules">
+    <li><b>The title stands above a card, on every device.</b> The content sits on the lighter cream card with round top corners and no line; the title stands on the page's beige above it, at the left, over the card's content edge. On a phone the card spans the window; from 640px it is the page's column (at most 960px), centred, and the beige shows beside it.</li>
+    <li><b>The title is large on every device</b> (34/38 Playfair), on the phone too.</li>
+    <li><b>No extra room above the title, on every device.</b> The title has the same padding above and below it: 32px, on a phone too. The phone switch shows the 38% room from before, the tablet switch One UI's 19%; with a room, scrolling first takes it away until the space above the title is as big as below it (32px).</li>
+    <li><b>Scrolling shrinks the title from 34 to 20px, with equal padding above and below it the whole way.</b> The band between the top and the card shrinks with the scroll, one to one, and the title stays centred in it: the padding shrinks with it, from 32px to 15px in the phone's 52px bar (to 21px in the 64px bar from 640px). The switch above tries 24, 26 and 28px. No other movement, no snapping; it follows the finger.</li>
+    <li><b>The card keeps its round top</b> once it reaches the bar; the rows slide away under its corners.</li>
+    <li><b>The card's end, from 640px:</b> it closes with round corners too, 16px above the tab bar, with the beige under it, so on a tablet or computer it reads as a card rather than running into the window's edge. A short page's card still reaches down to there. On a phone it spans the window and runs to its foot, like a sheet.</li>
+    <li><b>Pages further in</b> (a recipe, a cookbook): the bar has back and ⋯; the head (photo, title, description, source, times) stands on the beige, and the body (ingredients and preparation, or the cookbook's recipes) is on the card, side by side from 900px. The title there stays as it is today: large in the head, and its small copy fades into the bar once it has scrolled under it, since a recipe's title often takes two lines. The card stops under the bar with its round corners, as on the tab pages.</li>
+    <li><b>A page whose content fits doesn't scroll,</b> and its title stays large. The card simply reaches the window's foot. A page that is longer than the window scrolls, and can always scroll far enough to fold its title fully (no title stopped half-shrunk at the end of a list).</li>
+    <li><b>Phone, keyboard:</b> as approved. Tapping the line folds the title while the keyboard rises, and the keyboard holds the fold. This is the one time a page that fits scrolls: with the keyboard up it no longer fits.</li>
+    <li><b>From 640px</b> what's on the title's line stays on it and folds into the bar with it: the add button (Recipes, Cookbooks) and the grocery list's ⋯. The overview's search field and tags are the first thing on the card. The grocery line is docked above the tab bar, as wide as it.</li>
+  </ol>
+
+  <h2>Each device: at rest, part-way, folded, and a page that fits</h2>
+  <div id="gal"></div>
+</div>
+<script>
+const ICONS = {"ChefHatIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399\" /> <path d=\"M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584\" /> <path d=\"M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584\" /> <path d=\"M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7\" /> <path stroke-linejoin=\"round\" d=\"M5 18H19\" /> </g>", "ChefHatFaceIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399\" /> <path d=\"M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584\" /> <path d=\"M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584\" /> <path d=\"M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7\" /> <path stroke-linejoin=\"round\" d=\"M5 18H19\" /> </g> <g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.3\"> <path d=\"M8.4 11.4Q9.6 10.2 10.8 11.4\" /> <path d=\"M13.2 11.4Q14.4 10.2 15.6 11.4\" /> <path d=\"M10.2 13.9Q12 15.3 13.8 13.9\" /> </g>", "ForkKnifeIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\"> <path d=\"M5.5 2.41028V7.58728C5.5 9.50778 7.05 10.5933 7.05 11.9293L6.8 20.1123C6.75 21.2813 7.35 21.9493 8.15 21.9493C8.95 21.9493 9.55 21.2813 9.5 20.1123L9.25 11.9293C9.25 10.5933 10.8 9.50778 10.8 7.58728V2.41028\" /> <path d=\"M5.5 7.58728C6.75 8.47798 9.55 8.47798 10.8 7.58728\" /> <path d=\"M8.1499 2.41028V8.25528\" /> <path d=\"M17.1999 21.9493C16.0999 21.9493 15.8499 21.1143 15.8999 19.9453L15.9999 13.7663C16.0499 13.0148 15.0499 12.7643 14.5499 11.5953C13.9499 9.84181 14.5499 5.75031 16.9499 2.41031C17.4499 1.74231 18.4999 1.99281 18.4999 3.24531V19.9453C18.4999 21.1143 18.1999 21.9493 17.1999 21.9493Z\" /> </g>", "BookIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M10 22H14C16.8284 22 18.2426 22 19.1213 21.1213C20 20.2426 20 18.8284 20 16V8C20 5.17157 20 3.75736 19.1213 2.87868C18.2426 2 16.8284 2 14 2H10C7.17157 2 5.75736 2 4.87868 2.87868C4 3.75736 4 5.17157 4 8V16C4 18.8284 4 20.2426 4.87868 21.1213C5.75736 22 7.17157 22 10 22Z\" /> <path d=\"M19.8978 16H7.89778C6.96781 16 6.50282 16 6.12132 16.1022C5.08604 16.3796 4.2774 17.1883 4 18.2235\" /> <path d=\"M8 7H16\" /> <path d=\"M8 10.5H13\" /> </g>", "BasketIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M9.6851 21H14.3158C16.5656 21 17.6906 21 18.5044 20.3646C19.3181 19.7292 19.591 18.6379 20.1366 16.4552C20.9946 13.0234 21.4236 11.3075 20.5227 10.1538C19.6219 9 17.8532 9 14.3158 9H9.6851C6.14769 9 4.37899 9 3.47816 10.1538C2.57733 11.3075 3.0063 13.0234 3.86425 16.4552C4.40992 18.6379 4.68275 19.7292 5.49654 20.3646C6.31032 21 7.43525 21 9.6851 21Z\" /> <path d=\"M19.4601 9.39865L18.7892 6.89465C18.5152 5.89005 18.3783 5.38775 18.0974 5.00946C17.8176 4.63273 17.4374 4.34234 17.0003 4.17152C16.5615 4 16.0408 4 14.9996 4M4.53897 9.39861L5.20996 6.89465C5.48389 5.89005 5.62085 5.38775 5.90178 5.00946C6.18156 4.63273 6.56172 4.34234 6.99879 4.17152C7.43765 4 7.95829 4 8.99957 4\" /> <path d=\"M10 5H14C14.5523 5 15 4.55228 15 4C15 3.44772 14.5523 3 14 3H10C9.44772 3 9 3.44772 9 4C9 4.55228 9.44772 5 10 5Z\" /> <path stroke-linejoin=\"round\" d=\"M8 13V17\" /> <path stroke-linejoin=\"round\" d=\"M16 13V17\" /> <path stroke-linejoin=\"round\" d=\"M12 13V17\" /> </g>", "SlidersHorizontalIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M9.5 14C11.1569 14 12.5 15.3431 12.5 17C12.5 18.6568 11.1569 20 9.5 20C7.84315 20 6.5 18.6568 6.5 17C6.5 15.3431 7.84315 14 9.5 14Z\" /> <path d=\"M14.5 3.99998C12.8431 3.99998 11.5 5.34312 11.5 6.99998C11.5 8.65683 12.8431 9.99998 14.5 9.99998C16.1569 9.99998 17.5 8.65683 17.5 6.99998C17.5 5.34312 16.1569 3.99998 14.5 3.99998Z\" /> <path d=\"M15 16.9585L22 16.9585\" /> <path d=\"M9 6.9585L2 6.9585\" /> <path d=\"M2 16.9585L4 16.9585\" /> <path d=\"M22 6.9585L20 6.9585\" /> </g>", "MagnifierIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <circle cx=\"11.5\" cy=\"11.5\" r=\"9.5\" /> <path d=\"M18.2168 18.2178L21.9994 22.0004\" /> </g>", "PencilLineIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M22 10.5V12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2H13.5\" /> <path d=\"M16.652 3.45506L17.3009 2.80624C18.3759 1.73125 20.1188 1.73125 21.1938 2.80624C22.2687 3.88124 22.2687 5.62415 21.1938 6.69914L20.5449 7.34795M16.652 3.45506C16.652 3.45506 16.7331 4.83379 17.9497 6.05032C19.1662 7.26685 20.5449 7.34795 20.5449 7.34795M16.652 3.45506L10.6872 9.41993C10.2832 9.82394 10.0812 10.0259 9.90743 10.2487C9.70249 10.5114 9.52679 10.7957 9.38344 11.0965C9.26191 11.3515 9.17157 11.6225 8.99089 12.1646L8.41242 13.9M8.41242 13.9L8.03811 15.0229C7.9492 15.2897 8.01862 15.5837 8.21744 15.7826C8.41626 15.9814 8.71035 16.0508 8.97709 15.9619L10.1 15.5876L11.8354 15.0091C12.3775 14.8284 12.6485 14.7381 12.9035 14.6166C13.2043 14.4732 13.4886 14.2975 13.7513 14.0926C13.9741 13.9188 14.1761 13.7168 14.5801 13.3128L20.5449 7.34795M10.1 15.5876L8.41242 13.9\" /> </g>", "PencilSimpleIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M4 22H20\" /> <path d=\"M13.8881 3.66293L14.6296 2.92142C15.8581 1.69286 17.85 1.69286 19.0786 2.92142C20.3071 4.14999 20.3071 6.14188 19.0786 7.37044L18.3371 8.11195M13.8881 3.66293C13.8881 3.66293 13.9807 5.23862 15.3711 6.62894C16.7614 8.01926 18.3371 8.11195 18.3371 8.11195M13.8881 3.66293L7.07106 10.4799C6.60933 10.9416 6.37846 11.1725 6.17992 11.4271C5.94571 11.7273 5.74491 12.0522 5.58107 12.396C5.44219 12.6874 5.33894 12.9972 5.13245 13.6167L4.25745 16.2417M4.25745 16.2417L4.04356 16.8833C3.94194 17.1882 4.02128 17.5243 4.2485 17.7515C4.47573 17.9787 4.81182 18.0581 5.11667 17.9564L5.75834 17.7426L8.38334 16.8675C9.00282 16.6611 9.31256 16.5578 9.60398 16.4189C9.94775 16.2551 10.2727 16.0543 10.5729 15.8201C10.8275 15.6215 11.0584 15.3907 11.5201 14.9289L18.3371 8.11195M5.75834 17.7426L4.25745 16.2417\" /> </g>", "PlusIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M4 12L20 12\" /> <path d=\"M12.0204 4L12.0205 20.0003\" /> </g>", "DotsThreeIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <circle cx=\"5\" cy=\"12\" r=\"2\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <circle cx=\"19\" cy=\"12\" r=\"2\" /> </g>", "XIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"> <path d=\"M19.0068 5L5.00684 19\" /> <path d=\"M19 19L5 5\" /> </g>", "CaretRightIcon": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M9 5L15 12L9 19\" />", "CheckIcon": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M7 12.9L10.1429 16.5L18 7.5\" />", "StarFilledIcon": "<path fill=\"currentColor\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.9\" d=\"M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z\" />", "ClockIcon": "<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.9\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path stroke-linejoin=\"round\" d=\"M12 8V12L14.5 14.5\"/></g>"};
+const ic = (n, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+const DEV = {
+  phone:    { W: 390,  H: 844,  safe: 47, bar: 52, pad: 32, edge: 0,  inset: 20, col: 390, room: 0.38, status: true },
+  tablet:   { W: 820,  H: 1180, safe: 24, bar: 64, pad: 32, edge: 32, inset: 24, col: 960, room: 0,    status: true },
+  computer: { W: 1280, H: 800,  safe: 0,  bar: 64, pad: 32, edge: 32, inset: 24, col: 960, room: 0,    status: false },
+};
+const TITLE_H = 38, SHEET_PAD = 20, KB = 336, LINE_H = 48, TAB_B = 16, TAB_H = 60, GAP = 6;
+
+const DATA = {
+  recipes: {
+    title: 'My recipes', add: 'Add recipe', search: true, empty: ['ChefHatFaceIcon', 'No recipes yet', 'Add one with the plus: from a link, a photo, or write it yourself.'],
+    rows: [
+      ['Shakshuka with feta', '35 min · Source: Sample recipe', 'photo'], ['Golden butter bean curry', '45 min · Source: Sample recipe', 'photo2'],
+      ['Lemon pasta with peas', '20 min · Source: www.example.com', ''], ['Grandma’s Sunday apple cake', '2 h 5 min · Source: www.example.com', ''],
+      ['Pasta e fagioli', '40 min · Written by you', 'photo'], ['Warm up bakery bread', '15 min · Source: Sample recipe', ''],
+      ['Tomato soup with grilled cheese', '30 min · Source: www.example.com', 'photo2'], ['Sunday roast chicken', '1 h 40 min · Written by Max', ''],
+      ['Cardamom buns', '2 h 30 min · Source: www.example.com', ''], ['Lentil dal', '35 min · Written by you', 'photo'],
+      ['Ratatouille', '1 h · Source: www.example.com', ''], ['Banana bread', '1 h 10 min · Written by Max', 'photo2'],
+      ['Mushroom risotto', '45 min · Source: www.example.com', ''], ['Chili sin carne', '50 min · Written by you', ''],
+    ],
+    chips: ['Dinner', 'Quick', 'Baking', 'Vegetarian', 'Soup'],
+  },
+  cookbooks: {
+    title: 'Cookbooks', add: 'New cookbook', search: false, empty: ['BookIcon', 'No cookbooks yet', 'Gather recipes into a cookbook, like a shelf of your own.'],
+    rows: [['Weeknight dinners', '14 recipes', 'book'], ['Baking', '9 recipes', 'book'], ['Summer', '6 recipes', 'book'], ['Christmas', '5 recipes', 'book'],
+      ['From Lena’s mum', '8 recipes', 'book'], ['Soups', '4 recipes', 'book'], ['Summer salads', '7 recipes', 'book'], ['Breakfast', '3 recipes', 'book'],
+      ['Sunday lunch', '6 recipes', 'book'], ['Picnic', '5 recipes', 'book'], ['Fermenting', '2 recipes', 'book'], ['Party food', '9 recipes', 'book'], ['Bread', '4 recipes', 'book']],
+  },
+  groceries: {
+    title: 'Grocery list', menu: true, empty: ['BasketIcon', 'Nothing on the list', 'Put the ingredients of a recipe on it, or type in what you need.'],
+    rows: [['Lemons', '3'], ['Spaghetti', '500 g'], ['Frozen peas', '300 g'], ['Parmesan', '80 g'], ['Eggs', '6'], ['Feta', '200 g'], ['Tinned tomatoes', '2'],
+      ['Butter beans', '2 tins'], ['Coriander', '1 bunch'], ['Greek yoghurt', '500 g'], ['Flour', '1 kg'], ['Oat milk', '1 l'], ['Apples', '6'], ['Rocket', '1 bag'], ['Onions', '4'], ['Garlic', '1 bulb'], ['Rice', '1 kg']],
+  },
+  settings: {
+    title: 'Settings',
+    groups: [['Account', [['Sign in', '']]], ['The app', [['Language', 'Device'], ['Units', 'As written'], ['Keep the screen on while cooking', 'On']]],
+      ['Your data', [['Export recipes', ''], ['Import recipes', '']]], ['About', [['Credits', ''], ['Version', '1.0']]]],
+  },
+};
+const COUNTS = { none: 0, one: 1, few: 3, many: 99 };
+
+/** Lays out one device's page and wires its scroll. Returns the element. */
+function device(st, opts = {}) {
+  if (st.page === 'recipe' || st.page === 'cookbook') return detail(st, opts);
+  const D = DEV[st.dev], d = DATA[st.page];
+  const W = D.W, H = D.H;
+  const wide = st.dev !== 'phone';
+  const colW = Math.min(D.col, W - 2 * D.edge), colL = Math.round((W - colW) / 2);
+  const barBottom = D.safe + D.bar;
+  const restBand = 2 * D.pad + TITLE_H; // band from the top to the card, the title centred in it, before it shrinks
+  const roomShare = st.dev === 'tablet' ? Number(st.troom) / 100 : st.dev === 'phone' ? Number(st.proom ?? 0) / 100 : 0;
+  const room = roomShare && H >= 580 ? Math.round(roomShare * H) : 0;
+  const sheetTop0 = Math.max(D.safe + restBand, room); // the card's top at rest
+  const shrinkStart = sheetTop0 - (D.safe + restBand); // scroll where the title starts to shrink
+  const fold = sheetTop0 - barBottom; // scroll where the card has reached the bar
+  const kb = st.dev === 'phone' && st.line === 'open';
+  const SMALL = Number(st.small || 26) / 34;
+
+  // the card's content
+  const inner = colL + D.inset, innerW = colW - 2 * D.inset;
+  let y = SHEET_PAD, html = '';
+  let n = COUNTS[st.amount];
+  if (st.page === 'settings') {
+    let left = n === 0 ? 1 : n === 1 ? 2 : n === 3 ? 3 : 99; // settings: groups shown
+    const groups = d.groups.slice(0, left);
+    groups.forEach(([h, rows], gi) => {
+      html += `<div class="shead" style="left:${inner}px;top:${y}px">${h}</div>`; y += 28;
+      rows.forEach(([a, b], i) => { html += `<div class="srow${i === rows.length - 1 ? ' last' : ''}" style="left:${inner}px;width:${innerW}px;top:${y}px">${a}<span>${b}${ic('CaretRightIcon', 18)}</span></div>`; y += 52; });
+      y += 20;
+    });
+  } else {
+    const rows = d.rows.slice(0, n);
+    if (wide && d.search && rows.length) {
+      html += `<div class="field" style="left:${inner}px;width:${Math.min(innerW, 520)}px;top:${y}px">${ic('MagnifierIcon', 20)}Search</div>`; y += 60;
+      html += `<div class="wchips" style="left:${inner}px;top:${y}px">${d.chips.map((c) => `<div class="wchip">${c}</div>`).join('')}</div>`; y += 52;
+    }
+    if (!rows.length) {
+      const [i, t, s] = d.empty;
+      // centred in the card's part that shows at rest, above what floats at the foot
+      const foot = st.dev === 'phone' ? TAB_B + TAB_H + GAP + LINE_H + 12 : TAB_B + TAB_H + (st.page === 'groceries' ? GAP + LINE_H : 0) + 12;
+      const visible = H - sheetTop0 - foot;
+      const top = Math.max(SHEET_PAD, visible / 2 - 60);
+      html += `<div class="empty" style="left:${inner}px;width:${innerW}px;top:${top}px">${ic(i, 28)}<b>${t}</b><span>${s}</span></div>`;
+      y = top + 130;
+    } else if (st.page === 'groceries') {
+      rows.forEach(([a, b], i) => { html += `<div class="grow" style="left:${inner}px;width:${innerW}px;top:${y}px"><div class="box"></div><b>${a}</b><span>${b}</span></div>`; y += 52; });
+    } else {
+      rows.forEach(([a, b, p], i) => {
+        const th = p === 'book' ? `<div class="thumb">${ic('BookIcon', 22)}</div>` : `<div class="thumb ${p}">${p ? '' : ic('ChefHatIcon', 22)}</div>`;
+        html += `<div class="row${i === rows.length - 1 ? ' last' : ''}" style="left:${inner}px;width:${innerW}px;top:${y}px">${th}<div class="rt"><b>${esc(a)}</b><span>${esc(b)}</span></div><div class="dots">${ic('DotsThreeIcon', 22)}</div></div>`;
+        y += 73;
+      });
+    }
+    y += 8;
+  }
+  // room kept at the card's end for what floats over it
+  const footRoom = st.dev === 'phone' ? (st.page === 'settings' ? TAB_B + TAB_H + 12 : TAB_B + TAB_H + GAP + LINE_H + 12) : TAB_B + TAB_H + (st.page === 'groceries' ? GAP + LINE_H : 0) + 16;
+  // from 640px the card closes with round corners above what floats at the foot; it is at least as tall as the window allows
+  const cardEnd = wide ? Math.max(y + SHEET_PAD, H - footRoom - sheetTop0) : 0;
+  const contentH = wide ? sheetTop0 + cardEnd + footRoom : sheetTop0 + y + footRoom;
+  const fits = contentH <= H;
+  // fits: no scroll. Longer: at least long enough to fold fully. Keyboard (phone): long enough to fold, plus a keyboard
+  let total = fits ? H : Math.max(contentH, H + fold);
+  // from 640px a long page's card still ends where its content ends (the extra length to fold goes below it)
+  const cardH = wide ? (fits ? cardEnd : Math.max(cardEnd, total - footRoom - sheetTop0)) : total - sheetTop0;
+  if (kb) total = Math.max(contentH + KB - footRoom + GAP + LINE_H + 12, H + fold);
+
+  const el = document.createElement('div');
+  el.className = 'dev ' + st.dev;
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  const tabs = [['ForkKnifeIcon', 'Recipes', 'recipes'], ['BookIcon', 'Cookbooks', 'cookbooks'], ['BasketIcon', 'Grocery list', 'groceries'], ['SlidersHorizontalIcon', 'Settings', 'settings']];
+  let dock = '';
+  if (wide) {
+    const tw = 520, tl = Math.round((W - tw) / 2);
+    dock += `<div class="tabbar wide" style="left:${tl}px;width:${tw}px;bottom:${TAB_B}px">${tabs.map(([i, l, k]) => `<div class="tab${k === st.page ? ' on' : ''}">${ic(i, 22)}${l}</div>`).join('')}</div>`;
+    if (st.page === 'groceries') dock += `<div class="line" style="left:${tl}px;width:${tw}px;bottom:${TAB_B + TAB_H + GAP}px">${ic('PencilLineIcon', 20)}What do you need?</div>`;
+  } else {
+    if (!kb) dock += `<div class="tabbar" style="left:20px;right:20px;bottom:${TAB_B}px">${tabs.map(([i, l, k]) => `<div class="tab${k === st.page ? ' on' : ''}">${ic(i, 22)}${l}</div>`).join('')}</div>`;
+    if (st.page !== 'settings') {
+      const lb = kb ? KB + GAP : TAB_B + TAB_H + GAP;
+      const plus = (st.page === 'recipes' || st.page === 'cookbooks') && !kb;
+      dock += `<div class="line${kb ? ' focus' : ''}" data-line style="left:20px;right:${plus ? 20 + 48 + GAP : 20}px;bottom:${lb}px">${ic(st.page === 'groceries' ? 'PencilLineIcon' : 'MagnifierIcon', 20)}${kb ? '<span class="caret"></span>' : ''}${st.page === 'groceries' ? 'What do you need?' : 'Search'}</div>`;
+      if (plus) dock += `<div class="plus" style="right:20px;bottom:${lb}px">${ic('PlusIcon', 22)}</div>`;
+    }
+    if (kb) dock += `<div class="kb"><div class="sug"><span>the</span><span>I</span><span>and</span></div>${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, ri) => `<div class="r">${ri === 2 ? '<div class="k w">⇧</div>' : ''}${[...r].map((c) => `<div class="k">${c}</div>`).join('')}${ri === 2 ? '<div class="k w">⌫</div>' : ''}</div>`).join('')}<div class="r"><div class="k w">?123</div><div class="k">,</div><div class="k sp"></div><div class="k">.</div><div class="k w go" data-go>${ic('MagnifierIcon', 18)}</div></div><div class="nav"><i></i></div></div>`;
+  }
+  const lineEnd = wide && d.add ? `<div class="addbtn">${ic('PlusIcon', 20)}${d.add}</div>` : d.menu ? `<div class="iconbtn">${ic('DotsThreeIcon', 24)}</div>` : '';
+  el.innerHTML = `
+    <div class="scroller"><div class="content" style="height:${total}px">
+      <div class="sheet" style="left:${wide ? colL : 0}px;width:${wide ? colW : W}px;top:${sheetTop0}px;height:${cardH}px;${wide ? 'border-radius:28px' : ''}"><div style="position:relative;left:${-(wide ? colL : 0)}px">${html}</div></div>
+    </div></div>
+    <div class="barbg"></div>
+    <div class="cap" style="left:${wide ? colL : 0}px;width:${wide ? colW : W}px"></div>
+    <div class="title">${d.title}</div>
+    ${lineEnd ? `<div class="lineend" style="right:${wide ? W - colL - colW + D.inset : 12}px">${lineEnd}</div>` : ''}
+    ${D.status ? `<div class="status" style="height:${D.safe}px">${st.dev === 'phone' ? '<span>9:41</span><span>●●● ▮</span>' : '<span style="font-size:13px">9:41 Tue 15 Dec</span><span style="font-size:13px">●●● ▮</span>'}</div>` : ''}
+    <div class="dock">${dock}</div>`;
+  const sc = el.querySelector('.scroller'), title = el.querySelector('.title'), bar = el.querySelector('.barbg'), cap = el.querySelector('.cap'), end = el.querySelector('.lineend');
+  const tx = wide ? colL + D.inset : D.inset;
+  title.style.left = tx + 'px';
+  const floor = kb ? fold : 0; // the keyboard holds the fold
+  const update = () => {
+    let s = sc.scrollTop;
+    if (s < floor - 0.5 && kb) { sc.scrollTop = floor; s = floor; }
+    const sheetTop = Math.max(barBottom, sheetTop0 - s);
+    const band = sheetTop - D.safe;
+    let scale, top, h;
+    if (band >= restBand) { scale = 1; h = TITLE_H; top = sheetTop - D.pad - TITLE_H; }
+    else {
+      const t = Math.max(0, (band - D.bar) / (restBand - D.bar));
+      scale = SMALL + (1 - SMALL) * t; h = TITLE_H * scale; top = D.safe + (band - h) / 2;
+    }
+    title.style.transform = `translateY(${top}px) scale(${scale})`;
+    if (end) end.style.transform = `translateY(${top + h / 2 - 22}px)`;
+    bar.style.height = (sheetTop <= barBottom + 0.5 ? barBottom : 0) + 'px';
+    cap.style.top = sheetTop + 'px';
+    cap.style.display = sheetTop <= barBottom + 0.5 ? 'block' : 'none';
+    if (opts.readout) opts.readout.textContent = `scroll ${Math.round(s)} · band ${Math.round(band)}px · title ${Math.round(34 * scale)}px, padding ${Math.round((band - h) / 2)}px above and below` + (fits && !kb ? ' · the page fits: it doesn’t scroll' : '');
+  };
+  sc.addEventListener('scroll', update, { passive: true });
+  if (kb) requestAnimationFrame(() => { sc.scrollTop = opts.scroll ?? fold; update(); });
+  else if (opts.scroll) requestAnimationFrame(() => { sc.scrollTop = opts.scroll === 'end' ? 99999 : opts.scroll === 'fold' ? fold : opts.scroll === 'mid' ? shrinkStart + (fold - shrinkStart) / 2 : opts.scroll; update(); });
+  update();
+  el._geo = { shrinkStart, fold, sheetTop0, fits };
+  if (opts.interactive) {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-line]') && !kb) { state.line = 'open'; render(); }
+      if (e.target.closest('[data-go]')) { state.line = 'closed'; render(); }
+    });
+  }
+  return el;
+}
+
+const RECIPE = {
+  title: 'Golden butter bean curry',
+  desc: 'Creamy, mild and done in one pan. Lovely with rice or flatbread.',
+  source: 'Source: www.example.com', times: '15 min prep, 30 min cooking',
+  ing: [['2 tbsp', 'olive oil'], ['1', 'onion, chopped'], ['3 cloves', 'garlic'], ['1 tbsp', 'curry powder'], ['2 tins', 'butter beans'], ['400 ml', 'coconut milk'], ['1 handful', 'spinach'], ['½', 'lemon']],
+  steps: ['Warm the oil in a wide pan and soften the onion for 8 minutes.', 'Add the garlic and curry powder and stir for a minute until fragrant.', 'Tip in the butter beans and the coconut milk, bring to a simmer and cook for 15 minutes.', 'Stir in the spinach until it wilts, then season with salt and a squeeze of lemon.', 'Serve with rice or warm flatbread.'],
+};
+const COOKBOOK = { title: 'Weeknight dinners', desc: 'Quick, filling, few dishes to wash.', meta: '6 recipes · shared with Max' };
+
+/** A page further in (a recipe, a cookbook): the bar with back and ⋯, the head on the beige, its body on the card. */
+function detail(st, opts = {}) {
+  const D = DEV[st.dev];
+  const W = D.W, H = D.H, wide = st.dev !== 'phone', two = W >= 900;
+  const colW = Math.min(D.col, W - 2 * D.edge), colL = Math.round((W - colW) / 2);
+  const x = wide ? colL : 20, w = wide ? colW : W - 40; // the head's edges (the content's)
+  const barBottom = D.safe + D.bar;
+  const foot = wide ? TAB_B + TAB_H + 16 : TAB_B + TAB_H + 16;
+  const recipe = st.page === 'recipe';
+  const title = recipe ? RECIPE.title : COOKBOOK.title;
+  const photo = `<div class="thumb photo2" style="width:100%;height:100%;border-radius:20px"></div>`;
+  let head;
+  if (recipe) {
+    const text = `<div class="dtitle">${title}</div><p class="dtext">${RECIPE.desc}</p><div class="dmeta"><a>${RECIPE.source}</a></div><div class="dmeta">${ic('ClockIcon', 18)}${RECIPE.times}</div>`;
+    head = two
+      ? `<div style="display:grid;grid-template-columns:4fr 8fr;gap:32px;align-items:end"><div style="aspect-ratio:4/3">${photo}</div><div>${text}</div></div>`
+      : `<div style="height:${wide ? 300 : Math.round(w * 0.75)}px;margin-bottom:20px">${photo}</div>${text}`;
+  } else {
+    head = `<div class="dtitle">${title}</div><p class="dtext">${COOKBOOK.desc}</p><div class="dmeta">${COOKBOOK.meta}</div>`;
+  }
+  let body;
+  if (recipe) {
+    const ing = `<div class="dh">Ingredients <span>for 2 servings</span></div>${RECIPE.ing.map(([a, b]) => `<div class="ding"><b>${a}</b>${b}</div>`).join('')}`;
+    const steps = `<div class="dh">Preparation</div>${RECIPE.steps.map((t, i) => `<div class="dstep"><b>${i + 1}</b><span>${t}</span></div>`).join('')}`;
+    body = two ? `<div style="display:grid;grid-template-columns:4fr 8fr;gap:32px">${'<div>' + ing + '</div><div>' + steps + '</div>'}</div>` : ing + '<div style="height:28px"></div>' + steps;
+  } else {
+    body = DATA.recipes.rows.slice(0, 6).map(([a, b, p], i, all) => `<div class="row${i === all.length - 1 ? ' last' : ''}" style="position:relative">${`<div class="thumb ${p}">${p ? '' : ic('ChefHatIcon', 22)}</div>`}<div class="rt"><b>${esc(a)}</b><span>${esc(b)}</span></div><div class="dots">${ic('DotsThreeIcon', 22)}</div></div>`).join('');
+  }
+  const el = document.createElement('div');
+  el.className = 'dev ' + st.dev;
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  const tabs = [['ForkKnifeIcon', 'Recipes', 'recipes'], ['BookIcon', 'Cookbooks', 'cookbooks'], ['BasketIcon', 'Grocery list', 'groceries'], ['SlidersHorizontalIcon', 'Settings', 'settings']];
+  const on = recipe ? 'recipes' : 'cookbooks';
+  const tw = 520, tl = Math.round((W - tw) / 2);
+  const dock = wide
+    ? `<div class="tabbar wide" style="left:${tl}px;width:${tw}px;bottom:${TAB_B}px">${tabs.map(([i, l, k]) => `<div class="tab${k === on ? ' on' : ''}">${ic(i, 22)}${l}</div>`).join('')}</div>`
+    : `<div class="tabbar" style="left:20px;right:20px;bottom:${TAB_B}px">${tabs.map(([i, l, k]) => `<div class="tab${k === on ? ' on' : ''}">${ic(i, 22)}${l}</div>`).join('')}</div>`;
+  const cardX = wide ? colL : 0, cardW = wide ? colW : W, pad = wide ? D.inset : 20;
+  el.innerHTML = `
+    <div class="scroller"><div class="content" style="padding-top:${barBottom + 8}px">
+      <div class="dhead" style="margin-left:${x}px;width:${w}px">${head}</div>
+      <div class="sheet dcard" style="position:relative;margin:${wide ? 32 : 28}px 0 0 ${cardX}px;width:${cardW}px;padding:24px ${pad}px ${wide ? 28 : 28 + foot}px;${wide ? 'border-radius:28px' : ''}">${body}</div>
+      ${wide ? `<div class="dfoot" style="height:${foot}px"></div>` : ''}
+    </div></div>
+    <div class="barbg" style="height:${barBottom}px"></div>
+    <div class="cap" style="left:${cardX}px;width:${cardW}px;top:${barBottom}px;display:none"></div>
+    <div class="dbar" style="top:${D.safe}px;height:${D.bar}px;left:${wide ? colL - 10 : 8}px;right:${wide ? W - colL - colW - 4 : 8}px">
+      <div class="iconbtn back">${ic('CaretRightIcon', 24)}</div>
+      <div class="smalltitle">${title}</div>
+      <div class="iconbtn" style="margin-left:auto">${ic('DotsThreeIcon', 24)}</div>
+    </div>
+    ${D.status ? `<div class="status" style="height:${D.safe}px">${st.dev === 'phone' ? '<span>9:41</span><span>●●● ▮</span>' : '<span style="font-size:13px">9:41 Tue 15 Dec</span><span style="font-size:13px">●●● ▮</span>'}</div>` : ''}
+    <div class="dock">${dock}</div>`;
+  const sc = el.querySelector('.scroller'), card = el.querySelector('.dcard'), cap = el.querySelector('.cap'), big = el.querySelector('.dtitle'), small = el.querySelector('.smalltitle'), content = el.querySelector('.content');
+  let ready = false;
+  const update = () => {
+    if (!ready) {
+      // a card short of the window still reaches down to the tab bar's room; the page then doesn't scroll
+      const minCard = H - (wide ? foot : 0) - card.offsetTop;
+      if (card.offsetHeight < minCard) card.style.minHeight = minCard + 'px';
+      ready = true;
+    }
+    const s = sc.scrollTop;
+    const top = card.offsetTop - s;
+    cap.style.display = top <= barBottom + 0.5 ? 'block' : 'none';
+    // the large title has gone under the bar: its small copy fades in on the bar, rising a little
+    const gone = big.offsetTop + big.offsetHeight - s < barBottom;
+    small.style.opacity = gone ? 1 : 0;
+    small.style.transform = `translateY(${gone ? 0 : 6}px)`;
+    if (opts.readout) opts.readout.textContent = `scroll ${Math.round(s)}` + (sc.scrollHeight <= sc.clientHeight + 1 ? ' · the page fits: it doesn’t scroll' : '');
+  };
+  sc.addEventListener('scroll', update, { passive: true });
+  requestAnimationFrame(() => { update(); if (opts.scroll) { sc.scrollTop = opts.scroll === 'fold' ? card.offsetTop - barBottom : opts.scroll; update(); } });
+  el._geo = {};
+  return el;
+}
+
+function framed(st, scale, opts) {
+  const D = DEV[st.dev];
+  const wrap = document.createElement('div');
+  wrap.className = 'frame-wrap';
+  const pad = st.dev === 'computer' ? 2 : st.dev === 'tablet' ? 15 : 11;
+  wrap.style.width = (D.W + 2 * pad) * scale + 'px'; wrap.style.height = (D.H + 2 * pad) * scale + 'px';
+  const el = device(st, opts);
+  el.style.transform = `translate(${pad * scale}px,${pad * scale}px) scale(${scale})`;
+  wrap.appendChild(el);
+  return wrap;
+}
+
+const state = { dev: 'phone', page: 'recipes', amount: 'many', line: 'closed', troom: '0', small: '20', proom: '0' };
+function render() {
+  document.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(state[seg.dataset.k] === b.dataset.v))));
+  document.querySelectorAll('[data-k=line] button').forEach((b) => (b.disabled = state.dev !== 'phone' || state.page === 'settings'));
+  if (state.dev !== 'phone' || state.page === 'settings') state.line = 'closed';
+  const main = document.getElementById('main'); main.innerHTML = '';
+  const avail = Math.min(document.querySelector('.page').clientWidth, 1320);
+  const D = DEV[state.dev];
+  const scale = Math.min(1, (avail - 40) / (D.W + 30), state.dev === 'tablet' ? 0.72 : 1);
+  main.appendChild(framed(state, scale, { interactive: true, readout: document.getElementById('readout') }));
+}
+document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  state[seg.dataset.k] = b.dataset.v; render();
+}));
+
+function gallery() {
+  const g = document.getElementById('gal');
+  for (const dev of ['phone', 'tablet', 'computer']) {
+    const h = document.createElement('h3'); h.style.cssText = 'font-family:var(--serif);font-size:20px;margin:28px 0 0';
+    h.textContent = dev === 'phone' ? 'Phone' : dev === 'tablet' ? 'Tablet' : 'Computer';
+    g.appendChild(h);
+    const row = document.createElement('div'); row.className = 'gal'; g.appendChild(row);
+    const sc = dev === 'phone' ? 0.5 : dev === 'tablet' ? 0.3 : 0.25;
+    const cells = [
+      [{ dev, page: 'recipes', amount: 'many', line: 'closed', troom: '0' }, 0, '<b>At rest.</b> Large title over the card.'],
+      [{ dev, page: 'recipes', amount: 'many', line: 'closed', troom: '0' }, 'mid', '<b>Part-way.</b> The title is shrinking, the padding above and below shrinks with it, equal on both sides.'],
+      [{ dev, page: 'recipes', amount: 'many', line: 'closed', troom: '0' }, 'fold', '<b>Folded.</b> Title at the bar’s size, the card’s round corners under the bar.'],
+      [{ dev, page: 'cookbooks', amount: 'few', line: 'closed', troom: '0' }, 0, '<b>A page that fits.</b> It doesn’t scroll; the title stays large.'],
+      [{ dev, page: 'groceries', amount: 'none', line: 'closed', troom: '0' }, 0, '<b>Empty.</b> Centred in the card above what floats at the foot.'],
+      [{ dev, page: 'recipes', amount: 'many', line: 'closed', troom: '0' }, 'end', '<b>The end of a long list.</b> The card closes with round corners above the tab bar.'],
+      [{ dev, page: 'recipe' }, 0, '<b>A recipe.</b> The head on the beige, ingredients and preparation on the card.'],
+      [{ dev, page: 'recipe' }, 'fold', '<b>A recipe, scrolled.</b> The card under the bar with its round corners, the small title in the bar.'],
+      [{ dev, page: 'cookbook' }, 0, '<b>A cookbook.</b> Its name and description over the card of its recipes.'],
+    ];
+    for (const [st, s, cap] of cells) {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      st.small = state.small; st.proom = state.proom;
+      let scroll = s;
+      if (s === 'pre') { const tmp = device(st); scroll = tmp._geo.shrinkStart; }
+      cell.appendChild(framed(st, sc, { scroll }));
+      const t = document.createElement('div'); t.className = 'cap-t'; t.innerHTML = cap; cell.appendChild(t);
+      row.appendChild(cell);
+    }
+  }
+}
+render(); gallery();
+for (const k of ['small', 'proom']) document.querySelector(`[data-k=${k}]`).addEventListener('click', () => { document.getElementById('gal').innerHTML = ''; gallery(); });
+addEventListener('resize', render);
+</script>
+</body>
+</html>

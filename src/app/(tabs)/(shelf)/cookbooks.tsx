@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import {
-  Card,
   DockedSearch,
   EmptyState,
   haptics,
@@ -194,16 +193,10 @@ export default function CookbooksScreen() {
             )}
           />
         ) : cookbooks && !cookbooks.length ? (
-          compact ? (
-            // On the sheet, which is already the paper, centred in it
-            <SheetCentre>
-              <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
-            </SheetCentre>
-          ) : (
-            <Card>
-              <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
-            </Card>
-          )
+          // On the card, which is already the paper, centred in it
+          <SheetCentre>
+            <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+          </SheetCentre>
         ) : null}
         <SheetPresence>
           {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}

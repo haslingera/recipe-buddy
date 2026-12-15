@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { controlHeight, spacing, titleGap } from '@/theme';
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
+import { useOnSheet } from './RoomyTitle';
 import { useCompact, useWindowWidth } from './useCompact';
 
 type Props = {
@@ -25,10 +26,12 @@ type Props = {
 export function PageHeader({ title, titleMenu, forceShow, trailing, action }: Props) {
   const width = useWindowWidth();
   const compact = useCompact();
+  // On a tab page's card the title stands above the card instead (`Screen roomy`)
+  const onSheet = useOnSheet();
 
   // The same height on every page, so the title sits at the same height everywhere
   const bottom = titleGap(width);
-  if (compact && !forceShow) return null;
+  if ((compact || onSheet) && !forceShow) return null;
 
   return (
     <View style={[styles.header, { minHeight: controlHeight + bottom, paddingBottom: bottom }]}>

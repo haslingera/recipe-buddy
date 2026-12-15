@@ -284,7 +284,7 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
 test('the list starts under the title on every device, and a long one scrolls down to the line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
-  // On a phone the title stands low, above the list's sheet; everywhere the list starts right under it
+  // The title stands over the list's card; the list starts right under it
   const title = page.getByRole('heading', { level: 1, name: 'Grocery list' });
   const underTitle = async (row: typeof title, within: number) => {
     const top = await title.boundingBox();
@@ -292,10 +292,10 @@ test('the list starts under the title on every device, and a long one scrolls do
     expect(y).toBeGreaterThan(top!.y + top!.height);
     expect(y).toBeLessThan(top!.y + top!.height + within);
   };
-  // Empty: the card is under the title, above the line
+  // Empty: the empty state is on the card under the title, centred in it above the line
   const card = page.getByText('Nothing on the list');
   await expect(card).toBeVisible();
-  await underTitle(card, 300);
+  await underTitle(card, 400);
 
   const line = page.getByPlaceholder('What do you need?');
   await line.click();

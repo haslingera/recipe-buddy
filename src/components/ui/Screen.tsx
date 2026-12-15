@@ -78,7 +78,9 @@ export function Screen({
   const width = useWindowWidth();
   const layout = useFloatingLayout();
   const compact = useCompact();
-  const roomyOn = Boolean(roomy) && compact;
+  const roomyOn = Boolean(roomy);
+  // From 640px a tab page's add button, or the selection's controls, sit at the end of its title's line
+  const wideRoomy = roomyOn && !compact;
   const keyboard = useKeyboardShown();
   // What the page asks to keep free at its end (the docked line's room), or the room for what floats over it
   const pageEnd = StyleSheet.flatten(contentContainerStyle)?.paddingBottom;
@@ -124,7 +126,7 @@ export function Screen({
     <>
       {liftWithKeyboard && !lifting ? <DockedRoom shift={docked ? docked - spacing.xs - room : 0} /> : null}
       {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-      {selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
+      {wideRoomy ? null : selection ? <SelectionControls {...selection} /> : action ? <FloatingAction label={action.label} onPress={action.onPress} /> : null}
     </>
   );
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -184,11 +186,20 @@ export function Screen({
               ? roomyTitle.content(
                   <RoomyBar
                     {...roomy}
+                    trailing={
+                      wideRoomy && selection ? (
+                        <SelectionControls {...selection} placement="inline" />
+                      ) : wideRoomy && action ? (
+                        <FloatingAction label={action.label} onPress={action.onPress} placement="inline" />
+                      ) : (
+                        roomy.trailing
+                      )
+                    }
                     geometry={roomyTitle.geometry}
                     folded={roomyTitle.folded}
                     held={roomyTitle.held}
                     scrollY={roomyTitle.scrollY}
-                    selection={selection ? { cancelWidth } : null}
+                    selection={selection && !wideRoomy ? { cancelWidth } : null}
                   />,
                   children,
                   end,
@@ -200,7 +211,7 @@ export function Screen({
                   </>
                 )}
           </Scroller>
-          {roomyOn && selection ? (
+          {roomyOn && compact && selection ? (
             <RoomySelection geometry={roomyTitle.geometry} selection={selection} onCancelWidth={setCancelWidth} />
           ) : null}
           {over}

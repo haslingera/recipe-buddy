@@ -5,7 +5,6 @@ import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
   Appear,
-  Card,
   CheckRow,
   Divider,
   DockedLine,
@@ -26,7 +25,6 @@ import {
   SheetCentre,
   SwipeAway,
   Toast,
-  useCompact,
   useKeyboardKind,
   useKeyboardShown,
   useLayoutReduceMotion,
@@ -59,7 +57,6 @@ import { Animated } from '@/components/ui/animated';
  * suggestion). The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
-  const compact = useCompact();
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
@@ -759,18 +756,10 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              <View style={!compact && styles.empty}>
-                {compact ? (
-                  // On the sheet, which is already the paper, centred in it
-                  <SheetCentre>
-                    <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                  </SheetCentre>
-                ) : (
-                  <Card>
-                    <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                  </Card>
-                )}
-              </View>
+              // On the card, which is already the paper, centred in it
+              <SheetCentre>
+                <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+              </SheetCentre>
             ),
           },
         ]
@@ -950,5 +939,4 @@ const styles = StyleSheet.create({
   // As tall as a (default size) row, so the rows' rhythm goes on through it
   tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
   // The empty card, a step under the title (its room is what closes as the first row comes)
-  empty: { paddingTop: spacing.xs },
 });
