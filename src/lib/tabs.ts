@@ -38,6 +38,17 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
  */
 export const pagesWithAddButton: ReadonlySet<string> = new Set(['index', 'cookbooks', 'cookbook/[id]']);
 
+/**
+ * The tab pages whose add action is the round plus at the end of their docked line on a phone (`DockedLine action`),
+ * so the tab bar draws no add button beside itself there; from 640px they have it on the title's line as before.
+ */
+export const pagesWithLine: ReadonlySet<string> = new Set(['index', 'cookbooks']);
+
+/** Whether the tab bar has an add button beside it on this page, at this width (`compact`: a phone). */
+export function hasFloatingAdd(page: string, compact: boolean): boolean {
+  return pagesWithAddButton.has(page) && !(compact && pagesWithLine.has(page));
+}
+
 type NavState = { key?: string; index?: number; routes?: readonly NavRoute[] };
 type NavRoute = { key?: string; name: string; params?: object; state?: NavState };
 

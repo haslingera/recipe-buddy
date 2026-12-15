@@ -642,6 +642,7 @@ export default function GroceriesScreen() {
         value={line}
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}
+        mark="write"
         noHover
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}

@@ -2,7 +2,7 @@ import { router, useNavigationContainerRef, useRootNavigationState } from 'expo-
 import { useCallback, useEffect, useState } from 'react';
 import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
-import { TabBar, TimerChips, type Tab } from '@/components/ui';
+import { TabBar, TimerChips, useCompact, type Tab } from '@/components/ui';
 import { resetFloatingScroll, setFloatingChips, setFloatingPage, useBarActions } from '@/components/ui/floating';
 import { BasketIcon, BookIcon, ForkKnifeIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -10,7 +10,7 @@ import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
 import { byStep, formatLeft, isDone, progress, remaining, useNow, useTimers, useTimersInView } from '@/lib/timers';
-import { pagesWithAddButton, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
+import { hasFloatingAdd, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
 
 type Navigation = ReturnType<typeof useNavigationContainerRef>;
@@ -58,9 +58,10 @@ export function AppTabBar() {
   const visible = Boolean(place.tab && top && pagesWithTabBar.has(top.name));
   // A page that comes in front starts at its top, so the bar and the add button are expanded again. When the bar is
   // not there (adding a recipe) it slides away; it keeps the tabs it had so they slide with it.
+  const compact = useCompact();
   useEffect(() => {
-    setFloatingPage({ bar: visible, add: Boolean(top && pagesWithAddButton.has(top.name)) });
-  }, [visible, top]);
+    setFloatingPage({ bar: visible, add: Boolean(top && hasFloatingAdd(top.name, compact)) });
+  }, [visible, top, compact]);
   useEffect(() => {
     if (visible) resetFloatingScroll();
   }, [top?.key, visible]);

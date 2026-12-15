@@ -273,6 +273,32 @@ export function useFloatingActionSpec(): FloatingActionSpec | null {
   );
 }
 
+// The room a line docked above the bar takes (its height and the gap over it), while the page in front has one: what the
+// tab bar puts above itself (timer chips, a toast) goes above the line instead of over it
+let dockRoom = 0;
+const dockListeners = new Set<() => void>();
+
+/** A docked line tells the tab bar how much room it takes (0 when it has none, or is away). */
+export function setFloatingDockRoom(room: number) {
+  if (room === dockRoom) return;
+  dockRoom = room;
+  dockListeners.forEach((listener) => listener());
+}
+
+/** The room the docked line of the page in front takes above the bar, or 0. */
+export function useFloatingDockRoom(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      dockListeners.add(listener);
+      return () => {
+        dockListeners.delete(listener);
+      };
+    },
+    () => dockRoom,
+    () => 0,
+  );
+}
+
 /** Which floating controls a page has under it: the tab bar, or the tab bar with an add button beside it. */
 export type FloatingKind = 'bar' | 'action';
 

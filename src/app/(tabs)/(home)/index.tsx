@@ -10,6 +10,7 @@ import {
   BarTitleButton,
   Card,
   ChoiceChips,
+  DockedSearch,
   EmptyState,
   FloatingAction,
   IconButton,
@@ -23,7 +24,6 @@ import {
   SheetPresence,
   Text,
   TextField,
-  TextLink,
   Toast,
   useCollapsingTitle,
   useCompact,
@@ -45,7 +45,7 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { colors, floating as floatingSizes, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -91,7 +91,8 @@ export default function RecipeListScreen() {
       : t('list.title');
   const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
-  const [query, setQuery] = useState('');
+  // The atlas opens it searching for the curry, or for something that isn't there
+  const [query, setQuery] = useState(() => (atlasScene('search') ? 'cur' : atlasScene('noMatch') ? 'lasagne' : ''));
   const [chosenTags, setChosenTags] = useState<string[]>([]);
   // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
   const translated = useShownRecipes(recipes);
@@ -133,10 +134,17 @@ export default function RecipeListScreen() {
     cancelLabel: t('common.cancel'),
   };
 
-  const clearSearch = () => {
-    setQuery('');
-    setChosenTags([]);
-  };
+  // On a phone the search is docked above the tab bar with the add button at its end; its height (and the tags' over
+  // it) is kept free at the list's end
+  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const tagFilters = tags.length
+    ? {
+        options: tags.map((tag) => ({ key: tag, label: tag })),
+        selectedKeys: filterTags,
+        onSelect: (tag: string) =>
+          setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
+      }
+    : undefined;
 
   const load = useCallback(() => {
     // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
@@ -172,12 +180,20 @@ export default function RecipeListScreen() {
       {collapsing.bar}
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room('action') }]}
+        // With the search's keyboard up, the first tap on a result opens it
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.list,
+          {
+            paddingTop: pageTopPadding(width),
+            paddingBottom: compact ? floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips : floating.room('action'),
+          },
+        ]}
         {...pageScroll}
         {...collapsing.scrollProps}
       >
         {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
-        {recipes?.length ? (
+        {recipes?.length && !compact ? (
           <View style={styles.finding}>
             <TextField
               accessibilityLabel={t('list.search')}
@@ -221,9 +237,6 @@ export default function RecipeListScreen() {
         {recipes?.length && !shown.length ? (
           <View style={styles.noMatch} accessibilityLiveRegion="polite">
             <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
-            <Text variant="hint">
-              {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={clearSearch} />.
-            </Text>
           </View>
         ) : null}
         {shown.length ? (
@@ -257,10 +270,26 @@ export default function RecipeListScreen() {
           </Card>
         ) : null}
         {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
+        {/* Part of the page from 640px: on the title's line, scrolling with it. On a phone the docked line's plus adds */}
+        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : compact ? null : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
       </ScrollView>
       {actions.sheets}
-      <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+      {compact ? (
+        <DockedSearch
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('list.searchShort')}
+          label={t('list.search')}
+          clearLabel={t('list.clearSearch')}
+          action={{ label: t('list.add'), onPress: addRecipe }}
+          filters={tagFilters}
+          away={Boolean(selected)}
+          above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
+          onHeight={setDock}
+        />
+      ) : (
+        <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+      )}
       <SheetPresence>
         {choosing && choice ? (
           <CollectionSheet
