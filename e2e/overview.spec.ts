@@ -15,7 +15,7 @@ test('search finds recipes by title and ingredient, and says when nothing matche
 
   await search.fill('lemn');
   await expect(page.getByText('No recipes for “lemn”')).toBeVisible();
-  await expect(page.getByText('Try another word, or fewer tags.')).toBeVisible();
+  await expect(page.getByText('Try another word.')).toBeVisible();
   await expect(page.getByText(curry.title)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Clear search' }).first().click();
