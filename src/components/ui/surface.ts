@@ -6,18 +6,19 @@ import type { Interaction } from './interaction';
 
 /**
  * What a control sits on. Normally the page. In a row that is already filled because the row is hovered (see
- * hoverGroup), a control at its end would not show its own hover, so there it takes the darker pressed fill.
+ * hoverGroup), a control at its end would not show its own hover, so there it takes the darker pressed fill. On a white
+ * card (`ListGroup`) the fills are lighter, so a hovered card isn't the sheet's grey with only a faint edge around it.
  */
-export type Surface = 'page' | 'filled';
+export type Surface = 'page' | 'filled' | 'card';
 
 export const SurfaceContext = createContext<Surface>('page');
 
 type Fills = { hovered: string; pressed: string };
 
 export function fillsFor(surface: Surface): Fills {
-  return surface === 'filled'
-    ? { hovered: colors.pressedFill, pressed: colors.pressedFill }
-    : { hovered: colors.hoverFill, pressed: colors.pressedFill };
+  if (surface === 'filled') return { hovered: colors.pressedFill, pressed: colors.pressedFill };
+  if (surface === 'card') return { hovered: colors.cardHoverFill, pressed: colors.hoverFill };
+  return { hovered: colors.hoverFill, pressed: colors.pressedFill };
 }
 
 /** The fills for the surface the control is on. */

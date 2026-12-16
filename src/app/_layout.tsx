@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
@@ -13,7 +13,7 @@ import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
-import { fontFiles } from '@/theme';
+import { colors, fontFiles } from '@/theme';
 
 // Keeps the tabs under any page opened directly via a link, so there is always a way back to them
 export const unstable_settings = { anchor: '(tabs)' };
@@ -49,17 +49,22 @@ export default function RootLayout() {
           <SyncProvider>
             <StatusBar style="dark" />
             <WebStyles />
-            <View style={{ flex: 1 }}>
-              <AppStack />
-              {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
-              <AppTabBar />
-            </View>
+            {/* The frame behind everything, so a page coming or going or the keyboard resizing shows it, not a grey */}
+            <ThemeProvider value={navigationTheme}>
+              <View style={{ flex: 1, backgroundColor: colors.frame }}>
+                <AppStack />
+                {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
+                <AppTabBar />
+              </View>
+            </ThemeProvider>
           </SyncProvider>
         </DatabaseProvider>
       </LanguageProvider>
     </KeyboardProvider>
   );
 }
+
+const navigationTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.frame } };
 
 function AppStack() {
   useTestLogin();

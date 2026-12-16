@@ -6,7 +6,7 @@ import { SignInSteps } from '@/components/account/SignInSteps';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
-import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
+import { Button, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
@@ -104,13 +104,13 @@ export default function SentRecipeScreen() {
         {problem ? (
           <Text variant="error">{t(`send.${problem === 'offline' ? 'loadOffline' : 'loadFailed'}`)}</Text>
         ) : (
-          <Card>
+          <>
             {stoppedBy ? (
               <EmptyState icon={LinkIcon} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
             ) : (
               <EmptyState icon={LinkIcon} title={t('send.goneTitle')} text={t('send.goneText')} />
             )}
-          </Card>
+          </>
         )}
       </Screen>
     );

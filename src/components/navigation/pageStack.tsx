@@ -10,13 +10,14 @@ const noTitle = () => null;
 /** How every stack of pages looks: the root one (pages without the tab bar) and each tab's own. */
 export const pageStackOptions = {
   headerTransparent: false,
-  headerStyle: { backgroundColor: colors.background },
+  // The bars and what is behind the pages are the frame; each page draws its sheet on it (`Screen`)
+  headerStyle: { backgroundColor: colors.frame },
   headerTintColor: colors.text,
   headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
   headerBackTitleStyle: { fontFamily: fonts.body },
   headerShadowVisible: false,
   headerTitleAlign: 'left',
-  contentStyle: { backgroundColor: colors.background },
+  contentStyle: { backgroundColor: colors.frame },
   // Our back button on the web, the native one on iOS and Android (`headerButtons.tsx`)
   headerLeft: backHeaderLeft,
 } as const;

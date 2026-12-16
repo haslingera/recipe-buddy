@@ -178,7 +178,7 @@ Each color has one job, so it reads the same everywhere:
 - **Cherry (`danger`) is destruction and errors**: Delete and other actions that end something (`Button destructive`, `ListRow destructive`, a destructive menu entry), an error at its input. A red with a little blue in it, so it sits with the blueberry.
 - **Blueberry (`green`, the key keeps its old name) is selection and done**: a ticked mark (`CheckRow`), a chosen chip, the chosen radio, the toast's check.
 - **Honey (`mustard`, the key keeps its old name) is information from the app**: what it filled in or estimated (`FilledMark`, marked fields, the fill notice), the grocery count, and the person's star rating.
-- Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color.
+- Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color. Every page is a sheet in the page's light grey (`background`) on a slightly darker frame (`frame`, under the status bar, in the bars and around what introduces a recipe; `docs/design/layout.md`).
 
 Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
 

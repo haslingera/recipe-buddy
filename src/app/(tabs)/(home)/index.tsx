@@ -7,7 +7,6 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   ChoiceChips,
   DockedSearch,
   EmptyState,
@@ -236,9 +235,7 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes && !recipes.length && !queued.length ? (
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+          <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
         ) : null}
       </Screen>
       {actions.sheets}
@@ -274,7 +271,7 @@ export default function RecipeListScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.frame },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
   noMatch: { gap: labelGap, paddingTop: spacing.s },
 });

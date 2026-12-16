@@ -8,7 +8,6 @@ import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   EmptyState,
   HeaderActions,
   IconButton,
@@ -24,6 +23,7 @@ import {
   useCompact,
   useRegisterBarActions,
   SheetPresence,
+  useWindowWidth,
 } from '@/components/ui';
 import { pageBarDefaults } from '@/components/navigation/headerButtons';
 import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -36,12 +36,13 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { labelGap, motion, spacing } from '@/theme';
+import { labelGap, motion, spacing, titleGap } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
 export default function CookbookScreen() {
   const compact = useCompact();
+  const width = useWindowWidth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
@@ -100,7 +101,11 @@ export default function CookbookScreen() {
       </Screen>
     );
   }
-  if (!cookbook || !recipes) return null;
+  if (!cookbook) return null;
+  // The cookbook is known at once; its recipes load a moment later. The page is there already, its rows arriving then,
+  // so opening it shows no bare frame first
+  const loaded = recipes !== null;
+  const inIt = recipes ?? [];
 
   const newRecipe = () => {
     setAdding(false);
@@ -113,7 +118,7 @@ export default function CookbookScreen() {
   const candidates = everyRecipe.filter((recipe) => !recipe.cookbookIds.includes(cookbook.id) && place(recipe.collectionId) === place(cookbook.collectionId));
   const addRecipe = () => (candidates.length ? setAdding(true) : newRecipe());
   const title = selected ? t('select.count', { count: selected.size }) : cookbook.name;
-  const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
+  const elsewhere = inIt.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
   const menu = (
     <Menu
@@ -137,7 +142,19 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
+    <Screen
+      floating="bar"
+      action={{ label: t('list.add'), onPress: addRecipe }}
+      selection={selected ? selectAll : null}
+      // Its title (from 640px) and description on the frame, its recipes on the sheet
+      above={
+        <View style={styles.header}>
+          <PageHeader title={title} trailing={selected ? undefined : menu} />
+          {/* Right under the title, as a line under a name: the title's own room below it is for the content */}
+          {cookbook.description ? <Text variant="hint" style={!compact && { marginTop: -titleGap(width) }}>{cookbook.description}</Text> : null}
+        </View>
+      }
+    >
       <Stack.Screen
         options={{
           title,
@@ -149,11 +166,7 @@ export default function CookbookScreen() {
           }),
         }}
       />
-      <View style={styles.header}>
-        <PageHeader title={title} trailing={selected ? undefined : menu} />
-        {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
-      </View>
-      {recipes.length > 5 ? (
+      {inIt.length > 5 ? (
         <TextField
           accessibilityLabel={t('cookbooks.search', { name: cookbook.name })}
           placeholder={t('cookbooks.search', { name: cookbook.name })}
@@ -171,7 +184,7 @@ export default function CookbookScreen() {
           }
         />
       ) : null}
-      {recipes.length && !shown.length ? (
+      {inIt.length && !shown.length ? (
         <View style={styles.noMatch}>
           <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
         </View>
@@ -201,10 +214,8 @@ export default function CookbookScreen() {
           )}
         />
       ) : null}
-      {!recipes.length ? (
-        <Card>
-          <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
-        </Card>
+      {loaded && !inIt.length ? (
+        <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
       ) : null}
       <SheetPresence>
         {adding ? (
@@ -244,7 +255,7 @@ export default function CookbookScreen() {
         {deleting ? (
           <DeleteCookbookSheet
             cookbooks={[cookbook]}
-            count={recipes.length}
+            count={inIt.length}
             elsewhere={elsewhere}
             onDelete={async (withRecipes) => {
               await repository.removeCookbook(cookbook.id, withRecipes);

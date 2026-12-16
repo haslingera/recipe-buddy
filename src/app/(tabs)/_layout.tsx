@@ -22,7 +22,7 @@ export default function TabsLayout() {
       // reports nothing, and reports again when the tab comes back, and each report renders. The tab's own layout
       // hides it there instead (`TabStack`). iOS and Android hide it natively
       detachInactiveScreens={Platform.OS !== 'web'}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.frame } }}
     >
       <Tabs.Screen name="(home)" />
       <Tabs.Screen name="(shelf)" />

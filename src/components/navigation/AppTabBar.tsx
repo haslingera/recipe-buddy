@@ -4,7 +4,16 @@ import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
 import { TabBar, TimerChips, useCompact, type Tab } from '@/components/ui';
 import { resetFloatingScroll, setFloatingChips, setFloatingPage, useBarActions } from '@/components/ui/floating';
-import { BasketIcon, BookIcon, ForkKnifeIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import {
+  BasketFilledIcon,
+  BasketIcon,
+  BookFilledIcon,
+  BookIcon,
+  ForkKnifeFilledIcon,
+  ForkKnifeIcon,
+  SlidersFilledIcon,
+  SlidersHorizontalIcon,
+} from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
@@ -43,7 +52,7 @@ export function useOpenRecipeAt() {
 }
 
 /**
- * The floating tab bar over the whole app, shown on the tabs' pages and the pages opened from them. Choosing a tab
+ * The tab bar over the whole app, shown on the tabs' pages and the pages opened from them. Choosing a tab
  * shows it where it was left; choosing the tab already shown goes back to its start (see `src/lib/tabs.ts`).
  */
 export function AppTabBar() {
@@ -84,15 +93,16 @@ export function AppTabBar() {
   if (!top) return null;
 
   const items: Tab[] = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
     {
       key: 'groceries',
       label: t('tabs.groceries'),
       icon: BasketIcon,
+      selectedIcon: BasketFilledIcon,
       badge: groceries || undefined,
     },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];
 
   const choose = (key: string) => {
@@ -109,6 +119,7 @@ export function AppTabBar() {
     <TabBar
       tabs={items}
       selected={place.tab ?? shownTab}
+      page={place.page?.key}
       onSelect={choose}
       visible={visible}
       actions={visible ? actions : null}

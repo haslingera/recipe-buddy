@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
+import { Button, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
 import { ClockIcon, XIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -67,9 +67,7 @@ export default function GrocerySuggestionsScreen() {
           <Button variant="secondary" size="small" fit label={t('grocerySuggestions.forgetAll')} onPress={clearAll} />
         </View>
       ) : (
-        <Card>
-          <EmptyState icon={ClockIcon} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
-        </Card>
+        <EmptyState icon={ClockIcon} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
       )}
     </Screen>
   );

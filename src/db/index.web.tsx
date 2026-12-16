@@ -6,8 +6,10 @@ import { addedTimes } from '@/lib/groceries';
 import { profiled } from '@/lib/testProfile';
 import type { Cookbook, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
+import { rememberRead } from './lastRead';
 import type { PhotoFile, RecipeRepository, RepositoryChange, SyncCookbook, SyncGroceryItem, SyncRecipe } from './repository';
 
+export { lastRead } from './lastRead';
 export type { RecipeRepository, RepositoryChange, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
 // IndexedDB instead of SQLite on the web: SQLite's browser storage locks the file to one tab,
@@ -226,13 +228,16 @@ async function getLive(id: string): Promise<StoredRecipe | null> {
 }
 
 const repository: RecipeRepository = {
-  list: async () =>
-    (await getDatabase().recipes.orderBy('updatedAt').reverse().toArray())
-      .filter((recipe) => !recipe.deletedAt)
-      .map(toRecipe),
+  list: async () => {
+    const recipes = (await getDatabase().recipes.orderBy('updatedAt').reverse().toArray()).filter((recipe) => !recipe.deletedAt).map(toRecipe);
+    rememberRead(recipes);
+    return recipes;
+  },
   get: async (id) => {
-    const recipe = await getLive(id);
-    return recipe ? toRecipe(recipe) : null;
+    const stored = await getLive(id);
+    const recipe = stored ? toRecipe(stored) : null;
+    rememberRead(recipe);
+    return recipe;
   },
   create: async (input: RecipeInput, collectionId) => {
     const id = Crypto.randomUUID();

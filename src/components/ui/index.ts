@@ -64,6 +64,7 @@ export { Radio } from './Radio';
 export { RowList } from './RowList';
 export { ShrinkingTitle, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 export { Screen } from './Screen';
+export { SheetCorners } from './SheetCorners';
 export { Sheet, SheetPresence } from './Sheet';
 export { SideNavLayout, sideNavFrom } from './SideNavLayout';
 export { Splitter } from './Splitter';

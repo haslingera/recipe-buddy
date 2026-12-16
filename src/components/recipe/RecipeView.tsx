@@ -482,29 +482,34 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 
   return (
     <>
-      <Screen titleInContent floating={tabBar ? 'bar' : undefined} contentContainerStyle={styles.content}>
-        {top ? arrive(0, top) : null}
-        {sideBySide && cover ? (
-          // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
-          <Grid columns={12} columnGap={spacing.xxl}>
-            <GridCell column={1} span={4}>
-              {arrive(0, cover)}
-            </GridCell>
-            <GridCell column={5} span={8} stretch>
-              {/* Ends where the photo ends. Text taller than the photo simply makes the row taller */}
-              <View style={styles.besideCover}>{arrive(1, intro)}</View>
-            </GridCell>
-          </Grid>
-        ) : (
-          <>
-            {arrive(0, cover)}
-            {arrive(1, intro)}
-          </>
-        )}
-
-        {/* Sets what the recipe is apart from how to cook it */}
-        {arrive(3, <Divider />)}
-
+      <Screen
+        titleInContent
+        floating={tabBar ? 'bar' : undefined}
+        contentContainerStyle={styles.content}
+        // What the recipe is sits on the frame; how to cook it on the sheet, which sets the two apart
+        above={
+          <View style={styles.above}>
+            {top ? arrive(0, top) : null}
+            {sideBySide && cover ? (
+              // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
+              <Grid columns={12} columnGap={spacing.xxl}>
+                <GridCell column={1} span={4}>
+                  {arrive(0, cover)}
+                </GridCell>
+                <GridCell column={5} span={8} stretch>
+                  {/* Ends where the photo ends. Text taller than the photo simply makes the row taller */}
+                  <View style={styles.besideCover}>{arrive(1, intro)}</View>
+                </GridCell>
+              </Grid>
+            ) : (
+              <>
+                {arrive(0, cover)}
+                {arrive(1, intro)}
+              </>
+            )}
+          </View>
+        }
+      >
         {sideBySide ? (
           // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap
           <Grid columns={12} columnGap={spacing.xxl}>
@@ -599,6 +604,8 @@ function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; f
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
+  // On the frame, with the page's gap between its blocks
+  above: { gap: spacing.l },
   // Room above a timer for its halo, inside it so the room opens and closes with it
   timerSlot: { paddingTop: spacing.s },
   // The times follow the source note closely: they belong to the same block of facts about the recipe
