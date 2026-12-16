@@ -48,6 +48,9 @@ export const colors = {
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#EFF0EE',
   pressedFill: '#ECEDEB',
+  // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
+  // sheet and its edge stays clear. Pressed is the page's hover
+  cardHoverFill: '#F8F9F7',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
   onAccentWash: 'rgba(255, 255, 255, 0.16)',
   onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
