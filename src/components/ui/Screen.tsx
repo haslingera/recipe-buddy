@@ -102,6 +102,8 @@ export function Screen({
   const inset = useSheetInset();
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
   const sheetPad = compact ? spacing.m : spacing.xl;
+  // Between what introduces a page on the frame and the sheet's edge: room to breathe, more where the page has more
+  const aboveGap = compact ? spacing.xl : spacing.xxl;
   const size = useShrinkingTitleSize();
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
@@ -131,7 +133,6 @@ export function Screen({
   const [viewportWidth, setViewportWidth] = useState(0);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
-  const [aboveHeight, setAboveHeight] = useState(0);
   const topPadding = shrinking ? size.top + sheetPad : pageTopPadding(width, titleInContent);
   const containerStyle = [
     styles.content,
@@ -141,11 +142,12 @@ export function Screen({
   ];
   const flat = StyleSheet.flatten(containerStyle);
   const endRoom = flat?.paddingBottom;
-  // Where the sheet starts: under the title's band, a block's gap under what is on the frame, or right under the bar.
-  // Under what is on the frame it waits for its height, hidden until then
+  // Where the sheet starts: under the title's band, or right under the bar. What sits on the frame above it draws the
+  // frame behind itself down to the sheet's edge, `aboveGap` under it, with the sheet's corners there: laid out with
+  // the page, so nothing waits for a measurement and the first frame is whole
   const blockGap = typeof flat?.gap === 'number' ? flat.gap : spacing.m;
   const introduced = Boolean(above) && !shrinking;
-  const sheetTop = shrinking ? size.top : introduced ? topPadding + aboveHeight + blockGap : 0;
+  const sheetTop = shrinking ? size.top : 0;
   // Edge to edge: from the content's middle as wide as the page's scroll view, less the scrollbar's room a wide browser
   // keeps on its sides. The window's width until the scroll view is measured, so the first frame has it right
   const sheetWidth = (viewportWidth || width) - 2 * inset;
@@ -225,17 +227,19 @@ export function Screen({
             alwaysBounceVertical={shrinking ? overflows : undefined}
             {...props}
           >
-            <View
-              pointerEvents="none"
-              style={[
-                styles.sheet,
-                { top: sheetTop, width: sheetWidth, marginLeft: -sheetWidth / 2 },
-                introduced && !aboveHeight && styles.waiting,
-              ]}
-            />
+            <View pointerEvents="none" style={[styles.sheet, { top: sheetTop, width: sheetWidth, marginLeft: -sheetWidth / 2 }]} />
             {introduced ? (
-              // The sheet's edge a block's gap under it, and its first block `sheetPad` under that edge
-              <View style={{ marginBottom: sheetPad }} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
+              // The sheet's edge `aboveGap` under it, and its first block `sheetPad` under that edge (the content's own gap
+              // comes after this margin)
+              <View style={{ marginBottom: aboveGap + sheetPad - blockGap }}>
+                <View
+                  pointerEvents="none"
+                  style={[styles.frameBehind, { top: -topPadding, bottom: -aboveGap, width: sheetWidth, marginLeft: -sheetWidth / 2 }]}
+                >
+                  <View style={styles.cornersUnder}>
+                    <SheetCorners />
+                  </View>
+                </View>
                 {above}
               </View>
             ) : null}
@@ -312,7 +316,9 @@ function DockedRoom({ shift }: { shift: number }) {
 // Under a shrinking title's band, the room between the sheet's edge and the page's first line
 
 const styles = StyleSheet.create({
-  waiting: { opacity: 0 },
+  // The frame behind what introduces a page, over the sheet, with the sheet's corners hanging under its edge
+  frameBehind: { position: 'absolute', left: '50%', backgroundColor: colors.frame },
+  cornersUnder: { position: 'absolute', left: 0, right: 0, bottom: -SheetCorners.size, height: SheetCorners.size },
   scope: { flex: 1 },
   blocks: { gap: spacing.m },
   phoneSelection: { flexDirection: 'row', alignItems: 'center' },
