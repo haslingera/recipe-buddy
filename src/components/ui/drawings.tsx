@@ -39,8 +39,12 @@ function drawing(parts: Part[]): Drawing {
     return (
       <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
         {parts.map((part, index) => (
-          <G key={index} transform={part.rotate ? `rotate(${part.rotate.join(' ')})` : undefined}>
-            {part.fills?.map(([d, fill]) => <Path key={d} d={d} fill={fill} transform={`translate(${shift} ${shift})`} />)}
+          <G key={index}>
+            {/* The color is shifted straight down and right on the page, also where the part is turned */}
+            {part.fills?.map(([d, fill]) => (
+              <Path key={d} d={d} fill={fill} transform={`translate(${shift} ${shift})${part.rotate ? ` rotate(${part.rotate.join(' ')})` : ''}`} />
+            ))}
+            <G transform={part.rotate ? `rotate(${part.rotate.join(' ')})` : undefined}>
             {part.lines ? (
               <Path d={part.lines} stroke={INK} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
             ) : null}
@@ -48,6 +52,7 @@ function drawing(parts: Part[]): Drawing {
             {part.over ? (
               <Path d={part.over[0]} stroke={part.over[1]} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
             ) : null}
+            </G>
           </G>
         ))}
       </Svg>
@@ -144,9 +149,10 @@ export const MugsDrawing = drawing([
 /** A stack of recipe cards with a check: recipes imported from a file. */
 export const CardsDoneDrawing = drawing([
   {
-    fills: [['M14 22h32v26H14z', HO]],
+    fills: [['M14 22h32v26H14z', PA]],
     lines: 'M20 16h32v26M17 19h32v26M14 22h32v26H14zM20 30h20M20 36h14',
-    dots: [[46, 46, 8, PA]],
+    // The tick sits on honey: paprika is never on a tick
+    dots: [[46, 46, 8, HO]],
     over: ['M42 46l3 3 5-6', colors.surface],
   },
 ]);

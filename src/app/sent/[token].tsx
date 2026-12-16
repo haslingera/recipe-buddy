@@ -39,6 +39,8 @@ export default function SentRecipeScreen() {
   const [stoppedBy, setStoppedBy] = useState<string | null>(null);
   // Counts up with each "Try again", which reads the link again
   const [attempt, setAttempt] = useState(0);
+  // While Try again loads: the card stays and its button is busy
+  const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(() => atlasScene('saving'));
   // The copy once saved, to open it
   const [savedId, setSavedId] = useState<string | null>(() => (atlasScene('saved') || atlasScene('savedNewcomer') ? 'atlas-saved' : null));
@@ -68,6 +70,7 @@ export default function SentRecipeScreen() {
     let current = true;
     read.then((answer) => {
       if (!current) return;
+      setRetrying(false);
       setSent(answer.sent);
       setProblem(answer.problem);
       setStoppedBy(answer.stoppedBy);
@@ -78,8 +81,7 @@ export default function SentRecipeScreen() {
   }, [token, language, attempt]);
 
   const retry = () => {
-    setProblem(null);
-    setSent(undefined);
+    setRetrying(true);
     setAttempt((n) => n + 1);
   };
 
@@ -122,7 +124,7 @@ export default function SentRecipeScreen() {
               drawing={SpillDrawing}
               title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
               text={problem === 'offline' ? t('send.loadOffline') : t('common.loadFailedText')}
-              action={{ label: t('common.tryAgain'), onPress: retry }}
+              action={{ label: t('common.tryAgain'), onPress: retry, busy: retrying }}
             />
           </Card>
         ) : (

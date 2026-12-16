@@ -15,7 +15,7 @@ type Props = {
   title: string;
   text?: string;
   /** A button that leads straight to filling the gap. */
-  action?: { label: string; icon?: Icon; onPress: () => void };
+  action?: { label: string; icon?: Icon; onPress: () => void; busy?: boolean };
   /**
    * One quiet line instead of the centred block: the icon where a list's tick boxes are and the title where their words
    * start, as tall as a small row (`CheckRow size="small"`). For a list that isn't empty but has nothing left to do,
@@ -56,7 +56,8 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
         <Button
           label={action.label}
           icon={action.icon}
-                    onPress={action.onPress}
+          onPress={action.onPress}
+          busy={action.busy}
           style={styles.action}
         />
       ) : null}
@@ -67,20 +68,22 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
 // As big as a list's tick box, in a row as tall as a small one
 const inlineIcon = 24;
 const inlineHeight = 36;
+// About 30 characters of the hint style a line, like a printed caption
+const textWidth = 280;
 
 const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: inlineHeight },
   inlineText: { flex: 1, minWidth: 0 },
   empty: {
     alignItems: 'center',
-    // With its drawing the block is as tall as it was with a small icon and twice this room
-    paddingVertical: spacing.xxl,
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.s,
+    // Inside a card's own 18: about 26 above and below, 20 at the sides
+    paddingVertical: spacing.s,
+    paddingHorizontal: 2,
   },
   // A little more room under the drawing than between the words
-  drawing: { marginBottom: spacing.xs },
+  drawing: { marginBottom: spacing.m },
   center: { textAlign: 'center' },
-  text: { fontSize: 15, lineHeight: 21 },
-  action: { alignSelf: 'center', marginTop: spacing.xl },
+  // Close under its title, in short lines
+  text: { marginTop: spacing.xs, maxWidth: textWidth },
+  action: { alignSelf: 'center', marginTop: spacing.l },
 });

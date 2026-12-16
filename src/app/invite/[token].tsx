@@ -39,6 +39,8 @@ export default function InviteScreen() {
   const joinAfterSignIn = useRef(false);
   // Counts up with each "Try again", which reads the invite again
   const [attempt, setAttempt] = useState(0);
+  // While Try again loads: the card stays and its button is busy
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -49,6 +51,7 @@ export default function InviteScreen() {
     let current = true;
     read.then((answer) => {
       if (!current) return;
+      setRetrying(false);
       setInfo(answer.data);
       setLoadProblem(answer.problem);
     });
@@ -134,9 +137,10 @@ export default function InviteScreen() {
           action={{
             label: t('common.tryAgain'),
             onPress: () => {
-              setLoadProblem(null);
+              setRetrying(true);
               setAttempt((n) => n + 1);
             },
+            busy: retrying,
           }}
         />
       </Card>

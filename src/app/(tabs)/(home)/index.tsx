@@ -211,7 +211,7 @@ export default function RecipeListScreen() {
               <EmptyState
                 drawing={SearchPlateDrawing}
                 title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
-                text={query.trim() ? t('list.noMatchHint') : t('list.noMatchTagsHint')}
+                text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
               />
             </Card>
           </View>

@@ -865,7 +865,10 @@ function Catalog() {
         <Specimen name="Drawings (drawings.tsx)">
           <View style={styles.drawingRow}>
             {Object.entries(allDrawings).map(([name, DrawingComponent]) => (
-              <DrawingComponent key={name} />
+              <View key={name} style={styles.drawingItem}>
+                <DrawingComponent />
+                <Text variant="hint">{name.replace(/Drawing$/, '')}</Text>
+              </View>
             ))}
           </View>
         </Specimen>
@@ -1720,6 +1723,7 @@ const styles = StyleSheet.create({
   rowButtons: { flexDirection: 'row', gap: 2 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
   drawingRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
+  drawingItem: { alignItems: 'center', gap: spacing.xs },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },

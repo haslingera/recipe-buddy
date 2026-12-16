@@ -73,6 +73,7 @@ const de = {
     noMatch: 'Keine Rezepte zu „%{query}“',
     noMatchTags: 'Keine Rezepte mit diesen Tags',
     noMatchHint: 'Versuch ein anderes Wort oder weniger Tags.',
+    noMatchWordHint: 'Versuch ein anderes Wort.',
     noMatchTagsHint: 'Mit weniger Tags findest du mehr.',
   },
   collections: {
@@ -1084,6 +1085,7 @@ const en: Translations = {
     noMatch: 'No recipes for “%{query}”',
     noMatchTags: 'No recipes with these tags',
     noMatchHint: 'Try another word, or fewer tags.',
+    noMatchWordHint: 'Try another word.',
     noMatchTagsHint: 'Fewer tags find more.',
   },
   collections: {
