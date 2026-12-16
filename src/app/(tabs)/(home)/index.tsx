@@ -7,7 +7,6 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   ChoiceChips,
   DockedSearch,
   EmptyState,
@@ -160,7 +159,7 @@ export default function RecipeListScreen() {
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, and its tags' over it
-        contentContainerStyle={compact ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.gap + dock.chips } : undefined}
+        contentContainerStyle={compact ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
@@ -236,9 +235,7 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes && !recipes.length && !queued.length ? (
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+          <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
         ) : null}
       </Screen>
       {actions.sheets}

@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 
-import { colors, pageWidth, radius } from '@/theme';
+import { colors, radius } from '@/theme';
+
+import { gutterFrom, scrollbarWidth } from './ui/sheetInset';
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 
-const scrollbarWidth = 12;
-// A window this wide has room for the widest content and a scrollbar's room on both sides
-const centeredFrom = pageWidth + 2 * scrollbarWidth;
 
 // Inset rings sit in frames with radius.medium and a 1.5px border (ListGroup, Menu). The browser shrinks
 // an outline's curve by its offset, so giving the row the frame's inner radius makes the ring concentric.
@@ -146,7 +145,7 @@ textarea[data-list-line="true"]:hover {
 /* Where a page's content is centered, it keeps room for its scrollbar on both sides, so it is in the same place on
    every page. Narrower, the content starts at the left edge either way, and the room would only push it off the line
    of the header's back button */
-@media (min-width: ${centeredFrom}px) {
+@media (min-width: ${gutterFrom}px) {
   [data-page-scroll="true"] {
     scrollbar-gutter: stable both-edges;
   }

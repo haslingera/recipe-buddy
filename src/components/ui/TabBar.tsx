@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
-import { ActionButton, shows } from './FloatingAction';
+import { ActionButton } from './FloatingAction';
 import {
   useFloatingAddState,
   useRowToast,
@@ -29,6 +29,7 @@ import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
+import { useSheetInset } from './sheetInset';
 
 export type Tab = {
   key: string;
@@ -178,6 +179,7 @@ export function TabBar({
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight / 2 : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
   const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight + overTabs, highest));
+  const inset = useSheetInset();
   const reach = useGlide(whole, still || switching);
   const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
@@ -243,6 +245,8 @@ export function TabBar({
         pointerEvents="none"
         style={[
           styles.scrim,
+          // Across the sheet, which stops short of a wide browser's scrollbar room
+          { left: inset, right: inset },
           { opacity: Animated.multiply(shown, ownFade), transform: [{ translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
           gone && styles.hidden,
         ]}
@@ -301,6 +305,10 @@ function useGlide(to: number, still: boolean) {
 function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; tooltip: boolean; onSelect: (key: string) => void }) {
   const TabIcon = on ? (tab.selectedIcon ?? tab.icon) : tab.icon;
   const color = on ? colors.accent : colors.muted;
+  // The name shows under the pointer and with the keyboard's focus, not after a click (which focuses the tab too), and
+  // goes once the tab is pressed, until the pointer leaves it
+  const [keyFocus, setKeyFocus] = useState(false);
+  const [pressed, setPressed] = useState(false);
   return (
     <Pressable
       {...instantPress}
@@ -311,8 +319,12 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       aria-selected={on}
       onPress={() => {
         haptics.select();
+        setPressed(true);
         onSelect(tab.key);
       }}
+      onFocus={(event) => setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')))}
+      onBlur={() => setKeyFocus(false)}
+      onHoverOut={() => setPressed(false)}
       style={(state) => {
         const current = interaction(state);
         // Hovering or pressing another tab is the kit's grey; the selected one's pill turns a step darker (pressing it
@@ -333,7 +345,7 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
               </View>
             ) : null}
           </View>
-          {tooltip && shows(state) ? <TooltipBubble label={tab.label} /> : null}
+          {tooltip && !pressed && ((state as { hovered?: boolean }).hovered || keyFocus) ? <TooltipBubble label={tab.label} /> : null}
         </>
       )}
     </Pressable>

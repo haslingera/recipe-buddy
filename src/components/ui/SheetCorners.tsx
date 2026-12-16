@@ -10,12 +10,12 @@ const right = `M0 0H${size}V${size}A${size} ${size} 0 0 0 0 0Z`;
 
 /**
  * The sheet's top corners, kept round where its edge has scrolled under a bar: two small squares in the frame's color,
- * each with a quarter circle cut out, at the window's sides. Put it at the bar's bottom edge, over the page (`Screen`
+ * each with a quarter circle cut out, at the sheet's sides (`inset` in from the window's, see `useSheetInset`). Put it at the bar's bottom edge, over the page (`Screen`
  * does, and `ShrinkingTitle` hangs it under its band). While the sheet's own edge is there it matches it exactly.
  */
-export function SheetCorners({ top = 0 }: { top?: number }) {
+export function SheetCorners({ top = 0, inset = 0 }: { top?: number; inset?: number }) {
   return (
-    <View pointerEvents="none" style={[styles.row, { top }]} aria-hidden>
+    <View pointerEvents="none" style={[styles.row, { top, left: inset, right: inset }]} aria-hidden>
       <Svg width={size} height={size}>
         <Path d={left} fill={colors.frame} />
       </Svg>
@@ -29,5 +29,5 @@ export function SheetCorners({ top = 0 }: { top?: number }) {
 SheetCorners.size = size;
 
 const styles = StyleSheet.create({
-  row: { position: 'absolute', left: 0, right: 0, height: size, flexDirection: 'row', justifyContent: 'space-between' },
+  row: { position: 'absolute', height: size, flexDirection: 'row', justifyContent: 'space-between' },
 });

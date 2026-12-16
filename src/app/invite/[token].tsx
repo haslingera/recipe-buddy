@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
-import { AvatarStack, Button, Card, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
+import { AvatarStack, Button, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
 import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
@@ -117,30 +117,26 @@ export default function InviteScreen() {
     content = null;
   } else if (info.member && signedIn) {
     content = (
-      <Card>
-        <EmptyState
-          icon={CheckCircleIcon}
-          title={t('spaces.memberTitle')}
-          text={t('invite.memberText')}
-          action={{
-            label: t('invite.open'),
-            onPress: () => {
-              if (info.collectionId) showCollection(account.userId, info.collectionId);
-              openInTabs('/');
-            },
-          }}
-        />
-      </Card>
+      <EmptyState
+        icon={CheckCircleIcon}
+        title={t('spaces.memberTitle')}
+        text={t('invite.memberText')}
+        action={{
+          label: t('invite.open'),
+          onPress: () => {
+            if (info.collectionId) showCollection(account.userId, info.collectionId);
+            openInTabs('/');
+          },
+        }}
+      />
     );
   } else if (info.status !== 'open') {
     content = (
-      <Card>
-        <EmptyState
-          icon={LinkIcon}
-          title={t('invite.deadTitle')}
-          text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
-        />
-      </Card>
+      <EmptyState
+        icon={LinkIcon}
+        title={t('invite.deadTitle')}
+        text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
+      />
     );
   } else {
     const recipes = info.recipeCount === 1 ? t('spaces.recipesOne') : t('spaces.recipesMany', { count: info.recipeCount });

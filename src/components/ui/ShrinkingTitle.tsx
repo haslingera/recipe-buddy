@@ -6,6 +6,7 @@ import { colors, controlHeight, pagePadding, pageWidth, shrinkingTitle, spacing,
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { SheetCorners } from './SheetCorners';
+import { useSheetInset } from './sheetInset';
 import { Text } from './Text';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -112,6 +113,7 @@ export function ShrinkingTitle({
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
   const { safe, pad, band, fold } = useShrinkingTitleSize();
+  const inset = useSheetInset();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
@@ -134,7 +136,7 @@ export function ShrinkingTitle({
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
       {/* The bar's background: it rises with the page, so it ends where the sheet's edge is, its corners under it */}
       <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
-        <SheetCorners top={safe + band} />
+        <SheetCorners top={safe + band} inset={inset} />
       </Animated.View>
     <Animated.View
         ref={rowRef}

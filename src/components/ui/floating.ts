@@ -4,7 +4,7 @@ import { Keyboard, Platform } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, pagePadding } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
@@ -31,13 +31,13 @@ export function useFloatingLayout() {
     left: compact ? pagePadding + insets.left : 0,
     right: compact ? pagePadding + insets.right : 0,
     /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar, and on a phone of
-     * the add button above it (`action`), whose row is the bar's width.
+     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the page's
+     * fade above it (`floating.fade`), and on a phone of the add button above it (`action`), whose row is the bar's width.
      */
     room: (kind: FloatingKind = 'bar') =>
       bottom +
       barHeight +
-      spacing.xl +
+      floating.fade +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
