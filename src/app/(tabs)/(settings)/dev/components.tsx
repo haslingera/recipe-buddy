@@ -106,6 +106,7 @@ import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
 import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -865,20 +866,29 @@ function Catalog() {
             ))}
           </View>
         </Specimen>
-        <Specimen name="EmptyState icon">
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+        <Specimen name="Drawings (drawings.tsx)">
+          <View style={styles.drawingRow}>
+            {Object.entries(allDrawings).map(([name, DrawingComponent]) => (
+              <View key={name} style={styles.drawingItem}>
+                <DrawingComponent />
+                <Text variant="hint">{name.replace(/Drawing$/, '')}</Text>
+              </View>
+            ))}
+          </View>
         </Specimen>
-        <Specimen name="EmptyState icon text action">
-          <Card>
-            <EmptyState
-              icon={ChefHatFaceIcon}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-            />
-          </Card>
+        <Specimen name="EmptyState drawing">
+          <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+        </Specimen>
+        <Specimen name="EmptyState drawing title only">
+          <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+        </Specimen>
+        <Specimen name="EmptyState drawing text action">
+          <EmptyState
+            drawing={SpillDrawing}
+            title={t('send.loadFailedTitle')}
+            text={t('common.loadFailedText')}
+            action={{ label: t('common.tryAgain'), onPress: noop }}
+          />
         </Specimen>
         <Specimen name="EmptyState inline">
           <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
@@ -1715,6 +1725,8 @@ const styles = StyleSheet.create({
   narrow: { maxWidth: 300 },
   rowButtons: { flexDirection: 'row', gap: 2 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
+  drawingRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
+  drawingItem: { alignItems: 'center', gap: spacing.xs },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },

@@ -5,6 +5,7 @@ import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
+import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -79,7 +80,7 @@ export default function RecipeDetailScreen() {
   const timers = useTimers();
 
   if (recipe === undefined) return null;
-  if (recipe === null) return <EmptyState title={t('detail.missing')} />;
+  if (recipe === null) return <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />;
 
   // In a collection the account may only view, the recipe is read only
   const home = homeCollection(collections);

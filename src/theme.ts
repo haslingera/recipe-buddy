@@ -38,6 +38,8 @@ export const colors = {
   mustardHover: '#D09C36',
   mustardPressed: '#C09032',
   peach: '#F3E2C2',
+  // Paprika: only in the app's own drawings (src/components/ui/drawings.tsx), never on something to press, a tick or an error
+  paprika: '#E0714B',
   // A field the import filled in: a honey frame on a faint honey wash
   filledWash: '#FCF6EB',
   // A translucent honey wash, for the circle of a note about something filled in

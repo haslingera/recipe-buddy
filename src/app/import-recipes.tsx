@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Appear, Button, CheckRow, EmptyState, Field, FileDrop, haptics, PageHeader, ProgressBar, Screen, Text, TextLink, useCompact } from '@/components/ui';
-import { CheckCircleIcon } from '@/components/ui/icons';
+import { CardsDoneDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -93,7 +93,7 @@ export default function ImportRecipesScreen() {
         <PageHeader title={t('recipeFiles.title')} />
         <Appear>
           <EmptyState
-            icon={CheckCircleIcon}
+            drawing={CardsDoneDrawing}
             title={stage.imported === 1 ? t('recipeFiles.doneOne') : t('recipeFiles.doneMany', { count: stage.imported })}
             text={[t('recipeFiles.doneHint'), stage.failed ? t('recipeFiles.doneFailed', { count: stage.failed }) : null].filter(Boolean).join(' ')}
             action={{ label: t('recipeFiles.showRecipes'), onPress: () => router.dismissTo('/') }}

@@ -72,6 +72,9 @@ const de = {
     tagFilters: 'Nach Tags filtern',
     noMatch: 'Keine Rezepte zu „%{query}“',
     noMatchTags: 'Keine Rezepte mit diesen Tags',
+    noMatchHint: 'Versuch ein anderes Wort oder weniger Tags.',
+    noMatchWordHint: 'Versuch ein anderes Wort.',
+    noMatchTagsHint: 'Mit weniger Tags findest du mehr.',
   },
   collections: {
     all: 'Alle Rezepte',
@@ -245,6 +248,7 @@ const de = {
     add: 'Kochbuch hinzufügen',
     searchAll: 'Kochbücher durchsuchen',
     noMatch: 'Keine Kochbücher zu „%{query}“',
+    noMatchHint: 'Versuch ein anderes Wort.',
     emptyTitle: 'Noch keine Kochbücher',
     emptyText: 'Stell Rezepte zusammen, die zusammengehören, etwa Weihnachtsbäckerei oder schnelle Abendessen.',
     newTitle: 'Neues Kochbuch',
@@ -363,6 +367,8 @@ const de = {
     askAgainNoName: 'Bitte um einen neuen Link.',
     offline: 'Keine Verbindung. Die Einladung lässt sich nur online öffnen.',
     failed: 'Die Einladung konnte nicht geladen werden. Bitte versuch es noch einmal.',
+    loadOffline: 'Die Einladung lässt sich nur online öffnen.',
+    loadFailedTitle: 'Die Einladung konnte nicht geladen werden',
     limit: 'In dieser Sammlung sind schon 10 Leute, mehr geht nicht.',
   },
   send: {
@@ -390,8 +396,8 @@ const de = {
     stoppedText: '%{name} hat ihn beendet. Bitte um einen neuen Link.',
     goneTitle: 'Dieser Link öffnet kein Rezept',
     goneText: 'Vielleicht fehlt ein Teil davon. Bitte um einen neuen Link.',
-    loadOffline: 'Keine Verbindung. Das Rezept lässt sich nur online öffnen.',
-    loadFailed: 'Das Rezept konnte nicht geladen werden. Bitte versuch es noch einmal.',
+    loadOffline: 'Das Rezept lässt sich nur online öffnen.',
+    loadFailedTitle: 'Das Rezept konnte nicht geladen werden',
   },
   sentList: {
     title: 'Gesendete Rezepte',
@@ -904,7 +910,7 @@ const de = {
       cookbookSome: 'Ein paar Rezepte', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
       groceriesList: 'Liste (leer ohne Rezepte)', groceriesTyping: 'Artikel eintippen', groceriesOnList: 'Eintippen, was schon draufsteht', groceriesEditing: 'Artikel ändern', groceriesLongList: 'Lange Liste', groceriesShort: 'Kurze Liste', groceriesShortTickedOpen: 'Kurze Liste, Abgehakte aufgeklappt', groceriesShortUndo: 'Kurze Liste, entfernt, mit Rückgängig', groceriesEmpty: 'Leere Liste', groceriesTickedOpen: 'Abgehakte aufgeklappt', groceriesAllTicked: 'Alles abgehakt', groceriesInserting: 'Neue Zeile unter einem Artikel', groceriesCrossedOff: 'Abgehakt, noch an Ort und Stelle', groceriesSwipe: 'Artikel wegwischen', groceriesSwipeReady: 'Weit genug zum Entfernen', groceriesUndo: 'Entfernt, mit Rückgängig', grocerySheet: 'Auf die Einkaufsliste', deleteSheet: 'Rezept löschen', unsavedSheet: 'Ungespeicherte Änderungen',
       email: 'E-Mail', chooseFile: 'Datei wählen', all: 'Alle',
-      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentLong: 'Langes Rezept', sentBare: 'Nur ein Titel', sentNewcomer: 'Für Neue (mit Hinweisen)', sentNewcomerBand: 'Für Neue: das grüne Band', sentAnonymous: 'Für Neue, ohne Absendername', sentSaving: 'Wird gespeichert', sentSignIn: 'Speichern: Anmelden', sentSaved: 'Gespeichert', sentSavedNewcomer: 'Gespeichert, für Neue', sentStopped: 'Link vom Absender beendet', sentOffline: 'Offline', sentFailed: 'Laden fehlgeschlagen',
+      inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', inviteOffline: 'Offline', inviteFailed: 'Laden fehlgeschlagen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentLong: 'Langes Rezept', sentBare: 'Nur ein Titel', sentNewcomer: 'Für Neue (mit Hinweisen)', sentNewcomerBand: 'Für Neue: das grüne Band', sentAnonymous: 'Für Neue, ohne Absendername', sentSaving: 'Wird gespeichert', sentSignIn: 'Speichern: Anmelden', sentSaved: 'Gespeichert', sentSavedNewcomer: 'Gespeichert, für Neue', sentStopped: 'Link vom Absender beendet', sentOffline: 'Offline', sentFailed: 'Laden fehlgeschlagen',
     },
   },
   catalog: {
@@ -995,6 +1001,10 @@ const de = {
     close: 'Schließen',
     back: 'Zurück',
     backTo: 'Zurück zu %{title}',
+    tryAgain: 'Noch einmal versuchen',
+    /** Under a "couldn't be loaded" title */
+    loadFailedText: 'Prüf die Verbindung und versuch es noch einmal.',
+    offlineTitle: 'Keine Verbindung',
   },
 };
 
@@ -1074,6 +1084,9 @@ const en: Translations = {
     tagFilters: 'Filter by tags',
     noMatch: 'No recipes for “%{query}”',
     noMatchTags: 'No recipes with these tags',
+    noMatchHint: 'Try another word, or fewer tags.',
+    noMatchWordHint: 'Try another word.',
+    noMatchTagsHint: 'Fewer tags find more.',
   },
   collections: {
     all: 'All recipes',
@@ -1247,6 +1260,7 @@ const en: Translations = {
     add: 'Add cookbook',
     searchAll: 'Search cookbooks',
     noMatch: 'No cookbooks for “%{query}”',
+    noMatchHint: 'Try another word.',
     emptyTitle: 'No cookbooks yet',
     emptyText: 'Gather recipes that belong together, like Christmas baking or quick weeknight dinners.',
     newTitle: 'New cookbook',
@@ -1365,6 +1379,8 @@ const en: Translations = {
     askAgainNoName: 'Ask for a new link.',
     offline: 'No connection. The invite can only be opened online.',
     failed: 'The invite couldn’t be loaded. Please try again.',
+    loadOffline: 'The invite only opens online.',
+    loadFailedTitle: 'The invite couldn’t be loaded',
     limit: 'This collection has 10 people already, the most there can be.',
   },
   send: {
@@ -1392,8 +1408,8 @@ const en: Translations = {
     stoppedText: '%{name} stopped it. Ask them for a new link.',
     goneTitle: 'This link doesn’t open a recipe',
     goneText: 'Maybe part of it is missing. Ask for a new link.',
-    loadOffline: 'No connection. The recipe only opens online.',
-    loadFailed: 'The recipe couldn’t be loaded. Please try again.',
+    loadOffline: 'The recipe only opens online.',
+    loadFailedTitle: 'The recipe couldn’t be loaded',
   },
   sentList: {
     title: 'Sent recipes',
@@ -1906,7 +1922,7 @@ const en: Translations = {
       cookbookSome: 'A few recipes', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
       groceriesList: 'List (empty without recipes)', groceriesTyping: 'Typing an item', groceriesOnList: 'Typing what is on it already', groceriesEditing: 'Editing an item', groceriesLongList: 'Long list', groceriesShort: 'Short list', groceriesShortTickedOpen: 'Short list, ticked items unfolded', groceriesShortUndo: 'Short list, removed, with Undo', groceriesEmpty: 'Empty list', groceriesTickedOpen: 'Ticked items unfolded', groceriesAllTicked: 'Everything ticked off', groceriesInserting: 'A new line under an item', groceriesCrossedOff: 'Crossed off, still in place', groceriesSwipe: 'Swiping an item away', groceriesSwipeReady: 'Far enough to remove', groceriesUndo: 'Removed, with Undo', grocerySheet: 'Add to grocery list', deleteSheet: 'Delete recipe', unsavedSheet: 'Unsaved changes',
       email: 'Email', chooseFile: 'Choose a file', all: 'All',
-      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentLong: 'Long recipe', sentBare: 'Only a title', sentNewcomer: 'For newcomers (with the hints)', sentNewcomerBand: 'For newcomers: the green band', sentAnonymous: 'For newcomers, no sender name', sentSaving: 'Saving', sentSignIn: 'Save: sign in', sentSaved: 'Saved', sentSavedNewcomer: 'Saved, for newcomers', sentStopped: 'Link stopped by its sender', sentOffline: 'Offline', sentFailed: 'Loading failed',
+      inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', inviteOffline: 'Offline', inviteFailed: 'Loading failed', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentLong: 'Long recipe', sentBare: 'Only a title', sentNewcomer: 'For newcomers (with the hints)', sentNewcomerBand: 'For newcomers: the green band', sentAnonymous: 'For newcomers, no sender name', sentSaving: 'Saving', sentSignIn: 'Save: sign in', sentSaved: 'Saved', sentSavedNewcomer: 'Saved, for newcomers', sentStopped: 'Link stopped by its sender', sentOffline: 'Offline', sentFailed: 'Loading failed',
     },
   },
   catalog: {
@@ -1997,6 +2013,10 @@ const en: Translations = {
     close: 'Close',
     back: 'Back',
     backTo: 'Back to %{title}',
+    tryAgain: 'Try again',
+    /** Under a "couldn't be loaded" title */
+    loadFailedText: 'Check the connection and try again.',
+    offlineTitle: 'No connection',
   },
 };
 

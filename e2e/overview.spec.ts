@@ -15,12 +15,23 @@ test('search finds recipes by title and ingredient, and says when nothing matche
 
   await search.fill('lemn');
   await expect(page.getByText('No recipes for “lemn”')).toBeVisible();
+  await expect(page.getByText('Try another word.')).toBeVisible();
   await expect(page.getByText(curry.title)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Clear search' }).first().click();
   await expect(search).toHaveValue('');
   await expect(page.getByText(curry.title)).toBeVisible();
   await expect(page.getByText('Lemon pasta')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('with no recipes yet, the empty state has no button of its own: the page\'s add button adds the first one', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.getByText('No recipes yet')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add recipe' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add recipe' }).click();
+  await expect(page).toHaveURL(/\/add/);
   expect(errors).toEqual([]);
 });
 

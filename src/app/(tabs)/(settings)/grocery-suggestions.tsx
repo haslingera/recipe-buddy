@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
 import { ClockIcon, XIcon } from '@/components/ui/icons';
+import { NoteDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { groceryQuantity } from '@/lib/ingredient';
@@ -67,7 +68,7 @@ export default function GrocerySuggestionsScreen() {
           <Button variant="secondary" size="small" fit label={t('grocerySuggestions.forgetAll')} onPress={clearAll} />
         </View>
       ) : (
-        <EmptyState icon={ClockIcon} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
+        <EmptyState drawing={NoteDrawing} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
       )}
     </Screen>
   );

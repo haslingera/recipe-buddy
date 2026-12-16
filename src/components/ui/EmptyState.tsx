@@ -4,14 +4,18 @@ import { colors, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
+import type { Drawing } from './drawings';
 import type { Icon } from './icons';
 
 type Props = {
+  /** One of the app's drawings (`drawings.tsx`), for the centred block. */
+  drawing?: Drawing;
+  /** An icon, for the inline line (the centred block takes a drawing). */
   icon?: Icon;
   title: string;
   text?: string;
   /** A button that leads straight to filling the gap. */
-  action?: { label: string; icon?: Icon; onPress: () => void };
+  action?: { label: string; icon?: Icon; onPress: () => void; busy?: boolean };
   /**
    * One quiet line instead of the centred block: the icon where a list's tick boxes are and the title where their words
    * start, as tall as a small row (`CheckRow size="small"`). For a list that isn't empty but has nothing left to do,
@@ -21,7 +25,7 @@ type Props = {
 };
 
 /** Shown in place of content that isn't there (yet). */
-export function EmptyState({ icon: IconComponent, title, text, action, inline = false }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, text, action, inline = false }: Props) {
   if (inline) {
     return (
       <View style={styles.inline}>
@@ -34,7 +38,12 @@ export function EmptyState({ icon: IconComponent, title, text, action, inline = 
   }
   return (
     <View style={styles.empty}>
-      {IconComponent ? <IconComponent size={32} color={colors.text} /> : null}
+      {DrawingComponent ? (
+        // A picture of what the words say: screen readers skip it
+        <View style={styles.drawing} aria-hidden>
+          <DrawingComponent />
+        </View>
+      ) : null}
       <Text variant="subheading" style={styles.center}>
         {title}
       </Text>
@@ -47,7 +56,8 @@ export function EmptyState({ icon: IconComponent, title, text, action, inline = 
         <Button
           label={action.label}
           icon={action.icon}
-                    onPress={action.onPress}
+          onPress={action.onPress}
+          busy={action.busy}
           style={styles.action}
         />
       ) : null}
@@ -58,17 +68,22 @@ export function EmptyState({ icon: IconComponent, title, text, action, inline = 
 // As big as a list's tick box, in a row as tall as a small one
 const inlineIcon = 24;
 const inlineHeight = 36;
+// About 30 characters of the hint style a line, like a printed caption
+const textWidth = 280;
 
 const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: inlineHeight },
   inlineText: { flex: 1, minWidth: 0 },
   empty: {
     alignItems: 'center',
-    paddingVertical: 64,
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.s,
+    // Inside a card's own 18: about 26 above and below, 20 at the sides
+    paddingVertical: spacing.s,
+    paddingHorizontal: 2,
   },
+  // A little more room under the drawing than between the words
+  drawing: { marginBottom: spacing.m },
   center: { textAlign: 'center' },
-  text: { fontSize: 15, lineHeight: 21 },
-  action: { alignSelf: 'center', marginTop: spacing.xl },
+  // Close under its title, in short lines
+  text: { marginTop: spacing.xs, maxWidth: textWidth },
+  action: { alignSelf: 'center', marginTop: spacing.l },
 });
