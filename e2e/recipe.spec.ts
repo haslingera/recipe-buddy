@@ -45,7 +45,6 @@ test('cooking mode shows what each step uses and starts a timer from a time in t
   const cooking = page.getByRole('switch', { name: 'Cooking mode' });
   await cooking.click();
   await expect(cooking).toBeChecked();
-  await expect(page.getByText(/Bigger text/)).toBeVisible();
 
   await page.getByText('5 minutes', { exact: true }).click();
   await expect(page.getByText(/of 5 minutes/)).toBeVisible();

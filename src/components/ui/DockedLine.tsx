@@ -16,7 +16,6 @@ import { controlMetrics } from './size';
 import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
-import { useSheetInset } from './sheetInset';
 
 type Props = {
   /** The line itself: a `ListLine` (mark `add`). It stays mounted wherever the dock is, so it keeps the focus. */
@@ -109,8 +108,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
   // The fade spans the window, as the tab bar's does (on a phone each side by its own inset)
   // The fade across the sheet: to the window's sides, or the sheet's where a wide browser keeps a scrollbar's room
-  const inset = useSheetInset();
-  const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: inset - (width - lineWidth) / 2, right: inset - (width - lineWidth) / 2 };
+  const beside = layout.compact ? { left: -layout.left, right: -layout.right } : { left: -(width - lineWidth) / 2, right: -(width - lineWidth) / 2 };
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
   // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's

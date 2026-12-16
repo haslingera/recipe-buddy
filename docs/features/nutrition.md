@@ -4,7 +4,7 @@ What is in a recipe, said in one quiet sentence that closes its ingredient list,
 
 > Per serving about 310 kcal, with 16 g protein, 17 g carbs and 20 g fat. Most of it comes from the eggs and the feta. Estimated from the ingredients.
 
-RecipeBuddy is not a diet app, so there is no setting, no tiles, no daily goals: the sentence is always there where it can be said, in the hint style, after the last ingredient and before "Share ingredients". Approved mock: `docs/mocks/nutrition.html`. Each ingredient's calories can be shown from the recipe page's ⋯ menu (see "Calories per ingredient" below).
+RecipeBuddy is not a diet app, so there is no setting, no tiles, no daily goals: the sentence is always there where it can be said, in the hint style, in a block of its own with the tags, set apart by a hairline: after the notes: from 900px it ends the column beside the preparation, narrower it ends the page, after the preparation and the notes. Approved mock: `docs/mocks/nutrition.html`. Each ingredient's calories can be shown from the recipe page's ⋯ menu (see "Calories per ingredient" below).
 
 ## Where the numbers come from
 

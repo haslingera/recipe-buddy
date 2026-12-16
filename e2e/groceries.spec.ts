@@ -284,10 +284,13 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
 test('the list starts under the title on every device, and a long one scrolls down to the line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
-  // Empty: the card is under the title, wherever the rows would go
+  // Empty: the card is in the middle of the sheet, between the title's band and the line
   const card = page.getByText('Nothing on the list');
   await expect(card).toBeVisible();
-  expect((await card.boundingBox())!.y).toBeLessThan(300);
+  const cardBox = (await card.boundingBox())!;
+  const height = page.viewportSize()!.height;
+  expect(cardBox.y + cardBox.height / 2).toBeGreaterThan(height * 0.3);
+  expect(cardBox.y + cardBox.height / 2).toBeLessThan(height * 0.7);
 
   const line = page.getByPlaceholder('What do you need?');
   await line.click();

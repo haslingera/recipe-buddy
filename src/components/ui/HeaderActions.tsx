@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { pagePadding, pageWidth } from '@/theme';
+import { contentEdge, pagePadding } from '@/theme';
 
 import { IconButton } from './IconButton';
 import { useWindowWidth } from './useCompact';
@@ -20,7 +20,8 @@ type Props = {
  */
 export function HeaderActions({ children, side = 'right' }: Props) {
   const width = useWindowWidth();
-  const column = Platform.OS === 'web' ? Math.max(0, (width - pageWidth) / 2) : 0;
+  // How much further in the content's edge is than a phone's (`pagePadding`), which `inset` is made for
+  const column = Platform.OS === 'web' ? contentEdge(width) - pagePadding : 0;
   return <View style={[styles.actions, side === 'left' ? { marginStart: inset + column } : { marginEnd: inset + column }]}>{children}</View>;
 }
 

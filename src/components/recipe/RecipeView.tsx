@@ -9,7 +9,7 @@ import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTime
 import { StepRow } from './StepRow';
 import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
-import { BasketIcon, ChefHatFaceIcon, ClockIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
+import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { useCookingProgress } from '@/lib/cookingProgress';
@@ -26,7 +26,7 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { coverMaxHeight, motion, pagePadding, pageWidth, photoAspectRatio, spacing, textStyles } from '@/theme';
+import { contentEdge, coverMaxHeight, motion, photoAspectRatio, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
@@ -176,6 +176,53 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         : t('nutrition.totalWhole', { kcal: formatAmount(Math.round(estimate.total.kcal), language) })
       : null;
 
+  // Not while cooking. What is in it and the tags, a block of its own set apart by a hairline: quiet, and only where there is something to
+  // say (the total while the calories are shown per ingredient, the sentence or it being worked out, the tags). It comes
+  // after the notes: beside the preparation last in its column, one below the other last on the page
+  const aboutFood = (
+      <Presence
+        items={
+          !cooking && (totalText || nutrition?.shown || nutrition?.working || recipe.tags.length)
+            ? [
+                {
+                  key: 'nutritionBlock',
+                  node: (
+                    <View style={styles.nutritionBlock}>
+                      <Divider />
+                      {/* What the ingredients come to, for the servings shown, while the calories are shown per ingredient */}
+                      <Presence items={totalText ? [{ key: 'total', node: <Text variant="hint">{totalText}</Text> }] : []} />
+                      <Presence
+                        swap
+                        items={
+                          nutrition?.shown
+                            ? [
+                                {
+                                  key: 'nutrition',
+                                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} afterTotal={Boolean(totalText)} />,
+                                },
+                              ]
+                            : nutrition?.working
+                              ? [{ key: 'nutritionWorking', node: <Skeleton small lines={3} label={t('nutrition.working')} /> }]
+                              : []
+                        }
+                      />
+                      {/* A hairline between what is in it and the tags, when there are both */}
+                      {recipe.tags.length && (totalText || nutrition?.shown || nutrition?.working) ? <Divider /> : null}
+                      {recipe.tags.length ? (
+                        <View style={styles.tags} accessibilityLabel={t('form.tags')}>
+                          {recipe.tags.map((tag) => (
+                            <Chip key={tag} label={tag} tone="quiet" />
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  ),
+                },
+              ]
+            : []
+        }
+      />
+  );
   const ingredients = (
     <View>
       <Text variant="heading" style={styles.section}>
@@ -199,7 +246,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </Text>
       ) : null}
       {recipe.ingredients.length ? (
-        recipe.ingredients.map((ingredient, index) => (
+        // A little room between the rows, so an ingredient on two lines stands apart from the next
+        <View style={styles.ingredientRows}>
+        {recipe.ingredients.map((ingredient, index) => (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
           <CheckRow
@@ -211,38 +260,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             detail={perIngredient ? ingredientKcal(ingredient.id) : null}
           />
           </Fragment>
-        ))
+        ))}
+        </View>
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
-      {/* What is in it, closing the list as a cookbook's footnote does: quiet, and only where there is something to say */}
-      {/* What the ingredients come to, for the servings shown, while the calories are shown per ingredient */}
-      <Presence items={totalText ? [{ key: 'total', node: <Text variant="hint" style={styles.nutritionTotal}>{totalText}</Text> }] : []} />
+      {/* Not while cooking beside the steps: what is at the stove is the list itself. One below the other they stay, as
+          they are above the cooking-mode switch, and closing them would move it from under the finger */}
       <Presence
-        swap
         items={
-          nutrition?.shown
+          recipe.ingredients.length && !(cooking && sideBySide)
             ? [
                 {
-                  key: 'nutrition',
-                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} afterTotal={Boolean(totalText)} />,
-                },
-              ]
-            : nutrition?.working
-              ? [
-                  {
-                    key: 'nutritionWorking',
-                    node: (
-                      <View style={styles.nutrition}>
-                        <Skeleton small lines={3} label={t('nutrition.working')} />
-                      </View>
-                    ),
-                  },
-                ]
-              : []
-        }
-      />
-      {recipe.ingredients.length ? (
+                  key: 'share',
+                  node: (
         // To any app: a shopping list, a note, a message. For the servings shown
         <View style={styles.share}>
           <Button
@@ -282,7 +313,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             />
           ) : null}
         </View>
-      ) : null}
+                  ),
+                },
+              ]
+            : []
+        }
+      />
     </View>
   );
 
@@ -293,13 +329,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       </Text>
       {recipe.steps.length ? (
         <View style={styles.controls}>
-          {/* Level with the servings beside it. Once on, a line says what it does */}
+          {/* Under the heading of what it changes; what it does shows at once, so it needs no words. Someone trying the
+              app is told it is worth trying */}
           <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
-          {cooking ? (
-            <Text variant="hint" style={styles.cookingHint}>
-              {canStayAwake === false ? t('cook.hintNoWake') : t('cook.hint')}
-            </Text>
-          ) : tryIt ? (
+          {tryIt && !cooking ? (
             <Text variant="hint" style={styles.cookingHint}>
               {canStayAwake === false ? t('tryIt.cookingNoWake') : t('tryIt.cooking')}
             </Text>
@@ -397,8 +430,14 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         {t('detail.notes')}
       </Text>
       {recipe.notes ? <Text>{recipe.notes}</Text> : <Text variant="hint">{t('detail.notesEmpty')}</Text>}
-      {editable ? (
-        <View style={styles.share}>
+      <Presence
+        items={
+          editable && !cooking
+            ? [
+                {
+                  key: 'edit',
+                  node: (
+        <View style={styles.notesEdit}>
           <Button
             variant="secondary"
             size="small"
@@ -408,13 +447,18 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             onPress={() => setWritingNotes(true)}
           />
         </View>
-      ) : null}
+                  ),
+                },
+              ]
+            : []
+        }
+      />
     </View>
   );
 
   // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
   // phone); wider, it keeps this height and is cropped to a banner
-  const coverHeight = Math.min((Math.min(width, pageWidth) - 2 * pagePadding) / photoAspectRatio, coverMaxHeight);
+  const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
   const cover = recipe.imagePath ? (
     <View style={sideBySide ? styles.coverColumn : { height: coverHeight }}>
       <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
@@ -422,57 +466,70 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   ) : null;
 
   const sourceUrl = sourceLink(recipe.sourceNote, recipe.sourceUrl);
-  // What the recipe is: title, description, source, times and tags
-  const intro = (
-    <View style={styles.intro}>
-      <View style={styles.header}>
-        <LargeTitle title={recipe.title} trailing={titleAction} />
-        {/* Right under the title: how it was liked is the first thing to know about it */}
-        {mine && (recipe.rating || editable) ? <View style={styles.rating}>{rating}</View> : null}
-        {recipe.description ? (
-          translating ? <Skeleton label={t('translation.translating', { language: fromLanguage })} /> : <Text>{recipe.description}</Text>
-        ) : null}
+  // What the recipe is: title and description, the rating, the facts (times, source and cookbooks, who added it, the
+  // translation); the tags close the ingredients. The space is only between blocks that are there (a gap, no block has a margin of its
+  // own), so a recipe without a description, a rating, times or a source is spaced just as evenly
+  // Where it is from and which cookbooks it is in, one line: "Source: example.com • in Weeknight dinners"
+  const inCookbooks = cookbooks?.length ? (
+    <>
+      {recipe.sourceNote ? t('cookbooks.inCookbooksAfter', { names: '' }) : t('cookbooks.inCookbooks', { names: '' })}
+      {cookbooks.map((cookbook, index) => (
+        <Fragment key={cookbook.id}>
+          {index ? ', ' : null}
+          <TextLink role="link" label={cookbook.name} onPress={cookbook.onPress} />
+        </Fragment>
+      ))}
+    </>
+  ) : null;
+  const sourceLine =
+    recipe.sourceNote || inCookbooks ? (
+      <Text variant="hint">
         {recipe.sourceNote ? (
           // A website can be opened (in a new tab on the web); any other source is just named
           sourceUrl ? (
-            <Text variant="hint">
+            <>
               {t('detail.sourceLabel')} <TextLink role="link" label={shortSource(recipe.sourceNote) ?? recipe.sourceNote} onPress={() => Linking.openURL(sourceUrl)} />
-            </Text>
+            </>
           ) : (
-            <Text variant="hint">{t('detail.source', { source: shortSource(recipe.sourceNote) })}</Text>
+            t('detail.source', { source: shortSource(recipe.sourceNote) })
           )
         ) : null}
-        {addedBy ? <Text variant="hint">{t('detail.addedBy', { name: addedBy })}</Text> : null}
-        {translation ? (
-          // A quiet line, so it is clear where the text comes from (and why a phrase may read a little off)
-          <Text variant="hint" accessibilityLiveRegion="polite">
-            {translation.state === 'translating'
-              ? t('translation.translating', { language: fromLanguage })
-              : translation.state === 'offline'
-                ? t('translation.offline', { language: fromLanguage })
-                : t('translation.translated', { language: fromLanguage })}
-          </Text>
+        {recipe.sourceNote && inCookbooks ? ' • ' : null}
+        {inCookbooks}
+      </Text>
+    ) : null;
+  const facts = times.length || sourceLine || addedBy || translation;
+  const intro = (
+    <View style={styles.intro}>
+      <View style={styles.about}>
+        <View>
+          <LargeTitle title={recipe.title} trailing={titleAction} />
+          {recipe.description ? (
+            translating ? <Skeleton label={t('translation.translating', { language: fromLanguage })} /> : <Text>{recipe.description}</Text>
+          ) : null}
+        </View>
+        {/* The stars one can press have room around them to press: pulled out by it, they line up with the title and
+            look as far from what is above and below as the other blocks */}
+        {mine && (recipe.rating || editable) ? <View style={editable ? styles.ratingPressable : undefined}>{rating}</View> : null}
+        {facts ? (
+          // The times as a plain sentence, the numbers in the semibold, with the source and the bylines close under it
+          <View style={styles.facts}>
+            {times.length ? <IconFacts facts={times} /> : null}
+            {sourceLine}
+            {addedBy ? <Text variant="hint">{t('detail.addedBy', { name: addedBy })}</Text> : null}
+            {translation ? (
+              // A quiet line, so it is clear where the text comes from (and why a phrase may read a little off)
+              <Text variant="hint" accessibilityLiveRegion="polite">
+                {translation.state === 'translating'
+                  ? t('translation.translating', { language: fromLanguage })
+                  : translation.state === 'offline'
+                    ? t('translation.offline', { language: fromLanguage })
+                    : t('translation.translated', { language: fromLanguage })}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
       </View>
-      {times.length ? <IconFacts icon={ClockIcon} facts={times} /> : null}
-      {recipe.tags.length ? (
-        <View style={styles.tags} accessibilityLabel={t('form.tags')}>
-          {recipe.tags.map((tag) => (
-            <Chip key={tag} label={tag} tone="quiet" />
-          ))}
-        </View>
-      ) : null}
-      {cookbooks?.length ? (
-        <Text variant="hint">
-          {t('cookbooks.inCookbooks', { names: '' })}
-          {cookbooks.map((cookbook, index) => (
-            <Fragment key={cookbook.id}>
-              {index ? ', ' : null}
-              <TextLink role="link" label={cookbook.name} onPress={cookbook.onPress} />
-            </Fragment>
-          ))}
-        </Text>
-      ) : null}
     </View>
   );
 
@@ -525,6 +582,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                       {notes}
                     </>
                   ) : null}
+                  {aboutFood}
                 </View>,
               )}
             </GridCell>
@@ -541,6 +599,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {/* Notes after the preparation, where a phone's long page ends */}
             {mine ? arrive(6, <Divider />) : null}
             {mine ? arrive(6, notes) : null}
+            {arrive(6, aboutFood)}
           </>
         )}
         {bottom ? arrive(7, bottom) : null}
@@ -604,34 +663,41 @@ function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; f
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
+  ingredientRows: { gap: spacing.xs },
   // On the frame, with the page's gap between its blocks
   above: { gap: spacing.l },
   // Room above a timer for its halo, inside it so the room opens and closes with it
   timerSlot: { paddingTop: spacing.s },
   // The times follow the source note closely: they belong to the same block of facts about the recipe
   intro: { gap: spacing.s },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingTop: spacing.xs },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
   coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
   // The title, description and source belong together
-  header: { gap: spacing.xs },
-  // The room under a heading, which the controls and then the list come after
-  // A heading sits low in its line: pulled up by its line's room, a heading looks as far below the hairline above it
-  // as the buttons ending the section before look above that hairline
-  section: { marginTop: -(textStyles.heading.lineHeight - textStyles.heading.fontSize), marginBottom: spacing.s },
-  controls: { marginBottom: spacing.xs },
-  // Looks as far below the last ingredient's text as the buttons are below the sentence's: the row already keeps room
-  // under its box, a little more than that gap, so the sentence moves up into it
-  nutrition: { marginTop: -spacing.xs / 2 },
-  // The total sits where the sentence would, and the sentence a line's gap below it
-  nutritionTotal: { marginTop: -spacing.xs / 2 },
+  // Under the description and under the stars a line's gap; the source close under the times
+  // The blocks of what the recipe is, a gap between those that are there: the title with its description, the rating,
+  // the facts
+  about: { gap: spacing.m },
+  // The pressable stars' room around them (their box is taller and wider than the star): pulled out by it on the start
+  // and on both edges, the star lines up with the title and the gaps above and below look like the others
+  ratingPressable: { marginStart: -StarRating.room, marginVertical: -StarRating.room },
+  // The times, the source and the bylines, close together
+  facts: { gap: spacing.xs },
+  // One gap between the blocks of a column, box to box: under a heading, under the controls (servings, cooking mode),
+  // between the list, what is in it and the buttons. Two buttons together are closer (8), sections further (24)
+  section: { marginBottom: spacing.s },
+  controls: { marginBottom: spacing.s },
+  // A hairline and what is in it, as far from the buttons above as the notes' hairline is from them (24 each side)
+  nutritionBlock: { gap: spacing.l },
+  nutrition: {},
   nutritionAfterTotal: { marginTop: spacing.s },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
+  // The notes' button, as far under them as the ingredients' buttons are under the list
+  notesEdit: { marginTop: spacing.m, flexDirection: 'row' },
   share: { marginTop: spacing.m, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   column: { gap: spacing.l },
   // The stars' own room is part of their height, so they sit on the title's edge with a little pulled back
-  rating: { marginStart: -spacing.s, marginVertical: -spacing.xs },
   // Under the switch, in line with its label
-  cookingHint: { marginTop: spacing.s, marginBottom: spacing.xs },
+  cookingHint: { marginTop: spacing.s },
 });

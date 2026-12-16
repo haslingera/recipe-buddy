@@ -8,6 +8,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AppTabBar } from '@/components/navigation/AppTabBar';
 import { pageStackOptions, tabTitle, useBarTitle } from '@/components/navigation/pageStack';
+import { PageScrollbar } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
@@ -55,6 +56,8 @@ export default function RootLayout() {
                 <AppStack />
                 {/* Floats over the pages that have it, outside the stack so it stays put while pages come and go */}
                 <AppTabBar />
+                {/* The page's scrollbar in a browser with a mouse, over the sheet's edge */}
+                <PageScrollbar />
               </View>
             </ThemeProvider>
           </SyncProvider>

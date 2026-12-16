@@ -2,14 +2,13 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, controlHeight, pagePadding, pageWidth, shrinkingTitle, spacing, textStyles } from '@/theme';
+import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles } from '@/theme';
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
-import { SheetCorners } from './SheetCorners';
-import { useSheetInset } from './sheetInset';
 import { Text } from './Text';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
+import { SheetCorners } from './SheetCorners';
 
 /** What a tab's own page shows at its top (`Screen shrinkingTitle`). */
 export type ShrinkingTitleProps = {
@@ -116,13 +115,13 @@ export function ShrinkingTitle({
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
   const { safe, pad, band, fold } = useShrinkingTitleSize();
-  const inset = useSheetInset();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
   const outer = measured || windowWidth;
   const small = shrinkingTitle.smallTitle / textStyles.title.fontSize;
-  const edge = (outer - Math.min(width || outer, pageWidth)) / 2 + pagePadding;
+  // The content's edge in the page's scroll view, which may be narrower than the band
+  const edge = (outer - (width || outer)) / 2 + contentEdge(width || outer);
 
   const along = (to: number) => scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, to], extrapolate: 'clamp' });
   const fillRef = useRef<ComponentRef<typeof View>>(null);
@@ -144,7 +143,7 @@ export function ShrinkingTitle({
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
       {/* The bar's background: it rises with the page, so it ends where the sheet's edge is, its corners under it */}
       <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
-        <SheetCorners top={safe + band} inset={inset} />
+        <SheetCorners top={safe + band} />
       </Animated.View>
     <Animated.View
         ref={rowRef}
