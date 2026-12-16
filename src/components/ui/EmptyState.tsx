@@ -4,9 +4,13 @@ import { colors, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
+import type { Drawing } from './drawings';
 import type { Icon } from './icons';
 
 type Props = {
+  /** One of the app's drawings (`drawings.tsx`), for the centred block. */
+  drawing?: Drawing;
+  /** An icon, for the inline line (the centred block takes a drawing). */
   icon?: Icon;
   title: string;
   text?: string;
@@ -21,7 +25,7 @@ type Props = {
 };
 
 /** Shown in place of content that isn't there (yet). */
-export function EmptyState({ icon: IconComponent, title, text, action, inline = false }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, text, action, inline = false }: Props) {
   if (inline) {
     return (
       <View style={styles.inline}>
@@ -34,7 +38,12 @@ export function EmptyState({ icon: IconComponent, title, text, action, inline = 
   }
   return (
     <View style={styles.empty}>
-      {IconComponent ? <IconComponent size={32} color={colors.text} /> : null}
+      {DrawingComponent ? (
+        // A picture of what the words say: screen readers skip it
+        <View style={styles.drawing} aria-hidden>
+          <DrawingComponent />
+        </View>
+      ) : null}
       <Text variant="subheading" style={styles.center}>
         {title}
       </Text>
@@ -64,10 +73,13 @@ const styles = StyleSheet.create({
   inlineText: { flex: 1, minWidth: 0 },
   empty: {
     alignItems: 'center',
-    paddingVertical: 64,
+    // With its drawing the block is as tall as it was with a small icon and twice this room
+    paddingVertical: spacing.xxl,
     paddingHorizontal: spacing.xxl,
     gap: spacing.s,
   },
+  // A little more room under the drawing than between the words
+  drawing: { marginBottom: spacing.xs },
   center: { textAlign: 'center' },
   text: { fontSize: 15, lineHeight: 21 },
   action: { alignSelf: 'center', marginTop: spacing.xl },

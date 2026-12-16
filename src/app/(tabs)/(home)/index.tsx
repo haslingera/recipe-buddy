@@ -24,7 +24,8 @@ import {
   useFloatingLayout,
   useRegisterBarActions,
 } from '@/components/ui';
-import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -237,7 +238,7 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes && !recipes.length && !queued.length ? (
           <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         ) : null}
       </Screen>

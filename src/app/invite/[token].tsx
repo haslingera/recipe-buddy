@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { AvatarStack, Button, Card, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
-import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { MugsDrawing, TornCardDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -119,7 +120,7 @@ export default function InviteScreen() {
     content = (
       <Card>
         <EmptyState
-          icon={CheckCircleIcon}
+          drawing={MugsDrawing}
           title={t('spaces.memberTitle')}
           text={t('invite.memberText')}
           action={{
@@ -136,7 +137,7 @@ export default function InviteScreen() {
     content = (
       <Card>
         <EmptyState
-          icon={LinkIcon}
+          drawing={TornCardDrawing}
           title={t('invite.deadTitle')}
           text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
         />

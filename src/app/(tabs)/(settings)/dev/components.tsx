@@ -105,6 +105,7 @@ import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
 import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing } from '@/components/ui/drawings';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -861,15 +862,27 @@ function Catalog() {
             ))}
           </View>
         </Specimen>
-        <Specimen name="EmptyState icon">
+        <Specimen name="Drawings (drawings.tsx)">
+          <View style={styles.drawingRow}>
+            {Object.entries(allDrawings).map(([name, DrawingComponent]) => (
+              <DrawingComponent key={name} />
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="EmptyState drawing">
           <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
           </Card>
         </Specimen>
-        <Specimen name="EmptyState icon text action">
+        <Specimen name="EmptyState drawing title only">
+          <Card>
+            <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+          </Card>
+        </Specimen>
+        <Specimen name="EmptyState drawing text action">
           <Card>
             <EmptyState
-              icon={ChefHatFaceIcon}
+              drawing={CardsDoneDrawing}
               title={t('list.emptyTitle')}
               text={t('list.emptyText')}
               action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
@@ -1706,6 +1719,7 @@ const styles = StyleSheet.create({
   narrow: { maxWidth: 300 },
   rowButtons: { flexDirection: 'row', gap: 2 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
+  drawingRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },

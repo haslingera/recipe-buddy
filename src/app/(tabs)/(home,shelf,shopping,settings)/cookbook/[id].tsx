@@ -26,7 +26,8 @@ import {
   SheetPresence,
 } from '@/components/ui';
 import { pageBarDefaults } from '@/components/navigation/headerButtons';
-import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { EmptyPlateDrawing, OpenBookDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -96,7 +97,7 @@ export default function CookbookScreen() {
   if (all && !cookbook) {
     return (
       <Screen floating="bar">
-        <EmptyState title={t('cookbooks.gone')} />
+        <EmptyState drawing={EmptyPlateDrawing} title={t('cookbooks.gone')} />
       </Screen>
     );
   }
@@ -203,7 +204,7 @@ export default function CookbookScreen() {
       ) : null}
       {!recipes.length ? (
         <Card>
-          <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
+          <EmptyState drawing={OpenBookDrawing} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
         </Card>
       ) : null}
       <SheetPresence>

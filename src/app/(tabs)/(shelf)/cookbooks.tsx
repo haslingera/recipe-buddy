@@ -22,7 +22,8 @@ import {
   Text,
   useFloatingLayout,
 } from '@/components/ui';
-import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { BooksDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -191,7 +192,7 @@ export default function CookbooksScreen() {
           />
         ) : cookbooks && !cookbooks.length ? (
           <Card>
-            <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+            <EmptyState drawing={BooksDrawing} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
           </Card>
         ) : null}
         <SheetPresence>

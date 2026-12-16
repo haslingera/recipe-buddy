@@ -29,7 +29,8 @@ import {
   useRegisterFloatingStill,
   StillLayout,
 } from '@/components/ui';
-import { BasketIcon, CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -754,7 +755,7 @@ export default function GroceriesScreen() {
             node: (
               // At the same height as the other tabs' empty cards, right under the title's room
               <Card>
-                <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+                <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
               </Card>
             ),
           },

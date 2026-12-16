@@ -8,6 +8,7 @@ import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { EmptyEnvelopeDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -106,9 +107,9 @@ export default function SentRecipeScreen() {
         ) : (
           <Card>
             {stoppedBy ? (
-              <EmptyState icon={LinkIcon} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
+              <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
             ) : (
-              <EmptyState icon={LinkIcon} title={t('send.goneTitle')} text={t('send.goneText')} />
+              <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.goneTitle')} text={t('send.goneText')} />
             )}
           </Card>
         )}
