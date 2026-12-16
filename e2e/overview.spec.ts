@@ -143,3 +143,17 @@ test('on a phone, the line at the bottom searches the cookbooks and its plus add
   await expect(row('Sunday baking')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Tab goes from one text field straight into the next', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('Weeknight dinners');
+  await page.keyboard.press('Tab');
+  // Not first onto the field's frame
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toBeFocused();
+  await page.keyboard.type('Quick ones');
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toHaveValue('Quick ones');
+  expect(errors).toEqual([]);
+});
