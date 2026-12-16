@@ -17,15 +17,14 @@ import {
   Screen,
   type SelectionProps,
   SheetPresence,
-  Text,
   TextField,
   Toast,
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
 } from '@/components/ui';
-import { MagnifierIcon, XIcon } from '@/components/ui/icons';
-import { ChefHatDrawing } from '@/components/ui/drawings';
+import { MagnifierIcon, PlusIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -38,7 +37,7 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
+import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -207,8 +206,14 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes?.length && !shown.length ? (
-          <View style={styles.noMatch} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
+          <View accessibilityLiveRegion="polite">
+            <Card>
+              <EmptyState
+                drawing={SearchPlateDrawing}
+                title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
+                text={query.trim() ? t('list.noMatchHint') : t('list.noMatchTagsHint')}
+              />
+            </Card>
           </View>
         ) : null}
         {shown.length ? (
@@ -238,7 +243,12 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes && !recipes.length && !queued.length ? (
           <Card>
-            <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+            <EmptyState
+              drawing={ChefHatDrawing}
+              title={t('list.emptyTitle')}
+              text={t('list.emptyText')}
+              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
+            />
           </Card>
         ) : null}
       </Screen>
@@ -277,5 +287,4 @@ export default function RecipeListScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
 });

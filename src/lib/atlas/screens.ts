@@ -208,6 +208,8 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'asAnna', label: 'inviteAnna', path: '/test-invite?as=anna', needsTestLogin: true },
           { key: 'dead', label: 'inviteDead', path: '/invite/atlas' },
+          { key: 'offline', label: 'inviteOffline', path: '/invite/atlas', scene: 'offline' },
+          { key: 'failed', label: 'inviteFailed', path: '/invite/atlas', scene: 'failed' },
         ],
       },
       { key: 'join', route: 'join', states: [{ key: 'question', label: 'joinQuestion', path: '/test-invite?as=anna', needsTestLogin: true }] },

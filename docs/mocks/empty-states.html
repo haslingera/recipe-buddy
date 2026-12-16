@@ -74,6 +74,9 @@ input{font:16px "IBM Plex Sans";width:100%;height:48px;border-radius:12px;border
 <tr style="text-align:left"><th>Piece</th><th>Kit component and props</th><th>New?</th><th>Atlas state</th><th>Android notes</th></tr>
 <tr><td>Drawings</td><td><code>drawings.tsx</code>: 11 drawings, <code>react-native-svg</code>, lines 2.4px at any size, fills shifted 2.5 units</td><td>New file, catalog specimen "Drawings"</td><td>components.all</td><td>SVG only, no view inside text; check the line weight and the mugs' rotation</td></tr>
 <tr><td>EmptyState</td><td><code>drawing</code> prop (96px, <code>aria-hidden</code> wrapper); <code>icon</code> stays for <code>inline</code></td><td>New prop</td><td>groceries.empty, cookbook.empty, recipe.gone, cookbook.gone, sent.stopped, sent.gone, invite.dead, overview with no data</td><td>Screen readers read the title only</td></tr>
+<tr><td>"Add recipe" on the empty overview</td><td><code>EmptyState action</code> (<code>list.add</code>, <code>PlusIcon</code>), opens the same add page as the page's add button</td><td>—</td><td>overview with <code>--data none</code></td><td>—</td></tr>
+<tr><td>Search finds nothing</td><td><code>Card</code> + <code>EmptyState drawing=SearchPlateDrawing</code> in a polite live region; Recipes, Cookbooks, a cookbook</td><td>New drawing</td><td>overview.noMatch, cookbooks.noMatch</td><td>Keyboard stays up while it appears</td></tr>
+<tr><td>Couldn't load</td><td><code>Card</code> + <code>EmptyState drawing=SpillDrawing action</code> "Try again" (loads again); <code>/sent</code> and <code>/invite</code></td><td>New drawing</td><td>sent.failed, sent.offline, invite.failed, invite.offline</td><td>—</td></tr>
 <tr><td>Paprika</td><td><code>colors.paprika</code> #E0714B, drawings only</td><td>New theme color</td><td>components.all (palette)</td><td>—</td></tr>
 </table></div></div>
 <script>
@@ -189,7 +192,7 @@ const pick=t=>{
 };
 const $=id=>document.getElementById(id);
 const ES=[
-['Recipes, with no recipes yet','hat','No recipes yet','Add your first recipe from a link or a photo, or write it yourself.'],
+['Recipes, with no recipes yet','hat','No recipes yet','Add your first recipe from a link or a photo, or write it yourself.','+ Add recipe'],
 ['Cookbooks, none yet','books','No cookbooks yet','Gather recipes that belong together, like Christmas baking or quick weeknight dinners.'],
 ['A cookbook with nothing in it','open','Nothing in it yet','Write a new recipe here, or add one from its menu with “Add to cookbooks”.'],
 ['Grocery list, empty','basket','Nothing on the list','Put the ingredients of a recipe on it, or type in what you need.'],
@@ -200,9 +203,12 @@ const ES=[
 ['An invite that ran out or was used','card','This invite no longer works','It ran out. Ask Anna for a new link.'],
 ['An invite you already accepted','mugs','You’re in “Kitchen at home”','This invite was accepted already.','Open collection'],
 ['Import from a file, done','cards','12 recipes imported','They’re in your recipes now.','Show recipes'],
-['A recipe or cookbook that was deleted','gone','This recipe no longer exists.']
+['A recipe or cookbook that was deleted','gone','This recipe no longer exists.'],
+['Recipes, a search that finds nothing','plate','No recipes for “lasagne”','Try another word, or fewer tags.'],
+['A sent link or an invite that couldn’t be loaded','spill','The recipe couldn’t be loaded','Check the connection and try again.','Try again'],
+['The same, offline','spill','No connection','The recipe only opens online.','Try again']
 ];
-$('empty').innerHTML=ES.map(([w,k,ti,tx,b],n)=>`<div id="${['overview','cookbooks','cookbook','groceries','suggestions','sent','sentStopped','sentGone','inviteDead','inviteMember','importDone','gone'][n]}-390"><div class="where">${w}</div><div class="card">${svg(E[k],96,2.4)}<div class="ti hf">${ti}</div>${tx?`<div class="tx">${tx}</div>`:''}${b?`<span class="btn">${b}</span>`:''}</div></div>`).join('');
+$('empty').innerHTML=ES.map(([w,k,ti,tx,b],n)=>`<div id="${['overview','cookbooks','cookbook','groceries','suggestions','sent','sentStopped','sentGone','inviteDead','inviteMember','importDone','gone','noMatch','loadFailed','loadOffline'][n]}-390"><div class="where">${w}</div><div class="card">${svg(E[k],96,2.4)}<div class="ti hf">${ti}</div>${tx?`<div class="tx">${tx}</div>`:''}${b?`<span class="btn">${b}</span>`:''}</div></div>`).join('');
 $('inline').innerHTML=`<div class="chk"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><s>Butter</s></div><div class="chk"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><s>6 eggs</s></div><div class="chk" style="color:#5F6664"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5F6664" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg><span>All ticked off</span></div>`;
 }
 </script>

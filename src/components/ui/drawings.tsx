@@ -159,6 +159,22 @@ export const EmptyPlateDrawing = drawing([
   },
 ]);
 
+/** An empty plate under a magnifier: a search that finds nothing. */
+export const SearchPlateDrawing = drawing([
+  {
+    fills: [['M28 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36z', HO]],
+    lines: 'M28 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36zM28 25a11 11 0 1 1 0 22 11 11 0 1 1 0-22zM44 14a8 8 0 1 1 0 16 8 8 0 1 1 0-16zM50 28l6 6',
+  },
+]);
+
+/** A pot with its lid knocked askew: something couldn't be loaded. */
+export const SpillDrawing = drawing([
+  {
+    fills: [['M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z', PA]],
+    lines: 'M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM8 30h4M46 30h4M14 22l30-8M27 16l-1-3h5l1 2M14 26c0 4-2 6-2 9M46 26c0 5 3 6 3 10',
+  },
+]);
+
 /** Every drawing, for the catalog. */
 export const allDrawings: Record<string, Drawing> = {
   ChefHatDrawing,
@@ -172,4 +188,6 @@ export const allDrawings: Record<string, Drawing> = {
   MugsDrawing,
   CardsDoneDrawing,
   EmptyPlateDrawing,
+  SearchPlateDrawing,
+  SpillDrawing,
 };

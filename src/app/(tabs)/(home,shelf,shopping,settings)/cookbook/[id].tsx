@@ -27,7 +27,7 @@ import {
 } from '@/components/ui';
 import { pageBarDefaults } from '@/components/navigation/headerButtons';
 import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
-import { EmptyPlateDrawing, OpenBookDrawing } from '@/components/ui/drawings';
+import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -37,7 +37,7 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { labelGap, motion, spacing } from '@/theme';
+import { labelGap, motion } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
@@ -173,8 +173,10 @@ export default function CookbookScreen() {
         />
       ) : null}
       {recipes.length && !shown.length ? (
-        <View style={styles.noMatch}>
-          <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
+        <View accessibilityLiveRegion="polite">
+          <Card>
+            <EmptyState drawing={SearchPlateDrawing} title={t('list.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
+          </Card>
         </View>
       ) : null}
       {shown.length ? (
@@ -263,5 +265,4 @@ export default function CookbookScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: labelGap },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
 });

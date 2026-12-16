@@ -8,7 +8,7 @@ import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
-import { EmptyEnvelopeDrawing } from '@/components/ui/drawings';
+import { EmptyEnvelopeDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -37,6 +37,8 @@ export default function SentRecipeScreen() {
   const [problem, setProblem] = useState<'offline' | 'failed' | null>(null);
   // Set once the sender has stopped the link
   const [stoppedBy, setStoppedBy] = useState<string | null>(null);
+  // Counts up with each "Try again", which reads the link again
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(() => atlasScene('saving'));
   // The copy once saved, to open it
   const [savedId, setSavedId] = useState<string | null>(() => (atlasScene('saved') || atlasScene('savedNewcomer') ? 'atlas-saved' : null));
@@ -67,7 +69,13 @@ export default function SentRecipeScreen() {
       setProblem(answer.problem);
       setStoppedBy(answer.stoppedBy);
     });
-  }, [token, language]);
+  }, [token, language, attempt]);
+
+  const retry = () => {
+    setProblem(null);
+    setSent(undefined);
+    setAttempt((n) => n + 1);
+  };
 
   const save = useCallback(async () => {
     if (!sent || busy || savedId) return;
@@ -103,7 +111,14 @@ export default function SentRecipeScreen() {
         <Stack.Screen options={{ title: t('send.pageTitle') }} />
         <PageHeader title={t('send.pageTitle')} />
         {problem ? (
-          <Text variant="error">{t(`send.${problem === 'offline' ? 'loadOffline' : 'loadFailed'}`)}</Text>
+          <Card>
+            <EmptyState
+              drawing={SpillDrawing}
+              title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
+              text={problem === 'offline' ? t('send.loadOffline') : t('common.loadFailedText')}
+              action={{ label: t('common.tryAgain'), onPress: retry }}
+            />
+          </Card>
         ) : (
           <Card>
             {stoppedBy ? (
