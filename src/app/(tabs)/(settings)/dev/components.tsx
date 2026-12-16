@@ -15,6 +15,7 @@ import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   CheckMark,
+  SheetCorners,
   ShrinkingTitle,
   useShrinkingTitleSize,
   SelectionControls,
@@ -1684,12 +1685,12 @@ function ShrinkingTitleSpecimens() {
   const { t } = useLanguage();
   const size = useShrinkingTitleSize();
   const [values] = useState(() => [0, size.fold / 2, size.fold].map((y) => new Animated.Value(y)));
-  const names = ['at rest', 'halfway', 'shrunk into the bar, with the hairline under it'];
+  const names = ['at rest', 'halfway', 'shrunk into the bar, the sheet’s corners under it'];
   return (
     <>
       {values.map((scrollY, index) => (
         <Specimen key={names[index]} name={`ShrinkingTitle · ${names[index]}`}>
-          <View style={{ height: size.top }}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
             <ShrinkingTitle
               title={t('groceries.title')}
               trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
@@ -1700,6 +1701,11 @@ function ShrinkingTitleSpecimens() {
           </View>
         </Specimen>
       ))}
+      <Specimen name="SheetCorners (the sheet's top corners kept round where its edge has scrolled under a bar: two squares in the frame's color with a quarter circle cut out, here over the sheet's color)">
+        <View style={{ height: 2 * SheetCorners.size, backgroundColor: colors.background }}>
+          <SheetCorners />
+        </View>
+      </Specimen>
     </>
   );
 }

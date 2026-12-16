@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, controlHeight, pagePadding, pageWidth, shrinkingTitle, spacing, textStyles } from '@/theme';
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
+import { SheetCorners } from './SheetCorners';
 import { Text } from './Text';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -94,8 +95,9 @@ function useAlongScroll(ref: RefObject<unknown>, timeline: string | null, name: 
 /**
  * The top of a tab's own page: the large title, which shrinks into the bar as the page scrolls, following it and never
  * snapping. The band under the status bar shrinks as fast as the page rises, so the page's first line stays against
- * it, and the title stays centred in it, so the room above and below it stays equal. Once it has shrunk a hairline
- * under the bar shows that the page goes on under it. What is at the end of its line stays there.
+ * it, and the title stays centred in it, so the room above and below it stays equal. The band is the frame's color, and
+ * the sheet's corners hang under it (`SheetCorners`), so they stay round as the sheet scrolls on under the bar. What is
+ * at the end of its line stays there.
  *
  * Render it over the page's scroll view, whose content starts `top` down. `scrollY` is the page's scroll (or, on the
  * web, `timeline` its named scroll timeline). `width` is the content's column, to start the title on its edge.
@@ -119,12 +121,10 @@ export function ShrinkingTitle({
 
   const along = (to: number) => scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, to], extrapolate: 'clamp' });
   const fillRef = useRef<ComponentRef<typeof View>>(null);
-  const lineRef = useRef<ComponentRef<typeof View>>(null);
   const rowRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   const f = Math.round(fold);
   useAlongScroll(fillRef, timeline, `shrink-fill-${f}`, `to { transform: translateY(${-fold}px); }`, 0, fold);
-  useAlongScroll(lineRef, timeline, 'shrink-line', 'from { opacity: 0; } to { opacity: 1; }', fold - 1, fold);
   useAlongScroll(rowRef, timeline, `shrink-row-${f}`, `to { transform: translateY(${-fold / 2}px); }`, 0, fold);
   const s = Math.round(small * 1000);
   useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
@@ -132,16 +132,9 @@ export function ShrinkingTitle({
 
   return (
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
-      {/* The bar's background: it rises with the page, so it ends where the page's first line is */}
+      {/* The bar's background: it rises with the page, so it ends where the sheet's edge is, its corners under it */}
       <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
-        <Animated.View
-          ref={lineRef}
-          style={[
-            styles.line,
-            !css && { opacity: scrollY.interpolate({ inputRange: [fold - 1, fold], outputRange: [0, 1], extrapolate: 'clamp' }) },
-            css && styles.hidden,
-          ]}
-        />
+        <SheetCorners top={safe + band} />
       </Animated.View>
     <Animated.View
         ref={rowRef}
@@ -176,10 +169,7 @@ export function ShrinkingTitle({
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
-  fill: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background },
-  line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  // Before the browser's animation takes it, the hairline isn't there
-  hidden: { opacity: 0 },
+  fill: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.frame },
   row: { position: 'absolute', height: controlHeight, flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   // It shrinks towards the line's start
   title: { flex: 1, minWidth: 0, transformOrigin: 'left center' },

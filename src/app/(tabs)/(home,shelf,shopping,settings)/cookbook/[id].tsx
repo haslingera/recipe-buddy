@@ -137,7 +137,18 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
+    <Screen
+      floating="bar"
+      action={{ label: t('list.add'), onPress: addRecipe }}
+      selection={selected ? selectAll : null}
+      // Its title (from 640px) and description on the frame, its recipes on the sheet
+      above={
+        <View style={styles.header}>
+          <PageHeader title={title} trailing={selected ? undefined : menu} />
+          {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
+        </View>
+      }
+    >
       <Stack.Screen
         options={{
           title,
@@ -149,10 +160,6 @@ export default function CookbookScreen() {
           }),
         }}
       />
-      <View style={styles.header}>
-        <PageHeader title={title} trailing={selected ? undefined : menu} />
-        {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
-      </View>
       {recipes.length > 5 ? (
         <TextField
           accessibilityLabel={t('cookbooks.search', { name: cookbook.name })}

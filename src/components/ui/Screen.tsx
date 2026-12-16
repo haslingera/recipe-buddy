@@ -12,7 +12,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { colors, pagePadding, pageTopPadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
@@ -22,6 +22,7 @@ import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } 
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
+import { SheetCorners } from './SheetCorners';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -29,10 +30,21 @@ import { useCompact, useWindowWidth } from './useCompact';
 /**
  * Scrollable screen content with the standard padding and spacing between blocks. The page itself does not animate:
  * iOS and Android have the native stack's transition, and the web shows the page at once.
+ *
+ * The page is drawn on a sheet (only paint): one view in `colors.background` with round top corners behind the content,
+ * edge to edge, from under what sits on the frame (a shrinking title's band, the navigation bar, a page's `above`) to
+ * the content's end, at least the window's height. Its corners stay round once its edge has scrolled under the bar
+ * (`SheetCorners`).
  */
 type Props = ScrollViewProps & {
   /** On a phone the page's own title is large in the content, right under the bar (the recipe page), not in the bar. */
   titleInContent?: boolean;
+  /**
+   * What introduces the page, on the frame above its sheet (a recipe's photo and facts, a cookbook's title and
+   * description). The sheet starts a block's gap under it, its first block two gaps further; without it, or while it
+   * shows nothing, right under the bar.
+   */
+  above?: ReactNode;
   /** The page has the floating tab bar under it (`bar`), or the bar and an add button (`action`): its end leaves room for them. */
   floating?: FloatingKind;
   /** The page's add action, floating above the tab bar (`FloatingAction`). Implies `floating="action"`. */
@@ -68,6 +80,7 @@ type Props = ScrollViewProps & {
 export function Screen({
   contentContainerStyle,
   titleInContent,
+  above,
   floating: under,
   action,
   glideKey,
@@ -111,16 +124,26 @@ export function Screen({
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
+  const [aboveHeight, setAboveHeight] = useState(0);
+  const topPadding = shrinking ? size.top + sheetPad : pageTopPadding(width, titleInContent);
   const containerStyle = [
     styles.content,
-    { paddingTop: shrinking ? size.top : pageTopPadding(width, titleInContent) },
+    { paddingTop: topPadding },
     floating && { paddingBottom: layout.room(floating) },
     contentContainerStyle,
   ];
-  const endRoom = StyleSheet.flatten(containerStyle)?.paddingBottom;
-  const overflows = shrinking && viewport > 0 && size.top + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
+  const flat = StyleSheet.flatten(containerStyle);
+  const endRoom = flat?.paddingBottom;
+  // Where the sheet starts: under the title's band, a block's gap under what is on the frame, or right under the bar
+  const blockGap = typeof flat?.gap === 'number' ? flat.gap : spacing.m;
+  const introduced = Boolean(above) && aboveHeight > 0;
+  const sheetTop = shrinking ? size.top : introduced ? topPadding + aboveHeight + blockGap : 0;
+  // Edge to edge: past the content's column to the window's sides (once both are known)
+  const side = column && viewportWidth ? Math.max(0, (viewportWidth - column) / 2) : 0;
+  const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
 
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     collapsing.scrollProps.onScroll(event);
@@ -144,6 +167,7 @@ export function Screen({
   const onLayout = (event: LayoutChangeEvent) => {
     collapsing.scrollProps.onLayout(event);
     setViewport(event.nativeEvent.layout.height);
+    setViewportWidth(event.nativeEvent.layout.width);
   };
   const onContentSizeChange = (contentWidth: number, contentHeight: number) => {
     collapsing.scrollProps.onContentSizeChange(contentWidth, contentHeight);
@@ -195,6 +219,15 @@ export function Screen({
             alwaysBounceVertical={shrinking ? overflows : undefined}
             {...props}
           >
+            <View pointerEvents="none" style={[styles.sheet, { top: sheetTop, left: -side, right: -side }]} />
+            {above && !shrinking ? (
+              <>
+                <View onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>{above}</View>
+                {/* The sheet's edge a block's gap under it, and the sheet's first block two gaps under that, so it doesn't
+                    start right at the sheet's edge */}
+                {introduced ? <View style={{ height: blockGap }} /> : null}
+              </>
+            ) : null}
             {shrinking ? (
               // Measured without the room the page is given
               <View style={styles.blocks} onLayout={(event) => setInner(event.nativeEvent.layout.height)}>
@@ -214,6 +247,9 @@ export function Screen({
               <FloatingAction label={action.label} onPress={action.onPress} />
             ) : null}
           </Scroller>
+          {/* Under the navigation bar the sheet's corners stay round as its edge passes under it (a shrinking title hangs
+              them under its own band) */}
+          {shrinking ? null : <SheetCorners />}
           {shrinkingTitle ? (
             <ShrinkingTitle
               title={shrinkingTitle.title}
@@ -262,10 +298,15 @@ function DockedRoom({ shift }: { shift: number }) {
   return <Animated.View style={{ marginTop: Animated.add(moved, -spacing.m) }} aria-hidden />;
 }
 
+// Under a shrinking title's band, the room between the sheet's edge and the page's first line
+const sheetPad = spacing.m;
+
 const styles = StyleSheet.create({
   scope: { flex: 1 },
   blocks: { gap: spacing.m },
   phoneSelection: { flexDirection: 'row', alignItems: 'center' },
   iconEnd: { marginEnd: -(IconButton.size - IconButton.iconSize) / 2 },
-  content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48 },
+  content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48, flexGrow: 1 },
+  // Behind the content, down to its end (at least the window's height, as the content grows to it)
+  sheet: { position: 'absolute', bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
 });

@@ -8,7 +8,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
+  /** The page: the sheet every page is drawn on, with round top corners, and what scrolls behind the tabs. */
   background: '#F3F4F2',
+  /** Around the sheet: under the status bar, the title's band and the page bars, and what introduces a recipe. */
+  frame: '#E2E5E0',
   surface: '#FFFFFF',
   track: '#ECEFEB',
   text: '#1F2322',
