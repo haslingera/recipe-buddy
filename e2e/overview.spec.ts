@@ -25,10 +25,12 @@ test('search finds recipes by title and ingredient, and says when nothing matche
   expect(errors).toEqual([]);
 });
 
-test('with no recipes yet, the empty card has its own button to add the first one', async ({ page }) => {
+test('with no recipes yet, the empty card has the one button to add the first one', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.getByText('No recipes yet')).toBeVisible();
+  // The page's own add button steps away while the card has one
+  await expect(page.getByRole('button', { name: 'Add recipe' })).toHaveCount(1);
   const card = page.getByText('No recipes yet').locator('xpath=ancestor::*[.//*[@role="button"]][1]');
   await card.getByRole('button', { name: 'Add recipe' }).click();
   await expect(page).toHaveURL(/\/add/);

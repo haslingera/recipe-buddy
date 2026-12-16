@@ -151,12 +151,16 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
+  // With no recipes yet the empty card's button adds the first one, so the page's own add button steps away
+  const empty = Boolean(recipes && !recipes.length && !queued.length);
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title }} />
       <Screen
-        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds
-        action={compact ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds. Neither
+        // while the empty card has its own
+        action={compact || empty ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, and its tags' over it
@@ -241,7 +245,7 @@ export default function RecipeListScreen() {
             )}
           />
         ) : null}
-        {recipes && !recipes.length && !queued.length ? (
+        {empty ? (
           <Card>
             <EmptyState
               drawing={ChefHatDrawing}
@@ -262,7 +266,8 @@ export default function RecipeListScreen() {
           clearLabel={t('list.clearSearch')}
           action={{ label: t('list.add'), onPress: addRecipe }}
           filters={tagFilters}
-          away={Boolean(selected)}
+          // Nothing to search yet, and the empty card adds
+          away={Boolean(selected) || empty}
           above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
           onHeight={setDock}
         />
