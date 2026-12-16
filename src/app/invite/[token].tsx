@@ -45,10 +45,16 @@ export default function InviteScreen() {
     // The screen atlas's made-up problems (developer tools only)
     const scene: SharingProblem | null = atlasScene('offline') ? 'offline' : atlasScene('failed') ? 'failed' : null;
     const read = scene ? Promise.resolve({ data: null, problem: scene }) : inviteInfo(token);
+    // An answer that comes after a newer load (Try again, signing in) is dropped
+    let current = true;
     read.then((answer) => {
+      if (!current) return;
       setInfo(answer.data);
       setLoadProblem(answer.problem);
     });
+    return () => {
+      current = false;
+    };
   }, [token, account.status, attempt]);
 
   useEffect(() => {

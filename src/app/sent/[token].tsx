@@ -64,11 +64,17 @@ export default function SentRecipeScreen() {
           ? Promise.resolve({ sent: null, stoppedBy: 'Andreas', problem: null })
           : atlasSentRecipe(language, made[1] ?? 'full').then((sent) => ({ sent, stoppedBy: null, problem: null }))
       : readSentRecipe(token);
+    // An answer that comes after a newer load (Try again, another language) is dropped
+    let current = true;
     read.then((answer) => {
+      if (!current) return;
       setSent(answer.sent);
       setProblem(answer.problem);
       setStoppedBy(answer.stoppedBy);
     });
+    return () => {
+      current = false;
+    };
   }, [token, language, attempt]);
 
   const retry = () => {

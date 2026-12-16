@@ -40,7 +40,7 @@ function drawing(parts: Part[]): Drawing {
       <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
         {parts.map((part, index) => (
           <G key={index} transform={part.rotate ? `rotate(${part.rotate.join(' ')})` : undefined}>
-            {part.fills?.map(([d, fill]) => <Path key={d} d={d} fill={fill} x={shift} y={shift} />)}
+            {part.fills?.map(([d, fill]) => <Path key={d} d={d} fill={fill} transform={`translate(${shift} ${shift})`} />)}
             {part.lines ? (
               <Path d={part.lines} stroke={INK} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
             ) : null}
