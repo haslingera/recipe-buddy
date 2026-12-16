@@ -119,6 +119,7 @@ export function AppTabBar() {
     <TabBar
       tabs={items}
       selected={place.tab ?? shownTab}
+      page={place.page?.key}
       onSelect={choose}
       visible={visible}
       actions={visible ? actions : null}

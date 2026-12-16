@@ -45,6 +45,8 @@ type Props = {
   tabs: Tab[];
   /** The tab whose page is shown, or null when none is. */
   selected: string | null;
+  /** Which page is shown (any key that changes with it): opening another moves nothing either, like changing tab. */
+  page?: string;
   /** Pressing a tab, also the one already selected (its page then goes back to its start). */
   onSelect: (key: string) => void;
   /** Where it sits. The app floats it at the bottom of the window; the catalog shows it in place. */
@@ -97,6 +99,7 @@ const rowBottom = floating.barHeight + floating.gap;
 export function TabBar({
   tabs,
   selected,
+  page,
   onSelect,
   placement = 'floating',
   compact: forceCompact,
@@ -133,12 +136,13 @@ export function TabBar({
   useEffect(() => {
     if (placed) setFloatingCondensing(condenseOnScroll);
   }, [placed, condenseOnScroll]);
-  // Changing tab moves nothing: for a moment after it the fade takes its new shape at once rather than gliding or
-  // washing in (the new tab's line or button arrive with its page, a frame later)
-  const [lastTab, setLastTab] = useState(selected);
+  // Changing tab or page moves nothing: for a moment after it the fade takes its new shape at once rather than gliding
+  // or washing in (the new page's line or button arrive with it, a frame later)
+  const shownPage = `${selected}/${page ?? ''}`;
+  const [lastTab, setLastTab] = useState(shownPage);
   const [switching, setSwitching] = useState(false);
-  if (selected !== lastTab) {
-    setLastTab(selected);
+  if (shownPage !== lastTab) {
+    setLastTab(shownPage);
     setSwitching(true);
   }
   useEffect(() => {
