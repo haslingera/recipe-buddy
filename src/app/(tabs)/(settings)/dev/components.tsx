@@ -104,7 +104,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -280,6 +280,9 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row, floating with the stronger shadow a dark fill needs, Button floating)'>
+          <FloatingAction placement="inline" fullSize label={t('list.add')} onPress={noop} />
         </Specimen>
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
@@ -2064,10 +2067,10 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];
   const barActions = [
     { key: 'cookbooks', label: t('select.addToCookbook'), icon: BookIcon, onPress: noop },
@@ -2076,17 +2079,8 @@ function TabBarPlayground() {
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy; two digits make room for themselves)'>
-        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>
-        <TabBar placement="inline" compact condensed tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
+      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
-        <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
       <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />

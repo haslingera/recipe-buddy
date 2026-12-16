@@ -12,21 +12,22 @@ import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `pagePadding` in from
- * its edges (on the page's own edges, so it lines up with the page's rows and title), with the page's add button above it; from 640px the bar is centered and the button sits at the top of the page.
+ * Where the tab bar sits, for the window as it is: centered at the bottom. On a phone what floats above it (the add
+ * button, a docked line, the toasts) spans the window `pagePadding` in from its edges (on the page's own edges, so it
+ * lines up with the page's rows and title); from 640px the add button sits at the top of the page.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
   const chips = useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + insets.bottom;
-  const barHeight = compact ? floating.barHeight : floating.barHeightWide;
+  const barHeight = floating.barHeight;
   return {
     compact,
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** Room between the window's sides and the bar on a phone: the page's own edges. */
+    /** Room between the window's sides and what floats above the bar on a phone: the page's own edges. */
     left: compact ? pagePadding + insets.left : 0,
     right: compact ? pagePadding + insets.right : 0,
     /**
@@ -42,31 +43,6 @@ export function useFloatingLayout() {
   };
 }
 
-// How wide the tab bar is from 640px, where its labels decide it: a line docked above it is as wide (`DockedLine`)
-let wideBarWidth = 0;
-const barWidthListeners = new Set<() => void>();
-
-/** The tab bar says how wide it is from 640px (`TabBar`). */
-export function setFloatingBarWidth(width: number) {
-  if (Math.abs(width - wideBarWidth) < 0.5) return;
-  wideBarWidth = width;
-  barWidthListeners.forEach((listener) => listener());
-}
-
-/** How wide the tab bar is from 640px, or 0 before it was laid out. */
-export function useFloatingBarWidth(): number {
-  return useSyncExternalStore(
-    (listener) => {
-      barWidthListeners.add(listener);
-      return () => {
-        barWidthListeners.delete(listener);
-      };
-    },
-    () => wideBarWidth,
-    () => 0,
-  );
-}
-
 // Whether timer chips sit above the bar (`TabBar above`), which pages leave room for at their end too
 let chipsShown = false;
 const chipListeners = new Set<() => void>();
@@ -80,6 +56,11 @@ export function setFloatingChips(shown: boolean) {
   if (chipsShown === shown) return;
   chipsShown = shown;
   chipListeners.forEach((listener) => listener());
+}
+
+/** Whether timer chips sit above the bar now (the fade behind the bar reaches up behind them). */
+export function useFloatingChipsShown(): boolean {
+  return useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
 }
 
 // Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)

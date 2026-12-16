@@ -788,7 +788,7 @@ export default function GroceriesScreen() {
       <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
+      <EndRoom height={dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
   );
 
