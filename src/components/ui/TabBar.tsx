@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
+import { useReduceMotion } from './Appear';
 import { ActionButton, shows } from './FloatingAction';
 import {
   useFloatingAddState,
@@ -70,7 +71,7 @@ type Props = {
 
 const icon = 23;
 const badgeSize = 18;
-// How far the bar and its fade sink when a page has none
+// How far the bar sinks when a page has none (its fade only fades)
 const sink = 96;
 // The fade is whole this far above the tabs' top (and the timers' chips'), so nothing of the page shows behind or between them
 const overTabs = 8;
@@ -131,6 +132,19 @@ export function TabBar({
   useEffect(() => {
     if (placed) setFloatingCondensing(condenseOnScroll);
   }, [placed, condenseOnScroll]);
+  // Changing tab moves nothing: for a moment after it the fade takes its new shape at once rather than gliding or
+  // washing in (the new tab's line or button arrive with its page, a frame later)
+  const [lastTab, setLastTab] = useState(selected);
+  const [switching, setSwitching] = useState(false);
+  if (selected !== lastTab) {
+    setLastTab(selected);
+    setSwitching(true);
+  }
+  useEffect(() => {
+    if (!switching) return;
+    const timer = setTimeout(() => setSwitching(false), motion.base + 150);
+    return () => clearTimeout(timer);
+  }, [switching, lastTab]);
 
   const shown = useToggleValue(visible, motion.base, visible, true, still);
   // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
@@ -155,14 +169,17 @@ export function TabBar({
   const gone = instantAside || (!visible && slidAway);
 
   // How far up the fade is whole: just over the tabs, or over what floats above them: up to the add button's middle (its
-  // paper covers the rest), or just over the timers' chips, as the page would show between them. A docked line brings its own (`DockedLine`): the bar's is drawn
+  // paper covers the rest), or just over the timers' chips, as the page would show between them. A docked line brings
+  // its own, also over the chips above it (`DockedLine`): the bar's is drawn
   // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
   const overRow = addShown ? controlHeight + floating.gap : dockRoom;
-  const highest = Math.max(addShown ? rowBottom + controlHeight / 2 : 0, chipsShown ? rowBottom + overRow + floating.chipHeight + overTabs : 0);
+  // A toast that doesn't take the add button's place pushes the chips up by its own height
+  const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
+  const highest = Math.max(addShown ? rowBottom + controlHeight / 2 : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
   const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight + overTabs, highest));
-  const reach = useGlide(whole, still);
-  const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still);
+  const reach = useGlide(whole, still || switching);
+  const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
   const bar = actions ? (
     <View accessibilityRole="toolbar" style={[styles.bar, compact && styles.actionsCompact]}>
@@ -262,19 +279,21 @@ export function TabBar({
 
 /**
  * A number that glides to each new value over a room's time (`motion.base`), on the native driver: how far up the fade
- * behind the bar is whole, so it follows what comes and goes over the tabs instead of jumping. Jumps when `still`.
+ * behind the bar is whole, so it follows what comes and goes over the tabs instead of jumping. Jumps when `still` and
+ * with reduced motion.
  */
 function useGlide(to: number, still: boolean) {
+  const reduce = useReduceMotion() || still;
   const [value] = useState(() => new Animated.Value(to));
   useEffect(() => {
-    if (still) {
+    if (reduce) {
       value.setValue(to);
       return;
     }
-    const glide = Animated.timing(value, { toValue: to, duration: motion.base, useNativeDriver: true });
+    const glide = Animated.timing(value, { toValue: to, duration: motion.base, useNativeDriver: Platform.OS !== 'web' });
     glide.start();
     return () => glide.stop();
-  }, [to, still, value]);
+  }, [to, reduce, value]);
   return value;
 }
 
@@ -296,8 +315,9 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       }}
       style={(state) => {
         const current = interaction(state);
-        // Hovering or pressing another tab is the kit's grey; the selected one keeps its pill
-        return [styles.tab, on ? styles.tabOn : current && fillStyle(current)];
+        // Hovering or pressing another tab is the kit's grey; the selected one's pill turns a step darker (pressing it
+        // goes back to the tab's start)
+        return [styles.tab, on ? (current ? styles.tabOnActive : styles.tabOn) : current && fillStyle(current)];
       }}
     >
       {(state) => (
@@ -425,6 +445,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.accentWash },
+  tabOnActive: { backgroundColor: colors.accentWashActive },
   tabBox: { flex: 1 },
   disabled: { opacity: 0.4 },
   action: { flex: 1, justifyContent: 'center', borderRadius: radius.pill },

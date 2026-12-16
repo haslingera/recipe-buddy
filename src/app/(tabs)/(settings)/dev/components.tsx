@@ -2082,6 +2082,15 @@ function TabBarPlayground() {
       <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
+      <Specimen name='TabBar placement="inline" (a count over 99 stays inside its tab as 99+; a tab without selectedIcon keeps its line icon while selected)'>
+        <TabBar
+          placement="inline"
+          compact={false}
+          tabs={tabs.map((tab) => (tab.key === 'groceries' ? { ...tab, badge: 120 } : tab.key === 'recipes' ? { ...tab, selectedIcon: undefined } : tab))}
+          selected={selected}
+          onSelect={setSelected}
+        />
+      </Specimen>
       <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
       </Specimen>

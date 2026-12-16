@@ -51,6 +51,8 @@ export const colors = {
   onAccentWashPressed: 'rgba(255, 255, 255, 0.32)',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(90, 113, 108, 0.16)',
+  // A step darker, while the selected tab's pill is hovered or pressed (pressing it goes back to the tab's start)
+  accentWashActive: 'rgba(90, 113, 108, 0.24)',
   // Dims the page behind a sheet
   scrim: 'rgba(31, 35, 34, 0.4)',
 };

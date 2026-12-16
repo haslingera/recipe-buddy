@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 
@@ -7,7 +7,7 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, s
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-import { setFloatingDockRoom, thinKeyboard, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
 import { IconButton } from './IconButton';
@@ -42,7 +42,7 @@ type Props = {
    */
   above?: ReactNode;
   /**
-   * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like the
+   * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like
    * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.chip`, the stronger shadow a
    * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook").
    */
@@ -99,6 +99,11 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
     }, [room]),
   );
 
+  // The fade at rest is whole from under the window's bottom up to the line's middle, or with the timers' chips over the
+  // dock (the tab bar's `above`) to just over them, as the page would show between them
+  const timerChips = useFloatingChipsShown();
+  const restReach = 400 + (timerChips ? lineHeight + (hasChips ? chipsHeight : 0) + (showBar ? barHeight : 0) + floating.lineGap + floating.chipHeight + 8 : controlHeight / 2);
+  const id = useId();
   // On a phone the window less its sides, from 640px `floating.lineWidth`, centered over the tabs
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
   // The fade spans the window, as the tab bar's does (on a phone each side by its own inset)
@@ -127,12 +132,12 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
           would cover the line), and the line's shadow falls on this one */}
       {onKeyboard ? (
         <View style={[styles.scrim, beside]} pointerEvents="none">
-          <Scrim id="dockedLineScrim" />
+          <Scrim id={`dockedLineScrim${id}`} />
         </View>
       ) : (
-        <View style={[styles.restScrim, beside]} pointerEvents="none">
+        <View style={[styles.restScrim, beside, { height: restReach + floating.fade }]} pointerEvents="none">
           <View style={styles.restFade}>
-            <Scrim id="dockedLineRest" fade={1} />
+            <Scrim id={`dockedLineRest${id}`} fade={1} />
           </View>
           <View style={styles.restWhole} />
         </View>
@@ -381,8 +386,8 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // From the top of what floats down behind the keyboard, past the window's sides on a phone
   scrim: { position: 'absolute', top: -24, bottom: -400 },
-  // At rest: from the line's middle (the column ends with the line) up by the fade, and down past the window's bottom
-  restScrim: { position: 'absolute', bottom: -400, height: 400 + controlHeight / 2 + floating.fade },
+  // At rest: from past the window's bottom (the column ends with the line) up to where it is whole, and the fade above
+  restScrim: { position: 'absolute', bottom: -400 },
   restFade: { height: floating.fade },
   restWhole: { flex: 1, backgroundColor: colors.background },
   // The bar keeps the dock's one gap to the line
