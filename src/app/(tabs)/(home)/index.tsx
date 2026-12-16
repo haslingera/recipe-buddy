@@ -150,18 +150,22 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
+  // No recipes at all: nothing to search, so on a phone the page's add button takes the docked search's place (the
+  // empty state has none of its own)
   const empty = Boolean(recipes && !recipes.length && !queued.length);
+  const docked = compact && !empty;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title }} />
       <Screen
-        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds
-        action={compact ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds, or the
+        // full-width button above the tab bar while there are no recipes
+        action={docked ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, and its tags' over it
-        contentContainerStyle={compact ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
@@ -249,7 +253,7 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
-      {compact ? (
+      {docked ? (
         <DockedSearch
           value={query}
           onChangeText={setQuery}

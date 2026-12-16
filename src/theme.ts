@@ -151,6 +151,21 @@ export function titleGap(windowWidth: number): number {
 
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
 export const pageWidth = 960;
+/** Widest the content itself gets, inside its side room: `pageWidth` less a phone's `pagePadding` on each side. */
+export const contentWidth = pageWidth - 2 * pagePadding;
+
+/**
+ * The room at a page's sides: `pagePadding` on a phone, more from 640px (a tablet, a computer), where a page has room
+ * to breathe. The content is never wider than `contentWidth`, so on a wide window the room is larger still.
+ */
+export function pageSide(windowWidth: number): number {
+  return windowWidth >= compactBelow ? spacing.xxl : pagePadding;
+}
+
+/** How far in from the window's left (and right) a page's content starts: the line headings, fields and bars meet on. */
+export function contentEdge(windowWidth: number): number {
+  return Math.max((windowWidth - contentWidth) / 2, pageSide(windowWidth));
+}
 
 /**
  * The tab bar and what floats above it. The bar is a flat row of icon tabs centered at the bottom of the window, on the

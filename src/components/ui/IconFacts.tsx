@@ -19,12 +19,14 @@ const lineHeight = 23;
  * A few short facts as one sentence with a comma between them ("10 min prep, 25 min cooking"), after one icon. Not
  * framed and not colored like something to press: there is nothing to tap. The sentence wraps like any text.
  */
-export function IconFacts({ icon: IconComponent, facts }: { icon: Icon; facts: Fact[] }) {
+export function IconFacts({ icon: IconComponent, facts }: { icon?: Icon; facts: Fact[] }) {
   return (
     <View style={styles.row}>
-      <View style={styles.icon}>
-        <IconComponent size={18} color={colors.text} />
-      </View>
+      {IconComponent ? (
+        <View style={styles.icon}>
+          <IconComponent size={18} color={colors.text} />
+        </View>
+      ) : null}
       <Text style={styles.sentence}>
         {facts.map(({ value, label }, index) => (
           <Text key={label}>

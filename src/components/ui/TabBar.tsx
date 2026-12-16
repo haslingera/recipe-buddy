@@ -29,7 +29,6 @@ import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
-import { useSheetInset } from './sheetInset';
 
 export type Tab = {
   key: string;
@@ -183,7 +182,6 @@ export function TabBar({
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight / 2 : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
   const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight + overTabs, highest));
-  const inset = useSheetInset();
   const reach = useGlide(whole, still || switching);
   const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
@@ -249,8 +247,6 @@ export function TabBar({
         pointerEvents="none"
         style={[
           styles.scrim,
-          // Across the sheet, which stops short of a wide browser's scrollbar room
-          { left: inset, right: inset },
           { opacity: Animated.multiply(shown, ownFade), transform: [{ translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
           gone && styles.hidden,
         ]}
@@ -387,9 +383,9 @@ function ActionItem({ action, compact }: { action: BarAction; compact: boolean }
 }
 
 /**
- * The page's add button above the bar on a phone (a cookbook's), across the row and floating, and its way in and out:
- * it comes in from the right edge and leaves that way (a page without one), so it never passes behind the bar. Sliding
- * out also fades it. Condensed (only while condensing on scroll is on) it is a round plus at the row's end.
+ * The page's add button above the bar on a phone (a cookbook's, or Recipes and Cookbooks while empty), across the row and
+ * floating. It doesn't move: it is there or not (a page without one, a toast in its row, the keyboard up). Condensed
+ * (only while condensing on scroll is on) it is a round plus at the row's end.
  */
 function AddSlot({
   spec,
@@ -402,8 +398,9 @@ function AddSlot({
   condensed: boolean;
   instant: boolean;
 }) {
-  const here = useToggleValue(present, motion.base, present, true);
-  // The bar was away and comes back on a page without the button: it is simply not there, it doesn't fly out
+  // It doesn't move: it is there or not, as a page comes, a toast takes its row or the keyboard comes up
+  const here = useToggleValue(present, motion.base, present, true, true);
+  // The bar was away and comes back on a page without the button: it is simply not there
   useEffect(() => {
     if (instant) here.setValue(present ? 1 : 0);
   }, [instant, present, here]);

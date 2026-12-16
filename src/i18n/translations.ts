@@ -283,6 +283,8 @@ const de = {
     emptyCookbookTitle: 'Noch leer',
     emptyCookbookText: 'Leg hier ein neues Rezept an, oder füg eines über sein Menü mit „Zu Kochbüchern hinzufügen“ hinzu.',
     inCookbooks: 'In %{names}',
+    // After the source on the same line: "Quelle: … • in …"
+    inCookbooksAfter: 'in %{names}',
     gone: 'Dieses Kochbuch gibt es nicht mehr.',
     coverAlt: 'Fotos aus „%{name}“',
   },
@@ -687,8 +689,6 @@ const de = {
   },
   cook: {
     mode: 'Kochmodus',
-    hint: 'Größere Schrift, Bildschirm bleibt an',
-    hintNoWake: 'Größere Schrift zum Kochen',
     take: 'Nimm:',
     timeLink: 'Timer für %{time} starten',
     pause: 'Anhalten',
@@ -1295,6 +1295,8 @@ const en: Translations = {
     emptyCookbookTitle: 'Nothing in it yet',
     emptyCookbookText: 'Write a new recipe here, or add one from its menu with “Add to cookbooks”.',
     inCookbooks: 'In %{names}',
+    // After the source on the same line: "Quelle: … • in …"
+    inCookbooksAfter: 'in %{names}',
     gone: 'This cookbook no longer exists.',
     coverAlt: 'Photos from “%{name}”',
   },
@@ -1699,8 +1701,6 @@ const en: Translations = {
   },
   cook: {
     mode: 'Cooking mode',
-    hint: 'Bigger text, display stays on',
-    hintNoWake: 'Bigger text for cooking',
     take: 'Take:',
     timeLink: 'Start a timer for %{time}',
     pause: 'Pause',

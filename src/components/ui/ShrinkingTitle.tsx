@@ -2,22 +2,23 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, controlHeight, pagePadding, pageWidth, shrinkingTitle, spacing, textStyles } from '@/theme';
+import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles } from '@/theme';
 
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
-import { SheetCorners } from './SheetCorners';
-import { useSheetInset } from './sheetInset';
 import { Text } from './Text';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
+import { SheetCorners } from './SheetCorners';
 
 /** What a tab's own page shows at its top (`Screen shrinkingTitle`). */
 export type ShrinkingTitleProps = {
   title: string;
   /** Makes the title a button that opens a choice (the overview's sets of recipes). */
   menu?: TitleMenu;
-  /** At the end of the title's line (the grocery list's "⋯"); it stays there as the title shrinks. */
+  /** Right after the title (the grocery list's "⋯", the add button); it follows the title's end as the title shrinks. */
   trailing?: ReactNode;
+  /** `trailing` stands at the line's far end instead and stays there (the selection's Select all and Cancel). */
+  trailingAtEnd?: boolean;
   /** Shown at the bar's size whatever the scroll (a phone while selecting: the count beside Select all and Cancel). */
   small?: boolean;
 };
@@ -107,36 +108,42 @@ export function ShrinkingTitle({
   title,
   menu,
   trailing,
+  trailingAtEnd = false,
   small: alwaysSmall = false,
   scrollY,
   timeline,
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
   const { safe, pad, band, fold } = useShrinkingTitleSize();
-  const inset = useSheetInset();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
   const outer = measured || windowWidth;
   const small = shrinkingTitle.smallTitle / textStyles.title.fontSize;
-  const edge = (outer - Math.min(width || outer, pageWidth)) / 2 + pagePadding;
+  // The content's edge in the page's scroll view, which may be narrower than the band
+  const edge = (outer - (width || outer)) / 2 + contentEdge(width || outer);
 
   const along = (to: number) => scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, to], extrapolate: 'clamp' });
   const fillRef = useRef<ComponentRef<typeof View>>(null);
   const rowRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
+  const trailingRef = useRef<ComponentRef<typeof View>>(null);
+  // What follows the title moves left as the title shrinks towards its start, so it stays right beside it
+  const [titleWidth, setTitleWidth] = useState(0);
+  const shift = alwaysSmall || trailingAtEnd ? 0 : -Math.round((1 - small) * titleWidth);
   const f = Math.round(fold);
   useAlongScroll(fillRef, timeline, `shrink-fill-${f}`, `to { transform: translateY(${-fold}px); }`, 0, fold);
   useAlongScroll(rowRef, timeline, `shrink-row-${f}`, `to { transform: translateY(${-fold / 2}px); }`, 0, fold);
   const s = Math.round(small * 1000);
   useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
+  useAlongScroll(trailingRef, alwaysSmall ? null : timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, 0, fold);
   const css = timeline !== null;
 
   return (
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
       {/* The bar's background: it rises with the page, so it ends where the sheet's edge is, its corners under it */}
       <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
-        <SheetCorners top={safe + band} inset={inset} />
+        <SheetCorners top={safe + band} />
       </Animated.View>
     <Animated.View
         ref={rowRef}
@@ -149,6 +156,7 @@ export function ShrinkingTitle({
       >
         <Animated.View
           ref={titleRef}
+          onLayout={(event) => setTitleWidth(event.nativeEvent.layout.width)}
           style={[
             styles.title,
             !alwaysSmall &&
@@ -163,7 +171,14 @@ export function ShrinkingTitle({
             <LargeTitle title={title} watch={false} menu={menu} oneLine />
           )}
         </Animated.View>
-        {trailing}
+        {trailing ? (
+          <Animated.View
+            ref={trailingRef}
+            style={[trailingAtEnd && styles.atEnd, !css && shift !== 0 && { transform: [{ translateX: along(shift) }] }]}
+          >
+            {trailing}
+          </Animated.View>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -172,7 +187,9 @@ export function ShrinkingTitle({
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.frame },
+  // What follows the title sits right after it, as beside a title in the content (`LargeTitle trailing`)
   row: { position: 'absolute', height: controlHeight, flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  atEnd: { marginStart: 'auto' },
   // It shrinks towards the line's start
-  title: { flex: 1, minWidth: 0, transformOrigin: 'left center' },
+  title: { flexShrink: 1, minWidth: 0, transformOrigin: 'left center' },
 });

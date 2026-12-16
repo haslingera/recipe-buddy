@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 
 import { colors, radius } from '@/theme';
 
-import { gutterFrom, scrollbarWidth } from './ui/sheetInset';
+/** The styled scrollbar's width where there is a mouse. */
+const scrollbarWidth = 12;
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 
@@ -142,12 +143,14 @@ textarea[data-list-line="true"]:hover {
     border-color: ${colors.borderStrong} !important;
   }
 }
-/* Where a page's content is centered, it keeps room for its scrollbar on both sides, so it is in the same place on
-   every page. Narrower, the content starts at the left edge either way, and the room would only push it off the line
-   of the header's back button */
-@media (min-width: ${gutterFrom}px) {
+/* A page has no scrollbar of the browser's where there is a mouse: it would take room beside the page, which the sheet
+   can't reach. \`PageScrollbar\` floats a thin one over the sheet instead */
+@media (hover: hover) and (pointer: fine) {
   [data-page-scroll="true"] {
-    scrollbar-gutter: stable both-edges;
+    scrollbar-width: none;
+  }
+  [data-page-scroll="true"]::-webkit-scrollbar {
+    display: none;
   }
 }
 /* A stepper, a tag field and a one-line text field are one frame with a field inside: the frame shows hover, focus

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Easing, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Easing, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors, floating, fonts, motion, radius, shadow, spacing } from '@/theme';
@@ -9,11 +9,13 @@ import { useReduceMotion } from './Appear';
 import { Button } from './Button';
 import { haptics } from './haptics';
 import { IconButton } from './IconButton';
-import { PauseIcon, PlayIcon, StopwatchIcon, XIcon } from './icons';
+import { PauseIcon, PlayIcon, XIcon } from './icons';
+import { OnTop } from './OnTop';
 import { roomCurve } from './Presence';
 import { insetFocusRing } from './focusRing';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
+import { TooltipBubble } from './TooltipBubble';
 import { Animated } from './animated';
 
 /**
@@ -47,34 +49,71 @@ export function TimerRing({ progress, size = 32, onDark = false }: { progress: n
 export type TimeLinkState = 'idle' | 'running' | 'done';
 
 /**
- * A time in a step's text that starts a timer ("8–10 minutes"), written into the text: a stopwatch and the time in the
- * accent, underlined. While its timer runs it takes the text color (nothing more to press), and once it is up the
- * accent again without the line. Put it inside a `Text`, whose size it takes. The stopwatch is a view of its own beside
- * the time, directly in that `Text`: Android does not take a view inside a text that is itself inside a text.
+ * A time in a step's text that starts a timer ("8–10 minutes"), written into the text: the time in the accent,
+ * underlined, with no icon (a stopwatch beside it made the text look crowded). While its timer runs it takes the text
+ * color (nothing more to press), and once it is up the accent again without the line. Put it inside a `Text`, whose
+ * size it takes. With a mouse, hovering it (or reaching it with the keyboard) shows what it does in a tooltip
+ * (`TooltipBubble`, "Start a timer for 8–10 minutes"), above the time where it sits in the line: a piece of text has
+ * no box of its own to hang it on, so it is placed from where the time is in the window, and goes on scrolling.
  */
 export function TimeLink({ label, state, onPress, accessibilityLabel }: { label: string; state: TimeLinkState; onPress: () => void; accessibilityLabel: string }) {
   const color = state === 'running' ? colors.text : colors.accent;
+  const ref = useRef<ComponentRef<typeof NativeText>>(null);
+  const [tip, setTip] = useState<{ x: number; y: number } | null>(null);
+  const idle = state === 'idle';
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !idle) return;
+    const element = ref.current as unknown as HTMLElement | null;
+    if (!element?.addEventListener) return;
+    const show = () => {
+      // Above the time's first line, in its middle
+      const line = element.getClientRects()[0] ?? element.getBoundingClientRect();
+      setTip({ x: line.left + line.width / 2, y: line.top });
+    };
+    const hide = () => setTip(null);
+    const onFocus = () => {
+      if (element.matches(':focus-visible')) show();
+    };
+    element.addEventListener('mouseenter', show);
+    element.addEventListener('mouseleave', hide);
+    element.addEventListener('focus', onFocus);
+    element.addEventListener('blur', hide);
+    document.addEventListener('scroll', hide, { capture: true, passive: true });
+    return () => {
+      setTip(null);
+      element.removeEventListener('mouseenter', show);
+      element.removeEventListener('mouseleave', hide);
+      element.removeEventListener('focus', onFocus);
+      element.removeEventListener('blur', hide);
+      document.removeEventListener('scroll', hide, { capture: true });
+    };
+  }, [idle]);
   return (
-    <>
-      <View style={styles.linkIcon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <StopwatchIcon size={18} color={color} />
-      </View>
-      <NativeText
-        accessibilityRole={state === 'idle' ? 'button' : undefined}
-        accessibilityLabel={accessibilityLabel}
-        onPress={
-          state === 'idle'
-            ? () => {
-                haptics.tap();
-                onPress();
-              }
-            : undefined
-        }
-        style={[styles.link, { color }, state === 'idle' && styles.underline]}
-      >
-        {label}
-      </NativeText>
-    </>
+    <NativeText
+      ref={ref}
+      accessibilityRole={idle ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      onPress={
+        idle
+          ? () => {
+              haptics.tap();
+              setTip(null);
+              onPress();
+            }
+          : undefined
+      }
+      style={[styles.link, { color }, idle && styles.underline]}
+    >
+      {label}
+      {tip ? (
+        // A point at the time's top middle, the bubble above it, over everything (only on the web)
+        <OnTop>
+          <View pointerEvents="none" style={[styles.tipAt, { left: tip.x, top: tip.y }]}>
+            <TooltipBubble label={accessibilityLabel} />
+          </View>
+        </OnTop>
+      ) : null}
+    </NativeText>
   );
 }
 
@@ -332,9 +371,10 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
 const chipRoom = 14;
 
 const styles = StyleSheet.create({
+  // Where a time's tooltip hangs from: fixed to the window, as it is placed from where the time is there
+  tipAt: { position: 'fixed' as 'absolute', width: 0, height: 0, zIndex: 1000 },
   link: { fontFamily: fonts.bodySemiBold },
   underline: { textDecorationLine: 'underline', textDecorationColor: colors.accentWash },
-  linkIcon: { width: 22, height: 18, paddingRight: 4, transform: [{ translateY: 2 }] },
   timerBox: { position: 'relative' },
   halo: {
     position: 'absolute',

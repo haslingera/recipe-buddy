@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { pagePadding, pageTopPadding, spacing } from '@/theme';
+import { pageSide, pageTopPadding, spacing } from '@/theme';
 
 import { useBarCopy } from './BarCopy';
 import { Button } from './Button';
@@ -51,7 +51,8 @@ function PageAction({ label, onPress, icon }: { label: string; onPress: () => vo
 }
 
 function Handover({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
-  useRegisterFloatingAction({ label, onPress, icon });
+  // A page that hands its action over has it shown, also where its docked line usually has the plus (an empty Recipes)
+  useRegisterFloatingAction({ label, onPress, icon }, true);
   return null;
 }
 
@@ -76,7 +77,7 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
 function TopPlace({ children }: { children: ReactNode }) {
   const width = useWindowWidth();
   return (
-    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pagePadding }]}>
+    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pageSide(width) }]}>
       {children}
     </View>
   );

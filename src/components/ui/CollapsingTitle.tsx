@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, pagePadding, pageWidth, spacing } from '@/theme';
+import { colors, contentEdge, pagePadding, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -124,7 +124,7 @@ export function useCollapsingTitle({
   };
 
   // On a wide web window the content is a centered column while the bar spans the window; the title follows the content
-  const contentStart = Math.max(0, (width - pageWidth) / 2) + pagePadding;
+  const contentStart = contentEdge(width);
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
 
@@ -251,6 +251,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    gap: 4,
+    gap: spacing.s,
   },
 });

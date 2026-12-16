@@ -4,6 +4,7 @@ import { colors, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
+import { usePageRoom } from './pageRoom';
 import type { Drawing } from './drawings';
 import type { Icon } from './icons';
 
@@ -24,8 +25,14 @@ type Props = {
   inline?: boolean;
 };
 
-/** Shown in place of content that isn't there (yet). */
+/**
+ * Shown in place of content that isn't there (yet). It fills the room left on the page and stands in its middle, so
+ * on a page (`Screen`) it is centred between the sheet's top and what floats at the bottom: it grows into the room, or on
+ * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`).
+ */
 export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, text, action, inline = false }: Props) {
+  // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
+  const room = usePageRoom();
   if (inline) {
     return (
       <View style={styles.inline}>
@@ -37,7 +44,7 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
     );
   }
   return (
-    <View style={styles.empty}>
+    <View style={[styles.empty, room !== null && { minHeight: room }]}>
       {DrawingComponent ? (
         // A picture of what the words say: screen readers skip it
         <View style={styles.drawing} aria-hidden>
@@ -75,6 +82,8 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: inlineHeight },
   inlineText: { flex: 1, minWidth: 0 },
   empty: {
+    flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
     // Inside a card's own 18: about 26 above and below, 20 at the sides
     paddingVertical: spacing.s,

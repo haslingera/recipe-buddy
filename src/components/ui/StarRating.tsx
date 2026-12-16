@@ -64,6 +64,10 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
   );
 }
 
+/** The room around each pressable star, between its box and the star drawn in it: a screen pulls the stars out by it
+ * to line them up with the text beside them (the stars only shown have none). */
+StarRating.room = (controlMetrics('small').height - 24) / 2;
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   star: { alignItems: 'center', justifyContent: 'center', borderRadius: 18 },

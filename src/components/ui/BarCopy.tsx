@@ -2,7 +2,7 @@ import { useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Easing, Platform } from 'react-native';
 
-import { motion, pagePadding, pageWidth, spacing } from '@/theme';
+import { contentEdge, motion, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
@@ -60,7 +60,7 @@ export function useBarCopy({ label, onPress, icon, hint, busy }: Props, on = tru
   }, [passed, reduce, opacity, offset]);
 
   // The content is a centered column on a wide window: the button ends on its right edge
-  const right = Math.max(0, (width - pageWidth) / 2) + pagePadding;
+  const right = contentEdge(width);
   const barEnd = Platform.OS === 'web' ? right : Math.max(0, right - spacing.l);
 
   useEffect(() => {

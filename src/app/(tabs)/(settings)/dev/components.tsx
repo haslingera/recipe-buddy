@@ -437,6 +437,14 @@ function Catalog() {
             ]}
           />
         </Specimen>
+        <Specimen name="IconFacts, no icon">
+          <IconFacts
+            facts={[
+              { value: t('time.minutes', { minutes: 15 }), label: t('detail.prepLabel') },
+              { value: t('time.minutes', { minutes: 30 }), label: t('detail.cookLabel') },
+            ]}
+          />
+        </Specimen>
         <Specimen name="TakeList">
           <TakeList
             label={t('cook.take')}
