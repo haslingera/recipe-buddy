@@ -751,7 +751,7 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              // At the same height as the other tabs' empty states, right under the title's room
+              // Centred on the sheet like the other tabs' empty states
               <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
             ),
           },
@@ -802,8 +802,9 @@ export default function GroceriesScreen() {
         // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
         shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
       >
-        {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
-            page, without the page's gap between blocks, so nothing is left as the card goes */}
+        {/* With nothing on the list, the card is centred on the sheet (`EmptyState` takes the page's room); it goes as the
+            first row arrives. One block of the page, without the page's gap between blocks, so nothing is left as the card
+            goes */}
         <View>
           <Presence items={emptyCard} />
           {list}

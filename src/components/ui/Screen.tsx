@@ -17,9 +17,9 @@ import { colors, pagePadding, pageTopPadding, pageWidth, radius, spacing } from 
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
-import { IconButton } from './IconButton';
 import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
+import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
 import { SheetCorners } from './SheetCorners';
@@ -151,6 +151,8 @@ export function Screen({
   // Edge to edge: from the content's middle as wide as the page's scroll view, less the scrollbar's room a wide browser
   // keeps on its sides. The window's width until the scroll view is measured, so the first frame has it right
   const sheetWidth = (viewportWidth || width) - 2 * inset;
+  // The room the blocks have without scrolling, for what fills it (`EmptyState`)
+  const blocksRoom = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
 
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -191,7 +193,8 @@ export function Screen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startShrunk]);
 
-  // At the end of the title's line: the selection's controls, from 640px the add action, or what the page puts there
+  // On the title's line: the selection's controls or, from 640px, the add action at its far end (primary actions stay
+  // on the right), or what the page puts there right beside the title
   const lineEnd = selection ? (
     compact ? (
       // On a phone the small text buttons the bar had, so the count keeps its room
@@ -204,10 +207,10 @@ export function Screen({
     )
   ) : action && !compact ? (
     <ActionButton label={action.label} onPress={action.onPress} />
-  ) : shrinkingTitle?.trailing ? (
-    // An icon button's glyph, not its touch room, ends on the content's edge
-    <View style={styles.iconEnd}>{shrinkingTitle.trailing}</View>
-  ) : null;
+  ) : (
+    (shrinkingTitle?.trailing ?? null)
+  );
+  const lineEndAtEnd = Boolean(selection) || Boolean(action && !compact);
 
   const page = (
     <>
@@ -246,7 +249,7 @@ export function Screen({
             {shrinking ? (
               // Measured without the room the page is given
               <View style={styles.blocks} onLayout={(event) => setInner(event.nativeEvent.layout.height)}>
-                {children}
+                <PageRoom.Provider value={blocksRoom}>{children}</PageRoom.Provider>
               </View>
             ) : (
               children
@@ -270,6 +273,7 @@ export function Screen({
               title={shrinkingTitle.title}
               menu={shrinkingTitle.menu}
               trailing={lineEnd}
+              trailingAtEnd={lineEndAtEnd}
               // On a phone the count is at the bar's size while selecting, so it has room beside the two buttons
               small={Boolean(selection) && compact}
               scrollY={scrollY}
@@ -322,7 +326,6 @@ const styles = StyleSheet.create({
   scope: { flex: 1 },
   blocks: { gap: spacing.m },
   phoneSelection: { flexDirection: 'row', alignItems: 'center' },
-  iconEnd: { marginEnd: -(IconButton.size - IconButton.iconSize) / 2 },
   content: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', padding: pagePadding, gap: spacing.m, paddingBottom: 48, flexGrow: 1 },
   // Behind the content, down to its end (at least the window's height, as the content grows to it)
   // On iOS it reaches on past the content's end, so the page bouncing there shows the sheet, not the frame (on the web

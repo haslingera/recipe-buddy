@@ -251,6 +251,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    gap: 4,
+    gap: spacing.s,
   },
 });

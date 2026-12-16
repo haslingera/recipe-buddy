@@ -71,7 +71,7 @@ function setCondensed(next: boolean) {
   if (condensed === next) return;
   condensed = next;
   // The add button keeps the shape it had while its page was in front, for its way out
-  if (pageHasAdd && barVisible) addState = { ...addState, condensed: next };
+  if (present() && barVisible) addState = { ...addState, condensed: next };
   condensedListeners.forEach((listener) => listener());
   actionListeners.forEach((listener) => listener());
 }
@@ -191,6 +191,13 @@ let addState: FloatingAddState = {
 // What the route says about the page in front: whether it has the tab bar, and an add button beside it
 let barVisible = true;
 let pageHasAdd = true;
+// A page whose route has no add button beside the bar (its docked line has the plus) that shows one anyway while it is in
+// front: Recipes and Cookbooks on a phone while they are empty, where the search has nothing to find
+let addForced = false;
+
+function present() {
+  return pageHasAdd || addForced;
+}
 
 function setAction(next: FloatingActionSpec | null) {
   action = next;
@@ -208,21 +215,35 @@ export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
   const cameBack = bar && !barVisible;
   barVisible = bar;
   pageHasAdd = add;
-  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed, instant: cameBack };
+  const shown = present();
+  if (bar) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: cameBack };
   actionListeners.forEach((listener) => listener());
 }
 
-/** While the page is in front, its add action is the one the tab bar shows beside itself. */
-export function useRegisterFloatingAction(spec: FloatingActionSpec) {
+function setAddForced(next: boolean) {
+  if (addForced === next) return;
+  addForced = next;
+  const shown = present();
+  if (barVisible) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: false };
+  actionListeners.forEach((listener) => listener());
+}
+
+/**
+ * While the page is in front, its add action is the one the tab bar shows beside itself. `force` shows it even where the
+ * route says the page has none (a page whose docked line has the plus, while that line isn't there).
+ */
+export function useRegisterFloatingAction(spec: FloatingActionSpec, force = false) {
   const { label, onPress, icon } = spec;
   useFocusEffect(
     useCallback(() => {
       const mine = { label, onPress, icon };
       setAction(mine);
+      if (force) setAddForced(true);
       return () => {
         if (action === mine) setAction(null);
+        if (force) setAddForced(false);
       };
-    }, [label, onPress, icon]),
+    }, [label, onPress, icon, force]),
   );
 }
 

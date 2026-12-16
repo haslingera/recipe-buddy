@@ -51,7 +51,8 @@ function PageAction({ label, onPress, icon }: { label: string; onPress: () => vo
 }
 
 function Handover({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
-  useRegisterFloatingAction({ label, onPress, icon });
+  // A page that hands its action over has it shown, also where its docked line usually has the plus (an empty Recipes)
+  useRegisterFloatingAction({ label, onPress, icon }, true);
   return null;
 }
 

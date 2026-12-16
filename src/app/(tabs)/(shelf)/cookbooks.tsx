@@ -60,6 +60,8 @@ export default function CookbooksScreen() {
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
   }, [cookbooks, query, compact]);
   const [dock, setDock] = useState({ line: 0, chips: 0 });
+  // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place
+  const docked = compact && !(cookbooks && !cookbooks.length);
   const layout = useFloatingLayout();
 
   useEffect(() => {
@@ -140,10 +142,11 @@ export default function CookbooksScreen() {
     <>
       <Screen
         floating="bar"
-        // From 640px the add button is on the title's line; on a phone it is the docked line's plus
-        action={compact ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+        // From 640px the add button is on the title's line; on a phone it is the docked line's plus, or the full-width
+        // button above the tab bar while there are no cookbooks
+        action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
         selection={selected ? selectAll : null}
-        contentContainerStyle={compact ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count
         shrinkingTitle={{ title }}
       >
@@ -214,9 +217,9 @@ export default function CookbooksScreen() {
             />
           ) : null}
         </SheetPresence>
-        {compact ? null : <Toast visible={deleted > 0} title={deletedTitle} floating="action" />}
+        {docked ? null : <Toast visible={deleted > 0} title={deletedTitle} floating="action" />}
       </Screen>
-      {compact ? (
+      {docked ? (
         <DockedSearch
           value={query}
           onChangeText={setQuery}
