@@ -4,8 +4,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { AvatarStack, Button, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
-import { CheckCircleIcon, LinkIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { MugsDrawing, SpillDrawing, TornCardDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
+import { atlasScene } from '@/lib/atlas/frame';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -35,14 +37,28 @@ export default function InviteScreen() {
   const [recipeCount, setRecipeCount] = useState(0);
   // Signing in on this page means joining right after
   const joinAfterSignIn = useRef(false);
+  // Counts up with each "Try again", which reads the invite again
+  const [attempt, setAttempt] = useState(0);
+  // While Try again loads: the card stays and its button is busy
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!token) return;
-    inviteInfo(token).then((answer) => {
+    // The screen atlas's made-up problems (developer tools only)
+    const scene: SharingProblem | null = atlasScene('offline') ? 'offline' : atlasScene('failed') ? 'failed' : null;
+    const read = scene ? Promise.resolve({ data: null, problem: scene }) : inviteInfo(token);
+    // An answer that comes after a newer load (Try again, signing in) is dropped
+    let current = true;
+    read.then((answer) => {
+      if (!current) return;
+      setRetrying(false);
       setInfo(answer.data);
       setLoadProblem(answer.problem);
     });
-  }, [token, account.status]);
+    return () => {
+      current = false;
+    };
+  }, [token, account.status, attempt]);
 
   useEffect(() => {
     repository.list().then((recipes) => setRecipeCount(recipes.length));
@@ -112,13 +128,27 @@ export default function InviteScreen() {
 
   let content;
   if (loadProblem) {
-    content = <Text variant="error">{t(`invite.${loadProblem === 'offline' ? 'offline' : 'failed'}`)}</Text>;
+    content = (
+      <EmptyState
+        drawing={SpillDrawing}
+        title={loadProblem === 'offline' ? t('common.offlineTitle') : t('invite.loadFailedTitle')}
+        text={loadProblem === 'offline' ? t('invite.loadOffline') : t('common.loadFailedText')}
+        action={{
+          label: t('common.tryAgain'),
+          onPress: () => {
+            setRetrying(true);
+            setAttempt((n) => n + 1);
+          },
+          busy: retrying,
+        }}
+      />
+    );
   } else if (!info) {
     content = null;
   } else if (info.member && signedIn) {
     content = (
       <EmptyState
-        icon={CheckCircleIcon}
+        drawing={MugsDrawing}
         title={t('spaces.memberTitle')}
         text={t('invite.memberText')}
         action={{
@@ -133,7 +163,7 @@ export default function InviteScreen() {
   } else if (info.status !== 'open') {
     content = (
       <EmptyState
-        icon={LinkIcon}
+        drawing={TornCardDrawing}
         title={t('invite.deadTitle')}
         text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
       />

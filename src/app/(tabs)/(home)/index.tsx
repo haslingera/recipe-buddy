@@ -16,14 +16,14 @@ import {
   Screen,
   type SelectionProps,
   SheetPresence,
-  Text,
   TextField,
   Toast,
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
 } from '@/components/ui';
-import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -36,7 +36,7 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
+import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
@@ -150,8 +150,9 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
-  // No recipes at all: nothing to search, so on a phone the add button takes the docked search's place
-  const empty = Boolean(recipes) && !recipes?.length && !queued.length;
+  // No recipes at all: nothing to search, so on a phone the page's add button takes the docked search's place (the
+  // empty state has none of its own)
+  const empty = Boolean(recipes && !recipes.length && !queued.length);
   const docked = compact && !empty;
 
   return (
@@ -210,8 +211,12 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes?.length && !shown.length ? (
-          <View style={styles.noMatch} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
+          <View accessibilityLiveRegion="polite">
+            <EmptyState
+              drawing={SearchPlateDrawing}
+              title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
+              text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
+            />
           </View>
         ) : null}
         {shown.length ? (
@@ -239,8 +244,12 @@ export default function RecipeListScreen() {
             )}
           />
         ) : null}
-        {recipes && !recipes.length && !queued.length ? (
-          <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+        {empty ? (
+          <EmptyState
+            drawing={ChefHatDrawing}
+            title={t('list.emptyTitle')}
+            text={t('list.emptyText')}
+          />
         ) : null}
       </Screen>
       {actions.sheets}
@@ -278,5 +287,4 @@ export default function RecipeListScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
 });

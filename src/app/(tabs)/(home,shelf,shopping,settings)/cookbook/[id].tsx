@@ -26,7 +26,8 @@ import {
   useWindowWidth,
 } from '@/components/ui';
 import { pageBarDefaults } from '@/components/navigation/headerButtons';
-import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -36,7 +37,7 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { labelGap, motion, spacing, titleGap } from '@/theme';
+import { labelGap, motion, titleGap } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
@@ -97,7 +98,7 @@ export default function CookbookScreen() {
   if (all && !cookbook) {
     return (
       <Screen floating="bar">
-        <EmptyState title={t('cookbooks.gone')} />
+        <EmptyState drawing={EmptyPlateDrawing} title={t('cookbooks.gone')} />
       </Screen>
     );
   }
@@ -185,8 +186,8 @@ export default function CookbookScreen() {
         />
       ) : null}
       {inIt.length && !shown.length ? (
-        <View style={styles.noMatch}>
-          <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
+        <View accessibilityLiveRegion="polite">
+          <EmptyState drawing={SearchPlateDrawing} title={t('list.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
         </View>
       ) : null}
       {shown.length ? (
@@ -215,7 +216,7 @@ export default function CookbookScreen() {
         />
       ) : null}
       {loaded && !inIt.length ? (
-        <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
+        <EmptyState drawing={OpenBookDrawing} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
       ) : null}
       <SheetPresence>
         {adding ? (
@@ -273,5 +274,4 @@ export default function CookbookScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: labelGap },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
 });

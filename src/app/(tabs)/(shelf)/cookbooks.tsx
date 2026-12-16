@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
@@ -18,10 +18,10 @@ import {
   useCompact,
   useRegisterBarActions,
   SheetPresence,
-  Text,
   useFloatingLayout,
 } from '@/components/ui';
-import { BookIcon, CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { BooksDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -29,7 +29,7 @@ import { useCookbooks } from '@/lib/cookbooks';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { floating as floatingSizes, labelGap, motion, spacing } from '@/theme';
+import { floating as floatingSizes, motion } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -152,8 +152,8 @@ export default function CookbooksScreen() {
       >
         <Stack.Screen options={{ title }} />
         {cookbooks?.length && !shown.length ? (
-          <View style={styles.noMatch} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{t('cookbooks.noMatch', { query: query.trim() })}</Text>
+          <View accessibilityLiveRegion="polite">
+            <EmptyState drawing={SearchPlateDrawing} title={t('cookbooks.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
           </View>
         ) : null}
         {shown.length ? (
@@ -192,7 +192,7 @@ export default function CookbooksScreen() {
             )}
           />
         ) : cookbooks && !cookbooks.length ? (
-          <EmptyState icon={BookIcon} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
+          <EmptyState drawing={BooksDrawing} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
         ) : null}
         <SheetPresence>
           {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
@@ -235,10 +235,6 @@ export default function CookbooksScreen() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
-});
 
 type RowProps = {
   cookbook: Cookbook;
