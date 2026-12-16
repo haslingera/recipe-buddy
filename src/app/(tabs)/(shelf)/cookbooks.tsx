@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import {
-  Card,
   DockedSearch,
   EmptyState,
   haptics,
@@ -151,9 +150,7 @@ export default function CookbooksScreen() {
         <Stack.Screen options={{ title }} />
         {cookbooks?.length && !shown.length ? (
           <View accessibilityLiveRegion="polite">
-            <Card>
-              <EmptyState drawing={SearchPlateDrawing} title={t('cookbooks.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
-            </Card>
+            <EmptyState drawing={SearchPlateDrawing} title={t('cookbooks.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
           </View>
         ) : null}
         {shown.length ? (
@@ -192,9 +189,7 @@ export default function CookbooksScreen() {
             )}
           />
         ) : cookbooks && !cookbooks.length ? (
-          <Card>
-            <EmptyState drawing={BooksDrawing} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
-          </Card>
+          <EmptyState drawing={BooksDrawing} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
         ) : null}
         <SheetPresence>
           {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}

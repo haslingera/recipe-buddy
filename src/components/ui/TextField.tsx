@@ -401,6 +401,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               // A tap on the padding, or on an icon or mark there, puts the cursor in the field, as in an input
               accessible={false}
               focusable={false}
+              // On the web Pressable makes itself a tab stop whatever `focusable` says
+              tabIndex={-1}
               {...fieldFrame}
               onPress={() => input.current?.focus()}
               style={[styles.frame, { paddingStart: startPadding, paddingEnd: endPadding }, marked ? styles.marked : null, error ? styles.invalid : null]}
@@ -455,6 +457,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
             >
               <Pressable
                 focusable={false}
+                // On the web Pressable makes itself a tab stop whatever `focusable` says
+                tabIndex={-1}
                 importantForAccessibility="no-hide-descendants"
                 aria-hidden
                 onPress={() => {

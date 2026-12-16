@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
-import { AvatarStack, Button, Card, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
+import { AvatarStack, Button, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
 import { CheckCircleIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { MugsDrawing, SpillDrawing, TornCardDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -129,50 +129,44 @@ export default function InviteScreen() {
   let content;
   if (loadProblem) {
     content = (
-      <Card>
-        <EmptyState
-          drawing={SpillDrawing}
-          title={loadProblem === 'offline' ? t('common.offlineTitle') : t('invite.loadFailedTitle')}
-          text={loadProblem === 'offline' ? t('invite.loadOffline') : t('common.loadFailedText')}
-          action={{
-            label: t('common.tryAgain'),
-            onPress: () => {
-              setRetrying(true);
-              setAttempt((n) => n + 1);
-            },
-            busy: retrying,
-          }}
-        />
-      </Card>
+      <EmptyState
+        drawing={SpillDrawing}
+        title={loadProblem === 'offline' ? t('common.offlineTitle') : t('invite.loadFailedTitle')}
+        text={loadProblem === 'offline' ? t('invite.loadOffline') : t('common.loadFailedText')}
+        action={{
+          label: t('common.tryAgain'),
+          onPress: () => {
+            setRetrying(true);
+            setAttempt((n) => n + 1);
+          },
+          busy: retrying,
+        }}
+      />
     );
   } else if (!info) {
     content = null;
   } else if (info.member && signedIn) {
     content = (
-      <Card>
-        <EmptyState
-          drawing={MugsDrawing}
-          title={t('spaces.memberTitle')}
-          text={t('invite.memberText')}
-          action={{
-            label: t('invite.open'),
-            onPress: () => {
-              if (info.collectionId) showCollection(account.userId, info.collectionId);
-              openInTabs('/');
-            },
-          }}
-        />
-      </Card>
+      <EmptyState
+        drawing={MugsDrawing}
+        title={t('spaces.memberTitle')}
+        text={t('invite.memberText')}
+        action={{
+          label: t('invite.open'),
+          onPress: () => {
+            if (info.collectionId) showCollection(account.userId, info.collectionId);
+            openInTabs('/');
+          },
+        }}
+      />
     );
   } else if (info.status !== 'open') {
     content = (
-      <Card>
-        <EmptyState
-          drawing={TornCardDrawing}
-          title={t('invite.deadTitle')}
-          text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
-        />
-      </Card>
+      <EmptyState
+        drawing={TornCardDrawing}
+        title={t('invite.deadTitle')}
+        text={`${t(`invite.${info.status}`)} ${owner ? t('invite.askAgain', { name: owner }) : t('invite.askAgainNoName')}`}
+      />
     );
   } else {
     const recipes = info.recipeCount === 1 ? t('spaces.recipesOne') : t('spaces.recipesMany', { count: info.recipeCount });

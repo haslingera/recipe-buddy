@@ -6,7 +6,7 @@ import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
-import { useRecipeRepository } from '@/db';
+import { lastRead, useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -25,7 +25,8 @@ export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const repository = useRecipeRepository();
   const { t, language } = useLanguage();
-  const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+  // Drawn at once from the recipe as the list just read it, then read again (so opening it shows no bare page)
+  const [recipe, setRecipe] = useState<Recipe | null | undefined>(() => lastRead(id));
   const { collections, userId } = useCollections();
   const { all: allCookbooks } = useCookbooks();
   const groceries = useGroceries();

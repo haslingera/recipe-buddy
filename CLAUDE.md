@@ -167,6 +167,7 @@ These hold for every change, whether it is asked for or not:
 - **Our own, not the common answer.** The first idea for a feature is usually the one every app (and every AI) comes up with: number tiles, a card grid, a dashboard. Before settling on a design, ask what the feature means in RecipeBuddy (see "What RecipeBuddy is" above) and whether it could live in something the app already has (the ingredient list, a step, a sentence) rather than a new screen or panel.
 - **Three directions before one.** For a new feature or screen, the mockup shows two or three deliberately different directions side by side, one of them named as the generic answer, with a recommendation. The owner chooses; only then is it refined.
 - **Same rules, different references.** Apps known for great design (see below) are references for how things behave. For how a feature looks and what shape it takes, also look outside apps: printed cookbooks, handwritten recipe cards, menus, food packaging, kitchen tools. Say which references a design draws on.
+- **One way to do a thing on a page.** An empty state never repeats an action the page already has (its add button, the docked line): it says what is missing and leaves the doing to the page's own control. It has a button only for what nothing else on the page does ("Try again", "Open collection", "Show recipes").
 - **The same everywhere.** iOS, Android and the web look and behave alike, focus included: a focused text field has the accent frame with the soft ring around it on every platform (`FocusHalo` on iOS and Android, CSS on the web).
 
 
@@ -179,7 +180,7 @@ Each color has one job, so it reads the same everywhere:
 - **Blueberry (`green`, the key keeps its old name) is selection and done**: a ticked mark (`CheckRow`), a chosen chip, the chosen radio, the toast's check.
 - **Honey (`mustard`, the key keeps its old name) is information from the app**: what it filled in or estimated (`FilledMark`, marked fields, the fill notice), the grocery count, and the person's star rating.
 - **Paprika (`paprika`) is the app's drawings**, together with honey: never on something to press, a tick, an error or text.
-- Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color.
+- Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color. Every page is a sheet in the page's light grey (`background`) on a slightly darker frame (`frame`, under the status bar, in the bars and around what introduces a recipe; `docs/design/layout.md`).
 
 Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
 

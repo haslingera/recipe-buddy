@@ -27,6 +27,7 @@ import {
   editGroceries,
   tickGroceries,
 } from './groceries';
+import { rememberRead } from './lastRead';
 import { migrateDb } from './migrations';
 import { hasPhoto, photoBytes, photoUrl, removePhoto, savePhoto, storePhoto } from './photos';
 import {
@@ -50,6 +51,7 @@ import {
 } from './recipes';
 import type { RecipeRepository, RepositoryChange } from './repository';
 
+export { lastRead } from './lastRead';
 export type { RecipeRepository, RepositoryChange, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
 // Each listener with the part it listens to (none: every change)
@@ -82,8 +84,16 @@ export function useRecipeRepository(): RecipeRepository {
 
   return useMemo(
     () => ({
-      list: () => listRecipes(db),
-      get: (id) => getRecipe(db, id),
+      list: async () => {
+        const recipes = await listRecipes(db);
+        rememberRead(recipes);
+        return recipes;
+      },
+      get: async (id) => {
+        const recipe = await getRecipe(db, id);
+        rememberRead(recipe);
+        return recipe;
+      },
       create: async (input, collectionId) => {
         const id = await createRecipe(db, input, collectionId);
         notify();

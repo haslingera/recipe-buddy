@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, motion, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, motion, radius, shadow, spacing } from '@/theme';
 
 import { ConfirmIcon } from './ConfirmIcon';
 import { withTap } from './haptics';
@@ -38,12 +38,17 @@ type Props = {
   fit?: boolean;
   /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
   wide?: boolean;
+  /**
+   * Floats over the page, above the tab bar (a cookbook's add button on a phone): lifted with `shadow.chip`, the stronger
+   * shadow a dark fill needs to show it floats beside the docked line's softer one.
+   */
+  floating?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, style, ref }: Props) {
   const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : destructive ? colors.danger : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -75,6 +80,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           hint && variant === 'primary' && styles.withHint,
           fit && styles.fit,
           wide && styles.wide,
+          floating && styles.floating,
           disabled && !busy && styles.disabled,
           style,
         ];
@@ -156,6 +162,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   fit: { alignSelf: 'flex-start' },
+  floating: { ...shadow.chip },
   wide: { alignSelf: 'stretch' },
   label: { fontFamily: fonts.bodyMedium },
   smallLabel: { fontSize: 14, lineHeight: 20 },

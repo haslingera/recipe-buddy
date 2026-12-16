@@ -6,7 +6,7 @@ import { SignInSteps } from '@/components/account/SignInSteps';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
-import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
+import { Button, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { EmptyEnvelopeDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -119,22 +119,20 @@ export default function SentRecipeScreen() {
         <Stack.Screen options={{ title: t('send.pageTitle') }} />
         <PageHeader title={t('send.pageTitle')} />
         {problem ? (
-          <Card>
-            <EmptyState
-              drawing={SpillDrawing}
-              title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
-              text={problem === 'offline' ? t('send.loadOffline') : t('common.loadFailedText')}
-              action={{ label: t('common.tryAgain'), onPress: retry, busy: retrying }}
-            />
-          </Card>
+          <EmptyState
+            drawing={SpillDrawing}
+            title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
+            text={problem === 'offline' ? t('send.loadOffline') : t('common.loadFailedText')}
+            action={{ label: t('common.tryAgain'), onPress: retry, busy: retrying }}
+          />
         ) : (
-          <Card>
+          <>
             {stoppedBy ? (
               <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
             ) : (
               <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.goneTitle')} text={t('send.goneText')} />
             )}
-          </Card>
+          </>
         )}
       </Screen>
     );

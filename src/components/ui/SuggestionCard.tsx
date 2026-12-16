@@ -75,6 +75,8 @@ export function SuggestionCard({
               accessibilityRole="menuitem"
               accessibilityState={{ selected: chosen }}
               focusable={false}
+              // On the web Pressable makes itself a tab stop whatever `focusable` says
+              tabIndex={-1}
               onHoverIn={() => {
                 if (moved) onHighlight(index);
               }}

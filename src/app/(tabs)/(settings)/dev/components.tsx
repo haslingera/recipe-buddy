@@ -15,6 +15,7 @@ import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   CheckMark,
+  SheetCorners,
   ShrinkingTitle,
   useShrinkingTitleSize,
   SelectionControls,
@@ -104,8 +105,8 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
-import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing } from '@/components/ui/drawings';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -281,6 +282,9 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row, floating with the stronger shadow a dark fill needs, Button floating)'>
+          <FloatingAction placement="inline" fullSize label={t('list.add')} onPress={noop} />
         </Specimen>
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
@@ -873,24 +877,18 @@ function Catalog() {
           </View>
         </Specimen>
         <Specimen name="EmptyState drawing">
-          <Card>
-            <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+          <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
         </Specimen>
         <Specimen name="EmptyState drawing title only">
-          <Card>
-            <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
-          </Card>
+          <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
         </Specimen>
         <Specimen name="EmptyState drawing text action">
-          <Card>
-            <EmptyState
-              drawing={CardsDoneDrawing}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-            />
-          </Card>
+          <EmptyState
+            drawing={SpillDrawing}
+            title={t('send.loadFailedTitle')}
+            text={t('common.loadFailedText')}
+            action={{ label: t('common.tryAgain'), onPress: noop }}
+          />
         </Specimen>
         <Specimen name="EmptyState inline">
           <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
@@ -1697,12 +1695,12 @@ function ShrinkingTitleSpecimens() {
   const { t } = useLanguage();
   const size = useShrinkingTitleSize();
   const [values] = useState(() => [0, size.fold / 2, size.fold].map((y) => new Animated.Value(y)));
-  const names = ['at rest', 'halfway', 'shrunk into the bar, with the hairline under it'];
+  const names = ['at rest', 'halfway', 'shrunk into the bar, the sheet’s corners under it'];
   return (
     <>
       {values.map((scrollY, index) => (
         <Specimen key={names[index]} name={`ShrinkingTitle · ${names[index]}`}>
-          <View style={{ height: size.top }}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
             <ShrinkingTitle
               title={t('groceries.title')}
               trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
@@ -1713,6 +1711,11 @@ function ShrinkingTitleSpecimens() {
           </View>
         </Specimen>
       ))}
+      <Specimen name="SheetCorners (the sheet's top corners kept round where its edge has scrolled under a bar: two squares in the frame's color with a quarter circle cut out, here over the sheet's color)">
+        <View style={{ height: 2 * SheetCorners.size, backgroundColor: colors.background }}>
+          <SheetCorners />
+        </View>
+      </Specimen>
     </>
   );
 }
@@ -2082,10 +2085,10 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];
   const barActions = [
     { key: 'cookbooks', label: t('select.addToCookbook'), icon: BookIcon, onPress: noop },
@@ -2094,17 +2097,17 @@ function TabBarPlayground() {
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy; two digits make room for themselves)'>
-        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>
-        <TabBar placement="inline" compact condensed tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
+      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
-        <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      <Specimen name='TabBar placement="inline" (a count over 99 stays inside its tab as 99+; a tab without selectedIcon keeps its line icon while selected)'>
+        <TabBar
+          placement="inline"
+          compact={false}
+          tabs={tabs.map((tab) => (tab.key === 'groceries' ? { ...tab, badge: 120 } : tab.key === 'recipes' ? { ...tab, selectedIcon: undefined } : tab))}
+          selected={selected}
+          onSelect={setSelected}
+        />
       </Specimen>
       <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />

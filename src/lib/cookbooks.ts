@@ -10,12 +10,20 @@ import { homeCollection, useCollections } from './collections';
 // recipes and are shown for the collection the overview shows (signed out, there are none and all are shown).
 
 /** The cookbooks to show, and the collection a new one goes into. Reloads whenever the repository changes. */
+// Every cookbook as last read in this session
+let lastCookbooks: Cookbook[] | null = null;
+
 export function useCookbooks() {
   const repository = useRecipeRepository();
   const { collections, choice, newRecipeCollection } = useCollections();
-  const [all, setAll] = useState<Cookbook[] | null>(null);
+  // From the list as last read, so a page opened from another draws its cookbooks at once (a cookbook's own page, the
+  // line naming a recipe's cookbooks), then read again
+  const [all, setAll] = useState<Cookbook[] | null>(() => lastCookbooks);
   const load = useCallback(() => {
-    repository.listCookbooks().then(setAll);
+    repository.listCookbooks().then((read) => {
+      lastCookbooks = read;
+      setAll(read);
+    });
   }, [repository]);
   useEffect(() => {
     load();

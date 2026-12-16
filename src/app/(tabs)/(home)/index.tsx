@@ -7,7 +7,6 @@ import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   ChoiceChips,
   DockedSearch,
   EmptyState,
@@ -23,7 +22,7 @@ import {
   useFloatingLayout,
   useRegisterBarActions,
 } from '@/components/ui';
-import { MagnifierIcon, PlusIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -151,16 +150,14 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
-  // With no recipes yet the empty card's button adds the first one, so the page's own add button steps away
   const empty = Boolean(recipes && !recipes.length && !queued.length);
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title }} />
       <Screen
-        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds. Neither
-        // while the empty card has its own
-        action={compact || empty ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds
+        action={compact ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, and its tags' over it
@@ -211,13 +208,11 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes?.length && !shown.length ? (
           <View accessibilityLiveRegion="polite">
-            <Card>
-              <EmptyState
-                drawing={SearchPlateDrawing}
-                title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
-                text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
-              />
-            </Card>
+            <EmptyState
+              drawing={SearchPlateDrawing}
+              title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
+              text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
+            />
           </View>
         ) : null}
         {shown.length ? (
@@ -246,14 +241,11 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {empty ? (
-          <Card>
-            <EmptyState
-              drawing={ChefHatDrawing}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: addRecipe }}
-            />
-          </Card>
+          <EmptyState
+            drawing={ChefHatDrawing}
+            title={t('list.emptyTitle')}
+            text={t('list.emptyText')}
+          />
         ) : null}
       </Screen>
       {actions.sheets}
@@ -266,8 +258,7 @@ export default function RecipeListScreen() {
           clearLabel={t('list.clearSearch')}
           action={{ label: t('list.add'), onPress: addRecipe }}
           filters={tagFilters}
-          // Nothing to search yet, and the empty card adds
-          away={Boolean(selected) || empty}
+          away={Boolean(selected)}
           above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
           onHeight={setDock}
         />
@@ -290,6 +281,6 @@ export default function RecipeListScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.frame },
   finding: { gap: spacing.m, paddingBottom: spacing.xs },
 });

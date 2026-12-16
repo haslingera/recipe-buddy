@@ -8,7 +8,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
+  /** The page: the sheet every page is drawn on, with round top corners, and what scrolls behind the tabs. */
   background: '#F3F4F2',
+  /** Around the sheet: under the status bar, the title's band and the page bars, and what introduces a recipe. */
+  frame: '#E2E5E0',
   surface: '#FFFFFF',
   track: '#ECEFEB',
   text: '#1F2322',
@@ -47,12 +50,17 @@ export const colors = {
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#EFF0EE',
   pressedFill: '#ECEDEB',
+  // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
+  // sheet and its edge stays clear. Pressed is the page's hover
+  cardHoverFill: '#F8F9F7',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
   onAccentWash: 'rgba(255, 255, 255, 0.16)',
   onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
   onAccentWashPressed: 'rgba(255, 255, 255, 0.32)',
   // A translucent accent wash, for the circle of an add button
   accentWash: 'rgba(90, 113, 108, 0.16)',
+  // A step darker, while the selected tab's pill is hovered or pressed (pressing it goes back to the tab's start)
+  accentWashActive: 'rgba(90, 113, 108, 0.24)',
   // Dims the page behind a sheet
   scrim: 'rgba(31, 35, 34, 0.4)',
 };
@@ -145,24 +153,20 @@ export function titleGap(windowWidth: number): number {
 export const pageWidth = 960;
 
 /**
- * The floating tab bar and the add button. On a phone the bar spans the window, `side` in from its edges, with the add
- * button above it; from 640px it is only as wide as its tabs, starts on the content's left edge and has the add button
- * beside it.
+ * The tab bar and what floats above it. The bar is a flat row of icon tabs centered at the bottom of the window, on the
+ * page itself (no paper of its own), with a fade in the page's color behind it. On a phone the add button (a cookbook's)
+ * spans the window above it, `pagePadding` in from its edges; from 640px the add button sits at the top of the page.
  */
 export const floating = {
-  /** Height of the bar on a phone (icon above its label) and from 640px (label beside the icon), as it is at the top of a page. */
-  barHeight: 62,
-  barHeightWide: 56,
-  /** Height of a tab inside the bar, as it is at the top of a page and condensed while scrolling down. */
-  tabHeight: 51,
-  tabHeightWide: 44,
-  tabHeightCondensed: 35,
-  /** Room above and below the tabs inside the bar. */
-  barPadding: 5,
-  /** Height of a phone's add button, which sits above the bar. */
-  actionHeight: 40,
-  /** Room between the bar and the page's add button (above it on a phone, beside it from 640px). */
-  gap: 10,
+  /** Height of the row of tabs, at every width. */
+  barHeight: 46,
+  /** Each tab: as wide as this, as tall as the row, `tabGap` apart. */
+  tabWidth: 64,
+  tabGap: 2,
+  /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
+  gap: 12,
+  /** How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them. */
+  fade: 64,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
@@ -173,12 +177,12 @@ export const floating = {
   /** Room below the bar everywhere (plus the safe area). */
   bottom: 14,
   /**
-   * The one gap between the things at the bottom of a page with a `DockedLine`: the tab bar, the line, the chips over it,
-   * an Undo over those, and the page's last row (from its mark).
+   * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
+   * and the page's last row (from its mark). Between the tabs and the line is `gap`.
    */
   lineGap: 6,
   keyboardGap: 8,
-  /** Width of a docked line from 640px (on a phone it spans the window as the bar does). */
+  /** Width of a docked line from 640px (on a phone it spans the window less its sides). */
   lineWidth: 520,
 };
 
@@ -233,7 +237,10 @@ export const shadow = {
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
   },
-  /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
+  /**
+   * A timer's chip above the tab bar: a small dark pill lifted off the page. Also what a eucalyptus button floating there
+   * has (`Button floating`, the plus beside a docked line): a dark fill swallows a softer shadow.
+   */
   chip: {
     shadowColor: colors.text,
     shadowOpacity: 0.24,

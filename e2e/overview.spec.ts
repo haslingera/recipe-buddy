@@ -25,14 +25,12 @@ test('search finds recipes by title and ingredient, and says when nothing matche
   expect(errors).toEqual([]);
 });
 
-test('with no recipes yet, the empty card has the one button to add the first one', async ({ page }) => {
+test('with no recipes yet, the empty state has no button of its own: the page\'s add button adds the first one', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.getByText('No recipes yet')).toBeVisible();
-  // The page's own add button steps away while the card has one
   await expect(page.getByRole('button', { name: 'Add recipe' })).toHaveCount(1);
-  const card = page.getByText('No recipes yet').locator('xpath=ancestor::*[.//*[@role="button"]][1]');
-  await card.getByRole('button', { name: 'Add recipe' }).click();
+  await page.getByRole('button', { name: 'Add recipe' }).click();
   await expect(page).toHaveURL(/\/add/);
   expect(errors).toEqual([]);
 });
@@ -154,5 +152,19 @@ test('on a phone, the line at the bottom searches the cookbooks and its plus add
   await expect(search).toHaveValue('');
   await expect(row('Weeknight dinners')).toBeVisible();
   await expect(row('Sunday baking')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Tab goes from one text field straight into the next', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('Weeknight dinners');
+  await page.keyboard.press('Tab');
+  // Not first onto the field's frame
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toBeFocused();
+  await page.keyboard.type('Quick ones');
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toHaveValue('Quick ones');
   expect(errors).toEqual([]);
 });

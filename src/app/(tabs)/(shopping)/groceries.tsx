@@ -5,7 +5,6 @@ import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
   Appear,
-  Card,
   CheckRow,
   Divider,
   DockedLine,
@@ -753,16 +752,14 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              // At the same height as the other tabs' empty cards, right under the title's room
-              <Card>
-                <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-              </Card>
+              // At the same height as the other tabs' empty states, right under the title's room
+              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
             ),
           },
         ]
       : [];
   // Everything on the list ticked off (on a later visit: rows ticked now stay where they are): one quiet line says so
-  // where the list starts, and goes the same way as the empty card as soon as something is to buy again
+  // where the list starts, and goes the same way as the empty state as soon as something is to buy again
   const doneLine =
     items && items.length > 0 && open.length === 0
       ? [
@@ -789,7 +786,7 @@ export default function GroceriesScreen() {
       <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
+      <EndRoom height={dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
   );
 

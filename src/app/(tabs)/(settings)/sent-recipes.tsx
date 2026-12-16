@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SentLinkSheet } from '@/components/recipe/SentLinkSheet';
-import { Card, EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, SheetPresence } from '@/components/ui';
+import { EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, SheetPresence } from '@/components/ui';
 import { EnvelopeDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -51,9 +51,7 @@ export default function SentRecipesScreen() {
           />
         </View>
       ) : links ? (
-        <Card>
-          <EmptyState drawing={EnvelopeDrawing} title={t('sentList.emptyTitle')} text={t('sentList.emptyText')} />
-        </Card>
+        <EmptyState drawing={EnvelopeDrawing} title={t('sentList.emptyTitle')} text={t('sentList.emptyText')} />
       ) : problem ? (
         <Text variant="error">{t(`send.${problem === 'nameMissing' ? 'failed' : problem}`)}</Text>
       ) : null}
