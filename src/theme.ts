@@ -188,8 +188,11 @@ export const floating = {
   tabGap: 2,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
   gap: 12,
-  /** How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them. */
-  fade: 64,
+  /**
+   * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
+   * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
+   */
+  fade: 24,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
