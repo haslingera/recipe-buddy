@@ -311,6 +311,6 @@ function Cover({ cookbook, recipes }: { cookbook: Cookbook; recipes: Recipe[] })
 }
 
 const styles = StyleSheet.create({
-  // The search, with the overview's room under it
-  finding: { paddingBottom: spacing.xs },
+  // The first row's photo 16 under the search, as on the overview
+  finding: { marginBottom: -spacing.s },
 });

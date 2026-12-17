@@ -37,7 +37,7 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { labelGap, motion, titleGap } from '@/theme';
+import { controlHeight, labelGap, motion, spacing, textStyles, titleGap } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
@@ -151,8 +151,13 @@ export default function CookbookScreen() {
       above={
         <View style={styles.header}>
           <PageHeader title={title} trailing={selected ? undefined : menu} />
-          {/* Right under the title, as a line under a name: the title's own room below it is for the content */}
-          {cookbook.description ? <Text variant="hint" style={!compact && { marginTop: -titleGap(width) }}>{cookbook.description}</Text> : null}
+          {/* Right under the title, 4px under its line, as a line under a name: the title's own room below it (the
+              header's row is taller than the title's line, and keeps the title's gap under it) is for the content */}
+          {cookbook.description ? (
+            <Text variant="hint" style={!compact && { marginTop: -titleGap(width) - (controlHeight - textStyles.title.lineHeight) / 2 - labelGap + spacing.xs }}>
+              {cookbook.description}
+            </Text>
+          ) : null}
         </View>
       }
     >

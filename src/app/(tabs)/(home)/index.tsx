@@ -286,5 +286,7 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
-  finding: { gap: spacing.m, paddingBottom: spacing.xs },
+  // The search, its chips and the first row's photo 16 apart: the row keeps room around its photo (`MediaRow`, 8) and
+  // the page a gap between its blocks (16), so the block ends 8 short
+  finding: { gap: spacing.l, marginBottom: -spacing.s },
 });

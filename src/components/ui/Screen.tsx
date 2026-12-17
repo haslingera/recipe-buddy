@@ -24,6 +24,7 @@ import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
 import { SheetCorners } from './SheetCorners';
+import { useReportPageShown } from './TabBackdrop';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -99,6 +100,8 @@ export function Screen({
   const collapsing = useCollapsingTitle({ glideKey });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
+  // A tab's stand-in sheet behind it goes once the page is drawn
+  useReportPageShown();
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
   const sheetPad = sheetTopRoom(width);
   // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge, and under that edge to the

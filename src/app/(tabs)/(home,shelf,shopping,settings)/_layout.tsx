@@ -1,9 +1,9 @@
-import { Stack, useIsFocused } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, useIsFocused } from 'expo-router';
 import { useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { pageStackOptions, tabPage, useBarTitle } from '@/components/navigation/pageStack';
-import { MotionUnseen } from '@/components/ui';
+import { MotionUnseen, TabBackdrop } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 
 // Each tab's stack starts on its own page; a page opened from a link starts above it, so back leads there. The groups
@@ -46,12 +46,22 @@ export default function TabStack({ segment }: { segment: string }) {
   );
 
   // While hidden, what changes in it (ticked groceries going behind their switch as the list is left) moves at once
-  const unseen = <MotionUnseen.Provider value={!focused}>{stack}</MotionUnseen.Provider>;
+  const unseen = (
+    <MotionUnseen.Provider value={!focused}>
+      <TabBackdrop>
+        <ThemeProvider value={tabTheme}>{stack}</ThemeProvider>
+      </TabBackdrop>
+    </MotionUnseen.Provider>
+  );
   if (Platform.OS !== 'web') return unseen;
   // A hidden tab keeps its layout on the web (see `detachInactiveScreens` in the tabs' layout): it is only not drawn,
   // which also takes it out of reach of a tap, the keyboard and a screen reader
   return <View style={[styles.tab, !focused && styles.hidden]}>{unseen}</View>;
 }
+
+// The tab's pages have no background behind them of the navigation's own, so the tab's stand-in sheet shows until its
+// page is drawn (`TabBackdrop`); a page opened in the tab draws the frame itself (`contentStyle`)
+const tabTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: 'transparent' } };
 
 const styles = StyleSheet.create({
   tab: { flex: 1 },
