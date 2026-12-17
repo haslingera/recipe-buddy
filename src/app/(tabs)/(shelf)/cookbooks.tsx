@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
 import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
@@ -8,6 +8,7 @@ import {
   DockedSearch,
   EmptyState,
   haptics,
+  IconButton,
   MediaRow,
   Menu,
   PhotoCollage,
@@ -18,9 +19,10 @@ import {
   useCompact,
   useRegisterBarActions,
   SheetPresence,
+  TextField,
   useFloatingLayout,
 } from '@/components/ui';
-import { CheckCircleIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { BooksDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -29,7 +31,7 @@ import { useCookbooks } from '@/lib/cookbooks';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { floating as floatingSizes, motion } from '@/theme';
+import { floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -51,14 +53,14 @@ export default function CookbooksScreen() {
   const selection = useSelection(ids, atlas !== null);
   const selected = selection.selected;
   const several = ids.length > 1;
-  // On a phone a search is docked above the tab bar, the add button at its end. Only while the page is open
+  // On a phone a search is docked above the tab bar, the add button at its end; from 640px a field under the title, as
+  // on the overview. Only while the page is open
   // The atlas opens it searching, for a word in the description of one (in either language)
   const [query, setQuery] = useState(() => (atlasScene('search') ? 'menu' : atlasScene('noMatch') ? 'lasagne' : ''));
   const shown = useMemo(() => {
-    // From 640px there is no search field, so nothing is filtered
-    const words = compact ? searchWords(query) : [];
+    const words = searchWords(query);
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
-  }, [cookbooks, query, compact]);
+  }, [cookbooks, query]);
   const [dock, setDock] = useState({ line: 0, chips: 0 });
   // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place
   const docked = compact && !(cookbooks && !cookbooks.length);
@@ -151,6 +153,27 @@ export default function CookbooksScreen() {
         shrinkingTitle={{ title }}
       >
         <Stack.Screen options={{ title }} />
+        {cookbooks?.length && !compact ? (
+          // From 640px, as on the overview (cookbooks have no tags to filter by)
+          <View style={styles.finding}>
+            <TextField
+              accessibilityLabel={t('cookbooks.searchAll')}
+              placeholder={t('cookbooks.searchAll')}
+              icon={MagnifierIcon}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              inputMode="search"
+              trailing={
+                query ? (
+                  <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+                ) : undefined
+              }
+            />
+          </View>
+        ) : null}
         {cookbooks?.length && !shown.length ? (
           <View accessibilityLiveRegion="polite">
             <EmptyState drawing={SearchPlateDrawing} title={t('cookbooks.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
@@ -286,3 +309,8 @@ function Cover({ cookbook, recipes }: { cookbook: Cookbook; recipes: Recipe[] })
   }, [key, repository]);
   return <PhotoCollage sources={sources} label={t('cookbooks.coverAlt', { name: cookbook.name })} />;
 }
+
+const styles = StyleSheet.create({
+  // The search, with the overview's room under it
+  finding: { paddingBottom: spacing.xs },
+});

@@ -13,7 +13,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { colors, contentWidth, pageSide, pageTopPadding, radius, spacing } from '@/theme';
+import { colors, contentWidth, pageSide, pageTopPadding, radius, sheetTopRoom, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
@@ -100,8 +100,7 @@ export function Screen({
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
-  // From 640px the page's side room, so the first block is as far from the sheet's edge above as at its sides
-  const sheetPad = compact ? spacing.m : pageSide(width);
+  const sheetPad = sheetTopRoom(width);
   // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge, and under that edge to the
   // first block: the page's side room, so the content is as far from the sheet's edge above as at its sides (20 on a
   // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart

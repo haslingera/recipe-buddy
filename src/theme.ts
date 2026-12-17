@@ -162,6 +162,14 @@ export function pageSide(windowWidth: number): number {
   return windowWidth >= compactBelow ? spacing.xxl : pagePadding;
 }
 
+/**
+ * The room between the sheet's top edge and a tab page's first block: 12 on a phone, the page's side room from 640px, so
+ * the content is as far from the sheet's edge above as at its sides.
+ */
+export function sheetTopRoom(windowWidth: number): number {
+  return windowWidth >= compactBelow ? pageSide(windowWidth) : spacing.m;
+}
+
 /** How far in from the window's left (and right) a page's content starts: the line headings, fields and bars meet on. */
 export function contentEdge(windowWidth: number): number {
   return Math.max((windowWidth - contentWidth) / 2, pageSide(windowWidth));

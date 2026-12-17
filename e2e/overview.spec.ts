@@ -125,14 +125,15 @@ test('a cookbook gathers recipes picked from its sheet', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('on a phone, the line at the bottom searches the cookbooks and its plus adds one', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'phone', 'The line at the bottom is for a phone; a computer keeps the add button by the title');
+// On a phone the search is the line at the bottom and its plus adds; on a computer a field under the title, the add
+// button by the title
+test('the cookbooks can be searched by name, at every width', async ({ page }) => {
   const errors = collectErrors(page);
   // A cookbook's name, as a row of the list (its page's title can still be there as the tab comes back)
   const row = (name: string) => page.getByText(name, { exact: true }).and(page.locator(':not([role="heading"])'));
   await page.goto('/cookbooks');
   for (const name of ['Weeknight dinners', 'Sunday baking']) {
-    await page.getByRole('button', { name: 'Add cookbook' }).click();
+    await page.getByRole('button', { name: 'Add cookbook' }).first().click();
     await page.getByRole('textbox', { name: 'Name' }).fill(name);
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page).toHaveURL(/\/cookbook\//);
