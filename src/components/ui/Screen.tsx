@@ -100,7 +100,8 @@ export function Screen({
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
-  const sheetPad = compact ? spacing.m : spacing.xl;
+  // From 640px the page's side room, so the first block is as far from the sheet's edge above as at its sides
+  const sheetPad = compact ? spacing.m : pageSide(width);
   // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge, and under that edge to the
   // first block: the page's side room, so the content is as far from the sheet's edge above as at its sides (20 on a
   // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart
