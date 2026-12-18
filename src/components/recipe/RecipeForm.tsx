@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -724,6 +725,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
 
   const compact = useCompact();
   const submitRoom = usePageSubmitRoom();
+  const trail = usePageTrail(heading);
   const saveButtonNode = (
     <PageSubmit
       ref={saveButton}
@@ -752,12 +754,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           keyboard on Android. Here it sits on the keyboard */}
       <View style={styles.flex}>
         <Screen
+          // The way back on the line at its top; the title, and from 640px Save at its far end, on the frame under it
+          header={{ steps: trail }}
+          above={<PageHeader introduced title={heading} action={compact ? undefined : saveButtonNode} />}
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
           // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the
           // title's line at the top right, scrolling with it
           over={compact ? saveButtonNode : undefined}
         >
-          <PageHeader title={heading} action={compact ? undefined : saveButtonNode} />
           {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
               photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
               twelve, with the photo first. The description and source always span all twelve */}

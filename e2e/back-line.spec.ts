@@ -118,3 +118,32 @@ test('a recipe opened from its address leads back to the recipes', async ({ page
   await expect(page.getByRole('heading', { name: 'My recipes', level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('a page over the tabs leads back to the page it was opened from, and the form takes Add recipe\'s place', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  await expect(page).toHaveURL(/\/add/);
+  await expect(page.getByRole('button', { name: 'Back to My recipes' })).toBeVisible();
+  await page.getByText('Write it yourself', { exact: true }).first().click();
+  await expect(page).toHaveURL(/\/recipe\/new/);
+  // Add recipe gives its place to the form, so its way back is the recipes
+  await expect(page.getByRole('button', { name: 'Back to My recipes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to Add recipe' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to My recipes' }).click();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  expect(errors).toEqual([]);
+});
+
+test('a page of Settings leads back to Settings, also when opened from its address', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/settings');
+  await page.getByText('Credits', { exact: true }).click();
+  await expect(page).toHaveURL(/\/credits/);
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  await page.goto('/credits');
+  await page.getByRole('button', { name: 'Back to Settings' }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  expect(errors).toEqual([]);
+});

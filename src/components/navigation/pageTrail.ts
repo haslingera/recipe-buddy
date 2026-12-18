@@ -35,7 +35,28 @@ const fixedTitles: Record<string, string> = {
   credits: 'credits.title',
 };
 
-type StackState = { key: string; index: number; routes: { key: string; name: string }[] };
+type StackState = { key: string; index: number; routeNames?: string[]; routes: { key: string; name: string; state?: Partial<StackState> }[] };
+type Route = StackState['routes'][number];
+
+/**
+ * The page a route stands for on the line: itself, or for the tabs under a page of the root stack (Add recipe, Sign
+ * in), the page in front in the tab shown, the one that page was opened from.
+ */
+function shownPage(route: Route): Route {
+  if (route.name !== '(tabs)') return route;
+  const tabs = route.state;
+  const tab = tabs?.routes?.[tabs.index ?? 0];
+  const stack = tab?.state;
+  const top = stack?.routes?.[stack.index ?? (stack.routes?.length ?? 1) - 1];
+  // A tab not opened yet has no stack of its own: its own page
+  return top ?? { key: '', name: tab ? tabAnchors[tab.name] ?? 'index' : 'index' };
+}
+
+// A tab's own page and its address
+const anchorPaths: Record<string, '/' | '/cookbooks' | '/groceries' | '/settings'> = { index: '/', cookbooks: '/cookbooks', groceries: '/groceries', settings: '/settings' };
+
+// A tab's group and its own page
+const tabAnchors: Record<string, string> = { '(home)': 'index', '(shelf)': 'cookbooks', '(shopping)': 'groceries', '(settings)': 'settings' };
 
 /**
  * The way back from this page, for its `BackLine`: the pages under it in its tab's stack, the nearest last, each named
@@ -70,14 +91,19 @@ export function usePageTrail(title: string | null): BackStep[] {
     const routes = state?.routes ?? [];
     const at = routes.findIndex((candidate) => candidate.key === route.key);
     const below = at > 0 ? routes.slice(0, at) : [];
-    if (!below.length) return [{ title: t('list.title'), onPress: () => router.replace('/') }];
+    if (!below.length) {
+      // Opened with nothing under it (a reload, a link): its tab's own page, or for a page outside the tabs the recipes
+      const anchor = Object.keys(anchorPaths).find((name) => name !== route.name && state?.routeNames?.includes(name)) ?? 'index';
+      return [{ title: t(fixedTitles[anchor]), onPress: () => router.replace(anchorPaths[anchor]) }];
+    }
     return below.map((step, index) => {
-      const fixed = fixedTitles[step.name];
+      const page = shownPage(step);
+      const fixed = fixedTitles[page.name];
       return {
-        title: titles.get(step.key) ?? (fixed ? t(fixed) : t('common.back')),
+        title: titles.get(page.key) ?? (fixed ? t(fixed) : t('common.back')),
         // Back to that page, past every page between: one step back is the nearest
         onPress: () => navigation.dispatch({ type: 'POP', payload: { count: at - index }, target: state?.key }),
       };
     });
-  }, [state, route.key, named, t, navigation]);
+  }, [state, route.key, route.name, named, t, navigation]);
 }

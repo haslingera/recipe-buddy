@@ -7,7 +7,7 @@ import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { AppTabBar } from '@/components/navigation/AppTabBar';
-import { pageStackOptions, tabTitle, useBarTitle } from '@/components/navigation/pageStack';
+import { pageStackOptions, tabTitle } from '@/components/navigation/pageStack';
 import { PageScrollbar } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
@@ -72,7 +72,6 @@ const navigationTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, bac
 function AppStack() {
   useTestLogin();
   const { t } = useLanguage();
-  const barTitle = useBarTitle();
 
   return (
     <Stack screenOptions={pageStackOptions}>
@@ -82,19 +81,21 @@ function AppStack() {
         name="(tabs)"
         options={({ route }) => ({ headerShown: false, animation: 'none', title: tabTitle(t, getFocusedRouteNameFromRoute(route)) })}
       />
-      {/* Pages for one task or opened from outside: over the tabs, without the tab bar. These show their title in the
-          bar on a phone and large in the content (PageHeader) from 640px. `title` also names "back" */}
-      <Stack.Screen name="add" options={{ title: t('add.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerTitle: barTitle }} />
+      {/* Pages for one task or opened from outside: over the tabs, without the tab bar. Each draws its own top, the
+          back-to line (`Screen header`), with its title large on the frame under it, and hides this bar. `title` names
+          the browser's tab */}
+      <Stack.Screen name="add" options={{ title: t('add.title'), headerShown: false }} />
+      <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerShown: false }} />
+      <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerShown: false }} />
+      <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerShown: false }} />
       {/* Its title is the collection's name, set by the page */}
-      <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerTitle: barTitle }} />
-      <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle') }} />
+      <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerShown: false }} />
+      <Stack.Screen name="sent/[token]" options={{ title: t('send.pageTitle'), headerShown: false }} />
+      <Stack.Screen name="join" options={{ title: t('spaces.joinTitle'), headerShown: false }} />
       <Stack.Screen name="dev/screens" options={{ title: t('atlas.title') }} />
       <Stack.Screen name="dev/frame" options={{ title: '', headerShown: false }} />
-      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerTitle: barTitle }} />
-      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerTitle: barTitle }} />
+      <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerShown: false }} />
+      <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerShown: false }} />
     </Stack>
   );
 }

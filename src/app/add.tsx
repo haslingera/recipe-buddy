@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
@@ -14,14 +15,15 @@ import { spacing } from '@/theme';
 // there; the iOS and Android apps reach it through the expo-router `origin` in app.json.
 export default function AddRecipeScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('add.title'));
   const [choosing, setChoosing] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
-      <PageHeader title={t('add.title')} />
+    <Screen keyboardShouldPersistTaps="handled" header={{ steps: trail }} above={<PageHeader introduced title={t('add.title')} />}>
       {/* Writing it yourself and the photo first, then "or" and the link to paste and import right here */}
       <View style={styles.blocks}>
         <View style={styles.rows}>
