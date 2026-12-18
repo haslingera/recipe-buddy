@@ -13,7 +13,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { colors, contentWidth, pageSide, pageTopPadding, radius, spacing } from '@/theme';
+import { colors, contentWidth, pageSide, pageTopPadding, radius, sheetTopRoom, spacing } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
@@ -24,6 +24,7 @@ import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
 import { SheetCorners } from './SheetCorners';
+import { useReportPageShown } from './TabBackdrop';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -99,12 +100,15 @@ export function Screen({
   const collapsing = useCollapsingTitle({ glideKey });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
+  // A tab's stand-in sheet behind it goes once the page is drawn
+  useReportPageShown();
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
-  const sheetPad = compact ? spacing.m : spacing.xl;
-  // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge: room to breathe, more where
-  // the page has more; and under that edge to the first block, more than a tab's own page has, so the intro stands apart
-  const aboveGap = compact ? spacing.xl : spacing.xxl;
-  const introPad = compact ? sheetPad : spacing.xxl;
+  const sheetPad = sheetTopRoom(width);
+  // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge, and under that edge to the
+  // first block: the page's side room, so the content is as far from the sheet's edge above as at its sides (20 on a
+  // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart
+  const aboveGap = pageSide(width);
+  const introPad = pageSide(width);
   const size = useShrinkingTitleSize();
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
@@ -145,7 +149,13 @@ export function Screen({
   const introduced = Boolean(above) && !shrinking;
   const sheetPadTop = shrinking ? sheetPad : introduced ? introPad : topPadding;
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
-  const blocksRoom = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
+  const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
+  // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
+  const barRoom = layout.room('bar');
+  const blocksRoom = useMemo(
+    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt) }),
+    [blocksHeight, viewport, topPadding, barRoom],
+  );
   const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
 
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -307,6 +317,9 @@ function DockedRoom({ shift }: { shift: number }) {
   }, [shift, reduce, moved]);
   return <Animated.View style={{ marginTop: Animated.add(moved, -spacing.m) }} aria-hidden />;
 }
+
+// How far down the room an empty state's drawing has its middle, as a share of the room
+const emptyDrawingAt = 0.4;
 
 // Under a shrinking title's band, the room between the sheet's edge and the page's first line
 

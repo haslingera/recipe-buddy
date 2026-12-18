@@ -6,7 +6,8 @@
 //
 // Writes into the folder:
 //   kit.css          every style the components use (React Native Web's), the fonts inlined, and the theme as CSS
-//                    variables (--color-accent, --space-l, --radius-medium …). Paste it into a mock's <style>.
+//                    variables (--color-accent, --space-l, --radius-medium …). Paste it into a mock's <style>. The app's
+//                    own page rules (html, body, #root) are left out, so the mock still scrolls.
 //   specimens/*.html one file per specimen of the catalog: the component's real markup, as the app renders it
 //   index.md         what is there, by section, with the file of each specimen
 //   kit.html         all of it on one page, to look at
@@ -40,9 +41,25 @@ try {
 
   const kit = await page.evaluate(() => {
     const css = [];
+    // The app's own page rules (html, body and #root: no scrolling, a fixed body on iOS) are left out: pasted into a
+    // mock they would stop the mock's page from scrolling
+    const pageOnly = (selector) => selector.split(',').every((part) => ['html', 'body', '#root'].includes(part.trim()));
+    const keep = (rule) => {
+      if (rule.selectorText !== undefined) return pageOnly(rule.selectorText) ? null : rule.cssText;
+      if (rule.cssRules && rule.conditionText !== undefined) {
+        const inner = Array.from(rule.cssRules).map(keep).filter(Boolean);
+        if (!inner.length) return null;
+        const at = rule.constructor.name === 'CSSSupportsRule' ? '@supports' : '@media';
+        return `${at} ${rule.conditionText} { ${inner.join(' ')} }`;
+      }
+      return rule.cssText;
+    };
     for (const sheet of Array.from(document.styleSheets)) {
       try {
-        for (const rule of Array.from(sheet.cssRules)) css.push(rule.cssText);
+        for (const rule of Array.from(sheet.cssRules)) {
+          const text = keep(rule);
+          if (text) css.push(text);
+        }
       } catch {
         // A sheet from another origin: not ours
       }

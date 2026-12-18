@@ -26,7 +26,7 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { contentEdge, coverMaxHeight, motion, photoAspectRatio, spacing } from '@/theme';
+import { contentEdge, coverBesideMin, coverMaxHeight, motion, photoAspectRatio, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
@@ -502,7 +502,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const intro = (
     <View style={styles.intro}>
       <View style={styles.about}>
-        <View>
+        <View style={styles.titleBlock}>
           <LargeTitle title={recipe.title} trailing={titleAction} />
           {recipe.description ? (
             translating ? <Skeleton label={t('translation.translating', { language: fromLanguage })} /> : <Text>{recipe.description}</Text>
@@ -550,8 +550,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {sideBySide && cover ? (
               // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
               <Grid columns={12} columnGap={spacing.xxl}>
-                <GridCell column={1} span={4}>
-                  {arrive(0, cover)}
+                <GridCell column={1} span={4} stretch>
+                  {/* As tall as the text beside it (never a sliver), cropped from its center */}
+                  {cover}
                 </GridCell>
                 <GridCell column={5} span={8} stretch>
                   {/* Ends where the photo ends. Text taller than the photo simply makes the row taller */}
@@ -672,12 +673,15 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.s },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
-  coverColumn: { width: '100%', aspectRatio: photoAspectRatio },
+  // Beside the text: as tall as it, at least `coverBesideMin`, the photo cropped to fill
+  coverColumn: { width: '100%', flex: 1, minHeight: coverBesideMin },
   // The title, description and source belong together
   // Under the description and under the stars a line's gap; the source close under the times
   // The blocks of what the recipe is, a gap between those that are there: the title with its description, the rating,
   // the facts
   about: { gap: spacing.m },
+  // The description 8px under the title
+  titleBlock: { gap: spacing.s },
   // The pressable stars' room around them (their box is taller and wider than the star): pulled out by it on the start
   // and on both edges, the star lines up with the title and the gaps above and below look like the others
   ratingPressable: { marginStart: -StarRating.room, marginVertical: -StarRating.room },

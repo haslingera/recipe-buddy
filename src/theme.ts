@@ -162,6 +162,14 @@ export function pageSide(windowWidth: number): number {
   return windowWidth >= compactBelow ? spacing.xxl : pagePadding;
 }
 
+/**
+ * The room between the sheet's top edge and a tab page's first block: 12 on a phone, the page's side room from 640px, so
+ * the content is as far from the sheet's edge above as at its sides.
+ */
+export function sheetTopRoom(windowWidth: number): number {
+  return windowWidth >= compactBelow ? pageSide(windowWidth) : spacing.m;
+}
+
 /** How far in from the window's left (and right) a page's content starts: the line headings, fields and bars meet on. */
 export function contentEdge(windowWidth: number): number {
   return Math.max((windowWidth - contentWidth) / 2, pageSide(windowWidth));
@@ -180,8 +188,11 @@ export const floating = {
   tabGap: 2,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
   gap: 12,
-  /** How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them. */
-  fade: 64,
+  /**
+   * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
+   * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
+   */
+  fade: 24,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
@@ -315,3 +326,5 @@ export const motion = {
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;
+/** Beside the title (from 900px) the cover is as tall as the text next to it, but never lower than this. */
+export const coverBesideMin = 160;

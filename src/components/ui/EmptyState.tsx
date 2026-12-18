@@ -5,7 +5,7 @@ import { colors, spacing } from '@/theme';
 import { Button } from './Button';
 import { Text } from './Text';
 import { usePageRoom } from './pageRoom';
-import type { Drawing } from './drawings';
+import { drawingSize, type Drawing } from './drawings';
 import type { Icon } from './icons';
 
 type Props = {
@@ -28,7 +28,8 @@ type Props = {
 /**
  * Shown in place of content that isn't there (yet). It fills the room left on the page and stands in its middle, so
  * on a page (`Screen`) it is centred between the sheet's top and what floats at the bottom: it grows into the room, or on
- * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`).
+ * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`), and its drawing is pinned where the
+ * room says, the same on every tab, the words under it.
  */
 export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, text, action, inline = false }: Props) {
   // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
@@ -44,7 +45,14 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
     );
   }
   return (
-    <View style={[styles.empty, room !== null && { minHeight: room }]}>
+    <View
+      style={[
+        styles.empty,
+        room !== null && { minHeight: room.height },
+        // On a tab's own page the drawing is pinned (the same height on every tab) and the words hang under it
+        room !== null && DrawingComponent && { justifyContent: 'flex-start', paddingTop: Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) },
+      ]}
+    >
       {DrawingComponent ? (
         // A picture of what the words say: screen readers skip it
         <View style={styles.drawing} aria-hidden>

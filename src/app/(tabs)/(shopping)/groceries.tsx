@@ -26,6 +26,7 @@ import {
   useKeyboardShown,
   useLayoutReduceMotion,
   useRegisterFloatingStill,
+  useWindowWidth,
   StillLayout,
 } from '@/components/ui';
 import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
@@ -40,7 +41,7 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, motion, pagePadding, pageSide, sheetTopRoom, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
@@ -58,6 +59,7 @@ export default function GroceriesScreen() {
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
+  const width = useWindowWidth();
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
@@ -808,7 +810,9 @@ export default function GroceriesScreen() {
             goes */}
         <View>
           <Presence items={emptyCard} />
-          {list}
+          {/* The first row's box as far under the sheet's edge as the rows are from its sides: pulled up by the room
+              the row keeps above its box */}
+          <View style={{ marginTop: pageSide(width) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
         </View>
       </Screen>
       <DockedLine
