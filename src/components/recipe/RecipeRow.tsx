@@ -22,12 +22,15 @@ type Props = {
   selected?: boolean;
   /** A long press on touch, to start selecting. */
   onLongPress?: () => void;
+  /** A photo to show in place of the recipe's stored one, e.g. the catalog's sample dish. */
+  photo?: string | number;
 };
 
 /** A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo. */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress }: Props) {
+export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
   const { t } = useLanguage();
-  const photo = usePhotoUri(recipe.imagePath ?? null);
+  const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
+  const photo = givenPhoto ?? storedPhoto;
   const time = totalTime(recipe.prepTime, recipe.cookTime);
   // The source, and in a shared collection who added it, so what is what is easy to tell apart
   const source = shortSource(recipe.sourceNote);
@@ -41,7 +44,7 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
       title={recipe.title}
       description={meta}
       descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
-      media={recipe.imagePath ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
+      media={recipe.imagePath || givenPhoto !== undefined ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
       trailing={menu}

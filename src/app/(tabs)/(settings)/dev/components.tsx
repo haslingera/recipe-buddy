@@ -342,6 +342,31 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.rows')}>
+        <Specimen name="RecipeRow: every detail, then each alone (photo, time, source, rating, added by) and none">
+          <RowList
+            items={[
+              { key: 'all', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource'), rating: 4 }, photo: sampleDish, addedBy: 'Lena' },
+              { key: 'long', recipe: { title: t('catalog.longTitle'), prepTime: 75, cookTime: 50, sourceNote: t('catalog.sampleSource'), rating: 5 }, photo: sampleDish, addedByYou: true },
+              { key: 'photo', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null }, photo: sampleDish },
+              { key: 'time', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: null } },
+              { key: 'source', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: t('catalog.sampleSource') } },
+              { key: 'rating', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null, rating: 3 } },
+              { key: 'addedBy', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null }, addedBy: 'Max' },
+              { key: 'none', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null } },
+            ]}
+            keyOf={(row) => row.key}
+            renderItem={(row) => (
+              <RecipeRow
+                recipe={row.recipe}
+                photo={row.photo}
+                addedBy={row.addedBy}
+                addedByYou={row.addedByYou}
+                onPress={noop}
+                menu={<Menu size="small" tone="muted" label={t('select.rowActions', { title: row.recipe.title })} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop }]} />}
+              />
+            )}
+          />
+        </Specimen>
         <Specimen name="RowList · RecipeRow (without a photo, with a long title)">
           <RowList
             items={[
