@@ -13,7 +13,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { colors, contentWidth, pageSide, pageTopPadding, radius, sheetTopRoom, spacing } from '@/theme';
+import { colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
@@ -258,7 +258,9 @@ export function Screen({
             contentContainerStyle={[
               styles.content,
               shrinking && { paddingTop: size.top },
-              headed && { paddingTop: line.safe + line.rest }, shrinking && overflows && { minHeight: viewport + size.fold }]}
+              headed && { paddingTop: line.safe + line.rest },
+              shrinking && overflows && { minHeight: viewport + size.fold },
+            ]}
             {...pageScroll}
             {...collapsing.scrollProps}
             onScroll={nativeShrink ? nativeOnScroll : onScrollJs}
@@ -278,7 +280,8 @@ export function Screen({
                 {above}
               </View>
             ) : null}
-            <View style={[styles.sheet, { paddingTop: sheetPadTop }]}>
+            {/* Under the back-to line with nothing introducing the page (a page that is gone), the frame's room before it */}
+            <View style={[styles.sheet, { paddingTop: sheetPadTop }, headed && !introduced && { marginTop: aboveGap }]}>
               {/* On iOS it reaches on past the content's end, so the page bouncing there shows the sheet, not the frame */}
               {Platform.OS === 'ios' ? <View pointerEvents="none" style={styles.sheetBeyond} /> : null}
               <View style={columnStyle}>
@@ -298,8 +301,12 @@ export function Screen({
                 the add action is handed to the tab bar */}
             <View
               pointerEvents="box-none"
-              // Under a back-to line the title's line is that much further down than a page's first line
-              style={[styles.topLayer, headed && { top: line.safe + line.rest + topPadding - pageTopPadding(width) }]}
+              // Under a back-to line the title's line is that much further down than a page's first line, and what is on
+              // it is centred on the title's first line rather than starting with it
+              style={[
+                styles.topLayer,
+                headed && { top: line.safe + line.rest + topPadding - pageTopPadding(width) - (controlHeight - textStyles.title.lineHeight) / 2 },
+              ]}
             >
               <View pointerEvents="box-none" style={[styles.columnBox, sides]}>
                 {shrinking ? (

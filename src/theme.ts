@@ -216,10 +216,6 @@ export const floating = {
 export const controlHeight = 48;
 
 /**
- * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
- * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
- */
-/**
  * The back-to line at the top of a page deeper than a tab (`BackLine` in `Screen header`): where back leads, and once
  * the page's title has gone under it, the page's name. Measured under the safe area. See docs/design/layout.md.
  */
@@ -245,6 +241,10 @@ export const backLine = {
   stepMax: 280,
 };
 
+/**
+ * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
+ */
 export const shrinkingTitle = {
   /** Above and below the large title at rest: on a phone… */
   pad: 32,

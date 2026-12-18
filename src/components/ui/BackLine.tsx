@@ -80,6 +80,7 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing }: P
             <Button
               variant="text"
               size="small"
+              shrink
               icon={whole ? undefined : ArrowLeftIcon}
               label={step.title}
               // The nearest step is the way back; the others are read by their name
@@ -92,7 +93,7 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing }: P
         {/* Without room until it joins, so it never cuts a step at rest */}
         <Animated.View aria-hidden={!joined} pointerEvents="none" style={[styles.current, !joined && styles.currentAway, fade]}>
           {shown.length ? <Separator /> : null}
-          <Text numberOfLines={1} style={[styles.currentText, !shown.length && styles.currentFirst]}>
+          <Text numberOfLines={1} style={styles.currentText}>
             {current}
           </Text>
         </Animated.View>
@@ -123,11 +124,11 @@ const styles = StyleSheet.create({
   stepJoined: { flexShrink: 0, maxWidth: '50%' },
   step: { flexShrink: 1, minWidth: 0 },
   stepCapped: { maxWidth: backLine.stepMax },
-  separator: { marginHorizontal: -6, zIndex: 1 },
+  // As far from the step's text before it as the mock has it, and into the room of the step or name after it
+  separator: { marginStart: 1, marginEnd: -6, zIndex: 1 },
   current: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 },
   currentAway: { maxWidth: 0, overflow: 'hidden' },
   // The steps' type (a small text button's label), in the text's colour
   currentText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.text, paddingStart: stepPad, flexShrink: 1 },
-  currentFirst: { paddingStart: stepPad },
   trailing: { marginEnd: -trailingPull, flexDirection: 'row', alignItems: 'center' },
 });

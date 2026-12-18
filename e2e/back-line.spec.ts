@@ -66,8 +66,14 @@ test('a page deeper than a tab starts with the way back, and its name joins the 
   // Its way back is the list of cookbooks
   await expect(page.getByRole('button', { name: 'Back to Cookbooks' })).toBeVisible();
   await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  // Once the sheet is up (its button at its foot all in view): a click while a sheet slides makes Playwright scroll the
+  // page's frame to reach what it clicks, which moves the line out of the window
+  await expect(page.getByRole('button', { name: 'Nothing selected' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('checkbox', { name: longCurry.title }).click();
   await page.getByRole('button', { name: 'Add 1 recipe' }).click();
+  // And once it has gone again
+  await expect(page.getByRole('button', { name: 'Add 1 recipe' })).toBeHidden();
+  await page.waitForTimeout(500);
   await page.getByRole('link', { name: longCurry.title }).click();
   await expect(page).toHaveURL(/\/recipe\//);
 

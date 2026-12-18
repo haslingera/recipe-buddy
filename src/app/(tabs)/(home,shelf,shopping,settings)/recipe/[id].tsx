@@ -1,10 +1,10 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, useCompact } from '@/components/ui';
+import { EmptyState, Menu, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -84,14 +84,13 @@ export default function RecipeDetailScreen() {
   // The screen atlas can open it scrolled, the recipe's name in the line
   const [atlasScrolled] = useState(() => atlasScene('scrolled'));
 
-  if (recipe === undefined) return null;
-  // Without a recipe there is no title to stand under the line: the navigation bar's back button instead
+  // While it loads, and once it is gone, the way back is there all the same
+  if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
   if (recipe === null)
     return (
-      <>
-        <Stack.Screen options={{ headerShown: true }} />
+      <Screen floating="bar" header={{ steps: trail }}>
         <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
-      </>
+      </Screen>
     );
 
   // In a collection the account may only view, the recipe is read only
@@ -122,8 +121,6 @@ export default function RecipeDetailScreen() {
 
   return (
     <>
-      {/* The line is the page's top: the bar goes again if the recipe turned up after it was missing (options merge) */}
-      <Stack.Screen options={{ headerShown: false }} />
       <RecipeView
         recipe={shown ?? recipe}
         photo={photo}

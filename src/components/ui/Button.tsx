@@ -45,12 +45,14 @@ type Props = {
   floating?: boolean;
   /** Read out instead of the label where the label alone doesn't say what it does (“Back to Weeknight dinners” for “Weeknight dinners”). */
   accessibilityLabel?: string;
+  /** Its label gives way where the button is narrower than it, cut with … (a long step of `BackLine`). */
+  shrink?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, accessibilityLabel, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, accessibilityLabel, shrink, style, ref }: Props) {
   const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : destructive ? colors.danger : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -99,7 +101,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
         // word onto a line of its own, out of sight ("Add" for "Add cookbook"; on a full-width button "Add 1" for
         // "Add 1 recipe", which then also sat off center)
         numberOfLines={1}
-        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]}
+        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel, shrink && styles.shrinkLabel]}
         color={color}
       >
         {label}
@@ -167,8 +169,8 @@ const styles = StyleSheet.create({
   fit: { alignSelf: 'flex-start' },
   floating: { ...shadow.chip },
   wide: { alignSelf: 'stretch' },
-  // It gives way where its button is narrower than it (a long step of `BackLine`), cut with …
-  label: { fontFamily: fonts.bodyMedium, flexShrink: 1 },
+  label: { fontFamily: fonts.bodyMedium },
+  shrinkLabel: { flexShrink: 1 },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   // With a hint, the label goes left and the hint right, so a long label can't run into it

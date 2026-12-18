@@ -150,6 +150,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
           { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', scene: 'addRecipes', needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', scene: 'select', needsRecipes: true },
+          { key: 'scrolled', label: 'scrolledName', path: '/cookbook/{cookbook:weeknight}', scene: 'scrolled', data: 'many', needsRecipes: true },
           { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
         ],
       },
