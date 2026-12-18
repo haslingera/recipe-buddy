@@ -219,6 +219,32 @@ export const controlHeight = 48;
  * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
  * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
  */
+/**
+ * The back-to line at the top of a page deeper than a tab (`BackLine` in `Screen header`): where back leads, and once
+ * the page's title has gone under it, the page's name. Measured under the safe area. See docs/design/layout.md.
+ */
+export const backLine = {
+  /** Its row, as tall as a step can be pressed: on a phone this far down… */
+  top: 8,
+  /** …and from 640px. */
+  wideTop: 16,
+  row: 44,
+  /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
+  textBottom: 32,
+  /** Under the band: the title's line box on a phone… */
+  title: 9,
+  /** …and from 640px, so the title's letters are 18 / 20 under the line's. */
+  wideTitle: 11,
+  /** Or a recipe's photo, there instead of the title: on a phone… */
+  photo: 16,
+  /** …and from 640px. */
+  widePhoto: 18,
+  /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
+  trailFrom: 900,
+  /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
+  stepMax: 280,
+};
+
 export const shrinkingTitle = {
   /** Above and below the large title at rest: on a phone… */
   pad: 32,

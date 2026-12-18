@@ -915,6 +915,9 @@ const de = {
   },
   catalog: {
     timeLinkSample: 'Köcheln lassen:',
+    backLineBook: 'Unter der Woche',
+    backLineLongBook: 'Omas liebste Sonntagsgerichte für lange kalte Winterabende',
+    backLineRecipe: 'Goldenes Riesenbohnen-Curry',
     title: 'Bausteine',
     search: 'Bausteine suchen',
     browse: 'Alle Bausteine',
@@ -1927,6 +1930,9 @@ const en: Translations = {
   },
   catalog: {
     timeLinkSample: 'Simmer for',
+    backLineBook: 'Weeknight dinners',
+    backLineLongBook: 'Grandma’s favourite Sunday dishes for long cold winter evenings',
+    backLineRecipe: 'Golden butter bean curry',
     title: 'Components',
     search: 'Search components',
     browse: 'All components',
