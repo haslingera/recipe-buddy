@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dish drawings: spec mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F4F2;--frame:#E2E5E0;--surface:#fff;--track:#ECEFEB;--text:#1F2322;--muted:#5F6664;--border:#E3E6E2;--accent:#5A716C;--honey:#DFA73A;--paprika:#E0714B;--green:#5873B0}
+*{box-sizing:border-box}
+body{margin:0;background:#D9DCD6;color:var(--text);font:16px/24px "IBM Plex Sans",system-ui,sans-serif}
+.hf{font-family:"DM Sans",system-ui,sans-serif}
+.doc{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+.doc>h1{font:600 34px/40px "DM Sans";letter-spacing:-.5px;margin:0 0 8px}
+.lede{max-width:760px;color:var(--muted)}
+h2{font:600 24px/32px "DM Sans";margin:56px 0 6px}
+h2+p,.note{max-width:820px;color:var(--muted);margin:0 0 16px}
+.frames{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:13px;line-height:18px;color:var(--muted);margin-top:8px;max-width:390px}
+figcaption code{font-size:12px}
+.phone{width:390px;height:844px;background:var(--frame);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.05),0 12px 30px -16px rgba(0,0,0,.25)}
+.w768{width:768px;height:760px;border-radius:20px}
+.w1280{width:1280px;height:640px;border-radius:14px}
+.scale{transform-origin:top left}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0}
+.bigtitle{font:600 33px/40px "DM Sans";letter-spacing:-.5px}
+.tabs{position:absolute;z-index:2;background:linear-gradient(rgba(243,244,242,0),var(--bg) 30%);left:0;right:0;bottom:0;height:82px;display:flex;justify-content:center;gap:22px;align-items:center;padding-bottom:12px}
+.tab{width:64px;height:46px;border-radius:23px;display:grid;place-items:center}
+.tab.on{background:#DCDFDB}
+.ic{width:22px;height:22px;border:1.9px solid var(--muted);border-radius:6px;opacity:.75}
+/* RecipeRow (MediaRow) */
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;margin:0 20px;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.tile{width:64px;height:48px;border-radius:12px;background:var(--track);display:grid;place-items:center;overflow:hidden;flex:none}
+.tile img{width:100%;height:100%;object-fit:cover}
+.rt{flex:1;min-width:0}
+.rt .t{font:600 18px/25px "DM Sans";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt .m{font-size:14px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{width:22px;text-align:center;color:var(--text);font-weight:700;letter-spacing:1px;flex:none}
+.search{position:absolute;left:20px;right:76px;bottom:96px;height:48px;border-radius:24px;background:#fff;display:flex;align-items:center;padding:0 16px;color:#9AA09E;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.plus{position:absolute;right:20px;bottom:96px;width:48px;height:48px;border-radius:24px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:28px;font-weight:300}
+/* Recipe page */
+.cover{border-radius:18px;background:var(--track);display:grid;place-items:center}
+.stars{display:flex;gap:13px;margin-top:8px}
+.star{width:24px;height:24px}
+.facts{font-size:14px;line-height:20px;color:var(--muted)}
+.facts b{color:var(--accent);font-weight:600}
+.h{font:600 23px/32px "DM Sans"}
+.hint{font-size:14px;line-height:20px;color:var(--muted)}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid #C3C9C2;border-radius:18px;font:500 14px/20px "IBM Plex Sans"}
+.hr{height:1px;background:var(--border);margin:20px 0}
+.mark{position:absolute;outline:2px dashed var(--paprika);outline-offset:3px;border-radius:14px;pointer-events:none}
+.tag{position:absolute;background:var(--paprika);color:#fff;font:600 11px/16px "IBM Plex Sans";padding:2px 7px;border-radius:9px;white-space:nowrap}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px;background:#fff;border-radius:14px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--border)}
+th{font-weight:600;background:#F7F8F6}
+td code,li code,p code{font-size:12.5px;background:#F1F2EF;padding:1px 4px;border-radius:4px}
+.new{display:inline-block;background:#FCF6EB;color:#8A6416;font-weight:600;font-size:12px;padding:0 6px;border-radius:6px}
+.spec{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.spec div{background:#fff;border-radius:14px;padding:14px 16px;font-size:14px;line-height:20px}
+.spec b{display:block;font-family:"DM Sans";font-size:16px;margin-bottom:4px}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.set div{background:#fff;border-radius:14px;padding:10px 6px 8px;text-align:center;font-size:12px;line-height:16px;color:var(--muted)}
+.set .pair{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:6px}
+.set .cross{position:relative;width:72px;height:72px;margin:0 auto 6px;background:linear-gradient(#F1C9BA,#F1C9BA) center/1px 100% no-repeat,linear-gradient(#F1C9BA,#F1C9BA) center/100% 1px no-repeat;border:1px dashed #F1C9BA;border-radius:8px}
+.set .mini{width:64px;height:48px;border-radius:12px;background:var(--track);display:grid;place-items:center}
+.try{background:#fff;border-radius:14px;padding:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.try input{font:16px/24px "IBM Plex Sans";padding:10px 14px;border:1px solid #C3C9C2;border-radius:12px;width:min(420px,100%)}
+.try input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(90,113,108,.18)}
+ul{max-width:860px;padding-left:20px}
+li{margin:4px 0}
+</style></head><body><div class="doc">
+<div style="font:600 12px/16px 'IBM Plex Sans';letter-spacing:.08em;text-transform:uppercase;color:var(--paprika);margin-bottom:8px">Spec mock · approved December 2026</div>
+<h1>Dish drawings</h1>
+<p class="lede">A recipe without a photo shows a drawing of what it is, in both places it would show a photo: the row in every recipe list, and the cover of the recipe page. The drawing is picked from the recipe's title, then its tags; when nothing matches it is the pot. Colours as drawn in the sheet. Nothing is stored or synced: the drawing follows the title, so renaming a recipe can change it, and adding a photo replaces it.</p>
+<p class="note">References: the small spot illustrations in printed cookbooks (Ottolenghi's <i>Simple</i>, Samin Nosrat's <i>Salt Fat Acid Heat</i>), where a drawing stands in for a dish that has no photograph; handwritten recipe cards with a doodle in the corner. Behaviour from Things 3 and Apple Notes: decoration that never asks for attention or a choice.</p>
+
+<h2>1 · The recipe list</h2>
+<p>The 64×48 tile keeps exactly the look of today's chef hat: the drawing, quietened: its lines in the icon's <code>muted</code> grey, lines 1.9 like the icons, and its colour shapes, still printed down-right, in the same grey-green as the lines, only lighter (25%) and exactly inside the lines, like a filled icon, so the drawing reads as one quiet colour in two strengths, like the icon, each drawn to the same size as the chef hat (its longer side 22px, as the hat), as an icon set is, on the tile's <code>track</code> grey. The colour itself stays for the recipe page. Photos stay as they are.</p>
+<div class="frames">
+<figure><div class="phone" id="overview.list-390"></div><figcaption><b>overview.list-390</b> · English. Today the rows without a photo show the same chef hat; now bread, eggs in a pan and cake, drawn like that icon (“apple … layer cake” is a cake: a dish wins over an ingredient). The last row matches nothing: the pot.</figcaption></figure>
+<figure><div class="phone" id="overview.list-390-de"></div><figcaption><b>overview.list-390-de</b> · German. Words are matched inside compounds (Apfel<b>kuchen</b>, Käse<b>spätzle</b>, Kürbis<b>suppe</b>).</figcaption></figure>
+</div>
+<div class="frames" style="margin-top:28px">
+<figure><div style="width:1280px;height:520px;overflow:hidden;border-radius:14px" id="overview.list-1280"></div><figcaption><b>overview.list-1280</b> · the computer: the same tile, no other change.</figcaption></figure>
+</div>
+
+<h2>2 · The recipe page</h2>
+<p>Where a photo would be, the same frame (radius 18, the photo's size rules unchanged) in <code>track</code> grey, with the drawing centred: 128px across the page (phone, tablet), 96px beside the text (from 900px), lines 2.4 as in the empty states. It is decoration: hidden from screen readers, not pressable.</p>
+<div class="frames">
+<figure><div class="phone" id="recipe.bare-390"></div><figcaption><b>recipe.bare-390</b> · a recipe with only a title: 350×262, like a photo would be.</figcaption></figure>
+<figure><div class="phone" id="recipe.drawnLong-390-de"></div><figcaption><b>recipe.drawnLong-390-de</b> · long German title, with a description, rating, times. The title wraps under the cover as it does under a photo.</figcaption></figure>
+<figure><div class="phone" id="recipe.fallback-390"></div><figcaption><b>recipe.fallback-390</b> · nothing in the title or tags matches (“Overnight oats”): the pot.</figcaption></figure>
+</div>
+<div class="frames" style="margin-top:28px">
+<figure><div class="phone w768" id="recipe.bare-768"></div><figcaption><b>recipe.bare-768</b> · across the page the cover keeps the photo's banner height (280); the drawing stays 128, so the band reads as a page with a spot illustration, not a stretched picture.</figcaption></figure>
+</div>
+<div class="frames" style="margin-top:28px">
+<figure><div class="phone w1280" id="recipe.bare-1280"></div><figcaption><b>recipe.bare-1280</b> · from 900px beside the text, in the ingredients' column, as tall as the text (at least 160): drawing 96.</figcaption></figure>
+</div>
+
+<h2>3 · How a recipe gets its drawing</h2>
+<p>Words of the title are compared with each drawing's keywords (English and German); a keyword of more than 3 letters also matches at the start or end of a word (Apfel<b>kuchen</b>, <b>pizza</b>teig), one marked exact only whole (<code>bake</code>, so “baked beans” isn't a stew). A dish (cake, pasta, soup …) beats an ingredient (apple, lemon, tomato, carrot, egg, cheese), so “Lemon pasta” is pasta; a whole word beats part of one, so “Pfannkuchen” is pancakes, not a cake; and of two alike the later word wins, since a title usually names the dish last (“Chicken noodle soup” is soup). If the title finds nothing, the tags are tried the same way; then the pot. Try it:</p>
+<div class="try"><input id="q" value="Omas Apfelkuchen mit Streuseln" aria-label="A recipe title"><div id="mine" style="display:flex;gap:16px;align-items:center"></div></div>
+<p class="note" style="margin-top:16px">Unit tests for the picker: Pfannkuchen → pancakes · Flammkuchen → pizza · Chicken noodle soup → soup · Rice pudding → dessert · Apfelkuchen → cake · Käsespätzle → pasta · Zimtsterne → Christmas baking · Lemon pasta → pasta · Baked beans → pot (not stew) · Overnight oats → pot · title “Mum's special” with tag “Soup” → soup · upper case, accents and ß.</p>
+
+<h2>4 · The set, centred</h2>
+<p>All 35 as on the recipe page (over a centre cross) and as in the row tile. Each is centred optically, not by its box: its lines are put in the middle, then moved half way towards the middle of lines and colour together, since the colour printed down-right pulls the eye that way. The row's reduced version is centred the same way.</p>
+<div class="set" id="set"></div>
+
+<h2>5 · Motion</h2>
+<div class="spec">
+<div><b>No new motion</b>The drawing is part of the page from the first frame. On the recipe page the cover arrives with the page's existing <code>arrive(0, cover)</code> across the page, and beside the text (from 900px) stands still while the text arrives, exactly as a photo's frame does; in a list the row appears as it does today.</div>
+<div><b>Adding a photo</b>The photo takes the drawing's place with <code>Photo</code>'s own fade-in over the same frame (as today over the empty frame). Removing it brings the drawing back at once.</div>
+<div><b>Reduced motion</b>Nothing to reduce: no animation is added.</div>
+</div>
+
+<h2>6 · Build map</h2>
+<table>
+<tr><th>Piece</th><th>Kit component and props</th><th>New?</th><th>Atlas state</th><th>Android</th></tr>
+<tr><td>The 35 dish drawings</td><td><code>&lt;DishDrawing kind size line tone /&gt;</code> in <code>src/components/ui/dishDrawings.tsx</code>: the drawings' paths, each with its measured optical centre and its scale for the reduced version; colour offset with a <code>translate</code> transform as the empty-state drawings; hidden from screen readers by a wrapping <code>View</code> (<code>aria-hidden</code>, <code>accessibilityElementsHidden</code>, <code>importantForAccessibility="no-hide-descendants"</code>)</td><td><span class="new">new</span>, in the catalog (section “Empty state”: all 35 full over a centre cross, and reduced in a row's tile)</td><td>catalog</td><td>react-native-svg is already in the app: no native change, ships over the air. Check TalkBack skips it</td></tr>
+<tr><td><code>tone</code></td><td><code>full</code> (default): its colours, the colour shapes printed 2.5 units down-right. <code>reduced</code>: lines in <code>colors.muted</code>, the colour shapes and dots in the same grey at 25%, exactly inside the lines, scaled so the longer side is the same for every drawing</td><td><span class="new">new</span></td><td>catalog</td><td>—</td></tr>
+<tr><td>Optical centring</td><td>Measured once for each drawing, when it was copied into the kit, from this mock (lines centred, then half way to lines and colour together)</td><td><span class="new">new</span></td><td>catalog (centre cross)</td><td>—</td></tr>
+<tr><td>Picking the drawing</td><td><code>dishKind(title, tags): DishKind</code> in <code>src/lib/dishDrawing.ts</code>, pure, with unit tests (<code>scripts/dishDrawing.test.mjs</code>)</td><td><span class="new">new</span></td><td>—</td><td>No lookbehind or named groups (Hermes); words split on a plain character class</td></tr>
+<tr><td>Row tile</td><td><code>RecipeRow</code>: <code>media={photo ? &lt;Photo fill/&gt; : &lt;DishDrawing tone="reduced" size={28} line={1.9}/&gt;}</code>; <code>MediaRow</code> unchanged (its tile, <code>track</code>, radius 12)</td><td>changed</td><td><code>overview.list</code> (en, de) · a cookbook and search results use the same row</td><td>Scroll a long list on a mid-range phone: each row is one small SVG</td></tr>
+<tr><td>Recipe cover</td><td><code>RecipeView</code>: without <code>imagePath</code> the cover keeps the photo's frame, a <code>View</code> in <code>colors.track</code> with <code>radius.medium</code>, centring <code>&lt;DishDrawing size={sideBySide ? 96 : 128}/&gt;</code></td><td>changed</td><td><code>recipe.bare</code> (a title only) · <code>recipe.long</code> (the long title without a photo, en and de)</td><td>—</td></tr>
+<tr><td>Sent recipe page</td><td>Uses <code>RecipeView</code>, so it shows the drawing too</td><td>—</td><td><code>sent.bare</code>, <code>sent.long</code></td><td>—</td></tr>
+<tr><td>Docs</td><td><code>docs/features/cover-photos.md</code> (what shows without a photo), <code>docs/design/layout.md</code> (the row), this mock</td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>7 · Check on Android</h2>
+<ul>
+<li>Recipes list with photos and without: the reduced drawings sit centred in the tile; the light shapes are visible, and the list stays as calm as with the chef hat.</li>
+<li>A recipe without a photo: the coloured drawing looks centred in its cover.</li>
+<li>Scroll quickly through a long list: no stutter compared with today.</li>
+<li>A recipe without a photo: the cover is as wide as a photo would be; rotate to landscape on a tablet if at hand.</li>
+<li>TalkBack: the drawing is skipped, the row reads as before.</li>
+</ul>
+<p class="note">Not in this change: the heading font (still open), colour coding by kind (decided against: colours as drawn).</p>
+</div>
+<script>
+const PA='#E0714B',HO='#DFA73A',INK='#1F2322';
+// Each drawing: f = flat color shapes [path, color], drawn shifted; l = the lines; d = dots drawn in place [cx,cy,r,color]
+const A={
+bread:{f:[['M10 34c0-10 9-16 22-16s22 6 22 16v13a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z',HO]],l:'M10 34c0-10 9-16 22-16s22 6 22 16v13a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4zM22 27l4 6M32 25l4 6M42 27l4 6'},
+cake:{f:[['M16 24h32a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z',HO]],l:'M16 24h32a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4zM12 33h40M12 41h40M32 14c1-3 3-4 5-4',d:[[32,18,3.5,PA]]},
+muffin:{f:[['M16 34c0-9 7-14 16-14s16 5 16 14z',PA]],l:'M16 34c0-9 7-14 16-14s16 5 16 14zM18 34h28l-4 18H22zM26 34l1.5 18M32 34v18M38 34l-1.5 18'},
+cookies:{f:[['M26 17a13 13 0 1 1 0 26 13 13 0 1 1 0-26z',HO],['M40 29a11 11 0 1 1 0 22 11 11 0 1 1 0-22z',HO]],l:'M26 17a13 13 0 1 1 0 26 13 13 0 1 1 0-26zM40 29a11 11 0 1 1 0 22 11 11 0 1 1 0-22z',d:[[21,26,1.6,INK],[29,24,1.6,INK],[24,34,1.6,INK],[38,37,1.6,INK],[44,43,1.6,INK],[37,45,1.6,INK]]},
+star:{f:[['M32 10l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z',HO]],l:'M32 10l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z',d:[[32,30,1.8,PA]]},
+pie:{f:[['M10 38c2-8 12-12 22-12s20 4 22 12z',PA]],l:'M10 38c2-8 12-12 22-12s20 4 22 12M8 38h48l-4 10H12zM20 31l7 7M30 28l10 10M41 29l7 8'},
+pancakes:{f:[['M12 42h40a3.5 3.5 0 0 1 0 7H12a3.5 3.5 0 0 1 0-7z',HO],['M11 35h40a3.5 3.5 0 0 1 0 7H11a3.5 3.5 0 0 1 0-7z',HO],['M14 28h38a3.5 3.5 0 0 1 0 7H14a3.5 3.5 0 0 1 0-7z',HO]],l:'M12 42h40a3.5 3.5 0 0 1 0 7H12a3.5 3.5 0 0 1 0-7zM11 35h40a3.5 3.5 0 0 1 0 7H11a3.5 3.5 0 0 1 0-7zM14 28h38a3.5 3.5 0 0 1 0 7H14a3.5 3.5 0 0 1 0-7zM21 28c-2-4 1-7 5-6 1-4 5-5 8-3 3-2 7 0 6 3 4 0 6 4 3 6M26 25c3 1 6 1 9 0M33 15c1-2 2-3 4-3',d:[[32,18,3,PA]]},
+pizza:{f:[['M28 36L44 36A16 16 0 1 1 36 22.14z',HO],['M33 32L49 32A16 16 0 0 0 41 18.14z',HO]],l:'M28 36L44 36A16 16 0 1 1 36 22.14zM33 32L49 32A16 16 0 0 0 41 18.14zM40 36A12 12 0 1 1 34 25.61M45 32A12 12 0 0 0 39 21.61',d:[[23.5,43.8,2.6,PA],[19.5,32.9,2.6,PA],[31.1,44.5,2.2,PA],[40.8,27.5,2.4,PA]]},
+pasta:{f:[['M8 34h48a24 18 0 0 1-48 0z',PA]],l:'M8 34h48a24 18 0 0 1-48 0zM13 34c1-4 4-5 6-2s4 3 6-1 4-4 6 0 4 3 6-1 4-4 6 0 4 3 6 0 3-1 4 3M19 29c1-4 4-4 6-1s4 2 6-1 4-3 6 0',d:[[34,26,3,HO]]},
+noodles:{f:[['M8 32h48a24 20 0 0 1-48 0z',HO]],l:'M8 32h48a24 20 0 0 1-48 0zM16 32c3-4 6 0 9-3s6 0 9-3 6 0 9-3 6 0 7 2M38 8l-6 20M48 10l-10 18',d:[[24,27,4,PA]]},
+soup:{f:[['M8 30h48a24 20 0 0 1-48 0z',PA]],l:'M8 30h48a24 20 0 0 1-48 0zM24 52h16M23 22c0-3 3-4 3-7s-2-4-2-6M32 22c0-3 3-4 3-7s-2-4-2-6M41 22c0-3 3-4 3-7s-2-4-2-6'},
+stew:{f:[['M12 26h40v16a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7z',PA]],l:'M12 26h40v16a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7zM14 26c2-5 9-8 18-8s16 3 18 8M29 18v-3h6v3M8 30h4M52 30h4'},
+pot:{f:[['M12 24h38v18a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z',PA]],l:'M12 24h38v18a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM8 28h4M50 28h4M18 24v-3h26v3M28 16c0-3 2-3 2-6M36 16c0-3 2-3 2-6'},
+pan:{f:[['M24 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36z',PA]],l:'M24 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36zM41 30l16-6M11 40c2 0 3-2 5-2M31 26c2 0 3 1 5 0',d:[[18,33,4,HO],[29,40,4,HO]]},
+salad:{f: [['M9.5 41l3.5 11a4 4 0 0 0 4 3h30a4 4 0 0 0 4-3l3.5-11z', HO], ['M34 36a7 7 0 0 1 14 0z', PA]], l: 'M30.0 36.0C32.2 29.5 25.1 21.7 19.0 24.0C16.2 29.9 23.4 37.7 30.0 36.0zM28.7 34.6L23.4 28.8M34 36a7 7 0 0 1 14 0M8 36h48v5H8zM9.5 41l3.5 11a4 4 0 0 0 4 3h30a4 4 0 0 0 4-3l3.5-11z', d: []},
+rice:{f:[['M14 32c2-8 10-12 18-12s16 4 18 12z',HO]],l:'M8 32h48a24 20 0 0 1-48 0zM14 32c2-8 10-12 18-12s16 4 18 12M44 8l-8 18M52 10l-12 17'},
+curry:{f:[['M8 32h48a24 20 0 0 1-48 0z',HO]],l:'M8 32h48a24 20 0 0 1-48 0zM16 32c2-5 8-7 12-5s8-3 12 0 8 2 8 5M46 28l8-12',d:[[24,29,2.5,PA],[36,28,2.5,PA]]},
+burger:{f:[['M12 30c0-10 9-15 20-15s20 5 20 15z',HO],['M12 35h40v5H12z',PA]],l:'M12 30c0-10 9-15 20-15s20 5 20 15zM12 35h40v5H12zM12 44h40v3a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4zM12 31c4 3 6-1 10 2s6-2 10 1 6-2 10 1 6-1 10-2'},
+sandwich:{f:[['M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z',HO]],l:'M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22zM23 47V28a6 6 0 0 1 0-12h18a6 6 0 0 1 0 12v19z',d:[[29,34,1.4,INK],[35,40,1.4,INK]]},
+taco:{f:[['M10 46a22 22 0 0 1 44 0z',HO]],l:'M10 46a22 22 0 0 1 44 0zM14 40c3-6 7-6 10-2 3-5 7-5 10-1 3-5 7-5 10 0 3-3 5-3 6 0',d:[[24,34,2.5,PA],[38,33,2.5,PA]]},
+fish:{f:[['M10 32c8-10 22-12 34-4l10-8v24l-10-8c-12 8-26 6-34-4z',PA]],l:'M10 32c8-10 22-12 34-4l10-8v24l-10-8c-12 8-26 6-34-4zM26 25c2 4 2 10 0 14',d:[[18,30,1.8,INK]]},
+chicken:{f:[['M24 38c-6-8-2-22 10-24s20 8 16 18-14 12-20 8z',PA]],l:'M24 38c-6-8-2-22 10-24s20 8 16 18-14 12-20 8zM24 38L14 48M14 48a3 3 0 1 0-4-2M14 48a3 3 0 1 1 2 4'},
+steak:{f:[['M14 26c6-8 22-10 32-4s10 18 0 22-20 2-26-2-12-8-6-16z',PA]],l:'M14 26c6-8 22-10 32-4s10 18 0 22-20 2-26-2-12-8-6-16zM24 32c3-5 11-5 13 1s-6 8-10 4'},
+dumplings:{f:[['M9.0 41.0Q6.7 37.2 11.3 34.5Q11.4 30.3 17.7 29.3Q20.2 25.0 26.9 26.4Q32.0 22.9 37.1 26.4Q43.8 25.0 46.3 29.3Q52.6 30.3 52.7 34.5Q57.3 37.2 55.0 41.0C50 48 14 48 9 41z',HO]],l:'M9.0 41.0Q6.7 37.2 11.3 34.5Q11.4 30.3 17.7 29.3Q20.2 25.0 26.9 26.4Q32.0 22.9 37.1 26.4Q43.8 25.0 46.3 29.3Q52.6 30.3 52.7 34.5Q57.3 37.2 55.0 41.0C50 48 14 48 9 41zM11.3 34.5L15.6 35.8M17.7 29.3L21.1 32.1M26.9 26.4L28.4 30.6M37.1 26.4L35.6 30.6M46.3 29.3L42.9 32.1M52.7 34.5L48.4 35.8'},
+carrot:{f:[['M16 48L40 22c4-4 10 0 6 6L22 52c-3 2-8 0-6-4z',PA]],l:'M16 48L40 22c4-4 10 0 6 6L22 52c-3 2-8 0-6-4zM44 22c0-6 2-10 6-12M44 22c4-4 8-6 12-4M44 22c2-6 6-8 10-8M26 40l4 2M32 34l4 2'},
+tomato:{f:[['M32 20c-12 0-20 8-20 16s8 14 20 14 20-6 20-14-8-16-20-16z',PA]],l:'M32 20c-12 0-20 8-20 16s8 14 20 14 20-6 20-14-8-16-20-16zM25 18l7 5 7-5M32 23v-9'},
+apple:{f:[['M32 22c-6-4-18-2-18 12s10 20 18 16c8 4 18-2 18-16s-12-16-18-12z',PA]],l:'M32 22c-6-4-18-2-18 12s10 20 18 16c8 4 18-2 18-16s-12-16-18-12zM32 22c0-4 2-7 5-9M35 16c4-3 9-2 10 0-4 3-8 3-10 0z'},
+lemon:{f:[['M14 34c0-10 8-18 18-18 4 0 6-2 8-4 2 4 4 4 6 6s2 6 2 10c0 10-8 18-18 18-4 0-6 2-8 4-2-4-4-4-6-6s-2-6-2-10z',HO]],l:'M14 34c0-10 8-18 18-18 4 0 6-2 8-4 2 4 4 4 6 6s2 6 2 10c0 10-8 18-18 18-4 0-6 2-8 4-2-4-4-4-6-6s-2-6-2-10zM24 26c3-3 7-4 10-4'},
+egg:{f:[['M20 36h24c0 8-5 12-12 12s-12-4-12-12z',HO]],l:'M32 12c-7 0-12 10-12 18 0 2 0 4 1 6M43 36c1-2 1-4 1-6 0-8-5-18-12-18M20 36h24c0 8-5 12-12 12s-12-4-12-12zM26 48l-2 6h16l-2-6'},
+cheese:{f:[['M8 46L54 20v26z',HO]],l:'M8 46L54 20v26zM8 46h46M40 40a3 3 0 1 0 6 0 3 3 0 1 0-6 0M44 30a2 2 0 1 0 4 0 2 2 0 1 0-4 0M27 46a3 3 0 0 1 6 0'},
+dessert:{f:[['M20 28h24l-2 10a10 10 0 0 1-20 0z',HO]],l:'M18 20h28l-4 18a10 10 0 0 1-20 0zM20 28h24M32 48v6M24 54h16M18 20c0-4 4-6 8-4 2-4 10-4 12 0 4-2 8 0 8 4',d:[[32,13,3,PA]]},
+icecream:{f:[['M32 12a12 12 0 1 1 0 24 12 12 0 1 1 0-24z',PA],['M22 30l10 24 10-24z',HO]],l:'M20 28a12 12 0 1 1 24 0M20 28h24M22 30l10 24 10-24M27 36l9 6M37 36l-9 6'},
+coffee:{f:[['M14 26h30v12a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12z',HO]],l:'M14 26h30v12a12 12 0 0 1-12 12h-6a12 12 0 0 1-12-12zM44 30h4a5 5 0 0 1 0 10h-5M10 54h38M24 20c0-3 2-3 2-6M32 20c0-3 2-3 2-6'},
+drink:{f:[['M21 26h22l-2.6 26H23.6z',PA]],l:'M20 16h24l-3 36a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3zM21 26h22M36 22l6-14h6',d:[[22,15,4,HO]]},
+jar:{f:[['M18 22h28v26a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5z',PA]],l:'M18 22h28v26a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5zM20 12h24v7H20zM23 32h18v10H23z'}
+};
+// The empty states' own drawings
+const E={
+hat:{f:[['M20 46V38a10 10 0 0 1-2-19 14 14 0 0 1 28 0 10 10 0 0 1-2 19v8z',HO]],l:'M20 46V38a10 10 0 0 1-2-19 14 14 0 0 1 28 0 10 10 0 0 1-2 19v8zM20 40h24M27 30a1.6 1.6 0 0 1 3 0M34 30a1.6 1.6 0 0 1 3 0M29 34c2 2 4 2 6 0'},
+plate:{f:[['M28 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36z',HO]],l:'M28 18a18 18 0 1 1 0 36 18 18 0 1 1 0-36zM28 25a11 11 0 1 1 0 22 11 11 0 1 1 0-22zM44 14a8 8 0 1 1 0 16 8 8 0 1 1 0-16zM50 28l6 6'},
+books:{f:[['M12 20h9v32h-9z',PA],['M23 16h9v36h-9z',HO]],l:'M12 20h9v32h-9zM23 16h9v36h-9zM34 22h9v30h-9zM46 52l6-28 7 2-6 28zM12 26h9M23 22h9M34 28h9M8 52h44'},
+open:{f:[['M8 20c8-3 16-3 24 2v30c-8-5-16-5-24-2z',HO],['M56 20c-8-3-16-3-24 2v30c8-5 16-5 24-2z',HO]],l:'M8 20c8-3 16-3 24 2v30c-8-5-16-5-24-2zM56 20c-8-3-16-3-24 2v30c8-5 16-5 24-2zM40 21v14l3-3 3 3V20'},
+basket:{f:[['M10 28h44l-5 22a4 4 0 0 1-4 3H19a4 4 0 0 1-4-3z',HO]],l:'M10 28h44l-5 22a4 4 0 0 1-4 3H19a4 4 0 0 1-4-3zM20 28c0-10 5-16 12-16s12 6 12 16M24 34l2 12M32 34v12M40 34l-2 12',d:[[24,24,3.5,PA]]},
+note:{f:[['M16 12h26l8 8v32H16z',HO]],l:'M16 12h26l8 8v32H16zM42 12v8h8M22 28h20M22 36h20M22 44h10M44 44l10-10 3 3-10 10-4 1z'},
+envelope:{f:[['M10 28h44v24H10z',PA]],l:'M18 30V12h28v18M23 18h18M23 24h12M10 28h44v24H10zM10 28l22 14 22-14'},
+emptyenv:{f:[['M10 30h44v22H10z',PA]],l:'M10 30h44v22H10zM10 30l22-16 22 16M10 30l22 13 22-13M28 8l2 3M36 8l-2 3M32 5v4'},
+card:{f:[['M14 14h36v30l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3z',HO]],l:'M14 14h36v30l-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3-4-3zM20 22h16M20 28h24M20 34h10M44 50l4 4M50 48l2 6'},
+mugs:{f:[['M10 26h18v16a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z',PA,'rotate(12 19 36)'],['M36 26h18v16a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z',HO,'rotate(-12 45 36)']],l:'',raw:'<g transform="rotate(12 19 36)"><path d="M10 26h18v16a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6zM10 30H7a4 4 0 0 0 0 8h3"/></g><g transform="rotate(-12 45 36)"><path d="M36 26h18v16a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6zM54 30h3a4 4 0 0 1 0 8h-3"/></g><path d="M28 14l2 4M32 12v5M36 14l-2 4"/>'},
+cards:{f:[['M14 22h32v26H14z',HO]],l:'M20 16h32v26M17 19h32v26M14 22h32v26H14zM20 30h20M20 36h14',d:[[46,46,8,PA]],after:'M42 46l3 3 5-6'},
+gone:{f:[['M32 18a16 16 0 1 1 0 32 16 16 0 1 1 0-32z',HO]],l:'M32 18a16 16 0 1 1 0 32 16 16 0 1 1 0-32zM32 24a10 10 0 1 1 0 20 10 10 0 1 1 0-20zM10 16v10a3 3 0 0 0 6 0V16M13 16v34M54 16c-4 5-4 12 0 16v18'},
+spill:{f:[['M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z',PA]],l:'M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM8 30h4M46 30h4M14 22l30-8M27 16l-1-3h5l1 2'}
+};
+const svg=(a,size,sw,{mono=false}={})=>{
+ const off=size>=40?2.5:2;
+ const fills=mono?'':(a.f||[]).map(([p,c,t])=>`<path d="${p}" fill="${c}" stroke="none" transform="translate(${off} ${off})${t?' '+t:''}"/>`).join('');
+ const dots=mono?'':(a.d||[]).map(([x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="none"/>`).join('');
+ const after=a.after?`<path d="${a.after}" stroke="#fff"/>`:'';
+ const inkDots=mono?(a.d||[]).filter(d=>d[3]===INK).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}" stroke="none"/>`).join(''):'';
+ return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g>${fills}</g><g vector-effect="non-scaling-stroke">${a.l?`<path d="${a.l}" vector-effect="non-scaling-stroke"/>`:''}${a.raw?a.raw.replace(/<path /g,'<path vector-effect="non-scaling-stroke" '):''}</g>${dots}${inkDots}${after?after.replace('<path ','<path vector-effect="non-scaling-stroke" stroke-width="'+sw+'" '):''}</svg>`;
+};
+// Which words pick which drawing (English, German). Order matters only between drawings: the first match in the title wins.
+const K=[
+['bread','Bread','bread, loaf, bun, roll, focaccia, brioche · Brot, Brötchen, Zopf, Semmel','bread loaf bun roll focaccia brioche ciabatta baguette sourdough brot brötchen zopf semmel laib'],
+['cake','Cake','cake, torte, gâteau, cheesecake · Kuchen, Torte, Schichttorte','cake torte gateau gâteau cheesecake kuchen torte schichttorte'],
+['muffin','Muffins','muffin, cupcake, scone · Muffin, Küchlein','muffin cupcake scone küchlein'],
+['cookies','Cookies','cookie, biscuit, brownie, bar · Kekse, Cookies, Brownies','cookie biscuit brownie flapjack keks kekse cookies'],
+['star','Christmas baking','christmas, gingerbread, star · Plätzchen, Lebkuchen, Zimtsterne, Weihnachten','christmas gingerbread star plätzchen lebkuchen zimtstern zimtsterne vanillekipferl weihnacht weihnachten weihnachtsbäckerei'],
+['pie','Pie and tart','pie, tart, quiche, crumble, galette · Tarte, Quiche, Strudel, Crumble','pie tart quiche crumble galette strudel tarte'],
+['pancakes','Pancakes','pancake, crêpe, waffle, french toast · Pfannkuchen, Palatschinken, Waffeln, Kaiserschmarrn','pancake pancakes crepe crêpe waffle waffles pfannkuchen palatschinken waffel waffeln kaiserschmarrn eierkuchen'],
+['pizza','Pizza','pizza, flatbread, tarte flambée · Pizza, Flammkuchen','pizza flatbread flammkuchen'],
+['pasta','Pasta','pasta, spaghetti, lasagne, gnocchi · Nudeln, Spätzle','pasta spaghetti penne linguine tagliatelle lasagne lasagna gnocchi macaroni nudeln spätzle käsespätzle'],
+['noodles','Noodles and ramen','ramen, noodle soup, pho, udon, pad thai · Ramen, Asianudeln','ramen pho udon soba noodle noodles pad mie'],
+['soup','Soup','soup, broth, chowder, gazpacho · Suppe, Brühe, Eintopf','soup broth chowder gazpacho bisque suppe brühe kürbissuppe'],
+['stew','Stew and bakes','stew, casserole, chili, goulash, bake · Eintopf, Gulasch, Auflauf, Schmorgericht','stew casserole chili goulash bake= braise ragout eintopf gulasch auflauf schmor gratin'],
+['pan','Eggs in a pan','shakshuka, omelette, frittata, fried egg · Shakshuka, Omelett, Spiegelei, Rührei','shakshuka omelette omelet frittata fried scrambled omelett spiegelei rührei bauernfrühstück'],
+['salad','Salad','salad, slaw, bowl, poke · Salat','salad slaw poke salat'],
+['rice','Rice','rice, risotto, paella, fried rice, sushi · Reis, Risotto','rice risotto paella pilaf biryani sushi reis'],
+['curry','Curry','curry, dal, korma, tikka · Curry, Dal','curry dal dhal korma tikka masala'],
+['burger','Burger','burger · Burger, Frikadellen','burger burgers frikadelle frikadellen'],
+['sandwich','Sandwich and toast','sandwich, toast, bagel · Sandwich, Toast, Stulle','sandwich toast bagel panini stulle'],
+['taco','Tacos and wraps','taco, burrito, wrap, quesadilla · Tacos, Wraps','taco tacos burrito wrap wraps quesadilla fajita'],
+['fish','Fish','fish, salmon, cod, prawns, seafood · Fisch, Lachs, Forelle','fish salmon cod trout tuna prawn prawns shrimp seafood fisch lachs forelle kabeljau garnelen'],
+['chicken','Chicken','chicken, poultry, wings, turkey · Hähnchen, Huhn, Hendl, Pute','chicken poultry wings turkey hähnchen huhn hühner hendl pute'],
+['steak','Meat','steak, beef, pork, lamb, roast · Fleisch, Braten, Schnitzel, Rind','steak beef pork lamb roast schnitzel meatloaf fleisch braten rind schwein lamm'],
+['dumplings','Dumplings','dumpling, gyoza, ravioli, pierogi · Knödel, Maultaschen, Teigtaschen','dumpling dumplings gyoza ravioli pierogi knödel maultaschen teigtaschen'],
+['carrot','Vegetables','vegetables, roasted veg, carrot · Gemüse, Karotten, Möhren','vegetable vegetables veg veggie carrot carrots gemüse karotte karotten möhre möhren'],
+['tomato','Tomato and sauces','tomato, sauce, salsa, ketchup · Tomate, Soße, Sauce','tomato tomatoes sauce salsa ketchup tomate tomaten soße sauce'],
+['apple','Fruit','apple, pear, plum, berries, fruit · Apfel, Birne, Zwetschgen, Obst','apple apples pear plum berry berries fruit apfel äpfel birne zwetschge zwetschgen pflaume obst beeren'],
+['lemon','Lemon','lemon, lime, citrus, orange · Zitrone, Limette, Orange','lemon lime citrus orange zitrone zitronen limette orangen'],
+['egg','Eggs','boiled egg, eggs, breakfast · Ei, Eier, Frühstück','egg eggs breakfast ei eier frühstück'],
+['cheese','Cheese','cheese, fondue, mac and cheese · Käse, Fondue, Raclette','cheese fondue raclette käse'],
+['dessert','Desserts','pudding, mousse, trifle, tiramisu · Pudding, Creme, Nachtisch, Tiramisu','pudding mousse trifle tiramisu dessert panna parfait nachtisch creme crème'],
+['icecream','Ice cream','ice cream, gelato, sorbet · Eis, Sorbet','icecream gelato sorbet eis'],
+['coffee','Hot drinks','coffee, tea, cocoa, chai · Kaffee, Tee, Kakao','coffee tea cocoa chai latte kaffee tee kakao glühwein'],
+['drink','Cold drinks','smoothie, lemonade, juice, cocktail · Smoothie, Limonade, Saft','smoothie lemonade juice cocktail shake limonade saft bowle'],
+['jar','Jars and spreads','jam, chutney, pesto, pickles, dip · Marmelade, Pesto, Aufstrich','jam chutney pesto pickle pickles dip hummus spread marmelade konfitüre aufstrich eingelegt'],
+['pot','Anything else (the pot)','when nothing else matches','']
+];
+const words=s=>s.toLowerCase().normalize('NFC').split(/[^a-zäöüßàâçéèêëîïôûùœ]+/).filter(Boolean);
+// The ingredient-like drawings lose to a dish found anywhere in the title, so "Apfelkuchen" is a cake, not an apple
+const ingredient=new Set(['apple','lemon','tomato','carrot','egg','cheese']);
+const pick=t=>{
+ const ws=words(t);let best=null;
+ for(const w of ws)for(const [k,,,kw] of K){if(!kw)continue;for(const raw of kw.split(' ')){const ex=raw.endsWith('='),x=ex?raw.slice(0,-1):raw;const whole=w===x;if(!whole&&(ex||x.length<=3||!(w.startsWith(x)||w.endsWith(x))))continue;const rank=(ingredient.has(k)?0:2)+(whole?1:0);if(!best||rank>=best.rank)best={k,rank};}}
+ return best?best.k:'pot';
+};
+
+// Optical centring: each drawing is moved so its lines' box sits in the middle of the 64 box, nudged half way towards
+// the box of lines and colour together (the colour is printed down-right, so it pulls the drawing that way)
+const SH=new Map();
+{const m=document.createElementNS('http://www.w3.org/2000/svg','svg');m.setAttribute('width','64');m.setAttribute('height','64');m.style.cssText='position:absolute;left:-999px;top:0';document.body.appendChild(m);
+ const box=html=>{m.innerHTML=html.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');const b=m.getBBox();return b};
+ for(const k in A){const a=A[k];const l=box(svg(a,64,2.4,{mono:true}));const u=box(svg(a,64,2.4));
+  const lc=[l.x+l.width/2,l.y+l.height/2],uc=[u.x+u.width/2,u.y+u.height/2];
+  const full=[32-(lc[0]+uc[0])/2,32-(lc[1]+uc[1])/2],mono=[32-lc[0],32-lc[1]];
+  // The row's version is sized like an icon: its longer side always the same, as an icon set draws to one size
+  SH.set(a,{full,mono,lc,fit:Math.min(1.6,52/Math.max(l.width,l.height))});}
+ m.remove();}
+const svgC=(a,size,sw,o={})=>{const h=SH.get(a),[dx,dy]=h[o.mono?'mono':'full'];const cx=o.mono?h.lc[0]:32-h.full[0],cy=o.mono?h.lc[1]:32-h.full[1];const tr=o.fit?`translate(32 32) scale(${h.fit.toFixed(3)}) translate(${(-cx).toFixed(2)} ${(-cy).toFixed(2)})`:`translate(${dx.toFixed(2)} ${dy.toFixed(2)})`;let s=svg(a,size,sw,o).replace(/^(<svg[^>]*>)/,`$1<g transform="${tr}">`).replace(/<\/svg>$/,'</g></svg>');if(o.color)s=s.split('#1F2322').join(o.color);if(o.shiftPx){const off=(o.shiftPx*64/(size*(o.fit?h.fit:1))).toFixed(2);s=s.split('transform="translate(2 2)').join(`transform="translate(${off} ${off})`).split('transform="translate(2.5 2.5)').join(`transform="translate(${off} ${off})`)}if(o.tint)s=s.split('fill="#E0714B"').join(`fill="${o.color}" fill-opacity="${o.tint}"`).split('fill="#DFA73A"').join(`fill="${o.color}" fill-opacity="${o.tint}"`);return s};
+let FLAT=false;
+const tileIcon=k=>svgC(A[k],28,1.9,{fit:true,color:'#5F6664',tint:0.25,shiftPx:0.0001});
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const pickT=(t,tags=[])=>{const k=pick(t);if(k!=='pot')return k;for(const g of tags){const x=pick(g);if(x!=='pot')return x}return 'pot'};
+const photo='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><defs><radialGradient id="g" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#E9B04A"/><stop offset=".55" stop-color="#C77A2C"/><stop offset="1" stop-color="#5D3A22"/></radialGradient></defs><rect width="64" height="48" fill="#8C6A4E"/><circle cx="32" cy="24" r="22" fill="#EEE7DC"/><circle cx="32" cy="24" r="18" fill="url(#g)"/><path d="M20 18c6-4 10 2 16-2M24 28c4 3 9 1 14 4" stroke="#C2457A" stroke-width="2.5" fill="none"/><path d="M36 14l8 10M40 12l6 12" stroke="#3E6B2E" stroke-width="3"/></svg>');
+const row=(t,m,{ph=false,stars=0}={})=>`<div class="row"><div class="tile">${ph?`<img src="${photo}" alt="">`:tileIcon(pickT(t))}</div><div class="rt"><div class="t">${esc(t)}</div>${m?`<div class="m">${esc(m)}${stars?` <span style="color:var(--honey);letter-spacing:1px">${'★'.repeat(stars)}</span>`:''}</div>`:''}</div><div class="dots">···</div></div>`;
+const tabs=`<div class="tabs"><div class="tab on"><div class="ic"></div></div><div class="tab"><div class="ic"></div></div><div class="tab"><div class="ic"></div></div><div class="tab"><div class="ic"></div></div></div>`;
+const list=(title,rows,search)=>`<div style="padding:28px 20px 0" class="bigtitle">${title}</div><div class="sheet" style="top:104px;padding-top:8px">${rows}</div><div class="search">⌕&nbsp; ${search}</div><div class="plus">+</div>${tabs}`;
+const EN=[['Warm up bakery bread',''],['Shakshuka with feta','35 min · Source: www.example.com'],['Golden butter bean curry','45 min · Source: Sample recipe',{ph:true,stars:4}],['Grandma’s Sunday apple and cinnamon layer cake','2 h 5 min · Source: www.example.com'],['Lemon pasta','20 min'],['Thai green curry','30 min'],['Overnight oats','5 min']];
+const DE=[['Brot vom Bäcker aufbacken',''],['Shakshuka mit Feta','35 Min. · Quelle: www.example.com'],['Goldenes Butterbohnen-Curry','45 Min. · Quelle: Beispielrezept',{ph:true,stars:4}],['Omas Apfelkuchen mit Streuseln','1 Std. 10 Min.'],['Käsespätzle','45 Min.'],['Kürbissuppe mit Ingwer','40 Min.'],['Zimtsterne','1 Std.']];
+const $$=id=>document.getElementById(id);
+$$('overview.list-390').innerHTML=list('My recipes',EN.map(r=>row(r[0],r[1],r[2])).join(''),'Search');
+$$('overview.list-390-de').innerHTML=list('Meine Rezepte',DE.map(r=>row(r[0],r[1],r[2])).join(''),'Suchen');
+$$('overview.list-1280').innerHTML=`<div style="background:var(--frame);height:100%;position:relative"><div style="position:absolute;left:180px;top:40px" class="bigtitle">My recipes</div><div style="position:absolute;right:180px;top:40px;height:44px;padding:0 18px;border-radius:22px;background:var(--accent);color:#fff;display:flex;align-items:center;font:500 16px 'IBM Plex Sans'">+&nbsp; Add recipe</div><div class="sheet" style="top:112px"><div style="width:920px;margin:12px auto 0">${EN.slice(0,6).map(r=>row(r[0],r[1],r[2])).join('')}</div></div></div>`;
+const star=f=>`<svg class="star" viewBox="0 0 24 24" fill="${f?'#DFA73A':'none'}" stroke="${f?'#DFA73A':'#C3C9C2'}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/></svg>`;
+const stars=n=>`<div class="stars">${[0,1,2,3,4].map(i=>star(i<n)).join('')}</div>`;
+const back=`<div style="position:absolute;left:20px;top:18px;font-size:24px">←</div><div style="position:absolute;right:20px;top:16px;font-weight:700">···</div>`;
+const lower=(de)=>`<div class="h">${de?'Zutaten':'Ingredients'}</div><div class="hint">${de?'Keine Zutaten':'No ingredients'}</div><div class="hr"></div><div class="h">${de?'Zubereitung':'Preparation'}</div><div class="hint">${de?'Keine Schritte':'No steps'}</div>`;
+const recipe=(id,{t,k,desc,n=0,facts,de=false})=>{
+ const kind=k||pickT(t);
+ const head=`<div style="padding:64px 20px 0"><div class="cover" style="height:262px">${svgC(A[kind],128,2.4)}</div><div class="bigtitle" style="margin-top:16px">${esc(t)}</div>${desc?`<div style="margin-top:4px">${esc(desc)}</div>`:''}${stars(n)}<div class="facts" style="margin-top:10px">${facts}</div></div>`;
+ $$(id).innerHTML=back+head+`<div class="sheet" style="position:relative;margin-top:24px;height:900px;padding:24px 20px">${lower(de)}</div>`+tabs;
+};
+recipe('recipe.bare-390',{t:'Warm up bakery bread',facts:'In <b>Weeknight dinners</b>'});
+recipe('recipe.drawnLong-390-de',{t:'Omas Apfel-Zimt-Schichttorte mit Haselnüssen',desc:'Saftige Böden, Apfelkompott und Sahne, am Vortag gemacht.',n:5,facts:'<span style="color:var(--text)"><span style="font-weight:600">30 Min.</span> Vorbereitung, <span style="font-weight:600">1 Std. 35 Min.</span> Backen</span><br>Quelle: Omas Rezeptkarte • in <b>Sonntagsbacken</b>',de:true});
+recipe('recipe.fallback-390',{t:'Overnight oats',facts:'5 min prep'});
+// 768: across the page, banner 704x280
+$$('recipe.bare-768').innerHTML=`<div style="position:absolute;left:32px;top:18px;font-size:24px">←</div><div style="padding:80px 32px 0"><div class="cover" style="height:280px">${svgC(A.bread,128,2.4)}</div><div class="bigtitle" style="margin-top:20px">Warm up bakery bread <span style="font-size:18px;font-weight:700;vertical-align:middle;margin-left:10px">···</span></div>${stars(0)}<div class="facts" style="margin-top:10px">In <b>Weeknight dinners</b></div></div><div class="sheet" style="top:560px;padding:32px">${lower(false)}</div>`+tabs;
+// 1280: beside the text
+$$('recipe.bare-1280').innerHTML=`<div style="position:absolute;left:180px;top:20px;font-size:24px">←</div><div style="position:absolute;left:180px;top:88px;display:grid;grid-template-columns:285px 1fr;gap:32px;width:920px"><div class="cover" style="height:160px">${svgC(A.bread,96,2.4)}</div><div style="padding-top:8px"><div class="bigtitle">Warm up bakery bread <span style="font-size:18px;font-weight:700;vertical-align:middle;margin-left:12px">···</span></div>${stars(0)}<div class="facts" style="margin-top:12px">In <b>Weeknight dinners</b></div></div></div><div class="sheet" style="top:290px;padding:40px 0"><div style="width:920px;margin:0 auto;display:grid;grid-template-columns:285px 1fr;gap:32px"><div>${lower(false).split('<div class="hr"></div>')[0]}</div><div>${lower(false).split('<div class="hr"></div>')[1]}</div></div></div>`+tabs;
+// set
+$$('set').innerHTML=K.map(([k,name])=>`<div><div class="pair cross">${svgC(A[k],72,2.4)}</div><div class="pair"><div class="mini">${tileIcon(k)}</div></div>${esc(name)}</div>`).join('');
+// try
+const upd=()=>{const t=$$('q').value.trim()||'Untitled recipe';const k=pickT(t);$$('mine').innerHTML=`<div class="tile">${tileIcon(k)}</div><div class="cover" style="width:128px;height:96px">${svgC(A[k],80,2.4)}</div><div class="hint">${esc(K.find(x=>x[0]===k)[1])}</div>`};
+$$('q').addEventListener('input',upd);upd();
+</script></body></html>
