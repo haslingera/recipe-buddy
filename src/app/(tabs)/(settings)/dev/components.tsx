@@ -107,6 +107,8 @@ import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
 import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
+import { DishDrawing } from '@/components/ui/dishDrawings';
+import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { confirmDestructive } from '@/lib/confirm';
@@ -880,6 +882,29 @@ function Catalog() {
               <View key={name} style={styles.drawingItem}>
                 <DrawingComponent />
                 <Text variant="hint">{name.replace(/Drawing$/, '')}</Text>
+              </View>
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="DishDrawing (dishDrawings.tsx; a recipe without a photo): full on the recipe page, over a centre cross to check it sits in the middle by eye; tone reduced in a row's tile">
+          <View style={styles.drawingRow}>
+            {dishKinds.map((kind) => (
+              <View key={kind} style={styles.drawingItem}>
+                <View style={styles.dishCross}>
+                  <View style={styles.dishCrossH} />
+                  <View style={styles.dishCrossV} />
+                  <DishDrawing kind={kind} size={dishCrossSize} />
+                </View>
+                <Text variant="hint">{kind}</Text>
+              </View>
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="MediaRow · DishDrawing tone reduced (a recipe row without a photo)">
+          <View style={styles.dishRows}>
+            {dishKinds.map((kind) => (
+              <View key={kind} style={styles.dishRow}>
+                <MediaRow title={kind} media={<DishDrawing kind={kind} size={28} line={1.9} tone="reduced" />} onPress={noop} />
               </View>
             ))}
           </View>
@@ -1728,7 +1753,15 @@ function ShrinkingTitleSpecimens() {
   );
 }
 
+/** The dish drawings over their centre cross, as big as on a recipe page beside the text. */
+const dishCrossSize = 96;
+
 const styles = StyleSheet.create({
+  dishCross: { width: dishCrossSize, height: dishCrossSize, alignItems: 'center', justifyContent: 'center' },
+  dishCrossH: { position: 'absolute', left: 0, right: 0, top: dishCrossSize / 2, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+  dishCrossV: { position: 'absolute', top: 0, bottom: 0, left: dishCrossSize / 2, width: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+  dishRows: { flexDirection: 'row', flexWrap: 'wrap' },
+  dishRow: { width: 220 },
   // A column as narrow as a small phone's, so a long label wraps
   narrow: { maxWidth: 300 },
   rowButtons: { flexDirection: 'row', gap: 2 },
