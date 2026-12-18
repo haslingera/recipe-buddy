@@ -89,10 +89,6 @@
 .text-cook-take-large { font-family: 'IBMPlexSans_400Regular', 'IBM Plex Sans', sans-serif; font-size: 19px; line-height: 28px; color: #1F2322; }
 .text-error { font-family: 'IBMPlexSans_600SemiBold', 'IBM Plex Sans', sans-serif; font-size: 15px; line-height: 22px; color: #B23A48; }
 /* Easing: things arriving ease out, leaving ease in, rooms opening and closing ease in and out (docs/design/motion.md). */
-html, body { height: 100%; overflow: clip; overscroll-behavior: none; background-color: rgb(243, 244, 242); }
-@supports (-webkit-touch-callout: none) {
-  body { position: fixed; left: 0px; right: 0px; top: var(--visible-top, 0px); height: var(--visible-height, 100%); }
-}
 [role="switch"], [role="checkbox"], [role="radio"], [role="button"], [role="menuitem"] { user-select: none; }
 :focus-visible { outline: rgb(90, 113, 108) solid 2.5px; outline-offset: 3px; }
 [data-hover-row="pill"] > [role="checkbox"]:focus-visible { outline: none; }
@@ -126,8 +122,6 @@ textarea[data-list-line="true"]:focus-visible, textarea[data-list-line="true"]:h
 [data-field-frame="true"]:has(textarea[aria-invalid="true"]) { border-color: rgb(90, 113, 108) !important; }
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]):has(:is(input, textarea):focus-visible) { box-shadow: rgba(90, 113, 108, 0.2) 0px 0px 0px 4px; border-color: rgb(90, 113, 108) !important; }
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea), :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):hover, :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):focus-visible { border-color: transparent !important; box-shadow: none !important; }
-#root, body, html { height: 100%; }
-body { overflow: hidden; }
 #root { display: flex; }
 [stylesheet-group="0"] { }
 body { margin: 0px; }

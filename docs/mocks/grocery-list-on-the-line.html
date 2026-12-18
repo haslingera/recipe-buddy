@@ -86,10 +86,6 @@
 .text-cook-take-large { font-family: 'SourceSans3_400Regular', 'Source Sans 3', sans-serif; font-size: 19px; line-height: 27px; color: #2A1D16; }
 .text-error { font-family: 'SourceSans3_600SemiBold', 'Source Sans 3', sans-serif; font-size: 15px; line-height: 21px; color: #B23F25; }
 /* Easing: things arriving ease out, leaving ease in, rooms opening and closing ease in and out (docs/design/motion.md). */
-html, body { height: 100%; overflow: clip; overscroll-behavior: none; background-color: rgb(245, 237, 224); }
-@supports (-webkit-touch-callout: none) {
-  body { position: fixed; left: 0px; right: 0px; top: var(--visible-top, 0px); height: var(--visible-height, 100%); }
-}
 [role="switch"], [role="checkbox"], [role="radio"], [role="button"], [role="menuitem"] { user-select: none; }
 :focus-visible { outline: rgb(178, 63, 37) solid 2.5px; outline-offset: 3px; }
 [data-hover-row="pill"] > [role="checkbox"]:focus-visible { outline: none; }
@@ -119,8 +115,6 @@ textarea[data-list-line="true"]:focus-visible, textarea[data-list-line="true"]:h
 [data-field-frame="true"]:has(textarea[aria-invalid="true"]) { border-color: rgb(178, 63, 37) !important; }
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]):has(:is(input, textarea):focus-visible) { box-shadow: rgba(178, 63, 37, 0.2) 0px 0px 0px 4px; border-color: rgb(178, 63, 37) !important; }
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea), :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):hover, :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):focus-visible { border-color: transparent !important; box-shadow: none !important; }
-#root, body, html { height: 100%; }
-body { overflow: hidden; }
 #root { display: flex; }
 [stylesheet-group="0"] { }
 body { margin: 0px; }
