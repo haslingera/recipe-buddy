@@ -96,8 +96,11 @@ the floating controls on a phone too (Android test app, installed from an EAS bu
 - **Screen atlas** (`/dev/screens`, Settings › Development › Screens, web only): every screen in its states at phone,
   tablet and computer width, with none, some or many recipes, and in German and English. Signed in, shared and two sets
   need test login (previews); elsewhere every frame shows the app signed out.
+- **Dev panel** (⇧D on any page, web only): the page beside a panel of everything it can be switched to (its knobs:
+  no photo, nutrition being worked out, a timer running …, several at once), the recipes, the width, the language and
+  reduced motion, like a browser's developer tools. The line between drags, so the page is tried at every width.
 
-Both show in local development, pull request previews and at `https://recipe-buddy--dev.expo.app`, not on production.
+All three show in local development, pull request previews and at `https://recipe-buddy--dev.expo.app`, not on production.
 Every pull request gets a preview link as a comment.
 
 ## Several accounts (web)

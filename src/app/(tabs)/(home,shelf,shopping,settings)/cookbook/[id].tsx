@@ -30,7 +30,7 @@ import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/
 import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { addedByName, addedByYou, homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
@@ -55,9 +55,13 @@ export default function CookbookScreen() {
   const translated = useShownRecipes(stored);
   const everyRecipe = useMemo(() => translated ?? [], [translated]);
   const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
-  const [adding, setAdding] = useState(() => atlasScene('addRecipes'));
-  // The atlas shows the toast after adding, and keeps it there
-  const [added, setAdded] = useState(() => (atlasScene('added') ? 1 : 0));
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts)
+  const knobs = useKnobs('cookbook');
+  const [adding, setAdding] = useState(false);
+  useOnKnob(knobs.sheet, (value) => setAdding(value === 'addRecipes'));
+  // Switched to the toast after adding, which then stays
+  const [added, setAdded] = useState(0);
+  useOnKnob(knobs.added, (value) => setAdded(value === 'one' ? 1 : value === 'several' ? 3 : 0));
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -76,9 +80,7 @@ export default function CookbookScreen() {
   }, [recipes, query]);
   // Selecting several recipes: only where there is more than one to choose from
   const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
-  // The atlas opens it with two recipes selected
-  const [atlasSelect] = useState(() => atlasScene('select'));
-  const selection = useSelection(ids, atlasSelect);
+  const selection = useSelection(ids, knobs.selecting === 'several');
   const selected = selection.selected;
   const several = ids.length > 1;
   const actions = useRecipeActions({ list: true, cookbook, onSelect: several ? selection.start : undefined });

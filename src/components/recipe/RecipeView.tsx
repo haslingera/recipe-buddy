@@ -5,13 +5,13 @@ import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
-import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
+import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
 import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useOnKnob } from '@/lib/knobs';
 import { useCookingProgress } from '@/lib/cookingProgress';
 import { formatAmount, formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
@@ -41,8 +41,8 @@ export type RecipeMine = {
 
 type Props = {
   recipe: Recipe;
-  /** Where the cover photo loads from, once it is known. */
-  photo: string | null;
+  /** Where the cover photo loads from, once it is known (or a bundled one, the photo knob's sample). */
+  photo: string | number | null;
   /** The person's own rating and notes; without it (a recipe someone sent) there are none. */
   mine?: RecipeMine;
   /** A block above everything else, like the note on a recipe someone sent. */
@@ -82,6 +82,8 @@ type Props = {
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
+  /** The recipe page's knobs (src/lib/knobs.ts): cooking mode, a timer, writing a note, the grocery sheet. */
+  knobs?: Readonly<Record<string, string | undefined>>;
 };
 
 /**
@@ -89,7 +91,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey, nutrition }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey, nutrition, knobs = noKnobs }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -103,8 +105,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [toast, setToast] = useState(false);
   // What the toast says: what was copied, or what went on the grocery list
   const [toastText, setToastText] = useState<{ title: string; text: string }>({ title: '', text: '' });
-  // The screen atlas can open it with the grocery sheet open (see src/lib/atlas/frame.web.ts)
-  const [shopping, setShopping] = useState(() => atlasScene('groceries'));
+  const [shopping, setShopping] = useState(false);
+  useOnKnob(knobs.sheet, (value) => setShopping(value === 'groceries'));
   useEffect(() => {
     if (!copies) return;
     const button = setTimeout(() => setCopied(false), 2000);
@@ -120,13 +122,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     version ?? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null });
   // Cooking mode, the ticked ingredients and the servings: kept for a while on the recipe page, and started over once
   // the recipe has been edited (they were made for what it was)
-  // The screen atlas can open it cooking, or with a timer
-  const atlasTimer = useAtlasTimer(recipe, Boolean(progressKey));
-  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, {
-    cooking: atlasScene('cooking') || atlasScene('cookingTicked') || atlasTimer,
-    // The atlas: the first ingredients ticked off, as halfway through cooking
-    ticks: atlasScene('cookingTicked') ? { 0: true, 1: true, 3: true } : undefined,
-  });
+  // Switched to cooking, some ingredients ticked off (as halfway through) or with a timer, from the knobs
+  const knobTimer = useKnobTimer(recipe, progressKey ? knobs.timer : undefined);
+  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: knobTimer });
   const { ticks, servings, cooking } = progress;
   const setCooking = (value: boolean) => change({ cooking: value });
   // This recipe's timers, one per step at most
@@ -140,7 +138,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
-  const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
+  const [writingNotes, setWritingNotes] = useState(false);
+  useOnKnob(knobs.notes, (value) => setWritingNotes(value === 'writing'));
+  // Cooking mode switched from the knobs, after which the switch is the person's again; a timer needs it on
+  const cookingKnob = knobs.cooking ?? (knobs.timer ? 'on' : undefined);
+  useEffect(() => {
+    if (!cookingKnob) return;
+    change({ cooking: cookingKnob !== 'off', ticks: cookingKnob === 'ticked' ? { 0: true, 1: true, 3: true } : {} });
+    // Only when the knob is switched
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cookingKnob]);
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
@@ -705,3 +712,5 @@ const styles = StyleSheet.create({
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s },
 });
+
+const noKnobs: Readonly<Record<string, string | undefined>> = {};

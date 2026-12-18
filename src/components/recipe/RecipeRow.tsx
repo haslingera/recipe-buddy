@@ -5,7 +5,10 @@ import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { shortSource } from '@/lib/source';
 import { formatMinutes, totalTime } from '@/lib/format';
+import { useKnobs } from '@/lib/knobs';
 import type { Recipe } from '@/types/recipe';
+
+import sampleDish from '../../../assets/samples/dish.jpg';
 
 type Props = {
   recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath' | 'rating'>>;
@@ -27,8 +30,19 @@ type Props = {
 };
 
 /** A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo. */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
+export function RecipeRow(props: Props) {
   const { t } = useLanguage();
+  const {
+    recipe,
+    place,
+    addedBy,
+    addedByYou = false,
+    onPress,
+    menu,
+    selected,
+    onLongPress,
+    photo: givenPhoto,
+  } = withKnobs(props, useKnobs('recipeRow'), t);
   const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
   const photo = givenPhoto ?? storedPhoto;
   const time = totalTime(recipe.prepTime, recipe.cookTime);
@@ -44,7 +58,9 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
       title={recipe.title}
       description={meta}
       descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
-      media={recipe.imagePath || givenPhoto !== undefined ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
+      media={
+        recipe.imagePath || givenPhoto !== undefined ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined
+      }
       onPress={onPress}
       onLongPress={onLongPress}
       trailing={menu}
@@ -52,4 +68,33 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
       selected={selected}
     />
   );
+}
+
+/**
+ * The row as its knobs (src/lib/knobs.ts) switch it: each detail shown (with a made-up value where the recipe has none) or
+ * hidden, and the title long. Unchanged where nothing is switched.
+ */
+function withKnobs(props: Props, knobs: Readonly<Record<string, string | undefined>>, t: ReturnType<typeof useLanguage>['t']): Props {
+  if (!Object.keys(knobs).length) return props;
+  const recipe = { ...props.recipe };
+  let { photo, addedBy, addedByYou } = props;
+  const pick = (key: string) => knobs[key];
+  if (pick('photo') === 'show' && !recipe.imagePath && photo === undefined) photo = sampleDish;
+  if (pick('photo') === 'hide') {
+    recipe.imagePath = null;
+    photo = undefined;
+  }
+  if (pick('time') === 'show' && totalTime(recipe.prepTime, recipe.cookTime) === null) recipe.cookTime = 35;
+  if (pick('time') === 'hide') recipe.prepTime = recipe.cookTime = null;
+  if (pick('source') === 'show' && !recipe.sourceNote) recipe.sourceNote = t('catalog.sampleSource');
+  if (pick('source') === 'hide') recipe.sourceNote = null;
+  if (pick('rating') === 'show' && !recipe.rating) recipe.rating = 4;
+  if (pick('rating') === 'hide') recipe.rating = null;
+  if (pick('addedBy') === 'show' && !addedBy && !addedByYou) addedBy = 'Lena';
+  if (pick('addedBy') === 'hide') {
+    addedBy = null;
+    addedByYou = false;
+  }
+  if (pick('title') === 'long') recipe.title = t('catalog.longTitle');
+  return { ...props, recipe, photo, addedBy, addedByYou };
 }

@@ -145,7 +145,6 @@ export default function ScreenAtlas() {
     login: loginOn ? '1' : '0',
     v: String(reloads),
   });
-  if (state?.scene) params.set('atlasScene', state.scene);
   if (state?.scroll) params.set('atlasScroll', state.scroll);
   const frameUrl = `/dev/frame?${params.toString()}`;
 

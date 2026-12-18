@@ -9,7 +9,7 @@ import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { pagePhotosFromFiles } from '@/lib/pagePhotos';
 import { allTags } from '@/lib/tags';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
@@ -31,9 +31,13 @@ export default function FromPhotoScreen() {
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
   useEffect(() => clearPendingPhotos, []);
   const [choosing, setChoosing] = useState(false);
-  // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
-  const [busy, setBusy] = useState(() => atlasScene('photoReading'));
-  const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  // Switched to reading, or to nothing found, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('fromPhoto').reading, (value) => {
+    setBusy(value === 'busy');
+    setProblem(value === 'noRecipe' ? 'no_recipe_in_photo' : null);
+  });
   const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
 
