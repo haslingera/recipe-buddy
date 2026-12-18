@@ -11,7 +11,7 @@ import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
 import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
 import { confirmDestructive } from '@/lib/confirm';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs } from '@/lib/knobs';
 import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
 import { exportRecipes } from '@/lib/recipeFiles/importRecipes';
@@ -27,6 +27,7 @@ import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const { t, language, preference, setPreference } = useLanguage();
+  const titleKnob = useKnobs('settings').title;
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const unitSystem = useUnitSystem();
@@ -43,8 +44,10 @@ export default function SettingsScreen() {
     ...languages.map((language) => ({ value: language, label: languageNames[language] })),
   ];
 
+  // Switched to its title shrunk (the page scrolled down) from the dev panel or the screen atlas (src/lib/knobs.ts),
+  // which opens the page again so it starts that way
   return (
-    <Screen floating="bar" shrinkingTitle={{ title: t('settings.title'), startShrunk: atlasScene('shrunk') }}>
+    <Screen key={titleKnob ?? 'real'} floating="bar" shrinkingTitle={{ title: t('settings.title'), startShrunk: titleKnob === 'shrunk' }}>
       <AccountSection />
       <SharingSection />
 

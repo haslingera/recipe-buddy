@@ -2,6 +2,7 @@
 // Keep it up to date in the same pull request as the change (CLAUDE.md, UI kit rule 7): a new screen, and any new state
 // that changes a screen's layout (an empty state, an error, a sheet), goes in here. `npm test` checks that every route
 // in src/app has a screen here, but it can't see a missing state.
+import type { Knob } from '@/lib/knobs';
 
 /**
  * Where a state opens. `{recipe:full}` and `{cookbook:weeknight}` stand for a made-up recipe or cookbook of the frame's
@@ -12,8 +13,11 @@ export type AtlasState = {
   /** Translation key under `atlas.state`. */
   label: string;
   path: string;
-  /** A state the screen shows without having to bring it about (an error, an open sheet), see `atlasScene`. */
-  scene?: string;
+  /**
+   * The screen's knobs as this state sets them (see `knobs` on the screen); the rest are real. A component's knob is
+   * written with its owner, `recipeForm.sheet`.
+   */
+  knobs?: Record<string, string>;
   /** Opens at the end of the page (a band under a long recipe), or at its start (a page that opens at its end, scrolled up). */
   scroll?: 'end' | 'start';
   /** Shown with this much made-up data, whatever is chosen (a long grocery list, a short one, an empty one). */
@@ -30,7 +34,11 @@ export type AtlasState = {
   needsTestLogin?: boolean;
 };
 
-export type AtlasScreen = { key: string; route: string; states: AtlasState[] };
+/**
+ * A screen, the states that change its layout, and its knobs: what it can be switched to on the page itself (the dev
+ * overlay, src/lib/knobs.ts), every state and variant it has. A state is a named set of knobs (`knobs` on the state).
+ */
+export type AtlasScreen = { key: string; route: string; states: AtlasState[]; knobs?: Knob[] };
 export type AtlasGroup = { key: string; screens: AtlasScreen[] };
 
 export const atlasGroups: AtlasGroup[] = [
@@ -40,12 +48,17 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'overview',
         route: 'index',
+        knobs: [
+          { key: 'search', options: ['typing', 'noMatch'] },
+          { key: 'selecting', options: ['several'] },
+          { key: 'links', options: ['waiting'] },
+        ],
         states: [
           { key: 'list', label: 'list', path: '/' },
-          { key: 'queued', label: 'queuedLinks', path: '/', scene: 'queued' },
-          { key: 'search', label: 'search', path: '/', scene: 'search', needsRecipes: true },
-          { key: 'noMatch', label: 'noMatch', path: '/', scene: 'noMatch', needsRecipes: true },
-          { key: 'selecting', label: 'selecting', path: '/', scene: 'select', needsRecipes: true },
+          { key: 'queued', label: 'queuedLinks', path: '/', knobs: { links: 'waiting' } },
+          { key: 'search', label: 'search', path: '/', knobs: { search: 'typing' }, needsRecipes: true },
+          { key: 'noMatch', label: 'noMatch', path: '/', knobs: { search: 'noMatch' }, needsRecipes: true },
+          { key: 'selecting', label: 'selecting', path: '/', knobs: { selecting: 'several' }, needsRecipes: true },
         ],
       },
     ],
@@ -56,22 +69,24 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'add',
         route: 'add',
+        knobs: [{ key: 'link', options: ['busy', 'noRecipe', 'offline', 'copied'] }],
         states: [
           { key: 'start', label: 'start', path: '/add' },
-          { key: 'linkBusy', label: 'linkBusy', path: '/add', scene: 'linkBusy' },
-          { key: 'linkNoRecipe', label: 'linkNoRecipe', path: '/add', scene: 'linkNoRecipe' },
-          { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
-          { key: 'copiedLink', label: 'copiedLink', path: '/add', scene: 'copiedLink' },
+          { key: 'linkBusy', label: 'linkBusy', path: '/add', knobs: { link: 'busy' } },
+          { key: 'linkNoRecipe', label: 'linkNoRecipe', path: '/add', knobs: { link: 'noRecipe' } },
+          { key: 'linkOffline', label: 'linkOffline', path: '/add', knobs: { link: 'offline' } },
+          { key: 'copiedLink', label: 'copiedLink', path: '/add', knobs: { link: 'copied' } },
         ],
       },
       {
         key: 'fromPhoto',
         route: 'from-photo',
+        knobs: [{ key: 'reading', options: ['busy', 'noRecipe'] }],
         states: [
           { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
           { key: 'full', label: 'fourPhotos', path: '/from-photo', photos: 4 },
-          { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, scene: 'photoReading' },
-          { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, scene: 'photoNoRecipe' },
+          { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, knobs: { reading: 'busy' } },
+          { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, knobs: { reading: 'noRecipe' } },
         ],
       },
       {
@@ -92,27 +107,42 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'recipe',
         route: 'recipe/[id]',
+        knobs: [
+          { key: 'photo', options: ['none', 'photo'], group: 'content' },
+          { key: 'title', options: ['long'], group: 'content' },
+          { key: 'description', options: ['none', 'long'], group: 'content' },
+          { key: 'rating', options: ['none', 'rated'], group: 'content' },
+          { key: 'notes', options: ['none', 'long', 'writing'], group: 'content' },
+          { key: 'ingredients', options: ['none', 'many'], group: 'content' },
+          { key: 'steps', options: ['none', 'many'], group: 'content' },
+          { key: 'nutrition', options: ['none', 'working', 'page', 'estimate', 'perIngredient'], group: 'loading' },
+          { key: 'translation', options: ['translating', 'translated'], group: 'loading' },
+          { key: 'cooking', options: ['off', 'on', 'ticked'], group: 'cooking' },
+          { key: 'timer', options: ['running', 'up', 'chip', 'several'], group: 'cooking' },
+          { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'groceries'], group: 'overlays' },
+          { key: 'page', options: ['gone'], group: 'overlays' },
+        ],
         states: [
           { key: 'full', label: 'recipeFull', path: '/recipe/{recipe:full}', needsRecipes: true },
           { key: 'bare', label: 'recipeBare', path: '/recipe/{recipe:bare}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/{recipe:long}', needsRecipes: true },
           { key: 'pot', label: 'recipePot', path: '/recipe/{recipe:plain}', needsRecipes: true },
-          { key: 'cooking', label: 'cooking', path: '/recipe/{recipe:long}', scene: 'cooking', needsRecipes: true },
-          { key: 'cookingTicked', label: 'cookingTicked', path: '/recipe/{recipe:long}', scene: 'cookingTicked', needsRecipes: true },
-          { key: 'timer', label: 'timer', path: '/recipe/{recipe:long}', scene: 'timer', needsRecipes: true },
-          { key: 'timerUp', label: 'timerUp', path: '/recipe/{recipe:long}', scene: 'timerUp', needsRecipes: true },
-          { key: 'timerChip', label: 'timerChip', path: '/recipe/{recipe:long}', scene: 'timerChip', needsRecipes: true },
-          { key: 'timerChips', label: 'timerChips', path: '/recipe/{recipe:long}', scene: 'timerChips', needsRecipes: true },
+          { key: 'cooking', label: 'cooking', path: '/recipe/{recipe:long}', knobs: { cooking: 'on' }, needsRecipes: true },
+          { key: 'cookingTicked', label: 'cookingTicked', path: '/recipe/{recipe:long}', knobs: { cooking: 'ticked' }, needsRecipes: true },
+          { key: 'timer', label: 'timer', path: '/recipe/{recipe:long}', knobs: { timer: 'running' }, needsRecipes: true },
+          { key: 'timerUp', label: 'timerUp', path: '/recipe/{recipe:long}', knobs: { timer: 'up' }, needsRecipes: true },
+          { key: 'timerChip', label: 'timerChip', path: '/recipe/{recipe:long}', knobs: { timer: 'chip' }, needsRecipes: true },
+          { key: 'timerChips', label: 'timerChips', path: '/recipe/{recipe:long}', knobs: { timer: 'several' }, needsRecipes: true },
           { key: 'nutritionFromPage', label: 'nutritionFromPage', path: '/recipe/{recipe:shakshuka}', needsRecipes: true },
-          { key: 'nutritionPerIngredient', label: 'nutritionPerIngredient', path: '/recipe/{recipe:full}', scene: 'nutritionPerIngredient', needsRecipes: true },
-          { key: 'nutritionWorking', label: 'nutritionWorking', path: '/recipe/{recipe:full}', scene: 'nutritionWorking', needsRecipes: true },
-          { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', scene: 'translating', needsRecipes: true },
-          { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', scene: 'translated', needsRecipes: true },
-          { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', scene: 'notes', needsRecipes: true },
-          { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', scene: 'cookbooks', needsRecipes: true },
-          { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', scene: 'send', needsRecipes: true, needsAccount: true },
-          { key: 'delete', label: 'deleteSheet', path: '/recipe/{recipe:full}', scene: 'delete', needsRecipes: true },
-          { key: 'groceries', label: 'grocerySheet', path: '/recipe/{recipe:full}', scene: 'groceries', needsRecipes: true },
+          { key: 'nutritionPerIngredient', label: 'nutritionPerIngredient', path: '/recipe/{recipe:full}', knobs: { nutrition: 'perIngredient' }, needsRecipes: true },
+          { key: 'nutritionWorking', label: 'nutritionWorking', path: '/recipe/{recipe:full}', knobs: { nutrition: 'working' }, needsRecipes: true },
+          { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', knobs: { translation: 'translating' }, needsRecipes: true },
+          { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', knobs: { translation: 'translated' }, needsRecipes: true },
+          { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', knobs: { notes: 'writing' }, needsRecipes: true },
+          { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'cookbooks' }, needsRecipes: true },
+          { key: 'send', label: 'sendSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'send' }, needsRecipes: true, needsAccount: true },
+          { key: 'delete', label: 'deleteSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'delete' }, needsRecipes: true },
+          { key: 'groceries', label: 'grocerySheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'groceries' }, needsRecipes: true },
           { key: 'gone', label: 'recipeGone', path: '/recipe/gone' },
         ],
       },
@@ -122,7 +152,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'full', label: 'recipeFull', path: '/recipe/edit/{recipe:full}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/edit/{recipe:long}', needsRecipes: true },
-          { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', scene: 'unsaved', needsRecipes: true },
+          { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', knobs: { 'recipeForm.sheet': 'unsaved' }, needsRecipes: true },
         ],
       },
     ],
@@ -133,23 +163,32 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'cookbooks',
         route: 'cookbooks',
+        knobs: [
+          { key: 'search', options: ['typing', 'noMatch'] },
+          { key: 'selecting', options: ['several', 'deleting'] },
+        ],
         states: [
           { key: 'list', label: 'list', path: '/cookbooks' },
-          { key: 'selecting', label: 'selecting', path: '/cookbooks', scene: 'select' },
-          { key: 'search', label: 'search', path: '/cookbooks', scene: 'search' },
-          { key: 'noMatch', label: 'noMatch', path: '/cookbooks', scene: 'noMatch' },
-          { key: 'deleteSeveral', label: 'deleteCookbooks', path: '/cookbooks', scene: 'deleteSeveral' },
+          { key: 'selecting', label: 'selecting', path: '/cookbooks', knobs: { selecting: 'several' } },
+          { key: 'search', label: 'search', path: '/cookbooks', knobs: { search: 'typing' } },
+          { key: 'noMatch', label: 'noMatch', path: '/cookbooks', knobs: { search: 'noMatch' } },
+          { key: 'deleteSeveral', label: 'deleteCookbooks', path: '/cookbooks', knobs: { selecting: 'deleting' } },
         ],
       },
       {
         key: 'cookbook',
         route: 'cookbook/[id]',
+        knobs: [
+          { key: 'selecting', options: ['several'] },
+          { key: 'sheet', options: ['addRecipes'] },
+          { key: 'added', options: ['one', 'several'] },
+        ],
         states: [
           { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
-          { key: 'added', label: 'cookbookAdded', path: '/cookbook/{cookbook:weeknight}', scene: 'added', needsRecipes: true },
+          { key: 'added', label: 'cookbookAdded', path: '/cookbook/{cookbook:weeknight}', knobs: { added: 'one' }, needsRecipes: true },
           { key: 'empty', label: 'cookbookEmpty', path: '/cookbook/{cookbook:empty}', needsRecipes: true },
-          { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', scene: 'addRecipes', needsRecipes: true },
-          { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', scene: 'select', needsRecipes: true },
+          { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', knobs: { sheet: 'addRecipes' }, needsRecipes: true },
+          { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', knobs: { selecting: 'several' }, needsRecipes: true },
           { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
         ],
       },
@@ -161,25 +200,30 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'groceries',
         route: 'groceries',
+        knobs: [
+          { key: 'line', options: ['typing', 'onList'] },
+          { key: 'ticked', options: ['open'] },
+          { key: 'row', options: ['crossedOff', 'removed', 'allTicked', 'editing', 'inserting', 'swipe', 'swipeReady'] },
+        ],
         states: [
           // With no recipes the list is empty too
           { key: 'list', label: 'groceriesList', path: '/groceries' },
           { key: 'empty', label: 'groceriesEmpty', path: '/groceries', data: 'none' },
-          { key: 'typing', label: 'groceriesTyping', path: '/groceries', scene: 'typing' },
-          { key: 'onList', label: 'groceriesOnList', path: '/groceries', scene: 'onList' },
-          { key: 'editing', label: 'groceriesEditing', path: '/groceries', scene: 'editing' },
+          { key: 'typing', label: 'groceriesTyping', path: '/groceries', knobs: { line: 'typing' } },
+          { key: 'onList', label: 'groceriesOnList', path: '/groceries', knobs: { line: 'onList' } },
+          { key: 'editing', label: 'groceriesEditing', path: '/groceries', knobs: { row: 'editing' } },
           { key: 'longList', label: 'groceriesLongList', path: '/groceries', data: 'many', scroll: 'start' },
           // A short list: the recently ticked off folded under their line, with room before the docked line, and Undo over it
           { key: 'short', label: 'groceriesShort', path: '/groceries', data: 'few' },
-          { key: 'shortTickedOpen', label: 'groceriesShortTickedOpen', path: '/groceries', data: 'few', scene: 'tickedOpen' },
-          { key: 'shortUndo', label: 'groceriesShortUndo', path: '/groceries', data: 'few', scene: 'undo' },
-          { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', scene: 'tickedOpen' },
-          { key: 'allTicked', label: 'groceriesAllTicked', path: '/groceries', scene: 'allTicked' },
-          { key: 'inserting', label: 'groceriesInserting', path: '/groceries', scene: 'inserting' },
-          { key: 'crossedOff', label: 'groceriesCrossedOff', path: '/groceries', scene: 'crossedOff' },
-          { key: 'swipe', label: 'groceriesSwipe', path: '/groceries', scene: 'swipe' },
-          { key: 'swipeReady', label: 'groceriesSwipeReady', path: '/groceries', scene: 'swipeReady' },
-          { key: 'undo', label: 'groceriesUndo', path: '/groceries', scene: 'undo' },
+          { key: 'shortTickedOpen', label: 'groceriesShortTickedOpen', path: '/groceries', data: 'few', knobs: { ticked: 'open' } },
+          { key: 'shortUndo', label: 'groceriesShortUndo', path: '/groceries', data: 'few', knobs: { row: 'removed' } },
+          { key: 'tickedOpen', label: 'groceriesTickedOpen', path: '/groceries', knobs: { ticked: 'open' } },
+          { key: 'allTicked', label: 'groceriesAllTicked', path: '/groceries', knobs: { row: 'allTicked' } },
+          { key: 'inserting', label: 'groceriesInserting', path: '/groceries', knobs: { row: 'inserting' } },
+          { key: 'crossedOff', label: 'groceriesCrossedOff', path: '/groceries', knobs: { row: 'crossedOff' } },
+          { key: 'swipe', label: 'groceriesSwipe', path: '/groceries', knobs: { row: 'swipe' } },
+          { key: 'swipeReady', label: 'groceriesSwipeReady', path: '/groceries', knobs: { row: 'swipeReady' } },
+          { key: 'undo', label: 'groceriesUndo', path: '/groceries', knobs: { row: 'removed' } },
         ],
       },
     ],
@@ -187,9 +231,9 @@ export const atlasGroups: AtlasGroup[] = [
   {
     key: 'account',
     screens: [
-      { key: 'settings', route: 'settings', states: [
+      { key: 'settings', route: 'settings', knobs: [{ key: 'title', options: ['shrunk'] }], states: [
           { key: 'start', label: 'start', path: '/settings' },
-          { key: 'shrunk', label: 'shrunk', path: '/settings', scene: 'shrunk' },
+          { key: 'shrunk', label: 'shrunk', path: '/settings', knobs: { title: 'shrunk' } },
         ] },
       { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
@@ -206,36 +250,42 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'invite',
         route: 'invite/[token]',
+        knobs: [{ key: 'problem', options: ['offline', 'failed'] }],
         states: [
           { key: 'asAnna', label: 'inviteAnna', path: '/test-invite?as=anna', needsTestLogin: true },
           { key: 'dead', label: 'inviteDead', path: '/invite/atlas' },
-          { key: 'offline', label: 'inviteOffline', path: '/invite/atlas', scene: 'offline' },
-          { key: 'failed', label: 'inviteFailed', path: '/invite/atlas', scene: 'failed' },
+          { key: 'offline', label: 'inviteOffline', path: '/invite/atlas', knobs: { problem: 'offline' } },
+          { key: 'failed', label: 'inviteFailed', path: '/invite/atlas', knobs: { problem: 'failed' } },
         ],
       },
       { key: 'join', route: 'join', states: [{ key: 'question', label: 'joinQuestion', path: '/test-invite?as=anna', needsTestLogin: true }] },
       {
         key: 'sent',
         route: 'sent/[token]',
+        knobs: [
+          { key: 'visitor', options: ['newcomer', 'regular'] },
+          { key: 'save', options: ['saving', 'signIn', 'saved'] },
+          { key: 'link', options: ['stopped', 'offline', 'failed'] },
+        ],
         states: [
           // What the link opens: a recipe as it was sent, in its shapes
           { key: 'recipe', label: 'sentRecipe', path: '/sent/atlas-sample' },
           { key: 'long', label: 'sentLong', path: '/sent/atlas-sample-long' },
           { key: 'bare', label: 'sentBare', path: '/sent/atlas-sample-bare' },
           // Someone with no recipes yet is shown what the app does: hints on the servings and cooking, and a band
-          { key: 'newcomer', label: 'sentNewcomer', path: '/sent/atlas-sample', scene: 'newcomer' },
-          { key: 'newcomerBand', label: 'sentNewcomerBand', path: '/sent/atlas-sample', scene: 'newcomer', scroll: 'end' },
-          { key: 'anonymous', label: 'sentAnonymous', path: '/sent/atlas-sample-anonymous', scene: 'newcomer' },
+          { key: 'newcomer', label: 'sentNewcomer', path: '/sent/atlas-sample', knobs: { visitor: 'newcomer' } },
+          { key: 'newcomerBand', label: 'sentNewcomerBand', path: '/sent/atlas-sample', knobs: { visitor: 'newcomer' }, scroll: 'end' },
+          { key: 'anonymous', label: 'sentAnonymous', path: '/sent/atlas-sample-anonymous', knobs: { visitor: 'newcomer' } },
           // Saving it
-          { key: 'saving', label: 'sentSaving', path: '/sent/atlas-sample', scene: 'saving' },
-          { key: 'signIn', label: 'sentSignIn', path: '/sent/atlas-sample', scene: 'signIn' },
-          { key: 'saved', label: 'sentSaved', path: '/sent/atlas-sample', scene: 'saved' },
-          { key: 'savedNewcomer', label: 'sentSavedNewcomer', path: '/sent/atlas-sample', scene: 'savedNewcomer' },
+          { key: 'saving', label: 'sentSaving', path: '/sent/atlas-sample', knobs: { save: 'saving' } },
+          { key: 'signIn', label: 'sentSignIn', path: '/sent/atlas-sample', knobs: { save: 'signIn' } },
+          { key: 'saved', label: 'sentSaved', path: '/sent/atlas-sample', knobs: { save: 'saved' } },
+          { key: 'savedNewcomer', label: 'sentSavedNewcomer', path: '/sent/atlas-sample', knobs: { visitor: 'newcomer', save: 'saved' } },
           // A link that opens no recipe
           { key: 'gone', label: 'sentGone', path: '/sent/atlas' },
-          { key: 'stopped', label: 'sentStopped', path: '/sent/atlas-sample', scene: 'stopped' },
-          { key: 'offline', label: 'sentOffline', path: '/sent/atlas-sample', scene: 'offline' },
-          { key: 'failed', label: 'sentFailed', path: '/sent/atlas-sample', scene: 'failed' },
+          { key: 'stopped', label: 'sentStopped', path: '/sent/atlas-sample', knobs: { link: 'stopped' } },
+          { key: 'offline', label: 'sentOffline', path: '/sent/atlas-sample', knobs: { link: 'offline' } },
+          { key: 'failed', label: 'sentFailed', path: '/sent/atlas-sample', knobs: { link: 'failed' } },
         ],
       },
     ],
@@ -243,7 +293,7 @@ export const atlasGroups: AtlasGroup[] = [
 ];
 
 /** Routes that are no screens to look at: the atlas itself and the page that sends its frames on. */
-export const atlasOwnRoutes = ['dev/screens', 'dev/frame'];
+export const atlasOwnRoutes = ['dev/screens', 'dev/frame', 'dev/inspect'];
 
 export function findState(screenKey: string, stateKey: string): { screen: AtlasScreen; state: AtlasState } | null {
   for (const group of atlasGroups) {

@@ -8,7 +8,7 @@ import { XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { setUsedLink, useCopiedLink } from '@/lib/copiedLink';
 import { firstWebAddress } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
@@ -49,23 +49,23 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
   const repository = useRecipeRepository();
-  // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   // Taken once: the page gives the field a new key for each share
   const [sharedLink] = useState(() => (shared ? takeSharedLink(shared) : null));
-  const [url, setUrl] = useState(() =>
-    sharedLink !== null
-      ? sharedLink
-      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline')
-        ? atlasLink
-        : atlasScene('copiedLink')
-          ? atlasCopiedLink
-          : '',
-  );
+  const [url, setUrl] = useState(() => sharedLink ?? '');
   // The link the field holds because it was copied, while it still holds just that
-  const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
-  const [busy, setBusy] = useState(() => sharedLink !== null || atlasScene('linkBusy'));
-  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
-  const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
+  const [fromClipboard, setFromClipboard] = useState<string | null>(null);
+  const [busy, setBusy] = useState(() => sharedLink !== null);
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): a link being read, one with no recipe in
+  // it, no connection, or a copied link offered
+  useOnKnob(useKnobs('add').link, (value) => {
+    setUrl(value === 'copied' ? atlasCopiedLink : value ? atlasLink : '');
+    setFromClipboard(value === 'copied' ? atlasCopiedLink : null);
+    setBusy(value === 'busy');
+    setFieldProblem(value === 'noRecipe' ? 'no_recipe' : null);
+    setProblem(value === 'offline' ? 'offline' : null);
+  });
   const input = useRef<TextFieldRef>(null);
   // Only into an empty field: what the person typed is never replaced
   const copied = useCopiedLink(

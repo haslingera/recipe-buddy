@@ -8,7 +8,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
@@ -323,8 +323,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [opened] = useState(snapshot);
   const dirty = draft || snapshot !== opened;
   // The way out that was held up, taken once the person decides to leave anyway
-  // The screen atlas can open it asking (see src/lib/atlas/frame.web.ts)
-  const [leaving, setLeaving] = useState<(() => void) | null>(() => (atlasScene('unsaved') ? () => {} : null));
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // Switched to asking about leaving unsaved, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('recipeForm').sheet, (value) => setLeaving(value === 'unsaved' ? () => () => {} : null));
   // Back, the swipe back, Android's back button and the browser's are held up by the navigator, which on the web also
   // has the browser ask before the tab is closed or reloaded
   const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => setLeaving(() => repeat));
