@@ -1753,6 +1753,20 @@ function ShrinkingTitleSpecimens() {
           </View>
         </Specimen>
       ))}
+      {[t('catalog.titleChoiceShort'), t('catalog.titleChoiceLong')].map((name) => (
+        <Specimen key={name} name={`ShrinkingTitle · ${t('catalog.titleChoice')}`}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
+            <ShrinkingTitle
+              title={name}
+              menu={{ label: t('spaces.choose'), onPress: noop }}
+              trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+              scrollY={values[0]}
+              timeline={null}
+              width={0}
+            />
+          </View>
+        </Specimen>
+      ))}
       <Specimen name="SheetCorners (the sheet's top corners kept round where its edge has scrolled under a bar: two squares in the frame's color with a quarter circle cut out, here over the sheet's color)">
         <View style={{ height: 2 * SheetCorners.size, backgroundColor: colors.background }}>
           <SheetCorners />

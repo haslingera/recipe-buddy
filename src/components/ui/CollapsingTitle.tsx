@@ -210,12 +210,14 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
     <>
       {menu ? (
         // The fill's room sits outside the text, so the title stays on the content's left edge
-        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
+        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={[styles.menu, oneLine && styles.menuOneLine]}>
           <View style={styles.menuRow}>
             <Text variant="title" accessibilityRole="header" style={styles.menuText} numberOfLines={1}>
               {title}
             </Text>
-            <CaretDownIcon size={26} color={colors.muted} />
+            <View style={styles.caret}>
+              <CaretDownIcon size={26} color={colors.muted} />
+            </View>
           </View>
         </Tappable>
       ) : (
@@ -227,7 +229,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
   );
 
   return (
-    <View ref={ref} collapsable={false} style={style}>
+    <View ref={ref} collapsable={false} style={[oneLine && menu && !trailing && styles.oneLineRow, style]}>
       {trailing ? (
         <View style={[styles.withTrailing, !menu && styles.firstLine]}>
           {text}
@@ -249,8 +251,14 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     marginHorizontal: -Tappable.inset,
   },
+  // On one line (a tab page's shrinking title) it gives way in its row instead: a width in percent there was taken from
+  // a box sized by its own content, and cut the title to a few letters on the web
+  menuOneLine: { maxWidth: undefined, flexShrink: 1, minWidth: 0 },
+  oneLineRow: { flexDirection: 'row' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuText: { flexShrink: 1 },
+  // Only the title gives way, never its caret
+  caret: { flexShrink: 0 },
   // The control sits right after the title, not at the far end of the line
   withTrailing: {
     flexDirection: 'row',
