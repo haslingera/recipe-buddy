@@ -24,15 +24,18 @@ type Props = {
   selected?: boolean;
   /** A long press on touch, to start selecting. */
   onLongPress?: () => void;
+  /** A photo to show in place of the recipe's stored one, e.g. the catalog's sample dish. */
+  photo?: string | number;
 };
 
 /**
  * A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo; without
  * one, after a quiet drawing of the dish (docs/mocks/dish-drawings.html).
  */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress }: Props) {
+export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
   const { t } = useLanguage();
-  const photo = usePhotoUri(recipe.imagePath ?? null);
+  const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
+  const photo = givenPhoto ?? storedPhoto;
   const time = totalTime(recipe.prepTime, recipe.cookTime);
   const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   // The source, and in a shared collection who added it, so what is what is easy to tell apart
@@ -48,7 +51,7 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
       description={meta}
       descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
       media={
-        recipe.imagePath ? (
+        recipe.imagePath || givenPhoto !== undefined ? (
           <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
         ) : (
           <DishDrawing kind={kind} size={28} line={1.9} tone="reduced" />

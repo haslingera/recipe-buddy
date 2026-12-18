@@ -39,7 +39,10 @@ export default function TabStack({ segment }: { segment: string }) {
         {segment === '(settings)' && <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />}
         {segment === '(settings)' && <Stack.Screen name="credits" options={{ title: t('credits.title'), headerTitle: barTitle }} />}
         {segment === '(settings)' && <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />}
+        {/* No title until the page sets its own (the recipe's, the cookbook's name): Expo Router would show the
+            route's file name, "cookbook/[id]", while it loads */}
         <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
+        <Stack.Screen name="cookbook/[id]" options={{ title: '' }} />
       </Stack>
     ),
     [segment, t, barTitle],

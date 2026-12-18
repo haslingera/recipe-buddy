@@ -172,15 +172,15 @@ export function TabBar({
   }, [visible]);
   const gone = instantAside || (!visible && slidAway);
 
-  // How far up the fade is whole: just over the tabs, or over what floats above them: up to the add button's middle (its
-  // paper covers the rest), or just over the timers' chips, as the page would show between them. A docked line brings
+  // How far up the fade is whole: just over the tabs, or over what floats above them: up to the add button's top, so no row
+  // shows beside it, or just over the timers' chips, as the page would show between them. A docked line brings
   // its own, also over the chips above it (`DockedLine`): the bar's is drawn
   // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
   const overRow = addShown ? controlHeight + floating.gap : dockRoom;
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
-  const highest = Math.max(addShown ? rowBottom + controlHeight / 2 : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
+  const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
   // Alone, the tabs need it whole only up to their own top: the short fade above them is all that shows
   const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(whole, still || switching);
