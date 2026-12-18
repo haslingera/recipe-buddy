@@ -831,23 +831,24 @@ function Catalog() {
               closeLabel={t('common.close')}
               actions={[
                 { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
-                { label: t('nutrition.showPerIngredient'), icon: FireIcon, onPress: noop },
                 { label: t('select.action'), icon: CheckCircleIcon, onPress: noop },
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />
           </View>
         </Specimen>
-        <Specimen name="Menu">
+        <Specimen name='Menu with groups (MenuAction group; destructive entries are a group of their own)'>
           <Text variant="hint">{t('catalog.menuHint')}</Text>
           <View style={styles.row}>
             <Menu
               label={t('detail.more')}
               closeLabel={t('common.close')}
               actions={[
+                { label: t('nutrition.showPerIngredient'), icon: FireIcon, group: 'page', onPress: noop },
                 { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
                 { label: t('collections.move'), icon: MoveToFolderIcon, onPress: noop },
                 { label: t('collections.copy'), icon: CopyIcon, onPress: noop },
+                { label: t('select.removeFromCookbook'), icon: XIcon, group: 'destructive', onPress: noop },
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />
