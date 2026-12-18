@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, radius, shadow, spacing } from '@/theme';
+import { colors } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
 import { DotsThreeIcon, type Icon } from './icons';
+import { menuCard } from './menuCard';
 import { fillStyle } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
@@ -18,7 +19,17 @@ export type MenuAction = {
   icon?: Icon;
   onPress: () => void;
   destructive?: boolean;
+  /**
+   * Entries that belong together, e.g. "page" for what changes the page in front of you. A line separates one group from
+   * the next; give neighbours the same group. Destructive entries are a group of their own unless they name one, so
+   * Delete always sits apart at the end.
+   */
+  group?: string;
 };
+
+function groupOf(action: MenuAction) {
+  return action.group ?? (action.destructive ? 'destructive' : '');
+}
 
 type Props = {
   /** Accessible name of the trigger button, e.g. "More actions". */
@@ -37,7 +48,7 @@ type Props = {
  */
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
 
-/** A "⋯" button that opens a small menu below itself. Works the same on iOS, Android and web. */
+/** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
 export function Menu({ label, closeLabel, actions, size, tone }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
@@ -79,8 +90,9 @@ export function Menu({ label, closeLabel, actions, size, tone }: Props) {
         {position ? (
           <View accessibilityRole="menu" style={[styles.menu, position]}>
             {actions.map((action, index) => (
-              // The divider sits on a wrapper so the item's rounded focus ring doesn't bend it
-              <View key={action.label} style={index > 0 && styles.divider}>
+              <View key={action.label}>
+                {/* A line where a new group starts, on its own so it never bends with a row's rounded fill or focus ring */}
+                {index > 0 && groupOf(action) !== groupOf(actions[index - 1]) ? <View style={menuCard.groupLine} /> : null}
                 <MenuItem action={action} onPress={() => run(action)} />
               </View>
             ))}
@@ -93,7 +105,9 @@ export function Menu({ label, closeLabel, actions, size, tone }: Props) {
 
 function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void }) {
   const IconComponent = action.icon;
+  // The icon is what can be pressed (eucalyptus), the label reads as text; a destructive entry is cherry throughout
   const color = action.destructive ? colors.danger : colors.text;
+  const iconColor = action.destructive ? colors.danger : colors.accent;
 
   return (
     <Pressable
@@ -101,10 +115,10 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
       {...instantPress}
       accessibilityRole="menuitem"
       onPress={withTap(onPress)}
-      style={(state) => [styles.item, fillStyle(interaction(state))]}
+      style={(state) => [menuCard.row, fillStyle(interaction(state))]}
     >
-      {IconComponent ? <IconComponent size={20} color={color} /> : null}
-      <Text variant={action.destructive ? 'bodyStrong' : 'body'} color={color}>
+      {IconComponent ? <IconComponent size={16} color={iconColor} /> : null}
+      <Text variant="body" color={color} numberOfLines={1}>
         {action.label}
       </Text>
     </Pressable>
@@ -112,17 +126,5 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  menu: {
-    position: 'absolute',
-    minWidth: 200,
-    borderRadius: radius.medium,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    overflow: 'hidden',
-    ...shadow.raised,
-  },
-  item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.m, paddingHorizontal: 18 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
+  menu: { ...menuCard.card, minWidth: 200 },
 });
-
