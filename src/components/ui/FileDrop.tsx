@@ -5,7 +5,7 @@ import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
-import { useFileDrop } from './fileDrop';
+import { useFileDrop } from './useFileDrop';
 import { DownloadSimpleIcon } from './icons';
 import { useHasTouch } from './interaction';
 import { Text } from './Text';
