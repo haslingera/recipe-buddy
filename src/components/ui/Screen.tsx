@@ -18,6 +18,8 @@ import { colors, contentWidth, pageSide, pageTopPadding, radius, sheetTopRoom, s
 import { useLayoutReduceMotion } from './Appear';
 import { useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
+import type { BackStep } from './BackLine';
+import { BackLineBand, useBackLineSize } from './BackLineBand';
 import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
@@ -77,6 +79,20 @@ type Props = ScrollViewProps & {
     /** Opens with the title already shrunk (the screen atlas). */
     startShrunk?: boolean;
   };
+  /**
+   * A page deeper than a tab: the back-to line at its top instead of a navigation bar (`BackLineBand`), the page's
+   * large title (`LargeTitle`, in `above`) on the frame under it, and once the title has scrolled under the line, its
+   * name in the line. The route hides the navigation bar. `steps` is the way back (`usePageTrail`); `photoFirst` when
+   * the page starts with a photo rather than its title (a recipe with one).
+   */
+  header?: {
+    steps: BackStep[];
+    trailing?: ReactNode;
+    joinedTrailing?: ReactNode;
+    photoFirst?: boolean;
+    /** Opens scrolled past its title, the name in the line (the screen atlas). */
+    startScrolled?: boolean;
+  };
 };
 
 export function Screen({
@@ -91,15 +107,21 @@ export function Screen({
   selection,
   over,
   shrinkingTitle,
+  header,
   children,
   ...props
 }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const width = useWindowWidth();
   const layout = useFloatingLayout();
-  const collapsing = useCollapsingTitle({ glideKey });
+  const line = useBackLineSize();
+  const headed = Boolean(header) && !shrinkingTitle;
+  // The page's title has gone under the back-to line once it is above the line's band, grown into the bar
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0 });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
+  // The page's top follows its scroll (a shrinking title, the back-to line's band)
+  const tracked = shrinking || headed;
   // A tab's stand-in sheet behind it goes once the page is drawn
   useReportPageShown();
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
@@ -124,7 +146,7 @@ export function Screen({
   // Lifting moves the scroll position along with the keyboard on the UI thread, so nothing is laid out again per frame.
   // Only at the page's end: a page read from its top (the grocery list, whose newest rows are there) stays where it is
   // On iOS and Android the scroll reaches the shrinking title on the native side, in step with the page
-  const nativeShrink = shrinking && Platform.OS !== 'web' && !lifting;
+  const nativeShrink = tracked && Platform.OS !== 'web' && !lifting;
   const Scroller = lifting ? KeyboardChatScrollView : nativeShrink ? Animated.ScrollView : ScrollView;
   const liftProps = lifting ? { extraContentPadding: lift, keyboardLiftBehavior: 'whenAtEnd' as const } : {};
 
@@ -137,7 +159,13 @@ export function Screen({
   const [viewport, setViewport] = useState(0);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
-  const topPadding = shrinking ? size.top + sheetPad : pageTopPadding(width, titleInContent);
+  const topPadding = shrinking
+    ? size.top + sheetPad
+    : headed
+      ? header?.photoFirst
+        ? line.photo
+        : line.title
+      : pageTopPadding(width, titleInContent);
   // The content's column on the sheet: the page's blocks, with the room kept at its end
   // The page's column: its side room (more from 640px) and its content at most `contentWidth` wide
   const side = pageSide(width);
@@ -147,7 +175,7 @@ export function Screen({
   // Where the sheet starts: under the title's band; under what introduces the page, `aboveGap` under it; or right under
   // the bar. Its first block is `introPad` under its edge after an introduction, else where the page's first line goes
   const introduced = Boolean(above) && !shrinking;
-  const sheetPadTop = shrinking ? sheetPad : introduced ? introPad : topPadding;
+  const sheetPadTop = shrinking ? sheetPad : introduced ? introPad : headed ? sheetPad : topPadding;
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
   const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
@@ -160,7 +188,7 @@ export function Screen({
 
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     collapsing.scrollProps.onScroll(event);
-    if (shrinking && !nativeShrink && !timeline) scrollY.setValue(event.nativeEvent.contentOffset.y);
+    if (tracked && !nativeShrink && !timeline) scrollY.setValue(event.nativeEvent.contentOffset.y);
   };
   // The newest handler, for the native scroll event made once
   const latest = useRef(onScrollJs);
@@ -186,14 +214,18 @@ export function Screen({
     setColumn(scrollWidth);
   };
 
+  // How tall what introduces the page is, to open scrolled past it
+  const introHeight = useRef(0);
   const startShrunk = shrinkingTitle?.startShrunk;
+  const startScrolled = header?.startScrolled;
   useEffect(() => {
-    if (!startShrunk) return;
-    const timer = setTimeout(() => collapsing.scrollProps.ref.current?.scrollTo({ y: size.fold, animated: false }), 50);
+    if (!startShrunk && !startScrolled) return;
+    // Scrolled past the shrinking title's fold, or past what introduces the page (its title) under the back-to line
+    const timer = setTimeout(() => collapsing.scrollProps.ref.current?.scrollTo({ y: startShrunk ? size.fold : introHeight.current, animated: false }), 300);
     return () => clearTimeout(timer);
     // Only as the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startShrunk]);
+  }, [startShrunk, startScrolled]);
 
   // On the title's line: the selection's controls or, from 640px, the add action at its far end (primary actions stay
   // on the right), or what the page puts there right beside the title
@@ -216,14 +248,17 @@ export function Screen({
 
   const page = (
     <>
-      {collapsing.bar}
+      {headed ? null : collapsing.bar}
       {collapsing.wrap(
         <>
           <Scroller
             {...liftProps}
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[styles.content, shrinking && { paddingTop: size.top }, shrinking && overflows && { minHeight: viewport + size.fold }]}
+            contentContainerStyle={[
+              styles.content,
+              shrinking && { paddingTop: size.top },
+              headed && { paddingTop: line.safe + line.rest }, shrinking && overflows && { minHeight: viewport + size.fold }]}
             {...pageScroll}
             {...collapsing.scrollProps}
             onScroll={nativeShrink ? nativeOnScroll : onScrollJs}
@@ -234,7 +269,14 @@ export function Screen({
           >
             {introduced ? (
               // On the frame, in the content's column; the sheet's edge `aboveGap` under it
-              <View style={[styles.columnBox, sides, styles.intro, { paddingTop: topPadding, marginBottom: aboveGap }]}>{above}</View>
+              <View
+                style={[styles.columnBox, sides, styles.intro, { paddingTop: topPadding, marginBottom: aboveGap }]}
+                onLayout={(event) => {
+                  introHeight.current = event.nativeEvent.layout.height;
+                }}
+              >
+                {above}
+              </View>
             ) : null}
             <View style={[styles.sheet, { paddingTop: sheetPadTop }]}>
               {/* On iOS it reaches on past the content's end, so the page bouncing there shows the sheet, not the frame */}
@@ -254,7 +296,11 @@ export function Screen({
             {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it), in
                 the content's column at the page's top. A shrinking title has them at the end of its own line; on a phone
                 the add action is handed to the tab bar */}
-            <View pointerEvents="box-none" style={styles.topLayer}>
+            <View
+              pointerEvents="box-none"
+              // Under a back-to line the title's line is that much further down than a page's first line
+              style={[styles.topLayer, headed && { top: line.safe + line.rest + topPadding - pageTopPadding(width) }]}
+            >
               <View pointerEvents="box-none" style={[styles.columnBox, sides]}>
                 {shrinking ? (
                   action && compact && !selection ? <FloatingAction label={action.label} onPress={action.onPress} /> : null
@@ -268,7 +314,7 @@ export function Screen({
           </Scroller>
           {/* Under the navigation bar the sheet's corners stay round as its edge passes under it (a shrinking title hangs
               them under its own band) */}
-          {shrinking ? null : <SheetCorners />}
+          {tracked ? null : <SheetCorners />}
           {shrinkingTitle ? (
             <ShrinkingTitle
               title={shrinkingTitle.title}
@@ -282,12 +328,24 @@ export function Screen({
               width={column}
             />
           ) : null}
+          {headed && header ? (
+            <BackLineBand
+              steps={header.steps}
+              current={collapsing.title ?? ''}
+              joined={collapsing.passed}
+              trailing={header.trailing}
+              joinedTrailing={header.joinedTrailing}
+              scrollY={scrollY}
+              timeline={timeline}
+              width={column}
+            />
+          ) : null}
           {over}
         </>,
       )}
     </>
   );
-  if (!shrinking) return page;
+  if (!tracked) return page;
   // The scroll and the title over it: one view, so the browser's scroll timeline reaches the title
   return (
     <View ref={scope} style={styles.scope}>

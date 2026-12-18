@@ -232,9 +232,9 @@ export const backLine = {
   /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
   textBottom: 32,
   /** Under the band: the title's line box on a phone… */
-  title: 9,
+  title: 8,
   /** …and from 640px, so the title's letters are 18 / 20 under the line's. */
-  wideTitle: 11,
+  wideTitle: 10,
   /** Or a recipe's photo, there instead of the title: on a phone… */
   photo: 16,
   /** …and from 640px. */

@@ -39,7 +39,9 @@ export default function TabStack({ segment }: { segment: string }) {
         {segment === '(settings)' && <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerTitle: barTitle }} />}
         {segment === '(settings)' && <Stack.Screen name="credits" options={{ title: t('credits.title'), headerTitle: barTitle }} />}
         {segment === '(settings)' && <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />}
-        <Stack.Screen name="recipe/[id]" options={{ title: '' }} />
+        {/* A recipe and a cookbook draw their own top, the back-to line (`Screen header`), and hide this bar */}
+        <Stack.Screen name="recipe/[id]" options={{ title: '', headerShown: false }} />
+        <Stack.Screen name="cookbook/[id]" options={{ headerShown: false }} />
       </Stack>
     ),
     [segment, t, barTitle],

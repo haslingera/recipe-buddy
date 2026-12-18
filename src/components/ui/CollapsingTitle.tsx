@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, contentEdge, pagePadding, spacing } from '@/theme';
+import { colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -63,8 +63,11 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 export function useCollapsingTitle({
   back = true,
   glideKey,
+  edge = 0,
 }: {
   back?: boolean;
+  /** How far under the scroll view's top the title goes under what covers it (a page's back-to line, `Screen header`). */
+  edge?: number;
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
@@ -119,7 +122,7 @@ export function useCollapsingTitle({
     const frame = node?.getNativeScrollRef?.() ?? node;
     if (!title || !frame) return;
     frame.measureInWindow((_x, frameTop) => {
-      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(titleTop + titleHeight <= frameTop));
+      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(titleTop + titleHeight <= frameTop + edge));
     });
   };
 
@@ -139,6 +142,9 @@ export function useCollapsingTitle({
   }, [glideKey, reduce]);
 
   return {
+    /** The page's large title, while one is watched, and whether it has gone under the bar. */
+    title: watched?.title ?? null,
+    passed: watched !== null && passed,
     scrollProps: {
       ref: scroll,
       onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -223,9 +229,9 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
   return (
     <View ref={ref} collapsable={false} style={style}>
       {trailing ? (
-        <View style={styles.withTrailing}>
+        <View style={[styles.withTrailing, !menu && styles.firstLine]}>
           {text}
-          {trailing}
+          {menu ? trailing : <View style={styles.besideFirstLine}>{trailing}</View>}
         </View>
       ) : (
         text
@@ -253,4 +259,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     gap: spacing.s,
   },
+  // A title on several lines keeps what follows it beside its first line
+  firstLine: { alignItems: 'flex-start' },
+  besideFirstLine: { marginTop: (textStyles.title.lineHeight - controlHeight) / 2 },
 });

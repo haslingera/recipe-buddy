@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { collectErrors, writeRecipe, type TestRecipe } from './helpers';
+
+// Long enough to scroll its title away, at both widths
+const longCurry: TestRecipe = {
+  title: 'Butter bean curry',
+  ingredients: Array.from({ length: 14 }, (_, index) => `${index + 1} tbsp spice number ${index + 1}`),
+  steps: Array.from({ length: 8 }, (_, index) => `Step ${index + 1}: stir, taste and let it simmer for a few more minutes.`),
+};
+
+/**
+ * Whether the page's name is in the line at the top of the window (not only its large title further down). Until it
+ * joins, the line keeps it without room and hidden from screen readers.
+ */
+async function nameInLine(page: Page, name: string) {
+  return page.evaluate(
+    (text) =>
+      Array.from(document.querySelectorAll<HTMLElement>('div')).some((element) => {
+        if (element.childElementCount || element.textContent !== text) return false;
+        const box = element.getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          box.top >= 0 &&
+          box.bottom <= 80 &&
+          getComputedStyle(element).visibility === 'visible' &&
+          !element.closest('[aria-hidden="true"]')
+        );
+      }),
+    name,
+  );
+}
+
+/** Scrolls the page with this title (the document itself doesn't scroll on the web). */
+async function scrollPage(page: Page, title: string, y: number) {
+  await page.evaluate(
+    ({ title, to }) => {
+      const scrollers = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]'));
+      // The page shown, not a hidden tab's or one under it in its stack, which are still laid out
+      const shown = scrollers.find(
+        (element) =>
+          getComputedStyle(element).visibility === 'visible' &&
+          element.getBoundingClientRect().width > 0 &&
+          Array.from(element.querySelectorAll('[role="heading"]')).some((heading) => heading.textContent === title),
+      );
+      if (shown) shown.scrollTop = to;
+    },
+    { title, to: y },
+  );
+  // The name fades in over a few frames
+  await page.waitForTimeout(400);
+}
+
+test('a page deeper than a tab starts with the way back, and its name joins the line once scrolled', async ({ page }) => {
+  const errors = collectErrors(page);
+  const phone = test.info().project.name === 'phone';
+  await writeRecipe(page, longCurry);
+
+  // A cookbook with the recipe in it
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Weeknight dinners');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  const cookbook = page.url();
+  // Its way back is the list of cookbooks
+  await expect(page.getByRole('button', { name: 'Back to Cookbooks' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add recipe' }).first().click();
+  await page.getByRole('checkbox', { name: longCurry.title }).click();
+  await page.getByRole('button', { name: 'Add 1 recipe' }).click();
+  await page.getByRole('link', { name: longCurry.title }).click();
+  await expect(page).toHaveURL(/\/recipe\//);
+
+  // The recipe leads back to the cookbook; from 900px the whole way is there, the cookbooks too
+  await expect(page.getByRole('button', { name: 'Back to Weeknight dinners' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cookbooks', exact: true })).toHaveCount(phone ? 0 : 1);
+  // Its name joins the line once the title has scrolled under it, and goes again with the title back
+  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(false);
+  await scrollPage(page, longCurry.title, 2000);
+  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(true);
+  await scrollPage(page, longCurry.title, 0);
+  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(false);
+
+  if (phone) {
+    // One step back: the cookbook
+    await page.getByRole('button', { name: 'Back to Weeknight dinners' }).click();
+    await expect(page).toHaveURL(cookbook);
+  } else {
+    // A step further back leaves both pages behind
+    await page.getByRole('button', { name: 'Cookbooks', exact: true }).click();
+    await expect(page).toHaveURL(/\/cookbooks$/);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a recipe opened from its address leads back to the recipes', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  const recipe = page.url();
+  await page.goto(recipe);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to My recipes' }).click();
+  // The overview (it may keep the recipe's id as a search parameter)
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  await expect(page.getByRole('heading', { name: 'My recipes', level: 1 })).toBeVisible();
+  expect(errors).toEqual([]);
+});

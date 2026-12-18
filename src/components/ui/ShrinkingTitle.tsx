@@ -78,7 +78,7 @@ function keyframes(name: string, body: string) {
 }
 
 /** Runs the keyframes `name` on the element along the timeline, between two scroll offsets. */
-function useAlongScroll(ref: RefObject<unknown>, timeline: string | null, name: string, body: string, from: number, to: number) {
+export function useAlongScroll(ref: RefObject<unknown>, timeline: string | null, name: string, body: string, from: number, to: number) {
   useEffect(() => {
     const element = ref.current as HTMLElement | null;
     if (!timeline || !element?.style) return;

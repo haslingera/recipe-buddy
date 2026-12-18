@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
-import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
+import { EmptyState, Menu, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -78,9 +79,20 @@ export default function RecipeDetailScreen() {
   const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : '';
   const [progress] = useCookingProgress(recipe?.id ?? null, version);
   const timers = useTimers();
+  // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
+  const trail = usePageTrail((shown ?? recipe)?.title ?? null);
+  // The screen atlas can open it scrolled, the recipe's name in the line
+  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
 
   if (recipe === undefined) return null;
-  if (recipe === null) return <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />;
+  // Without a recipe there is no title to stand under the line: the navigation bar's back button instead
+  if (recipe === null)
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: true }} />
+        <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+      </>
+    );
 
   // In a collection the account may only view, the recipe is read only
   const home = homeCollection(collections);
@@ -110,12 +122,6 @@ export default function RecipeDetailScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          // Beside the title where it is in the content; in the navigation bar on a phone
-          headerRight: compact && menu ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-        }}
-      />
       <RecipeView
         recipe={shown ?? recipe}
         photo={photo}
@@ -131,7 +137,9 @@ export default function RecipeDetailScreen() {
         progressKey={recipe.id}
         nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking, perIngredient }}
         mine={{ editable, onSave: saveMine }}
+        // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : menu, startScrolled: atlasScrolled }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}
