@@ -129,8 +129,9 @@ test('a cookbook gathers recipes picked from its sheet', async ({ page }) => {
 // button by the title
 test('the cookbooks can be searched by name, at every width', async ({ page }) => {
   const errors = collectErrors(page);
-  // A cookbook's name, as a row of the list (its page's title can still be there as the tab comes back)
-  const row = (name: string) => page.getByText(name, { exact: true }).and(page.locator(':not([role="heading"])'));
+  // A cookbook's row in the list. Only links the person can see: as the tab comes back, the cookbook's page is still
+  // there for a moment with its name in its title, and the list itself is still hidden
+  const row = (name: string) => page.getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
   await page.goto('/cookbooks');
   for (const name of ['Weeknight dinners', 'Sunday baking']) {
     await page.getByRole('button', { name: 'Add cookbook' }).first().click();
