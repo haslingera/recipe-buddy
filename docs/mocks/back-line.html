@@ -1468,7 +1468,7 @@ section.spec code{font-size:12.5px;color:#f0d9a8}
   <h2>Motion</h2>
   <ul>
     <li><b>The back line</b> stays where it is; the page scrolls under its band.</li>
-    <li><b>The band</b> grows with the scroll, as much as the page moves, from the line's text (40 / 48) to the tab bar (52 / 64): 12px on a phone, 16px from 640px. The row rises 4px (phone) or 6px with it to sit in the bar's middle. Both follow the finger, never on their own, so nothing jumps (on the web along the scroll timeline, as <code>ShrinkingTitle</code> does).</li>
+    <li><b>The band</b> grows with the scroll, as much as the page moves, from the line's text (40 / 48) to the tab bar (52 / 64): 12px on a phone, 16px from 640px. The line itself stays where it is (changed after approval: nothing on the line moves with the scroll; its text sits 4 / 6px below the grown bar's middle). The band follows the finger, never on their own, so nothing jumps (on the web along the scroll timeline, as <code>ShrinkingTitle</code> does).</li>
     <li><b>The page's name</b> joins once the large title's bottom has passed the band's edge: the › and the name fade in and rise 6px, <b>150ms</b> (<code>motion.fast</code>), ease-out cubic; from 640px the ⋯ fades in with them at the line's end. Scrolling back, they go the same way. A recipe's long name doesn't shrink into it: a title over two lines would have to re-wrap while shrinking.</li>
     <li><b>Reduced motion:</b> the name and the ⋯ appear and go at once; the band and the row still follow the scroll (they move with the finger).</li>
     <li><b>The sheet's corners</b> stay round under the band (<code>SheetCorners</code>), as on the tab pages.</li>

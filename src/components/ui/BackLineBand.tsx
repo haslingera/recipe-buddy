@@ -13,7 +13,7 @@ import { useCompact, useWindowWidth } from './useCompact';
 /**
  * Where the back-to line is (`backLineSize`): its row `top` under the status bar; the band behind it ends at the row's
  * text at rest (`rest`) and, along the first `grow` of the page's scroll, grows into the tab pages' bar (`bar`), the row
- * rising by `rise` so it stays in the bar's middle.
+ * staying where it is: only the band moves, never the line under the person's finger.
  */
 export function useBackLineSize() {
   const { top: safe } = useSafeAreaInsets();
@@ -27,7 +27,6 @@ export function useBackLineSize() {
     bar,
     rest,
     grow: bar - rest,
-    rise: top + backLine.row / 2 - bar / 2,
     /** Under the band at rest: the page's title, or a recipe's photo there instead. */
     title: compact ? backLine.title : backLine.wideTitle,
     photo: compact ? backLine.photo : backLine.widePhoto,
@@ -62,7 +61,7 @@ export function BackLineBand({
   timeline: string | null;
   width: number;
 }) {
-  const { safe, top, bar, grow, rise } = useBackLineSize();
+  const { safe, top, bar, grow } = useBackLineSize();
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
   const outer = measured || windowWidth;
@@ -70,9 +69,7 @@ export function BackLineBand({
   const edge = (outer - (width || outer)) / 2 + contentEdge(width || outer);
 
   const fillRef = useRef<ComponentRef<typeof View>>(null);
-  const rowRef = useRef<ComponentRef<typeof View>>(null);
   useAlongScroll(fillRef, timeline, `line-fill-${grow}`, `from { transform: translateY(${-grow}px); } to { transform: translateY(0); }`, 0, grow);
-  useAlongScroll(rowRef, timeline, `line-row-${rise}`, `to { transform: translateY(${-rise}px); }`, 0, grow);
   const css = timeline !== null;
   const along = (from: number, to: number) => scrollY.interpolate({ inputRange: [0, grow], outputRange: [from, to], extrapolate: 'clamp' });
 
@@ -84,13 +81,10 @@ export function BackLineBand({
       >
         <SheetCorners top={safe + bar} />
       </Animated.View>
-      <Animated.View
-        ref={rowRef}
-        pointerEvents="box-none"
-        style={[styles.row, { top: safe + top, left: edge, right: edge }, !css && { transform: [{ translateY: along(0, -rise) }] }]}
-      >
+      {/* The line itself stays put while the band grows under it */}
+      <View pointerEvents="box-none" style={[styles.row, { top: safe + top, left: edge, right: edge }]}>
         <BackLine steps={steps} current={current} joined={joined} trailing={trailing} joinedTrailing={joinedTrailing} />
-      </Animated.View>
+      </View>
     </View>
   );
 }
