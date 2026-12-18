@@ -122,6 +122,8 @@ export default function RecipeDetailScreen() {
 
   return (
     <>
+      {/* The line is the page's top: the bar goes again if the recipe turned up after it was missing (options merge) */}
+      <Stack.Screen options={{ headerShown: false }} />
       <RecipeView
         recipe={shown ?? recipe}
         photo={photo}
