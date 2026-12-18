@@ -113,6 +113,13 @@ export default function RecipeListScreen() {
   );
   // While selecting, the tab bar holds what can be done with the selected recipes
   const shownIds = shown.map((recipe) => recipe.id);
+  const rows = useMemo(
+    () => [
+      ...queued.map((link) => ({ kind: 'link' as const, link })),
+      ...shown.map((recipe) => ({ kind: 'recipe' as const, recipe })),
+    ],
+    [queued, shown],
+  );
   const selectedRecipes = selected ? (translated ?? []).filter((recipe) => selected.has(recipe.id)) : [];
   useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
   const selectAll: SelectionProps = {
@@ -201,13 +208,35 @@ export default function RecipeListScreen() {
             ) : null}
           </View>
         ) : null}
-        {queued.length ? (
+        {/* The links waiting to be imported first, then the recipes: one list, so a hairline parts them as it parts
+            any two rows */}
+        {rows.length ? (
           <RowList
-            items={queued}
-            keyOf={(link) => link.id}
-            renderItem={(link) => (
-              <QueuedLinkRow link={link} onOpen={() => openQueuedLink(link)} onRemove={() => removeQueuedLink(link.id)} />
-            )}
+            items={rows}
+            keyOf={(row) => (row.kind === 'link' ? `link-${row.link.id}` : row.recipe.id)}
+            renderItem={(row) =>
+              row.kind === 'link' ? (
+                <QueuedLinkRow link={row.link} onOpen={() => openQueuedLink(row.link)} onRemove={() => removeQueuedLink(row.link.id)} />
+              ) : (
+                <RecipeRow
+                  recipe={row.recipe}
+                  addedBy={addedByName(row.recipe, collections, userId)}
+                  addedByYou={addedByYou(row.recipe, collections, userId)}
+                  onPress={() => (selected ? selection.toggle(row.recipe.id) : router.push(`/recipe/${row.recipe.id}`))}
+                  selected={selected ? selected.has(row.recipe.id) : undefined}
+                  onLongPress={several ? () => selection.start(row.recipe.id) : undefined}
+                  menu={
+                    <Menu
+                      size="small"
+                      tone="muted"
+                      label={t('select.rowActions', { title: row.recipe.title })}
+                      closeLabel={t('common.close')}
+                      actions={actions.rowActions(row.recipe)}
+                    />
+                  }
+                />
+              )
+            }
           />
         ) : null}
         {recipes?.length && !shown.length ? (
@@ -218,31 +247,6 @@ export default function RecipeListScreen() {
               text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
             />
           </View>
-        ) : null}
-        {shown.length ? (
-          <RowList
-            items={shown}
-            keyOf={(recipe) => recipe.id}
-            renderItem={(recipe) => (
-              <RecipeRow
-                recipe={recipe}
-                addedBy={addedByName(recipe, collections, userId)}
-                addedByYou={addedByYou(recipe, collections, userId)}
-                onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
-                selected={selected ? selected.has(recipe.id) : undefined}
-                onLongPress={several ? () => selection.start(recipe.id) : undefined}
-                menu={
-                  <Menu
-                    size="small"
-                    tone="muted"
-                    label={t('select.rowActions', { title: recipe.title })}
-                    closeLabel={t('common.close')}
-                    actions={actions.rowActions(recipe)}
-                  />
-                }
-              />
-            )}
-          />
         ) : null}
         {empty ? (
           <EmptyState
@@ -286,7 +290,8 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
-  // The search, its chips and the first row's photo 16 apart: the row keeps room around its photo (`MediaRow`, 8) and
-  // the page a gap between its blocks (16), so the block ends 8 short
-  finding: { gap: spacing.l, marginBottom: -spacing.s },
+  // The search and its chips 16 apart, and the first row's photo 32 under them, as far as the search is under the sheet's
+  // edge (`sheetTopRoom` from 640px, the only widths with this field): the page's gap between blocks (16) and the room
+  // the row keeps around its photo (`MediaRow`, 8) make 24 of it
+  finding: { gap: spacing.l, marginBottom: spacing.xxl - spacing.l - spacing.s },
 });
