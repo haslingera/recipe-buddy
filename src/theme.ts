@@ -220,10 +220,13 @@ export const controlHeight = 48;
  * the page's title has gone under it, the page's name. Measured under the safe area. See docs/design/layout.md.
  */
 export const backLine = {
-  /** Its row, as tall as a step can be pressed: on a phone this far down… */
-  top: 8,
+  /**
+   * Its row, as tall as a step can be pressed, in the middle of the bar the band grows into (52 / 64), so a step's
+   * pressed fill has as much room above as below once scrolled, and the row never moves: on a phone this far down…
+   */
+  top: 4,
   /** …and from 640px. */
-  wideTop: 16,
+  wideTop: 10,
   row: 44,
   /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
   textBottom: 32,
