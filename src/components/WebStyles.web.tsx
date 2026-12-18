@@ -176,6 +176,8 @@ textarea[data-list-line="true"]:hover {
 }
 `;
 
+const styleHref = 'recipe-buddy-web-styles';
+
 /** Global CSS for the web (focus ring, hover of inputs). React hoists the style tag into the head. */
 export function WebStyles() {
   // The keyboard on a phone resizes the page (not just the visible part over it), so the screen fits above the keys
@@ -213,8 +215,17 @@ export function WebStyles() {
     };
   }, []);
 
+  // React keeps the first style tag it hoisted for an href and ignores new children for it, so after a hot reload of the
+  // theme an open tab would go on showing the old CSS (an old hover color, say) until it is reloaded. In development the
+  // tag takes the new CSS; Fast Refresh runs this again whenever this module or one it imports changes
+  useEffect(() => {
+    if (!__DEV__) return;
+    const tag = document.querySelector(`style[data-href="${styleHref}"]`);
+    if (tag && tag.textContent !== css) tag.textContent = css;
+  }, []);
+
   return (
-    <style href="recipe-buddy-web-styles" precedence="default">
+    <style href={styleHref} precedence="default">
       {css}
     </style>
   );

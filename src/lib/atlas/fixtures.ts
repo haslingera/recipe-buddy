@@ -141,6 +141,32 @@ function bare(language: Language): RecipeInput {
   return input({ title: language === 'de' ? 'Brot vom Bäcker aufbacken' : 'Warm up bakery bread' });
 }
 
+/**
+ * Recipes with only one detail each besides their title, so the overview shows a row with every detail (`full`), with
+ * none (`bare`) and with each one alone: a photo, a time, a source, a rating.
+ */
+const oneDetail: Record<string, (language: Language, photo: string) => RecipeInput> = {
+  photoOnly: (language, photo) => input({ title: language === 'de' ? 'Tomatenbrot' : 'Tomato toast', imagePath: photo }),
+  timeOnly: (language) => input({ title: language === 'de' ? 'Schnelles Fladenbrot' : 'Quick flatbread', prepTime: 5, cookTime: 15 }),
+  sourceOnly: (language) =>
+    input({
+      title: language === 'de' ? 'Tante Rosas Zwetschgenkuchen' : 'Aunt Rosa’s plum cake',
+      sourceNote: language === 'de' ? 'Tante Rosa' : 'Aunt Rosa',
+    }),
+  ratingOnly: (language) => input({ title: language === 'de' ? 'Mitternachtspasta' : 'Midnight pasta', rating: 5 }),
+};
+
+/** Adds the recipes of `oneDetail` that are missing, also to a profile filled before they existed. */
+async function ensureOneDetail(repository: RecipeRepository, language: Language, recipes: Record<string, string>, photo: () => Promise<string>) {
+  let added = false;
+  for (const [key, make] of Object.entries(oneDetail)) {
+    if (recipes[key] && (await repository.get(recipes[key]))) continue;
+    recipes[key] = await repository.create(make(language, await photo()), null);
+    added = true;
+  }
+  return added;
+}
+
 const fillers: Record<Language, [string, string, number][]> = {
   de: [
     ['Linsensuppe', 'suppe', 40], ['Ofengemüse mit Feta', 'vegetarisch', 45], ['Spaghetti aglio e olio', 'pasta', 15], ['Bananenbrot', 'backen', 60],
@@ -196,6 +222,9 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
   const known = readIds();
   if (data === 'none') return { recipes: {}, cookbooks: {} };
   if (known && (await repository.get(known.recipes.full ?? ''))) {
+    if (await ensureOneDetail(repository, language, known.recipes, async () => repository.savePhoto(await samplePhoto()))) {
+      localStorage.setItem(storageKey, JSON.stringify(known));
+    }
     await ensureGroceries(repository, data, language, known);
     return known;
   }
@@ -219,6 +248,7 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
     fromPage({ ...sampleRecipe(language), sourceUrl: 'https://www.example.com/shakshuka-with-feta', sourceNote: 'www.example.com' }, { kcal: 268, protein: 14, carbs: 14, fat: 17 }),
     null,
   );
+  await ensureOneDetail(repository, language, recipes, async () => photo);
   recipes.bare = await repository.create(bare(language), null);
   recipes.long = await repository.create(long(language), null);
   recipes.full = await repository.create(full(language, photo), null);

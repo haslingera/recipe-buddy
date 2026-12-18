@@ -99,10 +99,11 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
     }, [room]),
   );
 
-  // The fade at rest is whole from under the window's bottom up to the line's middle, or with the timers' chips over the
-  // dock (the tab bar's `above`) to just over them, as the page would show between them
+  // The fade at rest is whole from under the window's bottom up to the line's top, so no row shows beside the line, and
+  // eases out above it; with the timers' chips over the dock (the tab bar's `above`) to just over them, as the page would
+  // show between them
   const timerChips = useFloatingChipsShown();
-  const restReach = 400 + (timerChips ? lineHeight + (hasChips ? chipsHeight : 0) + (showBar ? barHeight : 0) + floating.lineGap + floating.chipHeight + 8 : controlHeight / 2);
+  const restReach = 400 + (timerChips ? lineHeight + (hasChips ? chipsHeight : 0) + (showBar ? barHeight : 0) + floating.lineGap + floating.chipHeight + 8 : controlHeight);
   const id = useId();
   // On a phone the window less its sides, from 640px `floating.lineWidth`, centered over the tabs
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
@@ -128,7 +129,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
       }}
     >
       {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard. At rest the
-          fade behind the tabs is the line's, from under the window's bottom up behind it: whole to the line's middle and
+          fade behind the tabs is the line's, from under the window's bottom up behind it: whole to the line's top and
           easing out above it. The tab bar leaves its own out while a line is docked (it is drawn over the page, so it
           would cover the line), and the line's shadow falls on this one */}
       {onKeyboard ? (

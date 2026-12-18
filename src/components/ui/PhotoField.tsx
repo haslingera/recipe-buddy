@@ -4,7 +4,7 @@ import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, motion, photoBannerHeight, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
-import { useImageDrop } from './fileDrop';
+import { useImageDrop } from './useFileDrop';
 import { withTap } from './haptics';
 import { IconButton } from './IconButton';
 import { DownloadSimpleIcon, ImageSquareIcon, PencilSimpleIcon, XIcon } from './icons';
