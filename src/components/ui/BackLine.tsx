@@ -93,8 +93,9 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing }: P
         {/* Without room until it joins, so it never cuts a step at rest */}
         <Animated.View aria-hidden={!joined} pointerEvents="none" style={[styles.current, !joined && styles.currentAway, fade]}>
           {shown.length ? <Separator /> : null}
+          {/* Only there once it has joined, so the page's name isn't twice on the page (its title is) */}
           <Text numberOfLines={1} style={styles.currentText}>
-            {current}
+            {joined ? current : ''}
           </Text>
         </Animated.View>
       </View>

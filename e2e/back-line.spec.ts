@@ -10,24 +10,31 @@ const longCurry: TestRecipe = {
 };
 
 /**
- * Whether the page's name is in the line at the top of the window (not only its large title further down). Until it
- * joins, the line keeps it without room and hidden from screen readers.
+ * Whether the page's name is in the line beside the way back (not only its large title further down). Until it joins,
+ * the line has no name. Measured against the way back's button, not the window: a click while a sheet moves can make
+ * Playwright scroll the page's frame a little, which moves the whole line.
  */
-async function nameInLine(page: Page, name: string) {
+async function nameInLine(page: Page, name: string, back: string) {
   return page.evaluate(
-    (text) =>
-      Array.from(document.querySelectorAll<HTMLElement>('div')).some((element) => {
+    ({ text, back }) => {
+      const button = Array.from(document.querySelectorAll<HTMLElement>(`[aria-label="${back}"]`)).find(
+        (element) => element.getBoundingClientRect().width > 0 && getComputedStyle(element).visibility === 'visible',
+      );
+      if (!button) return false;
+      const line = button.getBoundingClientRect();
+      return Array.from(document.querySelectorAll<HTMLElement>('div')).some((element) => {
         if (element.childElementCount || element.textContent !== text) return false;
         const box = element.getBoundingClientRect();
         return (
           box.width > 0 &&
-          box.top >= 0 &&
-          box.bottom <= 80 &&
+          box.top >= line.top &&
+          box.bottom <= line.bottom &&
           getComputedStyle(element).visibility === 'visible' &&
           !element.closest('[aria-hidden="true"]')
         );
-      }),
-    name,
+      });
+    },
+    { text: name, back },
   );
 }
 
@@ -81,11 +88,11 @@ test('a page deeper than a tab starts with the way back, and its name joins the 
   await expect(page.getByRole('button', { name: 'Back to Weeknight dinners' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cookbooks', exact: true })).toHaveCount(phone ? 0 : 1);
   // Its name joins the line once the title has scrolled under it, and goes again with the title back
-  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(false);
+  await expect.poll(() => nameInLine(page, longCurry.title, 'Back to Weeknight dinners')).toBe(false);
   await scrollPage(page, longCurry.title, 2000);
-  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(true);
+  await expect.poll(() => nameInLine(page, longCurry.title, 'Back to Weeknight dinners')).toBe(true);
   await scrollPage(page, longCurry.title, 0);
-  await expect.poll(() => nameInLine(page, longCurry.title)).toBe(false);
+  await expect.poll(() => nameInLine(page, longCurry.title, 'Back to Weeknight dinners')).toBe(false);
 
   if (phone) {
     // One step back: the cookbook
