@@ -1,12 +1,13 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { withTap } from './haptics';
 import { CaretDownIcon, CheckIcon } from './icons';
 import { instantPress, interaction } from './interaction';
+import { menuCard, menuCardHeight } from './menuCard';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 
@@ -28,14 +29,16 @@ type Props = {
 export function Select({ label, closeLabel, options, selected, onSelect }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const { height } = useWindowDimensions();
-  const [place, setPlace] = useState<{ left: number; width: number; top?: number; bottom?: number } | null>(null);
+  const [place, setPlace] = useState<{ left: number; minWidth: number; top?: number; bottom?: number } | null>(null);
   const current = options.find((option) => option.key === selected);
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {
       // Below the field, or above it when the room below is short
-      const below = height - (y + h) > Math.min(options.length * 44 + 16, 320);
-      setPlace(below ? { left: x, width: w, top: y + h + 4 } : { left: x, width: w, bottom: height - y + 4 });
+      const below = height - (y + h) > Math.min(menuCardHeight(options.length) + 8, 320);
+      // At least as wide as the field, wider where an option needs it
+      const minWidth = Math.max(w, 160);
+      setPlace(below ? { left: x, minWidth, top: y + h + 4 } : { left: x, minWidth, bottom: height - y + 4 });
     });
   }
 
@@ -60,26 +63,27 @@ export function Select({ label, closeLabel, options, selected, onSelect }: Props
       <Modal visible={place !== null} transparent animationType="fade" onRequestClose={() => setPlace(null)}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={() => setPlace(null)} style={StyleSheet.absoluteFill} />
         {place ? (
-          <View accessibilityRole="menu" style={[styles.list, place]}>
-            {options.map((option, index) => (
-              <View key={option.key} style={index > 0 && styles.divider}>
-                <Pressable
-                  {...insetFocusRing}
-                  {...instantPress}
-                  accessibilityRole="menuitem"
-                  aria-checked={option.key === selected}
-                  onPress={withTap(() => {
-                    setPlace(null);
-                    onSelect(option.key);
-                  })}
-                  style={(state) => [styles.item, fillStyle(interaction(state))]}
-                >
-                  <Text variant={option.key === selected ? 'bodyStrong' : 'body'} numberOfLines={1} style={styles.value}>
-                    {option.label}
-                  </Text>
-                  {option.key === selected ? <CheckIcon size={18} color={colors.text} /> : null}
-                </Pressable>
-              </View>
+          <View accessibilityRole="menu" style={[menuCard.card, place]}>
+            {options.map((option) => (
+              <Pressable
+                key={option.key}
+                {...insetFocusRing}
+                {...instantPress}
+                accessibilityRole="menuitem"
+                aria-checked={option.key === selected}
+                onPress={withTap(() => {
+                  setPlace(null);
+                  onSelect(option.key);
+                })}
+                style={(state) => [menuCard.row, fillStyle(interaction(state))]}
+              >
+                <Text variant="body" numberOfLines={1} style={styles.value}>
+                  {option.label}
+                </Text>
+                {/* The chosen one is ticked in blueberry, the colour of what is selected. The check fills less of its box than
+                    the menu's icons do theirs, so it takes the full 24 to look as large as they do at 16 */}
+                {option.key === selected ? <CheckIcon size={24} color={colors.green} /> : null}
+              </Pressable>
             ))}
           </View>
         ) : null}
@@ -101,15 +105,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   value: { flex: 1 },
-  list: {
-    position: 'absolute',
-    borderRadius: radius.medium,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    overflow: 'hidden',
-    ...shadow.raised,
-  },
-  item: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.s, paddingHorizontal: spacing.m },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
 });

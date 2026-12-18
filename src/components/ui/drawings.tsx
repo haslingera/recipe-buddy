@@ -177,7 +177,7 @@ export const SearchPlateDrawing = drawing([
 export const SpillDrawing = drawing([
   {
     fills: [['M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z', PA]],
-    lines: 'M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM8 30h4M46 30h4M14 22l30-8M27 16l-1-3h5l1 2M14 26c0 4-2 6-2 9M46 26c0 5 3 6 3 10',
+    lines: 'M12 26h34v16a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6zM8 30h4M46 30h4M14 22l30-8M27 16l-1-3h5l1 2',
   },
 ]);
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, Screen, useCompact } from '@/components/ui';
+import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -103,20 +103,21 @@ export default function RecipeDetailScreen() {
   const inCookbooks = cookbooksOf(recipe, cookbooks);
 
   const started = hasProgress(progress) || timers.some((timer) => timer.recipeId === recipe.id);
-  const menuActions = [
-    // First while it means something: someone mid-recipe wants it at hand
-    ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, onPress: () => startOver(recipe.id) }] : []),
+  // First, in a group of their own, what changes the page in front of you; then the recipe's own menu
+  const menuActions: MenuAction[] = [
+    // While it means something: someone mid-recipe wants it at hand
+    ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, group: 'page', onPress: () => startOver(recipe.id) }] : []),
+    // Only an estimate has values per line
+    ...(nutrition?.source === 'estimate'
+      ? [{
+          label: perIngredient ? t('nutrition.hidePerIngredient') : t('nutrition.showPerIngredient'),
+          icon: FireIcon,
+          group: 'page',
+          onPress: () => setPerIngredient((shown) => !shown),
+        }]
+      : []),
     ...actions.rowActions(recipe),
   ];
-  // Right after Edit (or first, where it can't be edited): only an estimate has values per line
-  if (nutrition?.source === 'estimate') {
-    const at = menuActions.findIndex((action) => action.label === t('detail.edit')) + 1;
-    menuActions.splice(at, 0, {
-      label: perIngredient ? t('nutrition.hidePerIngredient') : t('nutrition.showPerIngredient'),
-      icon: FireIcon,
-      onPress: () => setPerIngredient((shown) => !shown),
-    });
-  }
   const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
 
   return (
