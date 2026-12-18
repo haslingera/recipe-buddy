@@ -185,7 +185,7 @@ export const floating = {
   barHeight: 46,
   /** Each tab: as wide as this, as tall as the row, `tabGap` apart. */
   tabWidth: 64,
-  tabGap: 2,
+  tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
   gap: 12,
   /**
