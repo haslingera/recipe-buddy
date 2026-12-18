@@ -126,6 +126,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'full', label: 'recipeFull', path: '/recipe/{recipe:full}', needsRecipes: true },
           { key: 'bare', label: 'recipeBare', path: '/recipe/{recipe:bare}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/{recipe:long}', needsRecipes: true },
+          { key: 'pot', label: 'recipePot', path: '/recipe/{recipe:plain}', needsRecipes: true },
           { key: 'cooking', label: 'cooking', path: '/recipe/{recipe:long}', knobs: { cooking: 'on' }, needsRecipes: true },
           { key: 'cookingTicked', label: 'cookingTicked', path: '/recipe/{recipe:long}', knobs: { cooking: 'ticked' }, needsRecipes: true },
           { key: 'timer', label: 'timer', path: '/recipe/{recipe:long}', knobs: { timer: 'running' }, needsRecipes: true },

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
@@ -8,11 +8,13 @@ import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
 import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useOnKnob } from '@/lib/knobs';
 import { useCookingProgress } from '@/lib/cookingProgress';
+import { dishKind } from '@/lib/dishDrawing';
 import { formatAmount, formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
 import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
@@ -26,8 +28,12 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { contentEdge, coverBesideMin, coverMaxHeight, motion, photoAspectRatio, spacing } from '@/theme';
+import { colors, contentEdge, coverBesideMin, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
+
+/** The dish drawing on a recipe without a photo: across the page, and beside the text (from 900px). */
+const drawnCoverAcross = 128;
+const drawnCoverBeside = 96;
 
 // From here the ingredients sit beside the preparation, the same width at which the recipe form splits
 const sideBySideFrom = 900;
@@ -465,12 +471,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 
   // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
   // phone); wider, it keeps this height and is cropped to a banner
+  const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
-  const cover = recipe.imagePath ? (
+  // Without a photo, a drawing of the dish takes its place, in the same frame (docs/mocks/dish-drawings.html)
+  const cover = (
     <View style={sideBySide ? styles.coverColumn : { height: coverHeight }}>
-      <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
+      {recipe.imagePath ? (
+        <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
+      ) : (
+        <View style={styles.drawnCover}>
+          <DishDrawing kind={kind} size={sideBySide ? drawnCoverBeside : drawnCoverAcross} />
+        </View>
+      )}
     </View>
-  ) : null;
+  );
 
   const sourceUrl = sourceLink(recipe.sourceNote, recipe.sourceUrl);
   // What the recipe is: title and description, the rating, the facts (times, source and cookbooks, who added it, the
@@ -554,7 +568,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         above={
           <View style={styles.above}>
             {top ? arrive(0, top) : null}
-            {sideBySide && cover ? (
+            {sideBySide ? (
               // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
               <Grid columns={12} columnGap={spacing.xxl}>
                 <GridCell column={1} span={4} stretch>
@@ -682,6 +696,8 @@ const styles = StyleSheet.create({
   besideCover: { flex: 1, justifyContent: 'flex-end' },
   // Beside the text: as tall as it, at least `coverBesideMin`, the photo cropped to fill
   coverColumn: { width: '100%', flex: 1, minHeight: coverBesideMin },
+  // The frame a photo would fill, in the grey of a photo still loading, the drawing in its middle
+  drawnCover: { flex: 1, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
   // The title, description and source belong together
   // Under the description and under the stars a line's gap; the source close under the times
   // The blocks of what the recipe is, a gap between those that are there: the title with its description, the rating,

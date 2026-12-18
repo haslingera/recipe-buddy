@@ -138,8 +138,8 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
   function rowActions(recipe: Recipe): MenuAction[] {
     const { targets, only, movable, editable } = context(recipe);
     const sendable = account.status === 'signedIn';
+    // In groups (`MenuAction.group`): what can be done with it, then taking it away (`group: 'destructive'`)
     return [
-      ...(cookbook && editable ? [{ label: t('select.removeFromCookbook'), icon: XIcon, onPress: () => removeFromCookbook([recipe]) }] : []),
       ...(editable ? [{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: () => router.push(`/recipe/edit/${recipe.id}`) }] : []),
       ...(onSelect ? [{ label: t('select.action'), icon: CheckCircleIcon, onPress: () => onSelect(recipe.id) }] : []),
       ...(editable ? [{ label: t('cookbooks.addTo'), icon: BookIcon, onPress: () => setOpen({ kind: 'cookbooks', recipes: [recipe] }) }] : []),
@@ -148,6 +148,7 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
         ? [{
             label: only ? t('spaces.moveTo', { name: spaceName(only, t) }) : t('collections.move'),
             icon: MoveToFolderIcon,
+           
             onPress: () => (only ? moveTo([recipe], only) : setOpen({ kind: 'move', recipes: [recipe] })),
           }]
         : []),
@@ -155,8 +156,13 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
         ? [{
             label: only ? t('spaces.copyTo', { name: spaceName(only, t) }) : t('collections.copy'),
             icon: CopyIcon,
+           
             onPress: () => (only ? copyTo(recipe, only) : setOpen({ kind: 'copy', recipes: [recipe] })),
           }]
+        : []),
+      // Taking it out of the cookbook sits with Delete: both take it off this page, but only Delete is cherry
+      ...(cookbook && editable
+        ? [{ label: t('select.removeFromCookbook'), icon: XIcon, group: 'destructive', onPress: () => removeFromCookbook([recipe]) }]
         : []),
       ...(editable
         ? [{
