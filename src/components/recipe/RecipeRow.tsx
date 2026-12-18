@@ -1,14 +1,16 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { MediaRow, Photo, StarRating } from '@/components/ui';
+import { DishDrawing } from '@/components/ui/dishDrawings';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
+import { dishKind } from '@/lib/dishDrawing';
 import { shortSource } from '@/lib/source';
 import { formatMinutes, totalTime } from '@/lib/format';
 import type { Recipe } from '@/types/recipe';
 
 type Props = {
-  recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath' | 'rating'>>;
+  recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath' | 'rating' | 'tags'>>;
   /** The collection it is in, where the list shows more than one (All recipes). */
   place?: string;
   /** Who added it, in a collection shared with others. */
@@ -26,12 +28,16 @@ type Props = {
   photo?: string | number;
 };
 
-/** A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo. */
+/**
+ * A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo; without
+ * one, after a quiet drawing of the dish (docs/mocks/dish-drawings.html).
+ */
 export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
   const { t } = useLanguage();
   const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
   const photo = givenPhoto ?? storedPhoto;
   const time = totalTime(recipe.prepTime, recipe.cookTime);
+  const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   // The source, and in a shared collection who added it, so what is what is easy to tell apart
   const source = shortSource(recipe.sourceNote);
   const by = addedBy ? t('list.addedBy', { name: addedBy }) : addedByYou ? t('list.addedByYou') : null;
@@ -44,7 +50,13 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
       title={recipe.title}
       description={meta}
       descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
-      media={recipe.imagePath || givenPhoto !== undefined ? <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} /> : undefined}
+      media={
+        recipe.imagePath || givenPhoto !== undefined ? (
+          <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
+        ) : (
+          <DishDrawing kind={kind} size={28} line={1.9} tone="reduced" />
+        )
+      }
       onPress={onPress}
       onLongPress={onLongPress}
       trailing={menu}

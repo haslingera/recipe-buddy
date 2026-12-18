@@ -241,6 +241,8 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
       );
     }
   }
+  // A title no drawing matches: it gets the pot
+  recipes.plain = await repository.create(input({ title: language === 'de' ? 'Overnight Oats mit Beeren' : 'Overnight oats', prepTime: 5 }), null);
   // With the figures its page gave
   recipes.shakshuka = await repository.create(
     fromPage({ ...sampleRecipe(language), sourceUrl: 'https://www.example.com/shakshuka-with-feta', sourceNote: 'www.example.com' }, { kcal: 268, protein: 14, carbs: 14, fat: 17 }),
