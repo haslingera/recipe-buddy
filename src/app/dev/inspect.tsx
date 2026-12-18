@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ChoiceChips, DeviceFrame, Panes, Text, Toggle } from '@/components/ui';
+import { Button, DeviceFrame, Panes, Select, Text, Toggle, type SelectOption } from '@/components/ui';
 import { useLanguage, type LanguagePreference } from '@/i18n';
 import { breakpointOf } from '@/lib/atlas/breakpoints';
 import { atlasGroups } from '@/lib/atlas/screens';
@@ -175,47 +175,50 @@ export default function DevPanel() {
         ? owners.map((owner) => <OwnerKnobs key={owner} owner={owner} values={values} handle={handle} />)
         : null}
 
-      <View style={styles.section}>
-        <Text variant="label">{t('devPanel.recipes')}</Text>
-        <ChoiceChips
-          options={recipeSets.map((set) => ({ key: set, label: t(`devPanel.sets.${set}`) }))}
-          selected={stored.recipes}
-          onSelect={(key) => {
-            const recipes = key as RecipeSet;
-            update({ recipes });
-            setSrc(frameSrc(path, recipes, ownProfile));
+      <View style={styles.owner}>
+        <Text variant="bodyStrong">{t('devPanel.settings')}</Text>
+        <View style={styles.lines}>
+          <KnobLine
+            name={t('devPanel.recipes')}
+            options={recipeSets.map((set) => ({ key: set, label: t(`devPanel.sets.${set}`) }))}
+            selected={stored.recipes}
+            changed={stored.recipes !== 'mine'}
+            onSelect={(key) => {
+              const recipes = key as RecipeSet;
+              update({ recipes });
+              setSrc(frameSrc(path, recipes, ownProfile));
+            }}
+          />
+          <KnobLine
+            name={t('devPanel.width')}
+            options={widths.map((width) => ({ key: width, label: width === 'fill' ? t('devPanel.fill') : `${width} px` }))}
+            selected={stored.width}
+            changed={stored.width !== 'fill'}
+            onSelect={(key) => update({ width: key as Width })}
+          />
+          <KnobLine
+            name={t('devPanel.language')}
+            options={[
+              { key: 'system', label: t('devPanel.device') },
+              { key: 'en', label: 'English' },
+              { key: 'de', label: 'Deutsch' },
+            ]}
+            selected={language}
+            changed={language !== 'system'}
+            onSelect={(key) => handle?.language.set(key as LanguagePreference)}
+          />
+        </View>
+        <Toggle
+          size="small"
+          label={t('devPanel.reduceMotion')}
+          value={stored.reduce}
+          onChange={(reduce) => {
+            update({ reduce });
+            handle?.motion.set(reduce);
           }}
         />
         <Text variant="hint">{t('devPanel.recipesHint')}</Text>
       </View>
-      <View style={styles.section}>
-        <Text variant="label">{t('devPanel.width')}</Text>
-        <ChoiceChips
-          options={widths.map((width) => ({ key: width, label: width === 'fill' ? t('devPanel.fill') : `${width} px` }))}
-          selected={stored.width}
-          onSelect={(key) => update({ width: key as Width })}
-        />
-      </View>
-      <View style={styles.section}>
-        <Text variant="label">{t('devPanel.language')}</Text>
-        <ChoiceChips
-          options={[
-            { key: 'system', label: t('devPanel.device') },
-            { key: 'en', label: 'English' },
-            { key: 'de', label: 'Deutsch' },
-          ]}
-          selected={language}
-          onSelect={(key) => handle?.language.set(key as LanguagePreference)}
-        />
-      </View>
-      <Toggle
-        label={t('devPanel.reduceMotion')}
-        value={stored.reduce}
-        onChange={(reduce) => {
-          update({ reduce });
-          handle?.motion.set(reduce);
-        }}
-      />
       <Text variant="hint">{t('devPanel.hint')}</Text>
     </>
   );
@@ -242,7 +245,8 @@ export default function DevPanel() {
   );
 }
 
-/** One screen's or component's knobs: a row of chips for each, real first, and the atlas's states as sets of them. */
+/** One screen's or component's knobs: a line for each, its name and a small dropdown, real first; grouped where the
+ * knobs say so, and the atlas's states as ready-made sets of them on top. */
 function OwnerKnobs({ owner, values, handle }: { owner: string; values: KnobValues; handle: DevHandle }) {
   const { t } = useLanguage();
   const screen = screens.find((item) => item.key === owner);
@@ -258,42 +262,63 @@ function OwnerKnobs({ owner, values, handle }: { owner: string; values: KnobValu
     const current = Object.entries(values).filter(([key]) => owners.has(key.split('.')[0]));
     return current.length === Object.keys(wanted).length && current.every(([key, value]) => wanted[key] === value);
   };
-  const chosenSet = sets.find((state) => matches(state.knobs ?? {}))?.key ?? '';
+  const chosenSet = sets.find((state) => matches(state.knobs ?? {}))?.key ?? realKey;
+  // Groups in the order their first knob comes; knobs without one first, under no heading
+  const groups: { group?: string; knobs: Knob[] }[] = [];
+  for (const knob of ownerKnobs(owner)) {
+    const last = groups.find((item) => item.group === knob.group);
+    if (last) last.knobs.push(knob);
+    else groups.push({ group: knob.group, knobs: [knob] });
+  }
 
   return (
     <View style={styles.owner}>
       <View style={styles.ownerTitle}>
-        <Text variant="subheading">{screen ? t(`atlas.screens.${owner}` as never) : t(`knobs.components.${owner}` as never)}</Text>
+        <Text variant="bodyStrong">{screen ? t(`atlas.screens.${owner}` as never) : t(`knobs.components.${owner}` as never)}</Text>
         {switched ? <Button label={t('devPanel.reset')} variant="text" size="small" fit onPress={() => handle.knobs.reset(owner)} /> : null}
       </View>
       {sets.length > 0 ? (
-        <View style={styles.section}>
-          <Text variant="label">{t('devPanel.states')}</Text>
-          <ChoiceChips
-            options={sets.map((state) => ({ key: state.key, label: t(`atlas.states.${state.label}` as never) }))}
-            selected={chosenSet}
-            onSelect={(key) => {
-              const state = sets.find((item) => item.key === key);
-              if (!state?.knobs) return;
-              const wanted = full(state.knobs);
-              const touched = new Set([owner, ...Object.keys(wanted).map((item) => item.split('.')[0])]);
-              const kept = Object.fromEntries(Object.entries(values).filter(([item]) => !touched.has(item.split('.')[0])));
-              // Picking the chosen set again goes back to real
-              handle.knobs.setAll(key === chosenSet ? kept : { ...kept, ...wanted });
-            }}
-          />
-        </View>
+        <KnobLine
+          name={t('devPanel.states')}
+          options={[{ key: realKey, label: t('devPanel.real') }, ...sets.map((state) => ({ key: state.key, label: t(`atlas.states.${state.label}` as never) }))]}
+          selected={chosenSet}
+          changed={chosenSet !== realKey}
+          onSelect={(key) => {
+            const touched = new Set([owner, ...sets.flatMap((state) => Object.keys(full(state.knobs ?? {})).map((item) => item.split('.')[0]))]);
+            const kept = Object.fromEntries(Object.entries(values).filter(([item]) => !touched.has(item.split('.')[0])));
+            const state = sets.find((item) => item.key === key);
+            handle.knobs.setAll(state?.knobs ? { ...kept, ...full(state.knobs) } : kept);
+          }}
+        />
       ) : null}
-      {ownerKnobs(owner).map((knob) => (
-        <View key={knob.key} style={styles.section}>
-          <Text variant="label">{t(`knobs.names.${knob.key}` as never)}</Text>
-          <ChoiceChips
-            options={[{ key: realKey, label: t('devPanel.real') }, ...knob.options.map((option) => ({ key: option, label: t(`knobs.options.${option}` as never) }))]}
-            selected={mine[knob.key] ?? realKey}
-            onSelect={(key) => handle.knobs.set(`${prefix}${knob.key}`, key === realKey ? undefined : key)}
-          />
+      {groups.map(({ group, knobs }) => (
+        <View key={group ?? '~'} style={styles.lines}>
+          {group ? <Text variant="eyebrow">{t(`knobs.groups.${group}` as never)}</Text> : null}
+          {knobs.map((knob) => (
+            <KnobLine
+              key={knob.key}
+              name={t(`knobs.names.${knob.key}` as never)}
+              options={[{ key: realKey, label: t('devPanel.real') }, ...knob.options.map((option) => ({ key: option, label: t(`knobs.options.${option}` as never) }))]}
+              selected={mine[knob.key] ?? realKey}
+              changed={mine[knob.key] !== undefined}
+              onSelect={(key) => handle.knobs.set(`${prefix}${knob.key}`, key === realKey ? undefined : key)}
+            />
+          ))}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** One setting: its name, and beside it a small dropdown that stands out once it is changed. */
+function KnobLine({ name, options, selected, changed, onSelect }: { name: string; options: SelectOption[]; selected: string; changed: boolean; onSelect: (key: string) => void }) {
+  const { t } = useLanguage();
+  return (
+    <View style={styles.line}>
+      <Text variant={changed ? 'label' : 'hint'} numberOfLines={1} style={styles.lineName}>
+        {name}
+      </Text>
+      <Select size="small" changed={changed} label={name} closeLabel={t('common.close')} options={options} selected={selected} onSelect={onSelect} />
     </View>
   );
 }
@@ -305,6 +330,8 @@ const styles = StyleSheet.create({
   stage: { flex: 1, minHeight: 0, alignItems: 'center', backgroundColor: colors.frame },
   frame: { flex: 1, alignSelf: 'stretch', minHeight: 0 },
   owner: { gap: spacing.m },
-  ownerTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.s, minHeight: 32 },
-  section: { gap: spacing.s },
+  ownerTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.s, minHeight: 36 },
+  lines: { gap: spacing.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  lineName: { flex: 1 },
 });

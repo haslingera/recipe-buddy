@@ -863,6 +863,7 @@ const de = {
     real: 'Echt',
     reset: 'Alles echt',
     states: 'Zustände',
+    settings: 'Ansicht',
     recipes: 'Rezepte',
     sets: { mine: 'Meine', none: 'Keine', some: 'Einige', many: 'Viele' },
     recipesHint: 'Umschalten lädt die Seite neu; deine eigenen Rezepte bleiben, wie sie sind.',
@@ -876,6 +877,7 @@ const de = {
   },
   knobs: {
     components: { recipeRow: 'Rezeptzeilen', recipeForm: 'Rezeptformular' },
+    groups: { content: 'Inhalt', loading: 'Laden', cooking: 'Kochen', overlays: 'Darüber' },
     names: {
       photo: 'Foto', title: 'Titel', description: 'Beschreibung', rating: 'Sterne', notes: 'Notizen', ingredients: 'Zutaten', steps: 'Schritte',
       nutrition: 'Nährwerte', translation: 'Übersetzung', cooking: 'Kochmodus', timer: 'Timer', sheet: 'Blatt', page: 'Seite', time: 'Zeit',
@@ -1922,6 +1924,7 @@ const en: Translations = {
     real: 'Real',
     reset: 'All real',
     states: 'States',
+    settings: 'View',
     recipes: 'Recipes',
     sets: { mine: 'Mine', none: 'None', some: 'Some', many: 'Many' },
     recipesHint: 'Switching reloads the page; your own recipes stay as they are.',
@@ -1935,6 +1938,7 @@ const en: Translations = {
   },
   knobs: {
     components: { recipeRow: 'Recipe rows', recipeForm: 'Recipe form' },
+    groups: { content: 'Content', loading: 'Loading', cooking: 'Cooking', overlays: 'Overlays' },
     names: {
       photo: 'Photo', title: 'Title', description: 'Description', rating: 'Stars', notes: 'Notes', ingredients: 'Ingredients', steps: 'Steps',
       nutrition: 'Nutrition', translation: 'Translation', cooking: 'Cooking mode', timer: 'Timer', sheet: 'Sheet', page: 'Page', time: 'Time',

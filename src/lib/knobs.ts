@@ -9,8 +9,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { showDevTools } from '@/lib/devTools';
 
-/** A knob: its key, the translation key of its name (under `knobs.names`) and its options (named under `knobs.options`). */
-export type Knob = { key: string; options: string[] };
+/**
+ * A knob: its key (its name under `knobs.names`), its options (named under `knobs.options`) and, on a screen with many,
+ * the group the dev panel lists it under (named under `knobs.groups`).
+ */
+export type Knob = { key: string; options: string[]; group?: string };
 
 /** Switched knobs by `<owner>.<knob>`, the owner being a screen's key or a component's. */
 export type KnobValues = Record<string, string>;
