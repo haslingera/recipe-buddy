@@ -16,7 +16,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
-import { useCollapsingTitle } from './CollapsingTitle';
+import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
@@ -117,7 +117,7 @@ export function Screen({
   const line = useBackLineSize();
   const headed = Boolean(header) && !shrinkingTitle;
   // The page's title has gone under the back-to line once it is above the line's band, grown into the bar
-  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0 });
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0, band: headed ? { rest: line.safe + line.rest, grow: line.grow } : undefined });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
   // The page's top follows its scroll (a shrinking title, the back-to line's band)
@@ -154,6 +154,8 @@ export function Screen({
   const scope = useRef<ComponentRef<typeof View>>(null);
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
+  // Under the back-to line the large title fades out as it reaches the line's band (`LargeTitle`)
+  const fade = useMemo(() => ({ scrollY, timeline, rest: line.safe + line.rest, grow: line.grow }), [scrollY, timeline, line.safe, line.rest, line.grow]);
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
@@ -250,7 +252,7 @@ export function Screen({
     <>
       {headed ? null : collapsing.bar}
       {collapsing.wrap(
-        <>
+        <TitleFadeProvider value={headed ? fade : null}>
           <Scroller
             {...liftProps}
             contentInsetAdjustmentBehavior="automatic"
@@ -348,7 +350,7 @@ export function Screen({
             />
           ) : null}
           {over}
-        </>,
+        </TitleFadeProvider>,
       )}
     </>
   );

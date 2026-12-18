@@ -1406,7 +1406,7 @@ section.spec code{font-size:12.5px;color:#f0d9a8}
 <header class="top">
   <h1>The back-to line</h1>
   <p>Every subpage (anything that isn't a tab's own page) starts without a bar. A line at its top says where back leads and is the way there; under it the page introduces itself on the frame: the large title with its ⋯, the main action at the far end, a description 4px under the title. The content starts on the sheet below. Scrolling, the line stays where it is, its band becomes the tab pages' bar, and the page's name fades into it.</p>
-  <p><b>Phone and tablet:</b> ← and the page one up (“← Weeknight dinners”). <b>From 900px:</b> the whole way there as a breadcrumb, each step a link (“Cookbooks › Weeknight dinners”), without the ←, which next to the first step would say back leads there.</p>
+  <p><b>Phone and tablet:</b> ← and the page one up (“← Weeknight dinners”). <b>From 900px:</b> the whole way there as a breadcrumb, each step a link, the ← before the first (“← Cookbooks › Weeknight dinners”; the owner chose the arrow at every width, so the line reads as the way back everywhere).</p>
   <p><b>Follows:</b> the parent link above the title in Apple Music and Things 3 on the Mac, Linear's and GitHub's breadcrumbs; a printed cookbook's running head (“Weeknights”) above a recipe. <b>Made of:</b> the app's own full-length screenshots for everything that doesn't change, the kit's specimens (the ⋯ <code>IconButton</code>, the form's Save) and the theme's text styles for the new line and the titles. The interactive frame and every fixed frame are drawn by the same code. Fixed frames have ids <code>#&lt;page&gt;-&lt;state&gt;-&lt;width&gt;</code>; add <code>?actual</code> to the address to see them at 1:1 (for <code>ui:compare</code>).</p>
 </header>
 <div class="controls">
@@ -1421,7 +1421,8 @@ section.spec code{font-size:12.5px;color:#f0d9a8}
     <ol>
       <li>The back line stays; the page scrolls under it.</li>
       <li>Scrolled, the line's band becomes the tab pages' bar: 52px on a phone, 64px from 640px, the line centred in it. The band grows by as much as the page moves (12px on a phone, 16px from 640px) and the line rises 4px (6px from 640px) with it, so nothing jumps.</li>
-      <li>Once the large title has gone under the line, the page's name joins it after a ›, in the same type as the way back (14px), in the text colour. It fades in and rises 6px (150ms), and goes the same way when you scroll back.</li>
+      <li>The large title is never cut by the band (the owner's change after approval): it fades out along the scroll, ending where its letters meet the band, about the first 9 / 10px of scroll where the title comes first.</li>
+      <li>Once the large title has faded, the page's name joins it after a ›, in the same type as the way back (14px), in the text colour. It fades in and rises 6px (150ms), and goes the same way when you scroll back.</li>
       <li>From 640px the page's ⋯ comes with the name at the line's end.</li>
       <li>At rest the way back is never cut while it fits on the line. Once the name joins and both don't fit, the name is cut first (…); the way back only if it is longer than half the line.</li>
       <li>The sheet's corners stay round as its edge passes under the line.</li>
@@ -1469,7 +1470,7 @@ section.spec code{font-size:12.5px;color:#f0d9a8}
   <ul>
     <li><b>The back line</b> stays where it is; the page scrolls under its band.</li>
     <li><b>The band</b> grows with the scroll, as much as the page moves, from the line's text (40 / 48) to the tab bar (52 / 64): 12px on a phone, 16px from 640px. The line itself stays where it is (changed after approval: nothing on the line moves with the scroll; its text sits 4 / 6px below the grown bar's middle). The band follows the finger, never on their own, so nothing jumps (on the web along the scroll timeline, as <code>ShrinkingTitle</code> does).</li>
-    <li><b>The page's name</b> joins once the large title's bottom has passed the band's edge: the › and the name fade in and rise 6px, <b>150ms</b> (<code>motion.fast</code>), ease-out cubic; from 640px the ⋯ fades in with them at the line's end. Scrolling back, they go the same way. A recipe's long name doesn't shrink into it: a title over two lines would have to re-wrap while shrinking.</li>
+    <li><b>The page's name</b> joins once the large title has faded out, which ends where its letters meet the band (the title's opacity follows the scroll from at most 20px before that point, <code>backLine.titleFade</code>; the same with reduced motion, as it is the page moving): the › and the name fade in and rise 6px, <b>150ms</b> (<code>motion.fast</code>), ease-out cubic; from 640px the ⋯ fades in with them at the line's end. Scrolling back, they go the same way. A recipe's long name doesn't shrink into it: a title over two lines would have to re-wrap while shrinking.</li>
     <li><b>Reduced motion:</b> the name and the ⋯ appear and go at once; the band and the row still follow the scroll (they move with the finger).</li>
     <li><b>The sheet's corners</b> stay round under the band (<code>SheetCorners</code>), as on the tab pages.</li>
   </ul>
@@ -1551,7 +1552,7 @@ section.spec code{font-size:12.5px;color:#f0d9a8}
     // Scrolled, the line's band is the tab pages' bar: 52px on a phone, 64px from 640px, the line centred in it
     const bar = wide ? 64 : 52, extMax = bar - band, lineShift = bar / 2 - (padTop + 22);
     const steps = desk
-      ? trail.map((s) => `<span class="crumbStep" role="link"><span class="crumbText" data-m="back">${s}</span></span>`).join(`<span class="crumbSep">${svg('CaretRight', 14)}</span>`)
+      ? trail.map((s, i) => `<span class="crumbStep" role="link">${i === 0 ? `<span style="display:inline-grid;flex:none">${svg('ArrowLeft', 16)}</span>` : ''}<span class="crumbText" data-m="back">${s}</span></span>`).join(`<span class="crumbSep">${svg('CaretRight', 14)}</span>`)
       : `<span class="crumbStep back" role="link" aria-label="Back to ${trail[trail.length - 1]}"><span style="display:inline-grid;flex:none">${svg('ArrowLeft', 16)}</span><span class="crumbText" data-m="back">${trail[trail.length - 1]}</span></span>`;
     const current = `<span class="crumbNow" id="crumbNow" aria-hidden="true"><span class="crumbSep">${svg('CaretRight', 14)}</span><span class="crumbText nowText">${p.title()}</span></span>`;
     const end = !wide && p.menu ? `<span class="menuWrap">${MENU}</span>` : wide && p.menu ? `<span class="menuWrap lineEnd" id="lineEnd">${MENU}</span>` : '';

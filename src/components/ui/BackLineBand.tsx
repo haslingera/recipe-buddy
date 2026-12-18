@@ -6,7 +6,7 @@ import { backLine, colors, contentEdge, shrinkingTitle } from '@/theme';
 
 import { BackLine, type BackStep } from './BackLine';
 import { SheetCorners } from './SheetCorners';
-import { useAlongScroll } from './ShrinkingTitle';
+import { useAlongScroll } from './alongScroll';
 import { Animated } from './animated';
 import { useCompact, useWindowWidth } from './useCompact';
 

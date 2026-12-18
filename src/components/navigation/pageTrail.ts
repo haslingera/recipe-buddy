@@ -96,14 +96,19 @@ export function usePageTrail(title: string | null): BackStep[] {
       const anchor = Object.keys(anchorPaths).find((name) => name !== route.name && state?.routeNames?.includes(name)) ?? 'index';
       return [{ title: t(fixedTitles[anchor]), onPress: () => router.replace(anchorPaths[anchor]) }];
     }
-    return below.map((step, index) => {
+    const steps = below.map((step, index) => {
       const page = shownPage(step);
       const fixed = fixedTitles[page.name];
       return {
+        name: page.name,
         title: titles.get(page.key) ?? (fixed ? t(fixed) : t('common.back')),
         // Back to that page, past every page between: one step back is the nearest
         onPress: () => navigation.dispatch({ type: 'POP', payload: { count: at - index }, target: state?.key }),
       };
     });
+    // The same page twice in a row (the tabs under the tabs, where a page swapped itself for them) is one step: the nearer
+    return steps
+      .filter((step, index) => !(steps[index + 1]?.name === step.name && steps[index + 1]?.title === step.title))
+      .map(({ title, onPress }) => ({ title, onPress }));
   }, [state, route.key, route.name, named, t, navigation]);
 }

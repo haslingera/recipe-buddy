@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles } from '@/theme';
 
+import { useAlongScroll } from './alongScroll';
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { Text } from './Text';
 import { Animated } from './animated';
@@ -68,31 +69,6 @@ export function useScrollTimeline(scope: RefObject<unknown>, scroller: RefObject
   return shrinkInBrowser ? name : null;
 }
 
-/** Puts `@keyframes` rules in the document once per name. */
-function keyframes(name: string, body: string) {
-  if (typeof document === 'undefined' || document.getElementById(name)) return;
-  const style = document.createElement('style');
-  style.id = name;
-  style.textContent = `@keyframes ${name} { ${body} }`;
-  document.head.appendChild(style);
-}
-
-/** Runs the keyframes `name` on the element along the timeline, between two scroll offsets. */
-export function useAlongScroll(ref: RefObject<unknown>, timeline: string | null, name: string, body: string, from: number, to: number) {
-  useEffect(() => {
-    const element = ref.current as HTMLElement | null;
-    if (!timeline || !element?.style) return;
-    keyframes(name, body);
-    element.style.setProperty('animation', `${name} linear both`);
-    element.style.setProperty('animation-timeline', timeline);
-    element.style.setProperty('animation-range', `${from}px ${to}px`);
-    return () => {
-      element.style.removeProperty('animation');
-      element.style.removeProperty('animation-timeline');
-      element.style.removeProperty('animation-range');
-    };
-  }, [ref, timeline, name, body, from, to]);
-}
 
 /**
  * The top of a tab's own page: the large title, which shrinks into the bar as the page scrolls, following it and never

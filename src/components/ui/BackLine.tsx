@@ -38,7 +38,7 @@ const trailingPull = (IconButton.size - IconButton.iconSize) / 2;
 /**
  * The line at the top of a page deeper than a tab, where its navigation bar was: where back leads, and the way there
  * (approved in docs/mocks/back-line.html). Below 900px “← Weeknight dinners”, the page one up; from 900px the whole
- * way, each step a link: “Cookbooks › Weeknight dinners”. Each step is a small text button. Once the page's title has
+ * way, each step a link, the ← before the first: “← Cookbooks › Weeknight dinners”. Each step is a small text button. Once the page's title has
  * scrolled under the line, the page's name joins it after a ›, in the steps' type but the text's colour (it is where
  * you are, not a link), fading in and rising a little.
  *
@@ -81,7 +81,7 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing }: P
               variant="text"
               size="small"
               shrink
-              icon={whole ? undefined : ArrowLeftIcon}
+              icon={index === 0 ? ArrowLeftIcon : undefined}
               label={step.title}
               // The nearest step is the way back; the others are read by their name
               accessibilityLabel={index === shown.length - 1 ? t('common.backTo', { title: step.title }) : undefined}

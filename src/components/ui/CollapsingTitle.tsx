@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
+import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -32,6 +32,8 @@ import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
+import { useAlongScroll } from './alongScroll';
+import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
 
 type ViewHandle = ComponentRef<typeof View>;
@@ -47,6 +49,21 @@ const TitlePassedContext = createContext(false);
 export function useTitlePassed() {
   return useContext(TitlePassedContext);
 }
+
+/**
+ * Under a back-to line (`Screen header`): the page's scroll, and where the line's band ends at rest (`rest`) and how
+ * much it grows along the first scroll (`grow`). A `LargeTitle` in it fades out along the scroll, ending where its
+ * letters meet the band, so the band never cuts it.
+ */
+type TitleFade = { scrollY: Animated.Value; timeline: string | null; rest: number; grow: number };
+
+/** How far the page scrolls before letters `ink` down the page meet a band that ends `rest` down and grows by `grow`. */
+export function meetsBand(ink: number, rest: number, grow: number) {
+  const early = (ink - rest) / 2;
+  return Math.max(0, early < grow ? early : ink - rest - grow);
+}
+const TitleFadeContext = createContext<TitleFade | null>(null);
+export const TitleFadeProvider = TitleFadeContext.Provider;
 
 // Where the web bar starts its title: 4px after the left slot, which holds the back button
 const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
@@ -64,10 +81,16 @@ export function useCollapsingTitle({
   back = true,
   glideKey,
   edge = 0,
+  band,
 }: {
   back?: boolean;
   /** How far under the scroll view's top the title goes under what covers it (a page's back-to line, `Screen header`). */
   edge?: number;
+  /**
+   * Under a back-to line: the band ends `rest` down and grows by `grow` with the scroll. The title has passed once its
+   * letters meet it, as it has faded out by then (`TitleFadeProvider`), rather than once it is under the edge.
+   */
+  band?: { rest: number; grow: number };
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
@@ -122,7 +145,11 @@ export function useCollapsingTitle({
     const frame = node?.getNativeScrollRef?.() ?? node;
     if (!title || !frame) return;
     frame.measureInWindow((_x, frameTop) => {
-      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(titleTop + titleHeight <= frameTop + edge));
+      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(
+          band
+            ? titleTop + backLine.titleInk <= frameTop + band.rest + Math.min(Math.max(offset.current, 0), band.grow) + 0.5
+            : titleTop + titleHeight <= frameTop + edge,
+        ));
     });
   };
 
@@ -200,6 +227,26 @@ export type TitleMenu = { label: string; onPress: () => void };
 export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
+  const fade = useContext(TitleFadeContext);
+  const pageScroll = useContext(PageScrollContext);
+  // Where the title starts in the page's content, so its fade can be tied to the scroll
+  const [top, setTop] = useState<number | null>(null);
+  const measure = () => {
+    const node = ref.current;
+    if (!fade || !pageScroll || !node) return;
+    void pageScroll.frame().then((frame) => {
+      if (!frame) return;
+      node.measureInWindow((_x, y) => setTop(Math.round(y - frame.top + pageScroll.offset())));
+    });
+  };
+  // At least a pixel of scroll, so the fade has a range
+  const fadeTo = top === null || !fade ? null : Math.max(1, meetsBand(top + backLine.titleInk, fade.rest, fade.grow));
+  const fadeFrom = fadeTo === null ? null : Math.max(0, fadeTo - backLine.titleFade);
+  useAlongScroll(ref, fade && fadeTo !== null ? fade.timeline : null, `title-fade`, 'from { opacity: 1; } to { opacity: 0; }', fadeFrom ?? 0, fadeTo ?? 0);
+  const opacity =
+    fade && !fade.timeline && fadeFrom !== null && fadeTo !== null
+      ? fade.scrollY.interpolate({ inputRange: [fadeFrom, fadeTo], outputRange: [1, 0], extrapolate: 'clamp' })
+      : undefined;
 
   useEffect(() => {
     if (!watch || !register) return;
@@ -229,7 +276,12 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
   );
 
   return (
-    <View ref={ref} collapsable={false} style={[oneLine && menu && !trailing && styles.oneLineRow, style]}>
+    <Animated.View
+      ref={ref}
+      collapsable={false}
+      onLayout={fade ? measure : undefined}
+      style={[oneLine && menu && !trailing && styles.oneLineRow, style, opacity !== undefined && { opacity }]}
+    >
       {trailing ? (
         <View style={[styles.withTrailing, !menu && styles.firstLine]}>
           {text}
@@ -238,7 +290,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
       ) : (
         text
       )}
-    </View>
+    </Animated.View>
   );
 }
 

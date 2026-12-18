@@ -239,6 +239,13 @@ export const backLine = {
   trailFrom: 900,
   /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
   stepMax: 280,
+  /** How far under the title's line box its letters start (18 / 20 under the line's text, less `title` / `wideTitle`). */
+  titleInk: 10,
+  /**
+   * The large title fades out along at most this much scroll, ending where its letters meet the band (which grows
+   * toward them), so the band never cuts it. At rest they are close: the fade starts with the scroll there.
+   */
+  titleFade: 20,
 };
 
 /**
