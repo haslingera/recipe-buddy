@@ -892,7 +892,7 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.emptyState')}>
-        <Specimen name="ChefHatFaceIcon (the app icon's hat with its face) beside ChefHatIcon, at 14, 24 and 32">
+        <Specimen name="ChefHatFaceIcon (the app icon's hat: our own drawing, not Solar's) beside ChefHatIcon, at 14, 24 and 32">
           <View style={styles.iconRow}>
             {[14, 24, 32].map((size) => (
               <View key={size} style={styles.iconRow}>

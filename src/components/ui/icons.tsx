@@ -2,6 +2,7 @@
 // Only the icons used are copied here, as Solar draws them (lines 1.5 wide). The license asks for credit, which the
 // Credits screen shows. Import icons from here only; copy a new one from the same set and style, unchanged. Where an
 // icon is filled (the selected tab, a rated star), it is Solar's Bold style, never a line icon filled or outlined.
+// The one exception is `ChefHatFaceIcon`, the app's own hat (the empty overview's drawing), drawn in Solar's weight.
 import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
@@ -112,27 +113,34 @@ export const ChefHatIcon = icon(
   </>,
 );
 
-/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat, as in the app icon (1.0 to the hat's 1.5). */
+/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat (1.0 to the hat's 1.5). */
 const faceLine = 1.0;
 
 /**
- * The chef hat with the app icon's quiet, happy face (closed, curved eyes and a small smile), as drawn by
- * `scripts/icons.mjs`. For the places where the hat stands for the app itself, such as the empty overview.
+ * The app's own chef hat with its quiet, happy face: not Solar's, but the empty overview's drawing (`ChefHatDrawing`
+ * in `drawings.tsx`: three round puffs and a short band) scaled into the 24-unit box (20 of 24, like Solar's icons),
+ * with Solar's 1.5 lines. The face is the app icon's at icon size, bigger than the drawing's, whose eyes would be dots
+ * at 24px. Lines only, never the honey: here it is something to press. For the places where the hat stands for the
+ * app itself: the cooking-mode switch. Approved in docs/mocks/app-icon.html; `scripts/icons.mjs` draws the same.
  */
 export const ChefHatFaceIcon = icon(
   <>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
-      <Path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399" />
-      <Path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584" />
-      <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
-      <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
-      <Path strokeLinejoin="round" d="M5 18H19" />
-    </G>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={faceLine}>
-      <Path d="M8.4 11.4Q9.6 10.2 10.8 11.4" />
-      <Path d="M13.2 11.4Q14.4 10.2 15.6 11.4" />
-      <Path d="M10.2 13.9Q12 15.3 13.8 13.9" />
-    </G>
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={line}
+      d="M6.146 22V18.098a4.878 4.878 0 0 1-0.976-9.268 6.829 6.829 0 0 1 13.659 0 4.878 4.878 0 0 1-0.976 9.268V22zM6.146 19.073h11.707"
+    />
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={faceLine}
+      d="M8.39 14.195Q9.561 13.024 10.732 14.195M13.268 14.195Q14.439 13.024 15.61 14.195M10.195 16.146Q12 17.561 13.805 16.146"
+    />
   </>,
 );
 
