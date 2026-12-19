@@ -187,7 +187,7 @@ export const floating = {
   tabWidth: 64,
   tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
-  gap: 12,
+  gap: 16,
   /**
    * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
    * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
@@ -199,7 +199,7 @@ export const floating = {
    * Room between the bar and a toast that rises above it. (On a phone the bar's sides are the page's own, `pagePadding`,
    * so it lines up with what the page shows.)
    */
-  toastGap: 12,
+  toastGap: 16,
   /** Room below the bar everywhere (plus the safe area). */
   bottom: 14,
   /**
