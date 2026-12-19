@@ -1409,6 +1409,37 @@ test('a share from another app opens the Add page; other links go on as they cam
   assert.equal(redirectSystemPath({ path: '/recipe/1', initial: false }), '/recipe/1');
 });
 
+test("the browser extension's hand-off: the address and the page, in the fragment", async () => {
+  const { decodeHandoff, encodeHandoff } = await import('../src/lib/extensionHandoff.ts');
+  const handoff = { url: 'https://example.com/rezepte/käsespätzle', page: '<title>Käsespätzle – „Omas“ 🧀</title>' };
+  const hash = encodeHandoff(handoff);
+  assert.match(hash, /^#extension=[A-Za-z0-9_-]+$/);
+  assert.deepEqual(decodeHandoff(hash), handoff);
+  assert.equal(decodeHandoff('#extension=not-base64!'), null);
+  assert.equal(decodeHandoff('#other'), null);
+  assert.equal(decodeHandoff(encodeHandoff({ url: 'javascript:alert(1)', page: '<p>x</p>' })), null);
+  assert.equal(decodeHandoff(encodeHandoff({ url: 'https://example.com/', page: '' })), null);
+  assert.equal(decodeHandoff(encodeHandoff({ url: 'https://example.com/', page: 'x'.repeat(200_001) })), null);
+});
+
+test('a page the browser sent along is read instead of fetched', async () => {
+  const { importRecipe } = await import('../src/lib/recipeImport/importRecipe.ts');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => {
+    throw new Error('The page was fetched although it was sent along');
+  };
+  try {
+    const sent = page({ '@type': 'Recipe', name: 'Members-only lemon pasta', recipeIngredient: ['200 g spaghetti'], recipeInstructions: 'Boil.' });
+    const result = await importRecipe('https://paywalled.example.com/recipes/lemon-pasta', {}, sent);
+    assert.equal(result.draft?.title, 'Members-only lemon pasta');
+    assert.equal(result.sourceUrl, 'https://paywalled.example.com/recipes/lemon-pasta');
+    // The address is still checked: a sent page doesn't open the import to addresses inside a network
+    assert.deepEqual(await importRecipe('http://localhost/recipe', {}, sent), { error: 'invalid_url' });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test('nutrition: a page gives its own figures per serving', () => {
   const draft = recipeFromJsonLd(
     page({

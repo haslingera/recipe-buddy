@@ -11,6 +11,8 @@ import { pageStackOptions, tabTitle, useBarTitle } from '@/components/navigation
 import { PageScrollbar } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
+// Reads the browser extension's hand-off off the address before the router sees it (web only)
+import '@/lib/extensionHandoff';
 import { LanguageProvider, useLanguage } from '@/i18n';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
