@@ -6,6 +6,7 @@ import type { Ingredient, RecipeInput, RecipeTranslations, Step, StepIngredient 
 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
+import { pageFromPhone } from './pageFromPhone';
 import { mergeDuplicates } from './ingredientGroups';
 import { pageStamp } from './nutrition/nutrition';
 import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
@@ -27,12 +28,14 @@ export function withScheme(text: string): string {
 
 /** Asks the server to import a link. `tags` are those of the collection, for the tags it suggests. */
 export async function requestImport(url: string, tags: string[] = []): Promise<LinkImportResult> {
+  // On iOS and Android the phone reads the page first: some sites turn away the server but not a phone
+  const page = await pageFromPhone(url);
   let response: Response;
   try {
     response = await fetch('/import', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ url, tags }),
+      body: JSON.stringify(page === undefined ? { url, tags } : { url, tags, page }),
     });
   } catch {
     return { error: 'offline' };

@@ -60,6 +60,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'start', label: 'start', path: '/add' },
           { key: 'linkBusy', label: 'linkBusy', path: '/add', scene: 'linkBusy' },
           { key: 'linkNoRecipe', label: 'linkNoRecipe', path: '/add', scene: 'linkNoRecipe' },
+          { key: 'linkBlocked', label: 'linkBlocked', path: '/add', scene: 'linkBlocked' },
           { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
           { key: 'copiedLink', label: 'copiedLink', path: '/add', scene: 'copiedLink' },
         ],

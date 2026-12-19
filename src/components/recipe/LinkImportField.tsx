@@ -19,9 +19,9 @@ import { allTags } from '@/lib/tags';
 import { spacing } from '@/theme';
 
 // Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
-type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'no_caption' | 'no_recipe_in_post';
+type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'blocked' | 'no_caption' | 'no_recipe_in_post';
 type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
-const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
+const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'blocked', 'no_caption', 'no_recipe_in_post'];
 
 const atlasLink = 'https://www.example.com/recipes/lemon-pasta';
 // Long, so the atlas shows how a copied address is cut at the cross
@@ -55,7 +55,7 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
   const [url, setUrl] = useState(() =>
     sharedLink !== null
       ? sharedLink
-      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline')
+      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkBlocked') || atlasScene('linkOffline')
         ? atlasLink
         : atlasScene('copiedLink')
           ? atlasCopiedLink
@@ -64,7 +64,9 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
   // The link the field holds because it was copied, while it still holds just that
   const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
   const [busy, setBusy] = useState(() => sharedLink !== null || atlasScene('linkBusy'));
-  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() =>
+    atlasScene('linkNoRecipe') ? 'no_recipe' : atlasScene('linkBlocked') ? 'blocked' : null,
+  );
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
   // Only into an empty field: what the person typed is never replaced
@@ -103,12 +105,14 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
     invalid_url: t('importLink.errorInvalid'),
     not_html: t('importLink.errorNotHtml'),
     no_recipe: t('importLink.errorNoRecipe'),
+    blocked: t('importLink.errorBlocked'),
     no_caption: t('importLink.errorNoCaption'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPost'),
   };
   // What to do about it, in place of the usual note under the field
   const fieldHint: Partial<Record<FieldProblem, string>> = {
     no_recipe: t('importLink.errorNoRecipeHint'),
+    blocked: t('importLink.errorBlockedHint'),
     no_caption: t('importLink.errorNoCaptionHint'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPostHint'),
   };
