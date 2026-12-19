@@ -164,7 +164,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // In the unit system chosen in Settings, where an amount converts
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
   const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
-  const converted = quantities.some((quantity) => quantity.converted) || names.some((name, index) => name !== recipe.ingredients[index].name);
 
   // Each ingredient's calories for the servings shown, and what they come to, while the menu has them shown
   const estimate = nutrition?.shown?.source === 'estimate' ? nutrition.shown : null;
@@ -243,12 +242,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       {tryIt && recipe.ingredients.length ? (
         <Text variant="hint" style={styles.controls}>
           {recipe.servings ? t('tryIt.ingredients') : t('tryIt.ticks')}
-        </Text>
-      ) : null}
-      {/* Only when something on the list really is in other units than the recipe's */}
-      {converted ? (
-        <Text variant="hint" style={styles.controls}>
-          {unitSystem === 'us' ? t('detail.shownInUs') : t('detail.shownInMetric')}
         </Text>
       ) : null}
       {recipe.ingredients.length ? (
