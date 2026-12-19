@@ -23,11 +23,11 @@ import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { Scrim } from './Scrim';
-import { TabGestureIcon, type TabGesture } from './TabGestureIcon';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
+import { tabPillFrom, useTabBloom } from './useTabBloom';
 import { useToggleValue } from './useToggleValue';
 import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
@@ -38,8 +38,6 @@ export type Tab = {
   icon: Icon;
   /** The same icon filled, shown while the tab is selected (Solar's Bold style). Without, the line icon stays. */
   selectedIcon?: Icon;
-  /** The small thing the selected icon does as the tab becomes selected (`TabGestureIcon`). Needs `selectedIcon`. */
-  gesture?: TabGesture;
   /** A small count on the icon, e.g. what is left on the grocery list. Nothing is shown for 0. */
   badge?: number;
 };
@@ -92,7 +90,8 @@ const rowBottom = floating.barHeight + floating.gap;
  * the page's color behind it that is whole behind the tabs and eases out above them, so the page scrolls on behind
  * without an edge. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
- * moves nothing but the newly selected icon, which plays its own small gesture (`gesture`) inside its pill.
+ * moves nothing but the pressed tab: its icon sinks a little and comes back, its pill blooming out from behind it when the
+ * tab has just become selected (`useTabBloom`).
  *
  * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
@@ -317,14 +316,19 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
   // The name shows under the pointer and with the keyboard's focus, not with the focus a click leaves (so it goes as the
   // pointer leaves a clicked tab)
   const [keyFocus, setKeyFocus] = useState(false);
-  // Counts the times the tab became selected after it was first drawn, or was pressed while selected: each plays its
-  // gesture once
+  // Counts the presses that select the tab, or press it while selected: each plays the press once (`useTabBloom`), the
+  // pill blooming only when the press selected the tab
   const [play, setPlay] = useState(0);
+  const [bloom, setBloom] = useState(false);
   const [wasOn, setWasOn] = useState(on);
   if (wasOn !== on) {
     setWasOn(on);
-    if (on) setPlay(play + 1);
+    if (on) {
+      setPlay(play + 1);
+      setBloom(true);
+    }
   }
+  const motion = useTabBloom(play, bloom);
   return (
     <Pressable
       {...instantPress}
@@ -335,28 +339,42 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       aria-selected={on}
       onPress={() => {
         haptics.select();
-        // The tab already selected goes back to its start, and its icon plays its gesture again
-        if (on) setPlay(play + 1);
+        // The tab already selected goes back to its start, and its icon (still filled) sinks again
+        if (on) {
+          setPlay(play + 1);
+          setBloom(false);
+        }
         onSelect(tab.key);
       }}
       onFocus={(event) => setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')))}
       onBlur={() => setKeyFocus(false)}
       style={(state) => {
         const current = interaction(state);
-        // Hovering or pressing another tab is the kit's grey; the selected one's pill turns a step darker (pressing it
-        // goes back to the tab's start)
-        return [styles.tab, on ? (current ? styles.tabOnActive : styles.tabOn) : current && fillStyle(current)];
+        // Hovering or pressing another tab is the kit's grey; the selected one's pill (its own view, so it can bloom) turns
+        // a step darker (pressing it goes back to the tab's start)
+        return [styles.tab, !on && current && fillStyle(current)];
       }}
     >
       {(state) => (
         <>
+          {on ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.pill,
+                interaction(state) ? styles.tabOnActive : styles.tabOn,
+                {
+                  opacity: motion.pill,
+                  transform: [{ scale: motion.pill.interpolate({ inputRange: [0, 1], outputRange: [tabPillFrom, 1] }) }],
+                },
+              ]}
+            />
+          ) : null}
           {/* A count hangs off the icon's corner */}
           <View>
-            {on && tab.gesture && tab.selectedIcon ? (
-              <TabGestureIcon gesture={tab.gesture} icon={tab.selectedIcon} size={icon} color={color} play={play} />
-            ) : (
+            <Animated.View style={{ transform: [{ scale: motion.icon }] }}>
               <TabIcon size={icon} color={color} />
-            )}
+            </Animated.View>
             {tab.badge ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText} color={colors.text}>
@@ -486,6 +504,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scrimHeight },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.accentWash },
   tabOnActive: { backgroundColor: colors.accentWashActive },
   tabBox: { flex: 1 },

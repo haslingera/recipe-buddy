@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tab icon motion</title>
-<meta name="claude:search" content="The approved spec of how RecipeBuddy's tab bar icons move when a tab becomes selected: each icon does its own small gesture. Tap the tabs to play them, with a slow-motion switch and the timings beside it.">
+<meta name="claude:search" content="The approved spec of how RecipeBuddy's tab bar responds to a press: the icon fills at once and sinks a touch while the soft pill blooms out from behind it. Tap the tabs to play it, with a slow-motion switch and the timings beside it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -55,7 +55,7 @@ section.rec p{margin:0 0 8px}
 <header>
   <span class="sketch">Spec mock, approved</span>
   <h1>Moving the tab icons when you press them</h1>
-  <p>Each tab icon does the small thing its object does as the tab becomes selected. Tap the tabs to play it. Pressing the tab already selected plays it again (once it has finished); with reduced motion nothing moves. Built as <code>TabGestureIcon</code> (gestures <code>lean</code>, <code>open</code>, <code>setDown</code>, <code>tune</code>) inside <code>TabBar</code>.</p>
+  <p>Pressing a tab: its icon fills at once and sinks a touch, and as the tab becomes selected its pill blooms out from behind it. Pressing the selected tab again only sinks the icon, still filled. With reduced motion nothing moves. Built as <code>useTabBloom</code> in <code>TabBar</code>.</p>
   <p class="note-rm">Your device asks for reduced motion: in the app none of this would play. The sketch plays it anyway so you can judge it.</p>
   <div class="bar">
     <label class="sw"><input type="checkbox" id="slow"> Slow motion (×4)</label>
@@ -64,9 +64,8 @@ section.rec p{margin:0 0 8px}
 <main id="dirs" style="grid-template-columns:minmax(0,420px)"></main>
 <section class="rec"><div>
   <h2>Build map</h2>
-  <p><b>TabBar</b> (changed): a tab takes <code>gesture</code>; the selected tab's icon is a <code>TabGestureIcon</code>, which plays once each time the tab becomes selected. The pill and the line-to-filled swap are as before.</p>
-  <p><b>TabGestureIcon</b> (new, in the kit and the catalog's TabBar): <code>lean</code> and <code>open</code> and <code>setDown</code> are transforms on the native driver (the fork and knife as two views, each turning about its foot; <code>forkKnifeFilled</code> in <code>icons.tsx</code> holds the two shapes). <code>tune</code> redraws the bars and knobs from the knobs' shift (<code>SlidersTune</code>), following the value in state on iOS and Android and on the elements on the web, as <code>DrawnCheck</code> does.</p>
-  <p><b>Atlas</b>: no new state; the gesture ends where the icon was. <b>Android</b>: check that the four gestures run smoothly and the book's 3D turn looks right.</p>
+  <p><b>TabBar</b> (changed): the selected tab's pill is its own view behind the icon, so it can bloom; the icon sits in a view that scales. <b>useTabBloom</b> (new, in the kit) drives both on the native driver: the icon 1 → 0.92 in 110ms and back in 260ms, the pill's scale 0.75 → 1 and opacity 0 → 1 in 300ms, only when the press selected the tab.</p>
+  <p>It replaced an earlier direction where each icon did its own gesture (the fork and knife leaning, the book's lines written again, the basket lifted, the sliders tuned), which felt like too much on the phone. <b>Atlas</b>: no new state. <b>Android</b>: check the sink and the bloom run smoothly.</p>
 </div></section>
 <script>
 {
@@ -98,23 +97,16 @@ const slow = () => document.getElementById('slow').checked ? 4 : 1;
 
 // Each direction: what plays on the newly selected tab
 const DIRS = [
-  { id:'c', name:'Each icon its own gesture', tag:'Approved', rec:true,
-    text:'Each icon does the small thing its object does. The fork and knife lean toward each other a touch, the cookbook\u2019s lines are written again, the basket is lifted and set down, and the sliders\u2019 two knobs get a quick tune.',
-    spec:[['Recipes','fork and knife lean toward each other by 4° about their feet and stand up again'],['Cookbooks','the cover\u2019s two lines are pulled back towards a dot and written out again from the left, the second 15% of the gesture after the first'],['Grocery list','lifted 2px and set down'],['Settings','knobs slide 3px apart and back, the bars following them so the gap at each knob stays the same'],['Rhythm','all four alike: 460ms running evenly, shaped by one bump, sin(\u03c0\u00b7(1\u2212(1\u2212t)\u00b2)): moving from the first frame, highest at about 30%, landing softly; nothing else moves']],
-    play(tab, key){
-      // One rhythm for all four: 460ms, running evenly, shaped by the same out-and-back bump (out at once, back softly)
-      const s = tab.querySelector('svg'), ms = 460*slow(), t0 = performance.now();
-      const bump = t => Math.sin(Math.PI*(1-(1-Math.min(1,Math.max(0,t)))**2));
-      const g = s.querySelector('.fill');
-      const step = now => { const t = Math.min(1,(now-t0)/ms), b = bump(t);
-        if (key==='fork'){ s.querySelector('.p1').style.transformOrigin='50% 100%'; s.querySelector('.p2').style.transformOrigin='50% 100%';
-          s.querySelector('.p1').style.transform=`rotate(${4*b}deg)`; s.querySelector('.p2').style.transform=`rotate(${-4*b}deg)`; }
-        if (key==='book'){ const end=(full,u)=>full-(full-7.5862)*bump(u); g.innerHTML=bookFill(end(16.4138,t/0.85), end(13.1034,(t-0.15)/0.85)); }
-        if (key==='basket') s.style.transform=`translateY(${-2*b}px)`;
-        if (key==='sliders') g.innerHTML=sliderFill(-3*b, 3*b);
-        if (t<1) requestAnimationFrame(step); };
-      requestAnimationFrame(step);
-    } },
+  { id:'b', name:'Press and bloom', tag:'Approved',
+    text:'The icon fills at once and sinks a touch under the finger, then comes back as the soft pill blooms out from behind it. Pressed again, it only sinks, still filled. It makes the pill the thing that moves, like ink spreading on paper.',
+    spec:[['What moves','Icon, then the pill'],['How','filled at once; icon 1 → 0.92 → 1; the pill scales 0.75 → 1 and fades in'],['Rhythm','all four alike: 460ms running evenly, shaped by one bump, sin(\u03c0\u00b7(1\u2212(1\u2212t)\u00b2)): moving from the first frame, highest at about 30%, landing softly; nothing else moves'],['Pressed again','only the sink, still filled; the pill stays']],
+    play(tab, key, again){ // filled at once; sinks a touch and comes back; the pill blooms only as the tab becomes selected
+               const sv = tab.querySelector('svg'), p = tab.querySelector('.pill');
+               anim(sv, [{transform:'scale(1)'},{transform:'scale(.92)'}], 110, 'cubic-bezier(0.25, 0.46, 0.45, 0.94)').finished.then(()=>
+                 anim(sv, [{transform:'scale(.92)'},{transform:'scale(1)'}], 260, 'cubic-bezier(0.33, 1, 0.68, 1)'));
+               if (again) return;
+               tab.classList.add('blooming');
+               anim(p, [{transform:'scale(.75)',opacity:0},{transform:'scale(1)',opacity:1}], 300, 'cubic-bezier(0.33, 1, 0.68, 1)').finished.then(()=>tab.classList.remove('blooming')); } },
 ];
 function anim(el, frames, ms, easing, delay=0, origin){ if (origin) el.style.transformOrigin = origin; return el.animate(frames, {duration:ms*slow(), easing, delay:delay*slow()}); }
 
@@ -132,7 +124,7 @@ document.querySelectorAll('article').forEach(art => {
   const dir = DIRS.find(d => d.id === art.dataset.dir);
   art.querySelectorAll('button.tab').forEach(tab => tab.addEventListener('click', () => {
     if (tab.classList.contains('on')) { // pressing the shown tab (back to its start) plays it again, once it has finished
-      if (!tab.playing) { tab.playing = true; dir.play(tab, tab.dataset.key); setTimeout(() => tab.playing = false, 520*slow()); }
+      if (!tab.playing) { tab.playing = true; dir.play(tab, tab.dataset.key, true); setTimeout(() => tab.playing = false, 520*slow()); }
       return;
     }
     tab.playing = true; setTimeout(() => tab.playing = false, 520*slow());
