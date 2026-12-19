@@ -2152,10 +2152,10 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon, gesture: 'lean' as const },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon, gesture: 'open' as const },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12, gesture: 'setDown' as const },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon, gesture: 'tune' as const },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];
   const barActions = [
     { key: 'cookbooks', label: t('select.addToCookbook'), icon: BookIcon, onPress: noop },
@@ -2164,7 +2164,7 @@ function TabBarPlayground() {
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; a tab becoming selected plays the small gesture of its icon (lean, open, set down, tune); from 640px each names itself in a tooltip on hover)'>
+      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; pressing a tab sinks its icon a little, and the pill blooms out from behind it as it becomes selected; from 640px each names itself in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
       <Specimen name='TabBar placement="inline" (a count over 99 stays inside its tab as 99+; a tab without selectedIcon keeps its line icon while selected)'>
