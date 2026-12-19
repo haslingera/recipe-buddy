@@ -4,7 +4,8 @@ import type { GroceryInput, GroceryItem, GroceryPlace, Ingredient } from '@/type
 
 import { combined } from './combinedIngredients';
 import { shortIngredientName } from './ingredientName';
-import { roundAmount } from './unitConversion';
+import { convertNameUnits } from './nameUnits';
+import { convertAmount, roundAmount, type UnitSystem } from './unitConversion';
 
 /** One row of the list: every item of the same name and unit, all ticked or none. */
 export type GroceryRow = {
@@ -232,24 +233,33 @@ export function groceryRows(
 /** A line to put on the list from a recipe: its ingredient (those listed twice as one) for the servings shown. */
 export type RecipeGrocery = GroceryInput & { key: string };
 
-/** The recipe's ingredients as things to buy, for `factor` times its servings. Ingredients without a name are left out. */
+/**
+ * The recipe's ingredients as things to buy, for `factor` times its servings and in the unit system the recipe page shows
+ * (the list then keeps those units; `locale` writes the decimals of sizes inside a name). Ingredients without a name are
+ * left out.
+ */
 export function recipeGroceries(
   recipe: { id: string; title: string; ingredients: Pick<Ingredient, 'amount' | 'unit' | 'name'>[] },
   factor = 1,
+  system: UnitSystem = 'written',
+  locale = 'en',
 ): RecipeGrocery[] {
   // Only what to buy: "flat-leaf parsley, finely chopped (for garnish)" goes on the list as "flat-leaf parsley", and
   // the same thing prepared two ways is one line
   return combined(recipe.ingredients.map((ingredient) => ({ ...ingredient, name: shortIngredientName(ingredient.name) })))
     .filter((line) => line.name.trim())
-    .map((line, index) => ({
-      key: `${index}|${nameKey(line.name)}`,
-      name: line.name.trim(),
-      // Rounded the way a person measures, like `scaleAmount`
-      amount: line.amount === null || factor === 1 ? line.amount : roundAmount(line.amount * factor, line.unit),
-      unit: line.unit,
-      recipeId: recipe.id,
-      recipeTitle: recipe.title.trim() || null,
-    }));
+    .map((line, index) => {
+      const converted = line.amount === null ? null : convertAmount(line.amount * factor, line.unit, system);
+      return {
+        key: `${index}|${nameKey(line.name)}`,
+        name: convertNameUnits(line.name.trim(), system, locale),
+        // Rounded the way a person measures, like `scaleAmount`
+        amount: converted ? converted.amount : line.amount === null || factor === 1 ? line.amount : roundAmount(line.amount * factor, line.unit),
+        unit: converted ? converted.unit : line.unit,
+        recipeId: recipe.id,
+        recipeTitle: recipe.title.trim() || null,
+      };
+    });
 }
 
 /** Whether something of that name is on the list still to buy (in any amount or unit), so the sheet leaves it unticked. */

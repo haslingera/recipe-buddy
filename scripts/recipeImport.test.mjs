@@ -814,6 +814,31 @@ test('a recipe as groceries', () => {
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
 });
 
+test('a recipe goes on the grocery list in the units shown', () => {
+  const recipe = {
+    id: 'r1',
+    title: 'Orecchiette',
+    ingredients: [
+      { amount: 16, unit: 'oz', name: 'cherry tomatoes, halved' },
+      { amount: 0.75, unit: 'cup', name: 'olive oil' },
+      { amount: 2, unit: 'tbsp', name: 'tomato paste' },
+      { amount: 1, unit: '', name: '1-inch piece ginger' },
+      { amount: null, unit: '', name: 'salt' },
+    ],
+  };
+  const shown = (...args) => recipeGroceries(recipe, ...args).map((line) => [line.amount, line.unit, line.name]);
+  assert.deepEqual(shown(1, 'metric', 'de'), [
+    [455, 'g', 'cherry tomatoes'],
+    [175, 'ml', 'olive oil'],
+    [2, 'tbsp', 'tomato paste'],
+    [1, '', '2,5-cm piece ginger'],
+    [null, '', 'salt'],
+  ]);
+  // Scaled first, then converted and rounded once
+  assert.deepEqual(shown(3, 'metric')[0], [1.25, 'kg', 'cherry tomatoes']);
+  assert.deepEqual(shown(1)[0], [16, 'oz', 'cherry tomatoes']);
+});
+
 test('bought before', () => {
   let history = rememberBought([], [{ name: 'Milk', unit: '' }, { name: 'Flour', unit: 'g' }]);
   history = rememberBought(history, [{ name: 'milk', unit: 'l' }, { name: 'Oat milk', unit: '' }, { name: 'Mild cheese', unit: '' }]);
