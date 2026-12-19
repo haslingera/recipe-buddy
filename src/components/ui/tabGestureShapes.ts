@@ -1,5 +1,5 @@
 // The shapes the gestures of the tabs redraw while they move (`TabGestureIcon`), each from one number: how far the
-// gesture is (0 to 1, already eased). At 0 and 1 each is the same drawing as its filled icon in `icons.tsx`.
+// gesture is (0 to 1, running evenly over its time). At 0 and 1 each is the same drawing as its filled icon in `icons.tsx`.
 
 /** One filled shape of a drawing, in the 24-unit box. */
 export type DrawnPath = { d: string; evenOdd?: boolean };
@@ -13,16 +13,19 @@ function circle(cx: number, cy: number, r: number): string {
   return `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
 }
 
-/** A soft ease in and out, for the parts of a gesture that run one after another inside it. */
-function ease(t: number): number {
-  const at = Math.min(1, Math.max(0, t));
-  return -(Math.cos(Math.PI * at) - 1) / 2;
+/**
+ * The one rhythm of every tab's gesture: out and back over its time (`progress` 0 to 1, running evenly), from 0 up to 1
+ * and down to 0 again. It moves from the first frame (a gesture that starts slowly read as late) and lands softly; its
+ * height comes at about 30% of the time.
+ */
+export function gestureBump(progress: number): number {
+  const at = Math.min(1, Math.max(0, progress));
+  return Math.sin(Math.PI * (1 - (1 - at) * (1 - at)));
 }
 
-/** Out and back over the gesture: 0, up to 1 at its middle, back to 0. */
-function outAndBack(t: number): number {
-  return t < 0.5 ? ease(t * 2) : 1 - ease((t - 0.5) * 2);
-}
+/** `gestureBump` as points for `interpolate` (which runs on the native driver, where a function can't). */
+export const bumpInput = Array.from({ length: 21 }, (_, index) => index / 20);
+export const bumpOutput = bumpInput.map(gestureBump);
 
 // The filled book (Solar's "book-bold"): its cover with the two lines cut out, and the strip of pages under it
 const cover = 'M6.27103 2.11151C5.46135 2.21816 5.03258 2.41324 4.72718 2.71244C4.42179 3.01165 4.22268 3.43172 4.11382 4.225C4.00176 5.04159 4 6.12387 4 7.67568V16.2442C4.38867 15.9781 4.82674 15.7756 5.29899 15.6517C5.82716 15.513 6.44305 15.5132 7.34563 15.5135L20 15.5135V7.67568C20 6.12387 19.9982 5.04159 19.8862 4.22499C19.7773 3.43172 19.5782 3.01165 19.2728 2.71244C18.9674 2.41324 18.5387 2.21816 17.729 2.11151C16.8955 2.00172 15.7908 2 14.2069 2H9.7931C8.2092 2 7.10452 2.00172 6.27103 2.11151Z';
@@ -32,18 +35,21 @@ const lineRadius = 0.8276;
 const firstLine = { end: 16.4138, y: 6.5946 };
 const secondLine = { end: 13.1034, y: 10.3784 };
 
+/** How far behind the first line the second one starts, as a share of the gesture. */
+const secondLineAfter = 0.15;
+
 /**
- * The book's lines written again: each is pulled back to a dot at its start and written out again from the left, the
- * second a fifth of the gesture after the first.
+ * The book's lines written again: each is pulled back towards a dot at its start and written out again from the left,
+ * the second a little after the first.
  */
 export function bookWritten(progress: number): DrawnPath[] {
-  const end = (full: number, t: number) => full - (full - lineStart) * outAndBack(Math.min(1, Math.max(0, t)));
+  const end = (full: number, t: number) => full - (full - lineStart) * gestureBump(t);
   return [
     {
       d:
         cover +
-        capsule(lineStart, end(firstLine.end, progress / 0.8), firstLine.y, lineRadius) +
-        capsule(lineStart, end(secondLine.end, (progress - 0.2) / 0.8), secondLine.y, lineRadius),
+        capsule(lineStart, end(firstLine.end, progress / (1 - secondLineAfter)), firstLine.y, lineRadius) +
+        capsule(lineStart, end(secondLine.end, (progress - secondLineAfter) / (1 - secondLineAfter)), secondLine.y, lineRadius),
       evenOdd: true,
     },
     { d: pages },
@@ -60,7 +66,7 @@ const knob = 3;
  * bar, and the bars' ends move with the knob, so the gap on each side of a knob stays the same.
  */
 export function slidersTuned(progress: number): DrawnPath[] {
-  const shift = tuneReach * Math.sin(Math.PI * progress);
+  const shift = tuneReach * gestureBump(progress);
   const top = -shift;
   const bottom = shift;
   return [

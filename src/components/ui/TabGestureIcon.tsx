@@ -6,13 +6,13 @@ import { useReduceMotion } from './Appear';
 import { Animated } from './animated';
 import { forkKnifeFilled, type Icon } from './icons';
 import { RedrawnIcon } from './RedrawnIcon';
-import { bookWritten, slidersTuned } from './tabGestureShapes';
+import { bookWritten, bumpInput, bumpOutput, slidersTuned } from './tabGestureShapes';
 
 /**
  * The small thing a tab's object does as the tab becomes selected (approved in `docs/mocks/tab-icon-motion.html`):
  * - `lean`: the fork and knife lean toward each other a touch and stand up again (Recipes)
  * - `write`: the cookbook's two lines are pulled back and written out again from the left (Cookbooks)
- * - `setDown`: the basket is lifted and set down (the grocery list)
+ * - `setDown`: the basket is lifted 2px and set down (the grocery list)
  * - `tune`: the sliders' knobs slide apart and back, the bars following them (Settings)
  */
 export type TabGesture = 'lean' | 'write' | 'setDown' | 'tune';
@@ -27,15 +27,9 @@ type Props = {
   play: number;
 };
 
-// Times and curves, as in the mock. One soft curve, easing in and out, runs over the whole gesture, the keyframes being
-// points along it. Calm and unhurried on purpose: quicker and larger read as aggressive on the phone
-const gentle = Easing.bezier(0.37, 0, 0.63, 1);
-const timing: Record<TabGesture, { duration: number; easing: (value: number) => number }> = {
-  lean: { duration: 480, easing: gentle },
-  write: { duration: 480, easing: gentle },
-  setDown: { duration: 480, easing: gentle },
-  tune: { duration: 440, easing: gentle },
-};
+// Every gesture takes the same time and runs evenly, its shape being `gestureBump` (out at once, back softly), so the four
+// feel alike: a gesture with steps of its own (the basket's squash after its lift) read as late beside the others
+const duration = 460;
 
 // Where the fork and the knife turn: the middle of each one's bottom, in the 24-unit box
 const forkFoot = { x: 8.15, y: 22.7 };
@@ -60,11 +54,10 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
     // Pressed again while it plays: it plays on to its end rather than jumping back to its start
     if (reduce || running.current) return;
     progress.setValue(0);
-    const { duration, easing } = timing[gesture];
     const run = Animated.timing(progress, {
       toValue: 1,
       duration,
-      easing,
+      easing: Easing.linear,
       // `write` and `tune` redraw the icon, which follows the value on the JS thread
       useNativeDriver: (gesture === 'lean' || gesture === 'setDown') && Platform.OS !== 'web',
     });
@@ -76,16 +69,18 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
   useEffect(() => () => running.current?.stop(), []);
 
   const box = { width: size, height: size };
+  // The gesture's shape scaled to how far it goes
+  const bump = (to: number) => progress.interpolate({ inputRange: bumpInput, outputRange: bumpOutput.map((at) => at * to) });
   const unit = size / 24;
 
   if (gesture === 'lean') {
-    const part = (d: string, foot: { x: number; y: number }, lean: string) => (
+    const part = (d: string, foot: { x: number; y: number }, lean: number) => (
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
           {
             transformOrigin: `${foot.x * unit}px ${foot.y * unit}px`,
-            transform: [{ rotate: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: ['0deg', lean, '0deg'] }) }],
+            transform: [{ rotate: progress.interpolate({ inputRange: bumpInput, outputRange: bumpOutput.map((at) => `${at * lean}deg`) }) }],
           },
         ]}
       >
@@ -96,8 +91,8 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
     );
     return (
       <View style={box}>
-        {part(forkKnifeFilled.fork, forkFoot, '4deg')}
-        {part(forkKnifeFilled.knife, knifeFoot, '-4deg')}
+        {part(forkKnifeFilled.fork, forkFoot, 4)}
+        {part(forkKnifeFilled.knife, knifeFoot, -4)}
       </View>
     );
   }
@@ -112,12 +107,8 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
         style={[
           box,
           {
-            // Standing on its bottom edge, so the squash lands on the table
-            transformOrigin: '50% 100%',
-            transform: [
-              { translateY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [0, -1.5, 0, 0] }) },
-              { scaleY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 1.015, 0.975, 1] }) },
-            ],
+            // Lifted and set down again
+            transform: [{ translateY: bump(-2) }],
           },
         ]}
       >

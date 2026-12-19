@@ -99,22 +99,21 @@ const slow = () => document.getElementById('slow').checked ? 4 : 1;
 // Each direction: what plays on the newly selected tab
 const DIRS = [
   { id:'c', name:'Each icon its own gesture', tag:'Approved', rec:true,
-    text:'Each icon does the small thing its object does. The fork and knife lean toward each other a touch, the cookbook\u2019s lines are written again, the basket is set down, and the sliders\u2019 two knobs get a quick tune.',
-    spec:[['Recipes','fork and knife lean toward each other a touch (±4° about their handles\u2019 ends) and stand up again, 480ms'],['Cookbooks','the cover\u2019s two lines are pulled back to a dot and written out again from the left, the second 100ms after the first, 480ms'],['Grocery list','up 1.5px, lands with a slight squash (scaleY 0.975), 480ms'],['Settings','knobs slide 3px apart and back, the bars following them so the gap at each knob stays the same, 440ms'],['Curve','one soft ease in and out over the whole gesture, bezier(0.37, 0, 0.63, 1); nothing else moves']],
+    text:'Each icon does the small thing its object does. The fork and knife lean toward each other a touch, the cookbook\u2019s lines are written again, the basket is lifted and set down, and the sliders\u2019 two knobs get a quick tune.',
+    spec:[['Recipes','fork and knife lean toward each other by 4° about their feet and stand up again'],['Cookbooks','the cover\u2019s two lines are pulled back towards a dot and written out again from the left, the second 15% of the gesture after the first'],['Grocery list','lifted 2px and set down'],['Settings','knobs slide 3px apart and back, the bars following them so the gap at each knob stays the same'],['Rhythm','all four alike: 460ms running evenly, shaped by one bump, sin(\u03c0\u00b7(1\u2212(1\u2212t)\u00b2)): moving from the first frame, highest at about 30%, landing softly; nothing else moves']],
     play(tab, key){
-      const s = tab.querySelector('svg');
-      if (key==='fork'){ anim(s.querySelector('.p1'),[{transform:'rotate(0)'},{transform:'rotate(4deg)',offset:.4},{transform:'rotate(0)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%'); anim(s.querySelector('.p2'),[{transform:'rotate(0)'},{transform:'rotate(-4deg)',offset:.4},{transform:'rotate(0)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%'); }
-      if (key==='book'){ const g = s.querySelector('.fill'), ms = 480*slow(), t0 = performance.now(), start = 7.5862;
-        // Each line is pulled back to a dot and written out again from the left, the second a little after the first
-        const ease = t => -(Math.cos(Math.PI*Math.min(1,Math.max(0,t)))-1)/2;
-        const end = (full, t) => { const back = t < .5 ? ease(t*2) : 1-ease((t-.5)*2); return full - (full-start)*back; };
-        const step = now => { const t = Math.min(1,(now-t0)/ms); g.innerHTML = bookFill(end(16.4138, t/0.8), end(13.1034, (t-0.2)/0.8)); if (t<1) requestAnimationFrame(step); else g.innerHTML = bookFill(16.4138, 13.1034); };
-        requestAnimationFrame(step); }
-      if (key==='basket') anim(s,[{transform:'translateY(0) scaleY(1)'},{transform:'translateY(-1.5px) scaleY(1.015)',offset:.35},{transform:'translateY(0) scaleY(.975)',offset:.7},{transform:'translateY(0) scaleY(1)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%');
-      if (key==='sliders'){ const g = s.querySelector('.fill'), ms = 440*slow(), t0 = performance.now();
-        const ease = t => -(Math.cos(Math.PI*t)-1)/2; // eases in and out
-        const step = now => { const t = Math.min(1,(now-t0)/ms), d = 3*Math.sin(Math.PI*ease(t)); g.innerHTML = sliderFill(-d, d); if (t<1) requestAnimationFrame(step); };
-        requestAnimationFrame(step); }
+      // One rhythm for all four: 460ms, running evenly, shaped by the same out-and-back bump (out at once, back softly)
+      const s = tab.querySelector('svg'), ms = 460*slow(), t0 = performance.now();
+      const bump = t => Math.sin(Math.PI*(1-(1-Math.min(1,Math.max(0,t)))**2));
+      const g = s.querySelector('.fill');
+      const step = now => { const t = Math.min(1,(now-t0)/ms), b = bump(t);
+        if (key==='fork'){ s.querySelector('.p1').style.transformOrigin='50% 100%'; s.querySelector('.p2').style.transformOrigin='50% 100%';
+          s.querySelector('.p1').style.transform=`rotate(${4*b}deg)`; s.querySelector('.p2').style.transform=`rotate(${-4*b}deg)`; }
+        if (key==='book'){ const end=(full,u)=>full-(full-7.5862)*bump(u); g.innerHTML=bookFill(end(16.4138,t/0.85), end(13.1034,(t-0.15)/0.85)); }
+        if (key==='basket') s.style.transform=`translateY(${-2*b}px)`;
+        if (key==='sliders') g.innerHTML=sliderFill(-3*b, 3*b);
+        if (t<1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
     } },
 ];
 function anim(el, frames, ms, easing, delay=0, origin){ if (origin) el.style.transformOrigin = origin; return el.animate(frames, {duration:ms*slow(), easing, delay:delay*slow()}); }
