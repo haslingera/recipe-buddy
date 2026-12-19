@@ -79,6 +79,7 @@ export { SwipeAway } from './SwipeAway';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { TabBar, type Tab } from './TabBar';
+export { TabGestureIcon, type TabGesture } from './TabGestureIcon';
 export { TooltipBubble } from './TooltipBubble';
 export { TagField } from './TagField';
 export { TakeList, type TakeItem } from './TakeList';

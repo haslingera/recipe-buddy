@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App icon in the empty state's hat</title>
+<meta name="claude:search" content="RecipeBuddy's new app icon in detail: the empty state's chef hat with a face, white lines and a honey print shape on eucalyptus green. Shows every variant at real size: iOS, Android adaptive masks and themed icons, the notification icon, the favicon in a browser tab and the small hat inside the app, with a table of sizes and line weights.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F3F4F2,#17191A);--card:light-dark(#fff,#222627);--ink:light-dark(#1F2322,#E8EAE7);--mut:light-dark(#5F6664,#A3AAA7);--line:light-dark(#E3E6E2,#2C3031)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Sans",system-ui,sans-serif;font-weight:600;margin:0}
+.sk{background:#1F2322;color:#fff;padding:10px max(4vw,16px);font-weight:600;font-size:14px}
+.band{max-width:1240px;margin:auto;padding:clamp(24px,4vw,44px) max(4vw,16px)}
+.band+.band{border-top:1px solid var(--line)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin-bottom:12px}
+h2{font-size:26px;line-height:1.15;margin-bottom:6px}h3{font-size:17px;margin-bottom:2px}
+p{max-width:68ch;margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+figure{margin:0;text-align:center;font-size:13px;color:var(--mut)}
+figure>*:first-child{margin:0 auto 8px}
+.card{background:var(--card);border-radius:22px;padding:22px;margin-top:14px}
+.row{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+.hero{display:flex;gap:40px;align-items:center;justify-content:center;flex-wrap:wrap;padding:36px 22px}
+.tile{display:grid;place-items:center;background:#5A716C;overflow:hidden}
+.tile svg{display:block}
+canvas.pix{image-rendering:pixelated;display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.home{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-radius:26px;padding:22px 16px}
+.home figure{color:inherit;font-size:12px}
+.home.l{background:linear-gradient(160deg,#dfe7ef,#f3e7d6);color:#1F2322}.home.d{background:linear-gradient(160deg,#20262d,#3a2f2a);color:#fff}
+.app{width:60px;height:60px;border-radius:14px;background:var(--c);opacity:.85}
+.status{background:#16191A;color:#fff;border-radius:16px;padding:10px 16px;display:flex;align-items:center;gap:10px;font:500 14px "IBM Plex Sans"}
+.shade{background:#2A2E30;color:#fff;border-radius:22px;padding:14px 16px;margin-top:10px}
+.shade .h{display:flex;align-items:center;gap:8px;font-size:13px;color:#B9BFBC}
+.shade .h b{color:#8FB0A8;font-weight:500}
+.shade .t{font-weight:600;margin-top:6px}.shade .x{font-size:14px;color:#D4D8D6}
+.browser{background:#DEE1E6;border-radius:14px 14px 0 0;padding:8px 10px 0;max-width:420px}
+.tab{background:#fff;border-radius:10px 10px 0 0;padding:8px 12px;display:flex;align-items:center;gap:8px;font:13px system-ui;color:#1F2322;width:230px}
+.toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:6px 8px 6px 12px;font:500 14px "IBM Plex Sans";color:var(--ink);background:var(--card)}
+.sw{width:34px;height:20px;border-radius:99px;background:#C3C9C2;position:relative}.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.on{background:#5873B0}.sw.on::after{left:auto;right:2px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+code{font-size:13px}
+.scroll{overflow-x:auto}
+</style></head><body>
+<div class="sk">Spec · approved December 2026 (direction B of the sketch: the empty state's hat)</div>
+
+<section class="band">
+  <h1>The app icon is the empty state's hat</h1>
+  <p>Direction B: the empty overview's drawing, white lines and the honey shape set down and to the right, on eucalyptus. Every place the hat appears, at its real size.</p>
+  <div class="card hero">
+    <figure><div id="ref"></div>Empty state</figure>
+    <figure><div id="heroIcon"></div>App icon</figure>
+    <figure><div id="heroGuide"></div>Optically centred</figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2>iOS</h2>
+  <p class="mut">One 1024px square, full bleed; iOS rounds the corners. The drawing's weight and face.</p>
+  <div class="card row" id="ios"></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="home l" id="homeL"></div>
+    <div class="home d" id="homeD"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Android launcher</h2>
+  <p class="mut">The adaptive icon: the hat with its honey on a transparent layer, eucalyptus behind it. The launcher cuts the middle 72 of the 108dp layers into its own shape.</p>
+  <div class="card row" id="android"></div>
+  <h3 style="margin-top:26px">Themed icons (Android 13+)</h3>
+  <p class="mut">When the person turns on themed icons, the system draws one shape in its own colours: the lines alone, no honey, centred on the outline.</p>
+  <div class="card row" id="themed"></div>
+</section>
+
+<section class="band">
+  <h2>Notifications (the timers)</h2>
+  <p class="mut">A white shape only; the system tints it eucalyptus in the shade. At 24dp this is an icon, so it is the in-app hat: the icon set's 1.5 lines and the bigger face.</p>
+  <div class="grid2">
+    <div class="card">
+      <div class="status"><span>9:41</span><span id="sb1"></span><span id="sb2" style="opacity:.6"></span></div>
+      <div class="shade"><div class="h"><span id="sh"></span><b>RecipeBuddy</b> · now</div><div class="t">Timer is up</div><div class="x">Simmer the sauce · 10 min</div></div>
+    </div>
+    <div class="card row" id="notif"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>The web (favicon)</h2>
+  <p class="mut">One 48px file that the browser scales to 16 or 32. Hat larger in the square, the icon set's weight, the bigger face; the honey stays.</p>
+  <div class="grid2">
+    <div class="card"><div class="browser"><div class="tab"><span id="tab16"></span>Recipes · RecipeBuddy</div></div><p class="mut" style="margin-top:10px">A tab at 1×: the file shown at 16px.</p></div>
+    <div class="card row" id="fav"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Inside the app</h2>
+  <p class="mut"><code>ChefHatFaceIcon</code>, on the cooking-mode switch: lines only in the text colour (honey is information, never on something to press), the icon set's 1.5 lines, the face 1.0 and bigger than the drawing's.</p>
+  <div class="card row" id="inapp"></div>
+</section>
+
+<section class="band">
+  <h2>Every file, in numbers</h2>
+  <p class="mut">Box: the 64-unit box of the drawing. "Hat" is the share of the square the 49.2-unit glyph box takes. Line weights are in px of the file.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>Where</th><th>File</th><th>Size</th><th>Hat</th><th>Lines</th><th>Face</th><th>Honey</th><th>Centred on</th></tr></thead>
+    <tbody id="specs"></tbody>
+  </table></div>
+  <ul style="max-width:70ch;margin-top:18px;padding-left:20px">
+    <li><b>Drawn from one source.</b> The outline, band, face and honey shape are the ones in <code>drawings.tsx</code>; <code>npm run icons</code> draws every file from them.</li>
+    <li><b>Optically centred.</b> With the honey, the hat is placed halfway between the middle of everything drawn and its centre of weight: 0.75 units left and 1.45 up from the outline's centre. Without honey, centred on the outline.</li>
+    <li><b>New Android build needed</b> for the launcher, themed and notification icons. The favicon and the in-app hat come with the normal update.</li>
+  </ul>
+</section>
+
+<section class="band">
+  <h2>Build map</h2>
+  <p class="mut">Follows: Things 3 and Bear, whose app icon is the same mark as the app's own illustrations; printed cookbook stamps for the offset colour.</p>
+  <div class="card scroll"><table>
+    <thead><tr><th>Piece</th><th>Where it is built</th><th>New?</th><th>Atlas / catalog</th><th>Android notes</th></tr></thead>
+    <tbody>
+      <tr><td>App icon, launcher, themed, notification icon, favicon</td><td><code>scripts/icons.mjs</code> (<code>npm run icons</code>) draws the PNGs in <code>assets/</code> from the drawing's paths, with the weights, shares and centring in the table above</td><td>Changed drawing</td><td>–</td><td>Native: shows only after a new build. Check the launcher in its shape, themed icons on and off, and a timer's notification.</td></tr>
+      <tr><td>Hat on the cooking-mode switch</td><td><code>ChefHatFaceIcon</code> in <code>src/components/ui/icons.tsx</code>: the drawing's outline in the 24-unit box (20 of 24), 1.5 lines, the bigger face at 1.0; used by <code>Toggle size="small"</code> unchanged</td><td>Changed icon</td><td>Catalog: the icon specimen at 14, 24, 32 and the <code>Toggle</code> specimen; atlas: <code>recipe.cooking</code></td><td>The hat tips in the thumb as before (a rotation of the whole icon, nothing new)</td></tr>
+      <tr><td>Empty overview</td><td><code>ChefHatDrawing</code>, unchanged: the source of the shape</td><td>No</td><td>–</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<script>
+{
+const ACC='#5A716C',HONEY='#DFA73A',WHITE='#FFFFFF',INK='#1F2322';
+const OUT='M20 46V38a10 10 0 0 1-2-19 14 14 0 0 1 28 0 10 10 0 0 1-2 19v8z',BAND='M20 40h24';
+const FACE_DRAW='M27 30a1.6 1.6 0 0 1 3 0M34 30a1.6 1.6 0 0 1 3 0M29 34c2 2 4 2 6 0';
+const FACE_BIG='M24.6 30Q27 27.6 29.4 30M34.6 30Q37 27.6 39.4 30M28.3 34Q32 36.9 35.7 34';
+const VB='7.4 0.9 49.2 49.2', VBD='8.15 2.35 49.2 49.2';
+const SH=44/64;
+// The glyph. weight 'draw': 1.6 units, face the drawing's. weight 'icon': 1.5 of 24 (3.07 units), big face at 1.0 (2.05)
+// lw/fw in px of the glyph override
+function glyph(px,{line=WHITE,honey=false,weight='draw',face=true,lwPx,fwPx}={}){
+  const u=49.2/px;
+  const lw=lwPx?lwPx*u:weight==='draw'?1.6:3.07, fw=fwPx?fwPx*u:weight==='draw'?1.6:2.05;
+  const fd=weight==='draw'?FACE_DRAW:FACE_BIG;
+  let t=honey?`<path d="${OUT}" fill="${HONEY}" transform="translate(2.5 2.5)"/>`:'';
+  t+=`<path d="${OUT}${BAND}" stroke="${line}" stroke-width="${lw.toFixed(2)}"/>`;
+  if(face)t+=`<path d="${fd}" stroke="${line}" stroke-width="${fw.toFixed(2)}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="${honey?VBD:VB}" fill="none" stroke-linecap="round" stroke-linejoin="round">${t}</svg>`;
+}
+// A square: background, radius share, glyph at share
+function square(n,{bg=ACC,radius=0,share=SH,...o}={}){
+  const gp=n*share,off=(n-gp)/2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}">${bg?`<rect width="${n}" height="${n}" rx="${n*radius}" fill="${bg}"/>`:''}${glyph(gp,o).replace('<svg ',`<svg x="${off}" y="${off}" `)}</svg>`;
+}
+const B={honey:true};
+const $=id=>document.getElementById(id);
+// Pixel-true: draw an SVG of `file` px into a canvas of `n` px, shown at `css` px
+const jobs=[];
+function pix(svg,file,n,css){const id='c'+jobs.length;jobs.push({id,svg,file,n});return `<canvas class="pix" id="${id}" width="${n}" height="${n}" style="width:${css}px;height:${css}px${css<=n?';image-rendering:auto':''}"></canvas>`}
+
+// Hero
+$('ref').innerHTML=`<svg width="150" height="150" viewBox="0 0 64 64" fill="none"><path d="${OUT}" fill="${HONEY}" transform="translate(2.5 2.5)"/><path d="${OUT}${BAND}${FACE_DRAW}" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+$('heroIcon').innerHTML=`<div style="border-radius:22.4%;overflow:hidden;width:150px;height:150px">${square(150,{...B})}</div>`;
+$('heroGuide').innerHTML=`<div style="position:relative;border-radius:22.4%;overflow:hidden;width:150px;height:150px">${square(150,{...B})}<div style="position:absolute;left:75px;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.7)"></div><div style="position:absolute;top:75px;left:0;right:0;border-top:1px dashed rgba(255,255,255,.7)"></div></div>`;
+
+// iOS
+const ios=(n,r='22.4%')=>`<div style="border-radius:${r};overflow:hidden;width:${n}px;height:${n}px">${square(n,{...B})}</div>`;
+$('ios').innerHTML=[[240,'App Store, 1024 file'],[120,'Settings, Spotlight'],[60,'Home screen'],[40,'Notification on iOS'],[29,'Settings list']].map(([n,l])=>`<figure>${ios(n)}${l}</figure>`).join('')+
+  `<figure><div style="border-radius:22.4%;overflow:hidden;width:60px;height:60px">${pix(square(1024,{...B}),1024,180,60)}</div>Home screen, 3× pixels</figure>`;
+const apps=['#E26D5A','#4A90D9','#F2C14E'];
+const home=dark=>[0,1,2,3].map(i=>i===1?`<figure>${ios(60)}<div style="margin-top:6px">RecipeBuddy</div></figure>`:`<figure><div class="app" style="--c:${apps[i>1?i-1:i]};margin:0 auto"></div><div style="margin-top:6px">&nbsp;</div></figure>`).join('');
+$('homeL').innerHTML=home();$('homeD').innerHTML=home(true);
+
+// Android adaptive: the visible 72dp at 108dp share
+const masks=[['50%','Circle'],['32%','Squircle'],['18%','Rounded square'],['50% 50% 50% 12%','Teardrop']];
+$('android').innerHTML=masks.map(([r,l])=>`<figure><div style="border-radius:${r};overflow:hidden;width:108px;height:108px">${square(108,{...B})}</div>${l}</figure>`).join('')+
+  `<figure><div style="position:relative;width:162px;height:162px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:8px">${square(162,{bg:null,share:SH*72/108,...B})}<div style="position:absolute;inset:27px;border:1.5px dashed #5873B0;border-radius:50%"></div><div style="position:absolute;inset:48px;border:1.5px dashed #B23A48;border-radius:50%"></div></div>Foreground layer: 72dp shown, 66dp safe</figure>`;
+const themes=[['#DDE6E2','#1F3A35','Light'],['#26302E','#C5DAD4','Dark']];
+$('themed').innerHTML=themes.map(([bg,fg,l])=>`<figure><div style="border-radius:50%;overflow:hidden;width:108px;height:108px">${square(108,{bg,line:fg})}</div>${l} theme</figure>`).join('')+
+  themes.map(([bg,fg,l])=>`<figure><div style="border-radius:50%;overflow:hidden;width:60px;height:60px">${square(60,{bg,line:fg})}</div>${l}, home screen</figure>`).join('');
+
+// Notifications: file 96px, glyph at .92, icon weight
+const nsvg=(n,line=WHITE)=>square(n,{bg:null,share:.92,weight:'icon',line});
+$('sb1').innerHTML=nsvg(18);$('sb2').innerHTML=`<svg width="18" height="18"><rect x="3" y="3" width="12" height="12" rx="3" fill="#fff"/></svg>`;
+$('sh').innerHTML=nsvg(18,'#8FB0A8');
+$('notif').innerHTML=`<figure style="background:#16191A;border-radius:12px;padding:12px">${pix(nsvg(96),96,24,24)}<span style="color:#B9BFBC">24dp, 1×</span></figure>`+
+  `<figure style="background:#16191A;border-radius:12px;padding:12px">${pix(nsvg(96),96,72,72)}<span style="color:#B9BFBC">72px, a 3× phone</span></figure>`+
+  `<figure style="background:#16191A;border-radius:12px;padding:12px">${pix(nsvg(96),96,24,96)}<span style="color:#B9BFBC">24px, enlarged 4×</span></figure>`;
+
+// Favicon: one 48px file; hat .76, lines 3px, face 2.1px, rounded .25
+const favSvg=square(48,{radius:.25,share:.76,lwPx:3*48/(48*.76)*.76,fwPx:2.1,...B,weight:'icon'});
+$('tab16').innerHTML=pix(favSvg,48,16,16);
+$('fav').innerHTML=[[16,16,'16, 1×'],[32,32,'32, 2× tab'],[48,48,'48, the file'],[16,64,'16, enlarged 4×'],[32,96,'32, enlarged 3×']].map(([n,css,l])=>`<figure>${pix(favSvg,48,n,css)}${l}</figure>`).join('');
+
+// In the app
+const inapp=(n,c='var(--ink)')=>glyph(n,{line:c,weight:'icon'});
+$('inapp').innerHTML=[14,24,32].map(n=>`<figure><div style="height:32px;display:grid;place-items:end center">${inapp(n)}</div>${n}</figure>`).join('')+
+  `<figure><div class="toggle">${inapp(16,'currentColor')}Cooking mode<span class="sw"></span></div>Off</figure>`+
+  `<figure><div class="toggle">${inapp(16,'currentColor')}Cooking mode<span class="sw on"></span></div>On</figure>`+
+  `<figure>${pix(glyph(24,{line:'#1F2322',weight:'icon'}),24,72,96)}24 at 3×, enlarged</figure>`;
+
+// Draw the pixel-true canvases
+for(const j of jobs){const cv=$(j.id),img=new Image();img.onload=()=>{const c=cv.getContext('2d');c.imageSmoothingQuality='high';c.drawImage(img,0,0,j.n,j.n)};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(j.svg)}
+
+// Specs
+const rows=[
+  ['iOS, stores','assets/icon.png','1024','44/64','1.6 units: 23px','The drawing’s, 23px','Yes','Optical'],
+  ['Android foreground','assets/android-icon-foreground.png','512','44/64 of the middle 72 of 108','1.6 units: 7.6px','The drawing’s','Yes','Optical'],
+  ['Android background','assets/android-icon-background.png','512','–','–','–','–','Eucalyptus #5A716C'],
+  ['Android themed','assets/android-icon-monochrome.png','432','44/64 of the middle 72 of 108','1.6 units','The drawing’s','No','Outline'],
+  ['Notification','assets/notification-icon.png','96','0.92','Icon set: 1.5/24 → 5.5px','Bigger, 1.0/24 → 3.7px','No','Outline'],
+  ['Favicon','assets/favicon.png','48, rounded 25%','0.76','3px','Bigger, 2.1px','Yes','Optical'],
+  ['In the app','ChefHatFaceIcon','24 box','20 of 24','1.5','Bigger, 1.0','No','Outline'],
+];
+$('specs').innerHTML=rows.map(r=>`<tr>${r.map((c,i)=>i===1?`<td><code>${c}</code></td>`:`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body></html>

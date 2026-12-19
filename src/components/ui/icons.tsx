@@ -2,6 +2,7 @@
 // Only the icons used are copied here, as Solar draws them (lines 1.5 wide). The license asks for credit, which the
 // Credits screen shows. Import icons from here only; copy a new one from the same set and style, unchanged. Where an
 // icon is filled (the selected tab, a rated star), it is Solar's Bold style, never a line icon filled or outlined.
+// The one exception is `ChefHatFaceIcon`, the app's own hat (the empty overview's drawing), drawn in Solar's weight.
 import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
@@ -112,27 +113,34 @@ export const ChefHatIcon = icon(
   </>,
 );
 
-/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat, as in the app icon (1.0 to the hat's 1.5). */
+/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat (1.0 to the hat's 1.5). */
 const faceLine = 1.0;
 
 /**
- * The chef hat with the app icon's quiet, happy face (closed, curved eyes and a small smile), as drawn by
- * `scripts/icons.mjs`. For the places where the hat stands for the app itself, such as the empty overview.
+ * The app's own chef hat with its quiet, happy face: not Solar's, but the empty overview's drawing (`ChefHatDrawing`
+ * in `drawings.tsx`: three round puffs and a short band) scaled into the 24-unit box (20 of 24, like Solar's icons),
+ * with Solar's 1.5 lines. The face is the app icon's at icon size, bigger than the drawing's, whose eyes would be dots
+ * at 24px. Lines only, never the honey: here it is something to press. For the places where the hat stands for the
+ * app itself: the cooking-mode switch. Approved in docs/mocks/app-icon.html; `scripts/icons.mjs` draws the same.
  */
 export const ChefHatFaceIcon = icon(
   <>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
-      <Path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399" />
-      <Path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584" />
-      <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
-      <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
-      <Path strokeLinejoin="round" d="M5 18H19" />
-    </G>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={faceLine}>
-      <Path d="M8.4 11.4Q9.6 10.2 10.8 11.4" />
-      <Path d="M13.2 11.4Q14.4 10.2 15.6 11.4" />
-      <Path d="M10.2 13.9Q12 15.3 13.8 13.9" />
-    </G>
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={line}
+      d="M6.146 22V18.098a4.878 4.878 0 0 1-0.976-9.268 6.829 6.829 0 0 1 13.659 0 4.878 4.878 0 0 1-0.976 9.268V22zM6.146 19.073h11.707"
+    />
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={faceLine}
+      d="M8.39 14.195Q9.561 13.024 10.732 14.195M13.268 14.195Q14.439 13.024 15.61 14.195M10.195 16.146Q12 17.561 13.805 16.146"
+    />
   </>,
 );
 
@@ -473,10 +481,16 @@ export const RestartIcon = icon(
 // The selected tab shows its icon filled: the same icons in Solar's Bold style, as Solar draws them
 
 // Solar "fork-knife-bold" (its Bold style): the selected tab of Recipes
+/** The filled fork and knife as two shapes, so the tab can move each on its own (`TabGestureIcon`). */
+export const forkKnifeFilled = {
+  fork: 'M10.7998 1.66028C11.214 1.66028 11.5498 1.99606 11.5498 2.41028V7.58704C11.5498 8.75828 11.0706 9.65839 10.6758 10.3497C10.4682 10.7131 10.3014 10.9893 10.1748 11.2677C10.0551 11.5311 10.0014 11.7371 10 11.922L10.25 20.089C10.2788 20.7983 10.1138 21.4436 9.73535 21.9298C9.3456 22.4304 8.77497 22.6992 8.15039 22.6993C7.52562 22.6993 6.95429 22.4306 6.56445 21.9298C6.18443 21.4416 6.0203 20.7929 6.05078 20.0802L6.2998 11.9288C6.29972 11.7422 6.24623 11.5344 6.125 11.2677C5.99842 10.9893 5.83159 10.7131 5.62402 10.3497C5.22916 9.65839 4.75 8.75828 4.75 7.58704V2.41028C4.75 1.99606 5.08579 1.66028 5.5 1.66028C5.91421 1.66028 6.25 1.99606 6.25 2.41028V7.15149C6.55706 7.2922 6.95307 7.3992 7.40039 7.45618V2.41028C7.40039 1.99606 7.73618 1.66028 8.15039 1.66028C8.5646 1.66028 8.90039 1.99606 8.90039 2.41028V7.45618C9.34737 7.39923 9.74295 7.29207 10.0498 7.15149V2.41028C10.0498 1.99613 10.3857 1.66038 10.7998 1.66028Z',
+  knife: 'M16.9502 2.41028C17.4502 1.74229 18.5 1.9928 18.5 3.24524V19.9454C18.5 21.1144 18.2002 21.9493 17.2002 21.9493C16.1004 21.9492 15.8504 21.1143 15.9004 19.9454L16 13.7667C16.05 13.0152 15.0508 12.7638 14.5508 11.5948C13.951 9.8412 14.5504 5.75008 16.9502 2.41028Z',
+};
+
 export const ForkKnifeFilledIcon = icon(
   <>
-    <Path fill="currentColor" d="M10.7998 1.66028C11.214 1.66028 11.5498 1.99606 11.5498 2.41028V7.58704C11.5498 8.75828 11.0706 9.65839 10.6758 10.3497C10.4682 10.7131 10.3014 10.9893 10.1748 11.2677C10.0551 11.5311 10.0014 11.7371 10 11.922L10.25 20.089C10.2788 20.7983 10.1138 21.4436 9.73535 21.9298C9.3456 22.4304 8.77497 22.6992 8.15039 22.6993C7.52562 22.6993 6.95429 22.4306 6.56445 21.9298C6.18443 21.4416 6.0203 20.7929 6.05078 20.0802L6.2998 11.9288C6.29972 11.7422 6.24623 11.5344 6.125 11.2677C5.99842 10.9893 5.83159 10.7131 5.62402 10.3497C5.22916 9.65839 4.75 8.75828 4.75 7.58704V2.41028C4.75 1.99606 5.08579 1.66028 5.5 1.66028C5.91421 1.66028 6.25 1.99606 6.25 2.41028V7.15149C6.55706 7.2922 6.95307 7.3992 7.40039 7.45618V2.41028C7.40039 1.99606 7.73618 1.66028 8.15039 1.66028C8.5646 1.66028 8.90039 1.99606 8.90039 2.41028V7.45618C9.34737 7.39923 9.74295 7.29207 10.0498 7.15149V2.41028C10.0498 1.99613 10.3857 1.66038 10.7998 1.66028Z" />
-    <Path fill="currentColor" d="M16.9502 2.41028C17.4502 1.74229 18.5 1.9928 18.5 3.24524V19.9454C18.5 21.1144 18.2002 21.9493 17.2002 21.9493C16.1004 21.9492 15.8504 21.1143 15.9004 19.9454L16 13.7667C16.05 13.0152 15.0508 12.7638 14.5508 11.5948C13.951 9.8412 14.5504 5.75008 16.9502 2.41028Z" />
+    <Path fill="currentColor" d={forkKnifeFilled.fork} />
+    <Path fill="currentColor" d={forkKnifeFilled.knife} />
   </>,
 );
 

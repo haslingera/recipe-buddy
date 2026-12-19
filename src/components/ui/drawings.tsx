@@ -60,7 +60,7 @@ function drawing(parts: Part[]): Drawing {
   };
 }
 
-/** The app's chef hat with its face: no recipes yet. */
+/** The app's chef hat with its face: no recipes yet. Also the app icon (`scripts/icons.mjs`) and `ChefHatFaceIcon`: keep them in step. */
 export const ChefHatDrawing = drawing([
   {
     fills: [['M20 46V38a10 10 0 0 1-2-19 14 14 0 0 1 28 0 10 10 0 0 1-2 19v8z', HO]],

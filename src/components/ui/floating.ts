@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { AppState, Platform } from 'react-native';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { controlHeight, floating, pagePadding } from '@/theme';
@@ -315,34 +315,72 @@ export const thinKeyboard = 120;
 export function useKeyboardShown(): boolean {
   const touch = useHasTouch();
   const webUp = useScreenKeyboardUp();
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    if (Platform.OS !== 'web') {
-      // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
-      // A real keyboard attached to an iPad or a phone leaves only a thin bar on the screen: that counts as none
-      const show = KeyboardEvents.addListener('keyboardWillShow', (event) => setShown(event.height >= thinKeyboard));
-      const hide = KeyboardEvents.addListener('keyboardWillHide', () => setShown(false));
-      // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
-      // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
-      let recheck: ReturnType<typeof setTimeout> | undefined;
-      const unsubscribe = subscribeSheets(() => {
-        clearTimeout(recheck);
-        if (sheets === 0) recheck = setTimeout(() => setShown(Keyboard.isVisible()), sheetGoneSettle);
-      });
-      return () => {
-        show.remove();
-        hide.remove();
-        unsubscribe();
-        clearTimeout(recheck);
-      };
-    }
-    // The browser: `useScreenKeyboardUp` reads it from the window being covered
-    return undefined;
-  }, []);
-
+  const shown = useSyncExternalStore(subscribeNativeKeyboard, () => nativeKeyboard, () => false);
   // A browser with a mouse and a real keyboard has nothing to cover
   return Platform.OS === 'web' ? touch && webUp : shown;
+}
+
+// One answer for the whole app (iOS and Android), so a part mounted while the keyboard is up knows it too, and one missed
+// event can be put right in one place
+let nativeKeyboard = false;
+const nativeKeyboardListeners = new Set<() => void>();
+let stopNativeKeyboard: (() => void) | undefined;
+
+function setNativeKeyboard(next: boolean) {
+  if (nativeKeyboard === next) return;
+  nativeKeyboard = next;
+  nativeKeyboardListeners.forEach((listener) => listener());
+}
+
+function subscribeNativeKeyboard(listener: () => void) {
+  nativeKeyboardListeners.add(listener);
+  if (Platform.OS !== 'web' && !stopNativeKeyboard) stopNativeKeyboard = watchNativeKeyboard();
+  return () => {
+    nativeKeyboardListeners.delete(listener);
+    if (nativeKeyboardListeners.size === 0) {
+      stopNativeKeyboard?.();
+      stopNativeKeyboard = undefined;
+    }
+  };
+}
+
+function watchNativeKeyboard() {
+  // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
+  // A real keyboard attached to an iPad or a phone leaves only a thin bar on the screen: that counts as none
+  const willShow = KeyboardEvents.addListener('keyboardWillShow', (event) => setNativeKeyboard(event.height >= thinKeyboard));
+  const willHide = KeyboardEvents.addListener('keyboardWillHide', () => setNativeKeyboard(false));
+  // And again once it has stopped: on Android a keyboard that starts up and is called back at once (the field lost its
+  // focus as it came) can end without a "will hide", which left the tab bar away until the next keyboard
+  const didShow = KeyboardEvents.addListener('keyboardDidShow', (event) => setNativeKeyboard(event.height >= thinKeyboard));
+  const didHide = KeyboardEvents.addListener('keyboardDidHide', () => setNativeKeyboard(false));
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  const askAgain = () => {
+    clearTimeout(recheck);
+    recheck = setTimeout(() => setNativeKeyboard(keyboardIsUp()), sheetGoneSettle);
+  };
+  // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
+  // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
+  const unsubscribeSheets = subscribeSheets(() => {
+    if (sheets === 0) askAgain();
+  });
+  // A keyboard that goes while the app is away (the phone locked with it up) says nothing either: ask on coming back
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active') askAgain();
+  });
+  return () => {
+    willShow.remove();
+    willHide.remove();
+    didShow.remove();
+    didHide.remove();
+    unsubscribeSheets();
+    appState.remove();
+    clearTimeout(recheck);
+  };
+}
+
+function keyboardIsUp() {
+  if (!KeyboardController.isVisible()) return false;
+  return KeyboardController.state().height >= thinKeyboard;
 }
 
 // How long after the last sheet went the keyboard is asked about again: its way down is over by then
