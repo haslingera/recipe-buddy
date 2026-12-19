@@ -93,16 +93,17 @@ export function AppTabBar() {
   if (!top) return null;
 
   const items: Tab[] = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon, gesture: 'lean' },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon, gesture: 'open' },
     {
       key: 'groceries',
       label: t('tabs.groceries'),
       icon: BasketIcon,
       selectedIcon: BasketFilledIcon,
+      gesture: 'setDown',
       badge: groceries || undefined,
     },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon, gesture: 'tune' },
   ];
 
   const choose = (key: string) => {

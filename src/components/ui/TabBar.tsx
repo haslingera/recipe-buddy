@@ -23,6 +23,7 @@ import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { Scrim } from './Scrim';
+import { TabGestureIcon, type TabGesture } from './TabGestureIcon';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
@@ -37,6 +38,8 @@ export type Tab = {
   icon: Icon;
   /** The same icon filled, shown while the tab is selected (Solar's Bold style). Without, the line icon stays. */
   selectedIcon?: Icon;
+  /** The small thing the selected icon does as the tab becomes selected (`TabGestureIcon`). Needs `selectedIcon`. */
+  gesture?: TabGesture;
   /** A small count on the icon, e.g. what is left on the grocery list. Nothing is shown for 0. */
   badge?: number;
 };
@@ -89,7 +92,7 @@ const rowBottom = floating.barHeight + floating.gap;
  * the page's color behind it that is whole behind the tabs and eases out above them, so the page scrolls on behind
  * without an edge. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
- * moves nothing.
+ * moves nothing but the newly selected icon, which plays its own small gesture (`gesture`) inside its pill.
  *
  * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
@@ -314,6 +317,14 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
   // The name shows under the pointer and with the keyboard's focus, not with the focus a click leaves (so it goes as the
   // pointer leaves a clicked tab)
   const [keyFocus, setKeyFocus] = useState(false);
+  // Counts the times the tab became selected after it was first drawn: each plays its gesture once (pressing the tab
+  // already selected, back to its start, plays nothing)
+  const [play, setPlay] = useState(0);
+  const [wasOn, setWasOn] = useState(on);
+  if (wasOn !== on) {
+    setWasOn(on);
+    if (on) setPlay(play + 1);
+  }
   return (
     <Pressable
       {...instantPress}
@@ -339,7 +350,11 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
         <>
           {/* A count hangs off the icon's corner */}
           <View>
-            <TabIcon size={icon} color={color} />
+            {on && tab.gesture && tab.selectedIcon ? (
+              <TabGestureIcon gesture={tab.gesture} icon={tab.selectedIcon} size={icon} color={color} play={play} />
+            ) : (
+              <TabIcon size={icon} color={color} />
+            )}
             {tab.badge ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText} color={colors.text}>
