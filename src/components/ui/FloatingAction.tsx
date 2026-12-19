@@ -91,8 +91,11 @@ export type SelectionProps = {
   selectAllLabel: string;
   selectNoneLabel: string;
   cancelLabel: string;
-  /** Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in place. */
-  placement?: 'floating' | 'inline';
+  /**
+   * Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in
+   * place (`inline`); on a phone a page's back-to line has the two as small text buttons at its end (`line`).
+   */
+  placement?: 'floating' | 'inline' | 'line';
 };
 
 /**
@@ -109,6 +112,13 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
     </View>
   );
   if (placement === 'inline') return controls;
+  if (placement === 'line')
+    return (
+      <View style={styles.selection}>
+        <Button variant="text" size="small" fit label={allSelected ? selectNoneLabel : selectAllLabel} onPress={onToggleAll} />
+        <Button variant="text" size="small" fit label={cancelLabel} onPress={onCancel} />
+      </View>
+    );
   if (compact) return null;
   return <TopPlace>{controls}</TopPlace>;
 }

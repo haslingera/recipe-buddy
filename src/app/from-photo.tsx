@@ -5,6 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -25,6 +26,8 @@ const withKeys = (photos: { uri: string }[]): PagePhoto[] => photos.map(({ uri }
  */
 export default function FromPhotoScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('importPhoto.title'));
   const repository = useRecipeRepository();
   const compact = useCompact();
   const hasTouch = useHasTouch();
@@ -85,8 +88,7 @@ export default function FromPhotoScreen() {
         : t('importPhoto.hint');
 
   return (
-    <Screen>
-      <PageHeader title={t('importPhoto.title')} />
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('importPhoto.title')} />}>
       <View style={styles.blocks}>
         <Text>{t('importPhoto.intro')}</Text>
         <Field label={t('importPhoto.photos')} error={fieldError}>

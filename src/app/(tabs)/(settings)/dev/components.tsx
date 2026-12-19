@@ -24,6 +24,7 @@ import {
   Avatar,
   AvatarStack,
   BarTitle,
+  BackLine,
   BarTitleButton,
   Button,
   type ButtonVariant,
@@ -336,6 +337,39 @@ function Catalog() {
           />
         </Specimen>
         <ShrinkingTitleSpecimens />
+        <Specimen name="BackLine (the top of a page deeper than a tab: the page one up, from 900px the whole way, each step a small text button)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined={false}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine joined (scrolled: the page's name after a ›, in the text's colour; it fades in and rises 6px)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine with a long name (at rest cut only at the ⋯; joined, the page's name is cut first, a step keeps at most half the line)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineLongBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined={false}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineLongBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine with one step (a page right under a tab's own page)">
+          <BackLine steps={[{ title: t('settings.title'), onPress: noop }]} current={t('credits.title')} joined={false} />
+        </Specimen>
         <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
           <View style={styles.row}>
             <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />
@@ -1764,6 +1798,20 @@ function ShrinkingTitleSpecimens() {
               title={t('groceries.title')}
               trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
               scrollY={scrollY}
+              timeline={null}
+              width={0}
+            />
+          </View>
+        </Specimen>
+      ))}
+      {[t('catalog.titleChoiceShort'), t('catalog.titleChoiceLong')].map((name) => (
+        <Specimen key={name} name={`ShrinkingTitle · ${t('catalog.titleChoice')}`}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
+            <ShrinkingTitle
+              title={name}
+              menu={{ label: t('spaces.choose'), onPress: noop }}
+              trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+              scrollY={values[0]}
               timeline={null}
               width={0}
             />

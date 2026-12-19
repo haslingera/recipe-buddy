@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { AvatarStack, Button, EmptyState, Notice, PageHeader, Screen, Text, TextField } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CheckCircleIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { MugsDrawing, SpillDrawing, TornCardDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -24,6 +25,8 @@ import { labelGap, spacing } from '@/theme';
 export default function InviteScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('invite.title'));
   const account = useAccount();
   const myName = useMyName();
   const repository = useRecipeRepository();
@@ -208,9 +211,8 @@ export default function InviteScreen() {
   }
 
   return (
-    <Screen>
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('invite.title')} />}>
       <Stack.Screen options={{ title: t('invite.title') }} />
-      <PageHeader title={t('invite.title')} />
       {content}
     </Screen>
   );

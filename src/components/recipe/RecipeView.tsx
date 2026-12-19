@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
@@ -68,6 +68,11 @@ type Props = {
   /** A control right beside the title, like the recipe page's "⋯" menu. */
   titleAction?: ReactNode;
   /**
+   * The back-to line at the page's top instead of a navigation bar (`Screen header`): the way back, what sits at the
+   * line's end (a phone's ⋯), and what joins it once the title has scrolled under it (the ⋯ from 640px).
+   */
+  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; startScrolled?: boolean };
+  /**
    * The recipe is shown in the app's language but written in another (`from`, a language code): being translated
    * (lines stand in for its description and steps), translated, or as written for want of a connection.
    */
@@ -95,7 +100,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, translation, version, progressKey, nutrition }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -554,7 +559,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   return (
     <>
       <Screen
-        titleInContent
+        titleInContent={!header}
+        // A recipe with a photo starts with it under the line, one without with its title
+        header={header ? { ...header, photoFirst: Boolean(cover) && !top } : undefined}
         floating={tabBar ? 'bar' : undefined}
         contentContainerStyle={styles.content}
         // What the recipe is sits on the frame; how to cook it on the sheet, which sets the two apart
