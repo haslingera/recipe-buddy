@@ -636,6 +636,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           <GrocerySheet
             recipe={recipe}
             factor={factor}
+            unitSystem={unitSystem}
             servings={recipe.servings ? shownServings : null}
             onListNow={groceries.items}
             onAdd={(items) => {
