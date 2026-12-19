@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LinkImportField } from '@/components/recipe/LinkImportField';
@@ -8,6 +8,7 @@ import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } 
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
+import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
 
 // The link and photo imports run on our server (src/app/import+api.ts, import-photos+api.ts). The web app is served from
@@ -18,6 +19,19 @@ export default function AddRecipeScreen() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();
+  // Images shared to the app (Chrome's long screenshot of a recipe page) go to the photo import, read at once
+  const [sharingPhotos] = useState(() => (shared ? sharedPhotos(shared) : false));
+  const tookPhotos = useEffectEvent((uris: string[]) => {
+    if (uris.length === 0) {
+      setPhotoError(t('importPhoto.errorUnreadable'));
+      return;
+    }
+    setPendingPhotos(uris.map((uri) => ({ uri })));
+    router.replace('/from-photo?read=1');
+  });
+  useEffect(() => {
+    if (sharingPhotos) void takeSharedPhotos().then(tookPhotos);
+  }, [sharingPhotos]);
 
   return (
     <Screen keyboardShouldPersistTaps="handled">

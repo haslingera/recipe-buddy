@@ -1636,3 +1636,11 @@ test('the phone keeps the recipe data and text, not styles and scripts', () => {
   assert.equal(trimmed, `<html><head>${data}</head><body><p>Boil.</p></body></html>`);
   assert.equal(recipeFromJsonLd(trimmed, url)?.title, 'Pasta');
 });
+
+const { isChallenge } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a bot blocker’s challenge is told from the page', () => {
+  assert.equal(isChallenge(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'i','cid':'x','host':'geo.captcha-delivery.com'}</script></body></html>`), true);
+  assert.equal(isChallenge('<html><head><title>Just a moment...</title></head></html>'), true);
+  assert.equal(isChallenge('<html><head><script type="application/ld+json">{"@type":"Recipe"}</script></head><body>Pasta</body></html>'), false);
+});

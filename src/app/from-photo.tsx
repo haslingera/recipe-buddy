@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
@@ -31,8 +31,10 @@ export default function FromPhotoScreen() {
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
   useEffect(() => clearPendingPhotos, []);
   const [choosing, setChoosing] = useState(false);
+  // Opened by images shared to the app (src/app/add.tsx): read at once, as a shared link is, so it starts busy
+  const { read: readNow } = useLocalSearchParams<{ read?: string }>();
   // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
-  const [busy, setBusy] = useState(() => atlasScene('photoReading'));
+  const [busy, setBusy] = useState(() => atlasScene('photoReading') || readNow === '1');
   const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
   const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
@@ -48,6 +50,11 @@ export default function FromPhotoScreen() {
     setBusy(true);
     setProblem(null);
     setPickError(null);
+    await readPhotos();
+  }
+
+  /** Reads the photos; the page is already busy. */
+  async function readPhotos() {
     const result = await importFromPhotos(
       photos.map((photo) => photo.source),
       allTags(await repository.list()),
@@ -60,6 +67,11 @@ export default function FromPhotoScreen() {
     // In place of this page, so the saved recipe's back button leads to the list
     router.replace('/recipe/new?from=photo');
   }
+
+  const readShared = useEffectEvent(() => void readPhotos());
+  useEffect(() => {
+    if (readNow === '1') readShared();
+  }, [readNow]);
 
   // Nothing on the photos is a problem with the photos, so it shows beside their label; the rest under the button
   const fieldError = problem === 'no_recipe_in_photo' ? t('importPhoto.errorNoRecipe') : null;
