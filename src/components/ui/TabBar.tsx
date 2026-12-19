@@ -28,6 +28,7 @@ import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { useToggleValue } from './useToggleValue';
+import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
 
 export type Tab = {
@@ -186,6 +187,10 @@ export function TabBar({
   const reach = useGlide(whole, still || switching);
   const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
+  // The tabs are `tabGap` apart, closer where the window is too narrow for that: never closer to its edges than to each other
+  const windowWidth = useWindowWidth();
+  const gap = tabGapFor(windowWidth, tabs.length);
+
   const bar = actions ? (
     <View accessibilityRole="toolbar" style={[styles.bar, compact && styles.actionsCompact]}>
       {actions.map((action) => (
@@ -193,7 +198,7 @@ export function TabBar({
       ))}
     </View>
   ) : (
-    <View accessibilityRole="tablist" style={styles.bar}>
+    <View accessibilityRole="tablist" style={[styles.bar, { gap }]}>
       {tabs.map((tab) => (
         <TabItem key={tab.key} tab={tab} on={tab.key === selected} tooltip={!compact} onSelect={onSelect} />
       ))}
@@ -420,6 +425,15 @@ function AddSlot({
       </Animated.View>
     </View>
   );
+}
+
+/**
+ * How far apart `count` tabs are in a window `width` wide: `floating.tabGap`, or less where that doesn't fit with at least
+ * as much room at either end as between them.
+ */
+function tabGapFor(width: number, count: number): number {
+  const room = (width - count * floating.tabWidth) / (count + 1);
+  return Math.max(0, Math.min(floating.tabGap, Math.floor(room)));
 }
 
 const styles = StyleSheet.create({

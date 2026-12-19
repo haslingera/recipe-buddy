@@ -183,7 +183,7 @@ export function contentEdge(windowWidth: number): number {
 export const floating = {
   /** Height of the row of tabs, at every width. */
   barHeight: 46,
-  /** Each tab: as wide as this, as tall as the row, `tabGap` apart. */
+  /** Each tab: as wide as this, as tall as the row, `tabGap` apart (closer in a window too narrow for it, `TabBar`). */
   tabWidth: 64,
   tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
