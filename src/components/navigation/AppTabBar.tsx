@@ -94,7 +94,7 @@ export function AppTabBar() {
 
   const items: Tab[] = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon, gesture: 'lean' },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon, gesture: 'open' },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon, gesture: 'write' },
     {
       key: 'groceries',
       label: t('tabs.groceries'),

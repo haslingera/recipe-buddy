@@ -5,24 +5,25 @@ import Svg, { Path } from 'react-native-svg';
 import { useReduceMotion } from './Appear';
 import { Animated } from './animated';
 import { forkKnifeFilled, type Icon } from './icons';
-import { SlidersTune } from './SlidersTune';
+import { RedrawnIcon } from './RedrawnIcon';
+import { bookWritten, slidersTuned } from './tabGestureShapes';
 
 /**
  * The small thing a tab's object does as the tab becomes selected (approved in `docs/mocks/tab-icon-motion.html`):
  * - `lean`: the fork and knife lean toward each other a touch and stand up again (Recipes)
- * - `open`: the cookbook's cover lifts a little, as if it fell open (Cookbooks)
+ * - `write`: the cookbook's two lines are pulled back and written out again from the left (Cookbooks)
  * - `setDown`: the basket is lifted and set down (the grocery list)
  * - `tune`: the sliders' knobs slide apart and back, the bars following them (Settings)
  */
-export type TabGesture = 'lean' | 'open' | 'setDown' | 'tune';
+export type TabGesture = 'lean' | 'write' | 'setDown' | 'tune';
 
 type Props = {
   gesture: TabGesture;
-  /** The filled icon (`lean` and `tune` draw their own from its shapes, the same at rest). */
+  /** The filled icon (`lean`, `write` and `tune` draw their own from its shapes, the same at rest). */
   icon: Icon;
   size: number;
   color: string;
-  /** Changing it plays the gesture once; 0 never plays, so a tab that is selected from the start stays still. */
+  /** Changing it plays the gesture once (not while it is still playing); 0 never plays, so a tab selected from the start stays still. */
   play: number;
 };
 
@@ -31,7 +32,7 @@ type Props = {
 const gentle = Easing.bezier(0.37, 0, 0.63, 1);
 const timing: Record<TabGesture, { duration: number; easing: (value: number) => number }> = {
   lean: { duration: 480, easing: gentle },
-  open: { duration: 500, easing: gentle },
+  write: { duration: 480, easing: gentle },
   setDown: { duration: 480, easing: gentle },
   tune: { duration: 440, easing: gentle },
 };
@@ -43,7 +44,7 @@ const knifeFoot = { x: 16.35, y: 21.95 };
 /**
  * A selected tab's filled icon that plays its gesture (`TabGesture`) whenever `play` changes. Only the icon moves,
  * inside its own box, so nothing around it shifts. With reduced motion it stays still. Transforms run on the native
- * driver; `tune` redraws its bars and knobs, which follows the value on the JS thread (`SlidersTune`).
+ * driver; `write` and `tune` redraw the icon, which follows the value on the JS thread (`RedrawnIcon`).
  */
 export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }: Props) {
   const reduce = useReduceMotion();
@@ -51,21 +52,28 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
   // From 0, as it mounts with the tab becoming selected: a `play` above 0 then is that change, and plays
   const played = useRef(0);
 
+  const running = useRef<Animated.CompositeAnimation | null>(null);
+
   useEffect(() => {
     if (play === played.current) return;
     played.current = play;
-    if (reduce) return;
+    // Pressed again while it plays: it plays on to its end rather than jumping back to its start
+    if (reduce || running.current) return;
     progress.setValue(0);
     const { duration, easing } = timing[gesture];
     const run = Animated.timing(progress, {
       toValue: 1,
       duration,
       easing,
-      useNativeDriver: gesture !== 'tune' && Platform.OS !== 'web',
+      // `write` and `tune` redraw the icon, which follows the value on the JS thread
+      useNativeDriver: (gesture === 'lean' || gesture === 'setDown') && Platform.OS !== 'web',
     });
-    run.start();
-    return () => run.stop();
+    running.current = run;
+    run.start(() => {
+      if (running.current === run) running.current = null;
+    });
   }, [play, gesture, reduce, progress]);
+  useEffect(() => () => running.current?.stop(), []);
 
   const box = { width: size, height: size };
   const unit = size / 24;
@@ -94,27 +102,9 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
     );
   }
 
-  if (gesture === 'tune') return <SlidersTune size={size} color={color} progress={progress} />;
+  if (gesture === 'tune') return <RedrawnIcon size={size} color={color} progress={progress} draw={slidersTuned} />;
 
-  if (gesture === 'open') {
-    return (
-      <Animated.View
-        style={[
-          box,
-          {
-            // Turning about the spine, so the cover lifts away from the page
-            transformOrigin: '15% 50%',
-            transform: [
-              { perspective: 40 },
-              { rotateY: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: ['0deg', '-24deg', '0deg'] }) },
-            ],
-          },
-        ]}
-      >
-        <FilledIcon size={size} color={color} />
-      </Animated.View>
-    );
-  }
+  if (gesture === 'write') return <RedrawnIcon size={size} color={color} progress={progress} draw={bookWritten} />;
 
   if (gesture === 'setDown') {
     return (

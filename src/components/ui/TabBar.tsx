@@ -317,8 +317,8 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
   // The name shows under the pointer and with the keyboard's focus, not with the focus a click leaves (so it goes as the
   // pointer leaves a clicked tab)
   const [keyFocus, setKeyFocus] = useState(false);
-  // Counts the times the tab became selected after it was first drawn: each plays its gesture once (pressing the tab
-  // already selected, back to its start, plays nothing)
+  // Counts the times the tab became selected after it was first drawn, or was pressed while selected: each plays its
+  // gesture once
   const [play, setPlay] = useState(0);
   const [wasOn, setWasOn] = useState(on);
   if (wasOn !== on) {
@@ -335,6 +335,8 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       aria-selected={on}
       onPress={() => {
         haptics.select();
+        // The tab already selected goes back to its start, and its icon plays its gesture again
+        if (on) setPlay(play + 1);
         onSelect(tab.key);
       }}
       onFocus={(event) => setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')))}
