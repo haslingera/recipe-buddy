@@ -281,6 +281,26 @@ test('a recipe puts its ingredients on the list, for the servings shown', async 
   expect(errors).toEqual([]);
 });
 
+test('a recipe goes on the list in the units the page shows', async ({ page }) => {
+  const errors = collectErrors(page);
+  // Metric chosen in Settings, before the recipe is written
+  await page.goto('/groceries');
+  await page.evaluate(() => localStorage.setItem('unitSystem', 'metric'));
+  await writeRecipe(page, {
+    title: 'Pancakes',
+    ingredients: ['1 cup milk', '1 lb flour'],
+    steps: ['Whisk everything.'],
+  });
+  await expect(page.getByRole('checkbox', { name: '235 ml milk' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add to grocery list' }).click();
+  await page.getByRole('button', { name: 'Add 2 items' }).click();
+  await page.getByRole('tab', { name: /Grocery list/ }).click();
+  await expect(page.getByRole('checkbox', { name: '235 ml milk' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: '455 g flour' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('the list starts under the title on every device, and a long one scrolls down to the line', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');

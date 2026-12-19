@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Divider, Sheet, Text } from '@/components/ui';
-import { useLanguage } from '@/i18n';
+import { localeFor, useLanguage } from '@/i18n';
 import { onList, recipeGroceries } from '@/lib/groceries';
 import { groceryQuantity } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
+import { useUnitSystem } from '@/lib/unitPreference';
 import { labelGap, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
@@ -22,12 +23,14 @@ type Props = {
 };
 
 /**
- * The recipe's ingredients to put on the grocery list, for the servings shown: all ticked but what is on the list
+ * The recipe's ingredients to put on the grocery list, for the servings and in the units shown: all ticked but what is on the list
  * already, with "Select all" on top (a dash while only some are ticked) and "Add 6 items" at the bottom.
  */
 export function GrocerySheet({ recipe, factor, servings, onListNow, onAdd, onClose }: Props) {
   const { t, language } = useLanguage();
-  const [lines] = useState(() => recipeGroceries(recipe, factor));
+  // In the units the recipe page shows (Settings), so what goes on the list is what the page said
+  const unitSystem = useUnitSystem();
+  const [lines] = useState(() => recipeGroceries(recipe, factor, unitSystem, localeFor(language)));
   const [ticked, setTicked] = useState(() => new Set(lines.filter((line) => !onList(line.name, onListNow)).map((line) => line.key)));
   const count = ticked.size;
   const all = count === lines.length;
