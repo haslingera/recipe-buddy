@@ -3,7 +3,7 @@
 // At no shift it is the same drawing as `SlidersFilledIcon` (its bars are lines 1.5 wide with round ends).
 
 /** How far the knobs slide apart at the gesture's height, in units of the 24-unit box. */
-export const tuneReach = 4;
+export const tuneReach = 3;
 
 export type SlidersShape = {
   lines: { x1: number; x2: number; y: number }[];

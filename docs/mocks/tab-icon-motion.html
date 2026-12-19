@@ -95,15 +95,15 @@ const slow = () => document.getElementById('slow').checked ? 4 : 1;
 const DIRS = [
   { id:'c', name:'Each icon its own gesture', tag:'Approved', rec:true,
     text:'Each icon does the small thing its object does. The fork and knife lean toward each other a touch, the cookbook falls open a touch, the basket is set down, and the sliders\u2019 two knobs get a quick tune.',
-    spec:[['Recipes','fork and knife lean toward each other a touch (±6° about their handles\u2019 ends, tips never meet) and stand up again, 300ms'],['Cookbooks','a 3D turn of 38° and back, like a cover lifting'],['Grocery list','up 2px, lands with a slight squash (scaleY 0.96)'],['Settings','knobs start where they are, slide 4px apart and back, like a quick tune, 260ms, out fast and settling in (ease-out); the lines stretch and shrink with them, so the gap at each knob stays the same'],['Time','320 to 360ms, easing out; nothing else moves']],
+    spec:[['Recipes','fork and knife lean toward each other a touch (±4° about their handles\u2019 ends) and stand up again, 480ms'],['Cookbooks','a 3D turn of 24° about the spine and back, like a cover lifting, 500ms'],['Grocery list','up 1.5px, lands with a slight squash (scaleY 0.975), 480ms'],['Settings','knobs slide 3px apart and back, the bars following them so the gap at each knob stays the same, 440ms'],['Curve','one soft ease in and out over the whole gesture, bezier(0.37, 0, 0.63, 1); nothing else moves']],
     play(tab, key){
       const s = tab.querySelector('svg');
-      if (key==='fork'){ anim(s.querySelector('.p1'),[{transform:'rotate(0)'},{transform:'rotate(6deg)',offset:.4},{transform:'rotate(0)'}],300,OUT,0,'50% 100%'); anim(s.querySelector('.p2'),[{transform:'rotate(0)'},{transform:'rotate(-6deg)',offset:.4},{transform:'rotate(0)'}],300,OUT,0,'50% 100%'); }
-      if (key==='book') anim(s,[{transform:'perspective(40px) rotateY(0)'},{transform:'perspective(40px) rotateY(-38deg)',offset:.4},{transform:'perspective(40px) rotateY(0)'}],320,OUT,0,'15% 50%');
-      if (key==='basket') anim(s,[{transform:'translateY(0) scaleY(1)'},{transform:'translateY(-2px) scaleY(1.02)',offset:.35},{transform:'translateY(0) scaleY(.96)',offset:.7},{transform:'translateY(0) scaleY(1)'}],320,'ease-in-out',0,'50% 100%');
-      if (key==='sliders'){ const g = s.querySelector('.fill'), ms = 260*slow(), t0 = performance.now();
-        const ease = t => 1-(1-t)**3; // out fast, settles in
-        const step = now => { const t = Math.min(1,(now-t0)/ms), d = 4*Math.sin(Math.PI*ease(t)); g.innerHTML = sliderFill(-d, d); if (t<1) requestAnimationFrame(step); };
+      if (key==='fork'){ anim(s.querySelector('.p1'),[{transform:'rotate(0)'},{transform:'rotate(4deg)',offset:.4},{transform:'rotate(0)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%'); anim(s.querySelector('.p2'),[{transform:'rotate(0)'},{transform:'rotate(-4deg)',offset:.4},{transform:'rotate(0)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%'); }
+      if (key==='book') anim(s,[{transform:'perspective(40px) rotateY(0)'},{transform:'perspective(40px) rotateY(-24deg)',offset:.4},{transform:'perspective(40px) rotateY(0)'}],500,'cubic-bezier(0.37, 0, 0.63, 1)',0,'15% 50%');
+      if (key==='basket') anim(s,[{transform:'translateY(0) scaleY(1)'},{transform:'translateY(-1.5px) scaleY(1.015)',offset:.35},{transform:'translateY(0) scaleY(.975)',offset:.7},{transform:'translateY(0) scaleY(1)'}],480,'cubic-bezier(0.37, 0, 0.63, 1)',0,'50% 100%');
+      if (key==='sliders'){ const g = s.querySelector('.fill'), ms = 440*slow(), t0 = performance.now();
+        const ease = t => -(Math.cos(Math.PI*t)-1)/2; // eases in and out
+        const step = now => { const t = Math.min(1,(now-t0)/ms), d = 3*Math.sin(Math.PI*ease(t)); g.innerHTML = sliderFill(-d, d); if (t<1) requestAnimationFrame(step); };
         requestAnimationFrame(step); }
     } },
 ];

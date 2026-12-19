@@ -26,15 +26,14 @@ type Props = {
   play: number;
 };
 
-// Times and curves, as in the mock. The curve runs over the whole gesture, the keyframes being points along it
-const out = Easing.bezier(0.2, 0, 0, 1);
-const inOut = Easing.bezier(0.42, 0, 0.58, 1);
+// Times and curves, as in the mock. One soft curve, easing in and out, runs over the whole gesture, the keyframes being
+// points along it. Calm and unhurried on purpose: quicker and larger read as aggressive on the phone
+const gentle = Easing.bezier(0.37, 0, 0.63, 1);
 const timing: Record<TabGesture, { duration: number; easing: (value: number) => number }> = {
-  lean: { duration: 300, easing: out },
-  open: { duration: 320, easing: out },
-  setDown: { duration: 320, easing: inOut },
-  // Out fast and settling in: anything slower read as sluggish beside the others
-  tune: { duration: 260, easing: Easing.out(Easing.cubic) },
+  lean: { duration: 480, easing: gentle },
+  open: { duration: 500, easing: gentle },
+  setDown: { duration: 480, easing: gentle },
+  tune: { duration: 440, easing: gentle },
 };
 
 // Where the fork and the knife turn: the middle of each one's bottom, in the 24-unit box
@@ -89,8 +88,8 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
     );
     return (
       <View style={box}>
-        {part(forkKnifeFilled.fork, forkFoot, '6deg')}
-        {part(forkKnifeFilled.knife, knifeFoot, '-6deg')}
+        {part(forkKnifeFilled.fork, forkFoot, '4deg')}
+        {part(forkKnifeFilled.knife, knifeFoot, '-4deg')}
       </View>
     );
   }
@@ -107,7 +106,7 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
             transformOrigin: '15% 50%',
             transform: [
               { perspective: 40 },
-              { rotateY: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: ['0deg', '-38deg', '0deg'] }) },
+              { rotateY: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: ['0deg', '-24deg', '0deg'] }) },
             ],
           },
         ]}
@@ -126,8 +125,8 @@ export function TabGestureIcon({ gesture, icon: FilledIcon, size, color, play }:
             // Standing on its bottom edge, so the squash lands on the table
             transformOrigin: '50% 100%',
             transform: [
-              { translateY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [0, -2, 0, 0] }) },
-              { scaleY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 1.02, 0.96, 1] }) },
+              { translateY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [0, -1.5, 0, 0] }) },
+              { scaleY: progress.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 1.015, 0.975, 1] }) },
             ],
           },
         ]}
