@@ -2,7 +2,7 @@ import { localeFor, type Language } from '@/i18n';
 
 import { formatAmount } from './format';
 import { convertNameUnits } from './nameUnits';
-import { splitRangeEnd, tidyName } from './ingredientText';
+import { pinchOf, splitPackedSize, splitRangeEnd, tidyName } from './ingredientText';
 import { convertAmount, roundAmount, type UnitSystem } from './unitConversion';
 import { findUnitKey, unitLabel } from './units';
 
@@ -26,13 +26,16 @@ function toNumber(text: string): number {
 /**
  * Splits one typed line such as "2 tbsp olive oil" or "400g Tomaten" into amount, unit and name.
  * The unit is only taken from our table of known units (plus `ownUnits`, the units the user typed themselves in
- * this recipe), and only after an amount. Anything else stays in the name ("Salz nach Geschmack"), so nothing the
- * user typed is lost.
+ * this recipe), and only after an amount, but for "Pinch of sugar", which is one pinch. Anything else stays in the
+ * name ("Salz nach Geschmack"), so nothing the user typed is lost.
  */
 export function parseIngredientLine(line: string, ownUnits: string[] = []): IngredientParts {
   const text = line.trim();
   const amountMatch = text.match(leadingAmount);
-  if (!amountMatch) return { amount: null, unit: '', name: tidyName(text) };
+  if (!amountMatch) {
+    const pinch = pinchOf(text);
+    return pinch ? { amount: 1, unit: 'pinch', name: tidyName(pinch) } : { amount: null, unit: '', name: tidyName(text) };
+  }
 
   const amount = toNumber(amountMatch[0]);
   let rest = text.slice(amountMatch[0].length);
@@ -42,6 +45,10 @@ export function parseIngredientLine(line: string, ownUnits: string[] = []): Ingr
   if (range) rest = range.rest;
   const amountMax = range && toNumber(range.end) > amount ? toNumber(range.end) : undefined;
   rest = rest.trim();
+
+  // "1 28-ounce can tomatoes": one can, its size kept in the name
+  const packed = splitPackedSize(rest);
+  if (packed) return { amount, amountMax, unit: packed.unit, name: tidyName(packed.name) };
 
   let unit = '';
   const word = rest.match(/^[\p{L}]+\.?/u);
