@@ -27,7 +27,6 @@ import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
-import { tabPillFrom, useTabBloom } from './useTabBloom';
 import { useToggleValue } from './useToggleValue';
 import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
@@ -90,8 +89,7 @@ const rowBottom = floating.barHeight + floating.gap;
  * the page's color behind it that is whole behind the tabs and eases out above them, so the page scrolls on behind
  * without an edge. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
- * moves nothing but the pressed tab: its icon sinks a little and comes back, its pill blooming out from behind it when the
- * tab has just become selected (`useTabBloom`).
+ * moves nothing: the icon is filled and the pill is there at once.
  *
  * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
@@ -316,19 +314,6 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
   // The name shows under the pointer and with the keyboard's focus, not with the focus a click leaves (so it goes as the
   // pointer leaves a clicked tab)
   const [keyFocus, setKeyFocus] = useState(false);
-  // Counts the presses that select the tab, or press it while selected: each plays the press once (`useTabBloom`), the
-  // pill blooming only when the press selected the tab
-  const [play, setPlay] = useState(0);
-  const [bloom, setBloom] = useState(false);
-  const [wasOn, setWasOn] = useState(on);
-  if (wasOn !== on) {
-    setWasOn(on);
-    if (on) {
-      setPlay(play + 1);
-      setBloom(true);
-    }
-  }
-  const motion = useTabBloom(play, bloom);
   return (
     <Pressable
       {...instantPress}
@@ -339,18 +324,13 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       aria-selected={on}
       onPress={() => {
         haptics.select();
-        // The tab already selected goes back to its start, and its icon (still filled) sinks again
-        if (on) {
-          setPlay(play + 1);
-          setBloom(false);
-        }
         onSelect(tab.key);
       }}
       onFocus={(event) => setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')))}
       onBlur={() => setKeyFocus(false)}
       style={(state) => {
         const current = interaction(state);
-        // Hovering or pressing another tab is the kit's grey; the selected one's pill (its own view, so it can bloom) turns
+        // Hovering or pressing another tab is the kit's grey; the selected one's pill (its own view behind the icon) turns
         // a step darker (pressing it goes back to the tab's start)
         return [styles.tab, !on && current && fillStyle(current)];
       }}
@@ -358,23 +338,11 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       {(state) => (
         <>
           {on ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.pill,
-                interaction(state) ? styles.tabOnActive : styles.tabOn,
-                {
-                  opacity: motion.pill,
-                  transform: [{ scale: motion.pill.interpolate({ inputRange: [0, 1], outputRange: [tabPillFrom, 1] }) }],
-                },
-              ]}
-            />
+            <View pointerEvents="none" style={[styles.pill, interaction(state) ? styles.tabOnActive : styles.tabOn]} />
           ) : null}
           {/* A count hangs off the icon's corner */}
           <View>
-            <Animated.View style={{ transform: [{ scale: motion.icon }] }}>
-              <TabIcon size={icon} color={color} />
-            </Animated.View>
+            <TabIcon size={icon} color={color} />
             {tab.badge ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText} color={colors.text}>
