@@ -250,7 +250,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </Text>
       ) : null}
       {recipe.ingredients.length ? (
-        // Room between the rows, more than between an ingredient's own lines, so one on two lines stands apart from the next
+        // Close together, as a list: each row already has room above and below its line, so 2px more sets one ingredient
+        // on two lines apart from the next
         <View style={styles.ingredientRows}>
         {recipe.ingredients.map((ingredient, index) => (
           <Fragment key={index}>
@@ -680,7 +681,7 @@ function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; f
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
-  ingredientRows: { gap: spacing.s },
+  ingredientRows: { gap: spacing.xxs },
   // On the frame, with the page's gap between its blocks
   above: { gap: spacing.l },
   // Room above a timer for its halo, inside it so the room opens and closes with it

@@ -116,6 +116,8 @@ export const textStyles = {
 export type TextVariant = keyof typeof textStyles;
 
 export const spacing = {
+  /** The finest step: only where rows already have room of their own, such as the recipe page's ingredients. */
+  xxs: 2,
   xs: 4,
   s: 8,
   m: 12,
