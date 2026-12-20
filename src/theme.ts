@@ -150,7 +150,7 @@ export function titleGap(windowWidth: number): number {
 }
 
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
-export const pageWidth = 960;
+export const pageWidth = 1120;
 /** Widest the content itself gets, inside its side room: `pageWidth` less a phone's `pagePadding` on each side. */
 export const contentWidth = pageWidth - 2 * pagePadding;
 

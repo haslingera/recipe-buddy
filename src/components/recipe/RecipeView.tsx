@@ -250,13 +250,14 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </Text>
       ) : null}
       {recipe.ingredients.length ? (
-        // A little room between the rows, so an ingredient on two lines stands apart from the next
+        // Room between the rows, more than between an ingredient's own lines, so one on two lines stands apart from the next
         <View style={styles.ingredientRows}>
         {recipe.ingredients.map((ingredient, index) => (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
           <CheckRow
             size="small"
+            valueWeight="regular"
             value={quantities[index].text}
             label={shownIngredientName(names[index], Boolean(quantities[index].text))}
             checked={Boolean(ticks[index])}
@@ -564,11 +565,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {sideBySide ? (
               // The same columns as the lists below: the photo as wide as the ingredients, the rest as the preparation
               <Grid columns={12} columnGap={spacing.xxl}>
-                <GridCell column={1} span={4} stretch>
+                <GridCell column={1} span={5} stretch>
                   {/* As tall as the text beside it (never a sliver), cropped from its center */}
                   {cover}
                 </GridCell>
-                <GridCell column={5} span={8} stretch>
+                <GridCell column={6} span={7} stretch>
                   {/* Ends where the photo ends. Text taller than the photo simply makes the row taller */}
                   <View style={styles.besideCover}>{arrive(1, intro)}</View>
                 </GridCell>
@@ -585,7 +586,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         {sideBySide ? (
           // The ingredients are short lines, so the preparation gets the wider part. The gap is the form's middle gap
           <Grid columns={12} columnGap={spacing.xxl}>
-            <GridCell column={1} span={4}>
+            <GridCell column={1} span={5}>
               {/* Notes belong with what is read before cooking, so they sit under the ingredients */}
               {arrive(
                 4,
@@ -601,7 +602,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                 </View>,
               )}
             </GridCell>
-            <GridCell column={5} span={8}>
+            <GridCell column={6} span={7}>
               {arrive(5, steps)}
             </GridCell>
           </Grid>
@@ -679,7 +680,7 @@ function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; f
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },
-  ingredientRows: { gap: spacing.xs },
+  ingredientRows: { gap: spacing.s },
   // On the frame, with the page's gap between its blocks
   above: { gap: spacing.l },
   // Room above a timer for its halo, inside it so the room opens and closes with it
@@ -704,10 +705,11 @@ const styles = StyleSheet.create({
   ratingPressable: { marginStart: -StarRating.room, marginVertical: -StarRating.room },
   // The times, the source and the bylines, close together
   facts: { gap: spacing.xs },
-  // One gap between the blocks of a column, box to box: under a heading, under the controls (servings, cooking mode),
-  // between the list, what is in it and the buttons. Two buttons together are closer (8), sections further (24)
+  // One gap between the blocks of a column, box to box: under a heading, between the list, what is in it and the
+  // buttons. Two buttons together are closer (8), sections further (24). Under the controls (servings, cooking mode) a
+  // little more (16), a pause before the list and the steps they introduce, the same in both columns so they stay level
   section: { marginBottom: spacing.s },
-  controls: { marginBottom: spacing.s },
+  controls: { marginBottom: spacing.l },
   // A hairline and what is in it, as far from the buttons above as the notes' hairline is from them (24 each side)
   nutritionBlock: { gap: spacing.l },
   nutrition: {},
