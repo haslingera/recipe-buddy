@@ -3,6 +3,7 @@
 export { AddButton } from './AddButton';
 export { Appear, MotionUnseen, StillLayout, useLayoutReduceMotion, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
+export { BackLine, type BackStep } from './BackLine';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';

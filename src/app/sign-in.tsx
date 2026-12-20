@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { SignInSteps } from '@/components/account/SignInSteps';
 import { Notice, PageHeader, Screen } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CheckCircleIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -14,6 +15,8 @@ import { useAccount } from '@/lib/account';
  */
 export default function SignInScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('signIn.title'));
   const repository = useRecipeRepository();
   const account = useAccount();
   const [recipeCount, setRecipeCount] = useState(0);
@@ -30,8 +33,7 @@ export default function SignInScreen() {
   }, [account.status]);
 
   return (
-    <Screen>
-      <PageHeader title={t('signIn.title')} />
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('signIn.title')} />}>
       <SignInSteps
         footer={
           recipeCount ? (

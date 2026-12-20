@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AddRecipesSheet } from '@/components/recipe/AddRecipesSheet';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
@@ -9,23 +9,20 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
   EmptyState,
-  HeaderActions,
   IconButton,
   Menu,
   PageHeader,
   RowList,
   Screen,
-  selectionBarOptions,
+  SelectionControls,
   type SelectionProps,
-  Text,
   TextField,
   Toast,
   useCompact,
   useRegisterBarActions,
   SheetPresence,
-  useWindowWidth,
 } from '@/components/ui';
-import { pageBarDefaults } from '@/components/navigation/headerButtons';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -37,13 +34,12 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { controlHeight, labelGap, motion, spacing, textStyles, titleGap } from '@/theme';
+import { motion } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
 export default function CookbookScreen() {
   const compact = useCompact();
-  const width = useWindowWidth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
@@ -80,6 +76,10 @@ export default function CookbookScreen() {
   const [atlasSelect] = useState(() => atlasScene('select'));
   const selection = useSelection(ids, atlasSelect);
   const selected = selection.selected;
+  // The way back, on the line at the page's top; the page is named by the cookbook's name in what is opened above it
+  const trail = usePageTrail(cookbook?.name ?? null);
+  // The screen atlas can open it scrolled, the cookbook's name in the line
+  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
   const several = ids.length > 1;
   const actions = useRecipeActions({ list: true, cookbook, onSelect: several ? selection.start : undefined });
   const selectedRecipes = selected ? (recipes ?? []).filter((recipe) => selected.has(recipe.id)) : [];
@@ -97,7 +97,7 @@ export default function CookbookScreen() {
 
   if (all && !cookbook) {
     return (
-      <Screen floating="bar">
+      <Screen floating="bar" header={{ steps: trail }}>
         <EmptyState drawing={EmptyPlateDrawing} title={t('cookbooks.gone')} />
       </Screen>
     );
@@ -148,30 +148,19 @@ export default function CookbookScreen() {
       action={{ label: t('list.add'), onPress: addRecipe }}
       selection={selected ? selectAll : null}
       // Its title (from 640px) and description on the frame, its recipes on the sheet
-      above={
-        <View style={styles.header}>
-          <PageHeader title={title} trailing={selected ? undefined : menu} />
-          {/* Right under the title, 4px under its line, as a line under a name: the title's own room below it (the
-              header's row is taller than the title's line, and keeps the title's gap under it) is for the content */}
-          {cookbook.description ? (
-            <Text variant="hint" style={!compact && { marginTop: -titleGap(width) - (controlHeight - textStyles.title.lineHeight) / 2 - labelGap + spacing.xs }}>
-              {cookbook.description}
-            </Text>
-          ) : null}
-        </View>
-      }
+      // The back-to line at its top. Its ⋯ at the line's end on a phone (from 640px beside the title, and on the line
+      // once the title is under it); while selecting on a phone, Select all and Cancel there instead
+      header={{
+        steps: trail,
+        trailing: compact ? (selected ? <SelectionControls {...selectAll} placement="line" /> : menu) : undefined,
+        joinedTrailing: compact || selected ? undefined : menu,
+        startScrolled: atlasScrolled,
+      }}
+      // Its title and description on the frame, its recipes on the sheet
+      above={<PageHeader introduced title={title} trailing={selected || compact ? undefined : menu} description={cookbook.description} />}
     >
-      <Stack.Screen
-        options={{
-          title,
-          // Beside the title where it is in the content; in the navigation bar on a phone
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, {
-            ...pageBarDefaults,
-            headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-          }),
-        }}
-      />
+      {/* Swiping back would leave the page instead of ending the selection */}
+      <Stack.Screen options={{ title, gestureEnabled: !selected }} />
       {inIt.length > 5 ? (
         <TextField
           accessibilityLabel={t('cookbooks.search', { name: cookbook.name })}
@@ -197,6 +186,8 @@ export default function CookbookScreen() {
       ) : null}
       {shown.length ? (
         <RowList
+          // Its first picture the sheet's room under its edge, when nothing comes before it
+          flushTop={inIt.length <= 5}
           items={shown}
           keyOf={(recipe) => recipe.id}
           renderItem={(recipe) => (
@@ -276,7 +267,3 @@ export default function CookbookScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { gap: labelGap },
-});

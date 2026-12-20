@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { InviteSheet } from '@/components/recipe/InviteSheet';
 import { StopSharingSheet } from '@/components/recipe/StopSharingSheet';
 import { Button, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useHasTouch } from '@/components/ui/interaction';
 import { CopyIcon, LinkIcon, LogoutIcon, ShareIcon, UserPlusIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
@@ -32,6 +33,8 @@ import { spacing } from '@/theme';
  */
 export default function SharingScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('spaces.shareTitle'));
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const { syncNow } = useSync();
@@ -80,9 +83,8 @@ export default function SharingScreen() {
 
   if (!userId || !collection) {
     return (
-      <Screen floating="bar">
+      <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('spaces.shareTitle')} />}>
         <Stack.Screen options={{ title: t('spaces.shareTitle') }} />
-        <PageHeader title={t('spaces.shareTitle')} />
         <Text>{t('spaces.shareLead')}</Text>
         <Button label={t('account.syncTitle')} onPress={() => router.push('/sign-in')} />
       </Screen>
@@ -158,9 +160,8 @@ export default function SharingScreen() {
   );
 
   return (
-    <Screen floating="bar">
+    <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={title} />}>
       <Stack.Screen options={{ title }} />
-      <PageHeader title={title} />
       {!shared ? (
         <View style={styles.blocks}>
           <View style={styles.text}>

@@ -34,7 +34,8 @@ export async function writeRecipe(page: Page, recipe: TestRecipe = curry) {
     await page.keyboard.type(text);
     if (index < recipe.steps.length - 1) await page.keyboard.press('Enter');
   }
-  await page.getByRole('button', { name: 'Save recipe' }).click();
+  // A long form also has its Save floating at the bottom on a computer: either saves
+  await page.getByRole('button', { name: 'Save recipe' }).first().click();
   await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: recipe.title, level: 1 })).toBeVisible();
 }
