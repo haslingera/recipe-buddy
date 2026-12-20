@@ -71,7 +71,9 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
   group titles ("groups", one per ingredient, null where "ingredientGroups" is null), translated into German ("de")
   and English ("en"), leaving out the one that is the recipe's own language. Write them as a cookbook in that language
   would, never word for word: the names shops there use for each ingredient, a dish known under its own name keeping
-  it ("Spätzle", "Shakshuka"), one with a usual name there getting that. Keep the amounts and units as they are. Leave out "cards" if "found" is false.`;
+  it ("Spätzle", "Shakshuka"), one with a usual name there getting that. Keep every amount, unit and size
+  as it is and never convert one, also inside a name: "1 28-ounce can chopped tomatoes" is "1 Dose (28 oz) gehackte
+  Tomaten", never "(800 g)". Translate every word of the line, how it is prepared too ("minced" is "fein gehackt"). Leave out "cards" if "found" is false.`;
 
 /** The rules with the collection's tags put in, for the model to prefer. */
 export function rulesWith(knownTags: string[]): string {
