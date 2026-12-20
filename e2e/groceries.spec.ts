@@ -286,7 +286,9 @@ test('a recipe shown in metric units goes on the list in metric units', async ({
   await page.goto('/settings');
   await page.getByRole('radio', { name: /^Metric/ }).click();
   await writeRecipe(page, { title: 'Orecchiette', ingredients: ['16 oz cherry tomatoes', '1 lb orecchiette', '2 tbsp olive oil'], steps: ['Cook it.'] });
-  await expect(page.getByText('Shown in metric units')).toBeVisible();
+  // The amounts are converted on the page, without a note: the view was chosen in Settings
+  await expect(page.getByText('455 g').first()).toBeVisible();
+  await expect(page.getByText('Shown in metric units')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add to grocery list' }).click();
   await expect(page.getByRole('dialog').getByRole('checkbox', { name: '455 g cherry tomatoes' })).toBeVisible();
