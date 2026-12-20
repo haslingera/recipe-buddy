@@ -1627,6 +1627,11 @@ test('pinches, sizes of cans and translated lines', async () => {
   assert.equal(withWrittenSize('chopped tomatoes', '(800 g) gehackte Tomaten'), '(800 g) gehackte Tomaten');
   assert.equal(convertNameUnits('(28 oz) gehackte Tomaten', 'metric', 'de'), '(800 g) gehackte Tomaten');
 
+  // The grocery list keeps the size, as it says which can to buy
+  const { shortIngredientName } = await import('../src/lib/ingredientName.ts');
+  assert.equal(shortIngredientName('(28 oz) chopped tomatoes (with juice), drained'), '(28 oz) chopped tomatoes');
+  assert.equal(shortIngredientName('(1-inch) piece ginger, peeled'), 'piece ginger');
+
   const name = (item, line, read) => nameFromTranslatedLine(item, line, read, 'de');
   const can = { amount: 1, unit: 'can', name: '(28 oz) chopped tomatoes' };
   assert.equal(name(can, '1 Dose (800 g) gehackte Tomaten', { ...can, name: '(800 g) gehackte Tomaten' }), '(28 oz) gehackte Tomaten');
