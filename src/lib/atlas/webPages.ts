@@ -26,6 +26,14 @@ const data = JSON.stringify({
   recipeInstructions: 'Cook the spaghetti. Stir the ricotta with lemon zest and juice, then toss with the pasta.',
 });
 
+/**
+ * A bot blocker's page that turned the app's browser away for good, as NYT Cooking's DataDome does (made up, with the
+ * `t: 'bv'` that `hardBlocked` reads; in the web's sandboxed frame its script never runs).
+ */
+export function atlasBlockedPage(): string {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8">${style}<script type="text/plain">var dd={'rt':'c','t':'bv','host':'geo.captcha-delivery.com'}</script></head><body><div class="mast">Kitchen Journal</div><section style="text-align:center;padding:40px 22px"><h1 style="padding:0;font-weight:400">You have been blocked because we suspect that you're a robot.</h1><p style="color:#666">Having trouble? Contact support.</p></section></body></html>`;
+}
+
 /** The page behind its login (`found` false), or with its recipe and the recipe data the import reads. */
 export function atlasPage(found: boolean): string {
   const head = `<div class="mast">Kitchen Journal<span>${found ? 'Account' : 'Log in'}</span></div><div class="hero"></div><h1>Lemon pasta with ricotta</h1><div class="by">By M. Rivera · 20 minutes</div>`;

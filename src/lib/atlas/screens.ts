@@ -66,6 +66,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'openPageReading', label: 'openPageReading', path: '/add', scene: 'openPageReading' },
           { key: 'openPageNoRecipe', label: 'openPageNoRecipe', path: '/add', scene: 'openPageNoRecipe' },
           { key: 'openPageLong', label: 'openPageLong', path: '/add', scene: 'openPageLong' },
+          { key: 'openPageBlocked', label: 'openPageBlocked', path: '/add', scene: 'openPageBlocked' },
           { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
           { key: 'copiedLink', label: 'copiedLink', path: '/add', scene: 'copiedLink' },
         ],

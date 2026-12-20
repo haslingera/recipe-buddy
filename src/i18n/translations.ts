@@ -487,6 +487,9 @@ const de = {
     photos: 'Lieber Fotos machen',
     errorNoRecipe: 'Auf dieser Seite ist kein Rezept, das RecipeBuddy lesen kann. Mach stattdessen Fotos davon.',
     close: 'Seite schließen',
+    blockedTitle: '%{site} lässt keine Apps rein',
+    blockedLine: 'Öffne die Seite in deinem Browser und teile sie von dort als langen Screenshot mit RecipeBuddy.',
+    openBrowser: 'Im Browser öffnen',
   },
   queue: {
     waiting: 'Wartet auf eine Verbindung',
@@ -913,7 +916,7 @@ const de = {
       sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
-      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
+      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
       onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
@@ -1517,6 +1520,9 @@ const en: Translations = {
     photos: 'Take photos instead',
     errorNoRecipe: 'This page has no recipe RecipeBuddy can read. Take photos of it instead.',
     close: 'Close the page',
+    blockedTitle: "%{site} doesn't let apps in",
+    blockedLine: 'Open it in your browser, then share it from there to RecipeBuddy as a long screenshot.',
+    openBrowser: 'Open in browser',
   },
   queue: {
     waiting: 'Waiting for a connection',
@@ -1943,7 +1949,7 @@ const en: Translations = {
       sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
-      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', linkOffline: 'Offline', copiedLink: 'Copied link',
+      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link',
       onePhoto: 'One photo', fourPhotos: 'Four photos (full)', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',

@@ -13,6 +13,18 @@ export function isChallenge(html: string): boolean {
 }
 
 /**
+ * A bot blocker that has turned this browser away for good, not a check it can pass: DataDome's block (`t: 'bv'` in
+ * its `dd={…}`, "You have been blocked … we suspect that you're a robot"; NYT Cooking does this to the app's browser,
+ * December 2026) or Cloudflare's "Sorry, you have been blocked". Nothing on the page lets the person through, so the
+ * open page offers their own browser instead (`OpenPageSheet`), and the page reader stops waiting.
+ */
+export function hardBlocked(html: string): boolean {
+  if (/captcha-delivery\.com/i.test(html) && /['"]t['"]\s*:\s*['"]bv['"]/.test(html)) return true;
+  if (/Sorry, you have been blocked/i.test(html) && /cloudflare/i.test(html)) return true;
+  return false;
+}
+
+/**
  * Runs in the page after each load: sends the page's HTML once it has its recipe data, or once it has been loaded for a
  * moment (pages that fill in their recipe with JavaScript), then again each second while it is still changing, until
  * it has sent a page with its recipe data (ads and live widgets would keep it sending, all on the app's JS thread).
