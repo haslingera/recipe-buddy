@@ -21,7 +21,7 @@ export function QueuedLinkRow({ link, onOpen, onRemove }: Props) {
     waiting: t('queue.waiting'),
     reading: t('queue.reading'),
     ready: t('queue.ready'),
-    failed: t('queue.failed'),
+    failed: link.failure === 'blocked' ? t('queue.blocked') : t('queue.failed'),
     limit: t('queue.limit'),
   }[link.state];
 

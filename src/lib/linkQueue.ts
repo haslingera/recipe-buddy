@@ -22,6 +22,8 @@ export type QueuedLink = {
   state: 'waiting' | 'reading' | 'ready' | 'failed' | 'limit';
   /** The import, once ready. */
   result?: { draft: ImportedDraft; sourceUrl: string };
+  /** Why a failed link failed, where it isn't "no recipe": the site turns away apps. */
+  failure?: 'blocked';
   /** The day the limit was reached (local, "2026-12-07"). */
   limitDay?: string;
 };
@@ -117,7 +119,7 @@ async function runQueue(tags: () => Promise<string[]>) {
         change(link.id, { state: 'waiting' });
         if (result.error === 'offline') break;
       } else if (result.error === 'limit') change(link.id, { state: 'limit', limitDay: today() });
-      else change(link.id, { state: 'failed' });
+      else change(link.id, { state: 'failed', ...(result.error === 'blocked' ? { failure: 'blocked' as const } : {}) });
     }
   } finally {
     running = false;

@@ -10,6 +10,7 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
+import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
@@ -102,6 +103,7 @@ import {
   Skeleton,
   Toggle,
   SheetPresence,
+  WebWindow,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
@@ -112,6 +114,7 @@ import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
+import { atlasPage } from '@/lib/atlas/webPages';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -1509,6 +1512,7 @@ function FormCatalog() {
   const [step, setStep] = useState('');
   const [unit, setUnit] = useState('tbsp');
   const [sheet, setSheet] = useState(false);
+  const [tallSheet, setTallSheet] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([
     { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
     { id: 'sample-2', amount: 2, unit: 'tbsp', name: t('catalog.sampleIngredient'), group: t('catalog.sampleGroup') },
@@ -1603,12 +1607,31 @@ function FormCatalog() {
           ) : null}
         </SheetPresence>
       </Specimen>
+      <Specimen name="Sheet tall · WebWindow (a page the person works in: as tall as it can be, the site in a rounded window with its address; on the web a made-up page stands in) · OpenPageSheet">
+        <Button variant="secondary" label={t('catalog.openTallSheet')} onPress={() => setTallSheet(true)} />
+        <View style={{ height: 260 }}>
+          <WebWindow url="https://www.example.com/recipes/lemon-pasta" onPage={ignorePage} preview={atlasPage(true)} />
+        </View>
+        <SheetPresence>
+          {tallSheet ? (
+            <OpenPageSheet
+              url="https://www.example.com/recipes/lemon-pasta"
+              tags={async () => []}
+              onClose={() => setTallSheet(false)}
+              onTakePhotos={() => setTallSheet(false)}
+              onImported={async () => setTallSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
+      </Specimen>
       <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
         <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
       </Specimen>
     </>
   );
 }
+
+const ignorePage = () => {};
 
 /** One Button whose props can be switched, to see every combination. */
 /** The button after it has done its thing: the icon is answered by a drawn check, the label and the length stay. */

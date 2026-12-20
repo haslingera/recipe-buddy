@@ -1633,6 +1633,61 @@ test('nutrition: the sentence under the ingredients', async () => {
   assert.equal(said(recipe).from, null);
 });
 
+const { blockedResponse } = await import('../src/lib/recipeImport/page.ts');
+const { phonePage, sentPage } = await import('../src/lib/recipeImport/importRecipe.ts');
+const { trimPage } = await import('../src/lib/recipeImport/trimPage.ts');
+
+test('a site that turns away apps is blocked, not unreachable', () => {
+  const answer = (status, headers = {}) => ({ status, headers: new Headers(headers) });
+  assert.equal(blockedResponse(answer(403, { server: 'DataDome', 'x-datadome': 'protected' })), true);
+  assert.equal(blockedResponse(answer(403)), true);
+  assert.equal(blockedResponse(answer(200, { 'cf-mitigated': 'challenge' })), true);
+  assert.equal(blockedResponse(answer(404)), false);
+  assert.equal(blockedResponse(answer(500)), false);
+  assert.equal(blockedResponse(answer(200, { server: 'nginx' })), false);
+});
+
+test('the page the phone sent is taken only for the same site', () => {
+  const link = new URL('https://cooking.nytimes.com/recipes/1-pasta');
+  const html = '<html></html>';
+  assert.deepEqual(phonePage({ html, finalUrl: 'https://cooking.nytimes.com/recipes/1-pasta?x=1' }, link), { html, finalUrl: 'https://cooking.nytimes.com/recipes/1-pasta?x=1' });
+  assert.equal(phonePage({ html, finalUrl: 'https://www.cooking.nytimes.com/r' }, link)?.html, html);
+  assert.equal(phonePage({ html, finalUrl: 'https://example.com/r' }, link), null);
+  assert.equal(phonePage({ html, finalUrl: 'http://localhost/r' }, new URL('http://localhost/r')), null);
+  assert.equal(phonePage({ html: '', finalUrl: link.toString() }, link), null);
+  assert.equal(phonePage({ html: 'x'.repeat(2 * 1024 * 1024 + 1), finalUrl: link.toString() }, link), null);
+  assert.equal(sentPage(null), null);
+  assert.equal(sentPage({ html: 1, finalUrl: 'x' }), null);
+  assert.deepEqual(sentPage({ html: 'a', finalUrl: 'b' }), { html: 'a', finalUrl: 'b' });
+});
+
+test('the phone keeps the recipe data and text, not styles and scripts', () => {
+  const data = `<script type="application/ld+json">${JSON.stringify({ '@type': 'Recipe', name: 'Pasta', recipeIngredient: ['200 g pasta'], recipeInstructions: 'Boil.' })}</script>`;
+  const trimmed = trimPage(`<html><head><style>p{}</style><script>var a=1</script>${data}<!-- x --></head><body><svg><path/></svg><p>Boil.</p><script src="a.js"></script></body></html>`);
+  assert.equal(trimmed, `<html><head>${data}</head><body><p>Boil.</p></body></html>`);
+  assert.equal(recipeFromJsonLd(trimmed, url)?.title, 'Pasta');
+});
+
+const { isChallenge } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a bot blocker’s challenge is told from the page', () => {
+  assert.equal(isChallenge(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'i','cid':'x','host':'geo.captcha-delivery.com'}</script></body></html>`), true);
+  assert.equal(isChallenge('<html><head><title>Just a moment...</title></head></html>'), true);
+  assert.equal(isChallenge('<html><head><script type="application/ld+json">{"@type":"Recipe"}</script></head><body>Pasta</body></html>'), false);
+});
+
+const { recipeFound } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a recipe is found on an open page by its data, or by an ingredients list', () => {
+  assert.equal(recipeFound('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Pasta"}</script>'), true);
+  assert.equal(recipeFound('<script type="application/ld+json">{"@graph":[{"@type":["Recipe","Thing"]}]}</script>'), true);
+  assert.equal(recipeFound('<script type="application/ld+json">{"@type":"WebPage"}</script><p>Log in to keep reading</p>'), false);
+  assert.equal(recipeFound('<h2><span>Ingredients</span></h2><ul><li>1 lemon</li><li>pasta</li><li>oil</li></ul>'), true);
+  assert.equal(recipeFound('<h3>Zutaten</h3><ul><li>1 Zitrone</li><li>Nudeln</li></ul>'), false);
+  assert.equal(recipeFound('<p>Ingredients</p><li>a</li><li>b</li><li>c</li>'), false);
+  assert.equal(recipeFound('<script>var dd={"host":"geo.captcha-delivery.com"}</script>'), false);
+});
+
 test('pinches, sizes of cans and translated lines', async () => {
   const { nameFromTranslatedLine, pinchOf, splitPackedSize, withWrittenSize } = await import('../src/lib/ingredientText.ts');
   assert.equal(pinchOf('Pinch of sugar'), 'sugar');

@@ -12,6 +12,7 @@ import { PageScrollbar } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 import { LanguageProvider, useLanguage } from '@/i18n';
+import { PageReaderHost } from '@/lib/pageReader';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
 import { colors, fontFiles } from '@/theme';
@@ -58,6 +59,8 @@ export default function RootLayout() {
                 <AppTabBar />
                 {/* The page's scrollbar in a browser with a mouse, over the sheet's edge */}
                 <PageScrollbar />
+                {/* The browser no one sees, while the link import reads a page in it (iOS and Android) */}
+                <PageReaderHost />
               </View>
             </ThemeProvider>
           </SyncProvider>
