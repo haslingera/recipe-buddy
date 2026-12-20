@@ -26,10 +26,13 @@ export function withScheme(text: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
 }
 
-/** Asks the server to import a link. `tags` are those of the collection, for the tags it suggests. */
-export async function requestImport(url: string, tags: string[] = []): Promise<LinkImportResult> {
+/**
+ * Asks the server to import a link. `tags` are those of the collection, for the tags it suggests. `opened` is the page
+ * as the person has it open in the app (`OpenPageSheet`), logged in; without it the phone reads the page first.
+ */
+export async function requestImport(url: string, tags: string[] = [], opened?: { html: string; finalUrl: string }): Promise<LinkImportResult> {
   // On iOS and Android the phone reads the page first: some sites turn away the server but not a phone
-  const page = await pageFromPhone(url);
+  const page = opened ?? (await pageFromPhone(url));
   let response: Response;
   try {
     response = await fetch('/import', {

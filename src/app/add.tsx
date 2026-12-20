@@ -61,7 +61,15 @@ export default function AddRecipeScreen() {
           {photoError ? <Text variant="error">{photoError}</Text> : null}
         </View>
         <Divider label={t('add.or')} />
-        <LinkImportField key={shared} copied shared={shared} />
+        <LinkImportField
+          key={shared}
+          copied
+          shared={shared}
+          onTakePhotos={() => {
+            setPhotoError(null);
+            setChoosing(true);
+          }}
+        />
       </View>
       <SheetPresence>
         {choosing ? (

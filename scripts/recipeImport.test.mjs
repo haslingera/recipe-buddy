@@ -1644,3 +1644,15 @@ test('a bot blocker’s challenge is told from the page', () => {
   assert.equal(isChallenge('<html><head><title>Just a moment...</title></head></html>'), true);
   assert.equal(isChallenge('<html><head><script type="application/ld+json">{"@type":"Recipe"}</script></head><body>Pasta</body></html>'), false);
 });
+
+const { recipeFound } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a recipe is found on an open page by its data, or by an ingredients list', () => {
+  assert.equal(recipeFound('<script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Pasta"}</script>'), true);
+  assert.equal(recipeFound('<script type="application/ld+json">{"@graph":[{"@type":["Recipe","Thing"]}]}</script>'), true);
+  assert.equal(recipeFound('<script type="application/ld+json">{"@type":"WebPage"}</script><p>Log in to keep reading</p>'), false);
+  assert.equal(recipeFound('<h2><span>Ingredients</span></h2><ul><li>1 lemon</li><li>pasta</li><li>oil</li></ul>'), true);
+  assert.equal(recipeFound('<h3>Zutaten</h3><ul><li>1 Zitrone</li><li>Nudeln</li></ul>'), false);
+  assert.equal(recipeFound('<p>Ingredients</p><li>a</li><li>b</li><li>c</li>'), false);
+  assert.equal(recipeFound('<script>var dd={"host":"geo.captcha-delivery.com"}</script>'), false);
+});

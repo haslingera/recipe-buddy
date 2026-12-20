@@ -92,3 +92,4 @@ export { useCompact, useWindowWidth } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';
 export { DragHandle, useReorder } from './reorder';
 export { StepTimer, TimeLink, TimerChips, TimerRing, type TimeLinkState, type TimerChip } from './Timer';
+export { WebWindow } from './WebWindow';
