@@ -6,6 +6,7 @@ import type { Ingredient, RecipeInput, RecipeTranslations, Step, StepIngredient 
 
 import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
+import { nameFromTranslatedLine } from './ingredientText';
 import { pageFromPhone } from './pageFromPhone';
 import { mergeDuplicates } from './ingredientGroups';
 import { pageStamp } from './nutrition/nutrition';
@@ -128,9 +129,10 @@ function cardsOf(draft: ImportedDraft, read: Ingredient[], recipe: RecipeInput):
     if (!card || language === recipe.language) continue;
     const ingredients: Record<string, { name: string; group?: string }> = {};
     read.forEach((item, index) => {
-      const name = parseIngredientLine(card.ingredients[index] ?? '').name;
+      const line = card.ingredients[index] ?? '';
+      const name = nameFromTranslatedLine(item, line, parseIngredientLine(line), language);
       const group = card.groups[index];
-      ingredients[item.id] = { name: name || item.name, ...(group ? { group } : {}) };
+      ingredients[item.id] = { name, ...(group ? { group } : {}) };
     });
     result[language] = { card: { stamp: cardStamp(recipe), title: card.title, tags: card.tags, ingredients } };
   }

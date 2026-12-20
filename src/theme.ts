@@ -150,7 +150,7 @@ export function titleGap(windowWidth: number): number {
 }
 
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
-export const pageWidth = 960;
+export const pageWidth = 1120;
 /** Widest the content itself gets, inside its side room: `pageWidth` less a phone's `pagePadding` on each side. */
 export const contentWidth = pageWidth - 2 * pagePadding;
 
@@ -187,7 +187,7 @@ export const floating = {
   tabWidth: 64,
   tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
-  gap: 12,
+  gap: 16,
   /**
    * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
    * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
@@ -199,7 +199,7 @@ export const floating = {
    * Room between the bar and a toast that rises above it. (On a phone the bar's sides are the page's own, `pagePadding`,
    * so it lines up with what the page shows.)
    */
-  toastGap: 12,
+  toastGap: 16,
   /** Room below the bar everywhere (plus the safe area). */
   bottom: 14,
   /**
@@ -214,6 +214,42 @@ export const floating = {
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
+
+/**
+ * The back-to line at the top of a page deeper than a tab (`BackLine` in `Screen header`): where back leads, and once
+ * the page's title has gone under it, the page's name. Measured under the safe area. See docs/design/layout.md.
+ */
+export const backLine = {
+  /**
+   * Its row, as tall as a step can be pressed, in the middle of the bar the band grows into (52 / 64), so a step's
+   * pressed fill has as much room above as below once scrolled, and the row never moves: on a phone this far down…
+   */
+  top: 4,
+  /** …and from 640px. */
+  wideTop: 10,
+  row: 44,
+  /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
+  textBottom: 32,
+  /** Under the band: the title's line box on a phone… */
+  title: 8,
+  /** …and from 640px, so the title's letters are 18 / 20 under the line's. */
+  wideTitle: 10,
+  /** Or a recipe's photo, there instead of the title: on a phone… */
+  photo: 16,
+  /** …and from 640px. */
+  widePhoto: 18,
+  /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
+  trailFrom: 900,
+  /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
+  stepMax: 280,
+  /** How far under the title's line box its letters start (18 / 20 under the line's text, less `title` / `wideTitle`). */
+  titleInk: 10,
+  /**
+   * The large title fades out along at most this much scroll, ending where its letters meet the band (which grows
+   * toward them), so the band never cuts it. At rest they are close: the fade starts with the scroll there.
+   */
+  titleFade: 20,
+};
 
 /**
  * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into

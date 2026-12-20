@@ -174,6 +174,12 @@ test('an ingredient line: a range after the amount, and spaces before commas', a
   assert.deepEqual(splitRangeEnd('–4 Zehen Knoblauch'), { end: '4', rest: ' Zehen Knoblauch' });
   assert.deepEqual(splitRangeEnd(' - 1/2 TL Salz'), { end: '1/2', rest: ' TL Salz' });
   assert.deepEqual(splitRangeEnd('-1,5 kg Mehl'), { end: '1,5', rest: ' kg Mehl' });
+  assert.deepEqual(splitRangeEnd(' to 3 tablespoons parsley'), { end: '3', rest: ' tablespoons parsley' });
+  assert.deepEqual(splitRangeEnd(' bis 3 EL Petersilie'), { end: '3', rest: ' EL Petersilie' });
+  assert.deepEqual(splitRangeEnd(' to 2½ cups stock'), { end: '2½', rest: ' cups stock' });
+  assert.equal(splitRangeEnd(' to 2-inch piece ginger'), null);
+  assert.equal(splitRangeEnd(' to 1 1/2-inch piece ginger'), null);
+  assert.equal(splitRangeEnd(' tomatoes'), null);
   assert.equal(splitRangeEnd(' Eier'), null);
   assert.equal(splitRangeEnd('-Minuten-Ei'), null);
   assert.equal(tidyName('Fisolen , TK'), 'Fisolen, TK');
@@ -812,6 +818,31 @@ test('a recipe as groceries', () => {
   ]);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg')]), true);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
+});
+
+test('a recipe goes on the grocery list in the units shown', () => {
+  const recipe = {
+    id: 'r1',
+    title: 'Orecchiette',
+    ingredients: [
+      { amount: 16, unit: 'oz', name: 'cherry tomatoes, halved' },
+      { amount: 0.75, unit: 'cup', name: 'olive oil' },
+      { amount: 2, unit: 'tbsp', name: 'tomato paste' },
+      { amount: 1, unit: '', name: '1-inch piece ginger' },
+      { amount: null, unit: '', name: 'salt' },
+    ],
+  };
+  const shown = (...args) => recipeGroceries(recipe, ...args).map((line) => [line.amount, line.unit, line.name]);
+  assert.deepEqual(shown(1, 'metric', 'de'), [
+    [455, 'g', 'cherry tomatoes'],
+    [175, 'ml', 'olive oil'],
+    [2, 'tbsp', 'tomato paste'],
+    [1, '', '2,5-cm piece ginger'],
+    [null, '', 'salt'],
+  ]);
+  // Scaled first, then converted and rounded once
+  assert.deepEqual(shown(3, 'metric')[0], [1.25, 'kg', 'cherry tomatoes']);
+  assert.deepEqual(shown(1)[0], [16, 'oz', 'cherry tomatoes']);
 });
 
 test('bought before', () => {
@@ -1655,4 +1686,38 @@ test('a recipe is found on an open page by its data, or by an ingredients list',
   assert.equal(recipeFound('<h3>Zutaten</h3><ul><li>1 Zitrone</li><li>Nudeln</li></ul>'), false);
   assert.equal(recipeFound('<p>Ingredients</p><li>a</li><li>b</li><li>c</li>'), false);
   assert.equal(recipeFound('<script>var dd={"host":"geo.captcha-delivery.com"}</script>'), false);
+});
+
+test('pinches, sizes of cans and translated lines', async () => {
+  const { nameFromTranslatedLine, pinchOf, splitPackedSize, withWrittenSize } = await import('../src/lib/ingredientText.ts');
+  assert.equal(pinchOf('Pinch of sugar'), 'sugar');
+  assert.equal(pinchOf('Eine Prise Zucker'), 'Zucker');
+  assert.equal(pinchOf('Pinch'), null);
+  assert.equal(pinchOf('Salt'), null);
+
+  const tomatoes = { unit: 'can', name: '(28 oz) chopped tomatoes' };
+  assert.deepEqual(splitPackedSize('28-ounce can chopped tomatoes'), tomatoes);
+  assert.deepEqual(splitPackedSize('(28 oz.) can of chopped tomatoes'), tomatoes);
+  assert.deepEqual(splitPackedSize('800-g-Dose Tomaten'), { unit: 'can', name: '(800 g) Tomaten' });
+  assert.equal(splitPackedSize('g Tomaten aus der Dose'), null);
+  assert.equal(splitPackedSize('28-ounce jar tomatoes'), null);
+  assert.equal(splitPackedSize('1-inch piece ginger'), null);
+
+  assert.equal(withWrittenSize('(28 oz) chopped tomatoes', '(800 g) gehackte Tomaten'), '(28 oz) gehackte Tomaten');
+  assert.equal(withWrittenSize('chopped tomatoes', '(800 g) gehackte Tomaten'), '(800 g) gehackte Tomaten');
+  assert.equal(convertNameUnits('(28 oz) gehackte Tomaten', 'metric', 'de'), '(800 g) gehackte Tomaten');
+
+  // The grocery list keeps the size, as it says which can to buy
+  const { shortIngredientName } = await import('../src/lib/ingredientName.ts');
+  assert.equal(shortIngredientName('(28 oz) chopped tomatoes (with juice), drained'), '(28 oz) chopped tomatoes');
+  assert.equal(shortIngredientName('(1-inch) piece ginger, peeled'), 'piece ginger');
+
+  const name = (item, line, read) => nameFromTranslatedLine(item, line, read, 'de');
+  const can = { amount: 1, unit: 'can', name: '(28 oz) chopped tomatoes' };
+  assert.equal(name(can, '1 Dose (800 g) gehackte Tomaten', { ...can, name: '(800 g) gehackte Tomaten' }), '(28 oz) gehackte Tomaten');
+  const garlic = { amount: 2, unit: '', name: 'garlic bulbs' };
+  assert.equal(name(garlic, '2 Zehen Knoblauch', { amount: 2, unit: 'clove', name: 'Knoblauch' }), 'Zehen Knoblauch');
+  const splash = { amount: null, unit: '', name: 'splash of oil' };
+  assert.equal(name(splash, '1 Schuss Öl', { amount: 1, unit: '', name: 'Schuss Öl' }), '1 Schuss Öl');
+  assert.equal(name(splash, '', { amount: null, unit: '', name: '' }), 'splash of oil');
 });

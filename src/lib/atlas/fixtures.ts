@@ -263,8 +263,8 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
     for (const [index, name] of names.more.entries()) {
       const id = await repository.createCookbook({ name, description: null }, null);
       cookbooks[`more${index}`] = id;
-      // Every cookbook gets a few, some with photos for their collage
-      for (const key of fillerIds.slice(index * 6, index * 6 + 6)) await repository.setCookbooks(recipes[key], [id]);
+      // Every cookbook gets a few, some with photos for their collage; the weeknight one all of them too, so it scrolls
+      for (const key of fillerIds.slice(index * 6, index * 6 + 6)) await repository.setCookbooks(recipes[key], [id, cookbooks.weeknight]);
     }
   }
 

@@ -3,16 +3,19 @@
 /**
  * An ingredient's name without its preparation, for a line that only has to say what to take: "(1-inch) piece fresh
  * ginger, peeled and chopped" becomes "piece fresh ginger". Anything in brackets and everything after the first comma
- * goes (also a bracket left open: "parsley (finely chopped"); a name that would be left empty stays as it is.
+ * goes (also a bracket left open: "parsley (finely chopped"), but for the size of a can or pack in front ("(28 oz) chopped
+ * tomatoes", see `splitPackedSize`), which says which one to take; a name that would be left empty stays as it is.
  */
 export function shortIngredientName(name: string): string {
+  const size = name.match(/^\(\d+(?:[.,]\d+)? (?:g|kg|ml|l|oz|lb)\) /)?.[0] ?? '';
   const short = name
+    .slice(size.length)
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\(.*$/, ' ')
     .split(',')[0]
     .replace(/\s+/g, ' ')
     .trim();
-  return short || name.trim();
+  return short ? size + short : name.trim();
 }
 
 /**

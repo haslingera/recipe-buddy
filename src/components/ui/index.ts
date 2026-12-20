@@ -3,6 +3,7 @@
 export { AddButton } from './AddButton';
 export { Appear, MotionUnseen, StillLayout, useLayoutReduceMotion, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
+export { BackLine, type BackStep } from './BackLine';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
@@ -78,7 +79,6 @@ export { SwipeAway } from './SwipeAway';
 export { Stepper } from './Stepper';
 export { Text } from './Text';
 export { TabBar, type Tab } from './TabBar';
-export { TabGestureIcon, type TabGesture } from './TabGestureIcon';
 export { TooltipBubble } from './TooltipBubble';
 export { TagField } from './TagField';
 export { TakeList, type TakeItem } from './TakeList';
