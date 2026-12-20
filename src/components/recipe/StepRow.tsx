@@ -35,7 +35,8 @@ export function StepRow({ label, text, content, cooking = false, wide = false, f
 }
 
 const styles = StyleSheet.create({
-  row: { gap: spacing.xs, paddingVertical: spacing.s },
+  // 12px between two steps (4 above, 8 below), so the preparation reads as one list rather than separate blocks
+  row: { gap: spacing.xs, paddingTop: spacing.xs, paddingBottom: spacing.s },
   below: { paddingTop: spacing.xs },
   // The space between steps belongs inside each step, so a hairline between two has room on both sides
   cooking: { gap: spacing.s, paddingTop: spacing.l, paddingBottom: spacing.l + spacing.xs },
