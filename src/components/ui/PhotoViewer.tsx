@@ -487,7 +487,7 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
   const pulled = { inputRange: [0, pullRange], extrapolate: 'clamp' as const };
   const fadeOnPull = pull.interpolate({ inputRange: [0, 24], outputRange: [1, 0], extrapolate: 'clamp' });
   const backdrop = pull.interpolate({ ...pulled, outputRange: [1, 0.25] });
-  const closeOpacity = fadeOnPull;
+  // Zoomed in, everything but the photo goes, the close button too: zooming back out brings it back
   const chromeOpacity = Animated.multiply(fadeOnPull, bare.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }));
   const arrowTop = shown.photo.y + shown.photo.height / 2 - controlHeight / 2;
 
@@ -533,7 +533,10 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
         {/* Takes every press and drag that isn't on a button */}
         <View ref={surface} style={[StyleSheet.absoluteFill, Platform.OS === 'web' && webSurface]} {...viewer.handlers} />
         {/* First, so the keyboard starts on it (the web's dialog focuses its first button) */}
-        <Animated.View style={[styles.button, { left: shown.close.x, top: shown.close.y, opacity: closeOpacity }]}>
+        <Animated.View
+          pointerEvents={zoomed ? 'none' : 'box-none'}
+          style={[styles.button, { left: shown.close.x, top: shown.close.y, opacity: chromeOpacity }]}
+        >
           <IconButton ref={close} icon={XIcon} label={closeLabel} onPress={viewer.dismiss} />
         </Animated.View>
 

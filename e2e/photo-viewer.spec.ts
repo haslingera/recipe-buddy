@@ -5,7 +5,7 @@ import { collectErrors, curry, writeRecipe } from './helpers';
 // From the repository's root, where the tests run
 const photo = 'assets/samples/curry.jpg';
 
-test('a cover photo opens large, with its name under it, and closes again', async ({ page }) => {
+test('a cover photo opens large, with its name under it, and closes again', async ({ page }, testInfo) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
 
@@ -36,6 +36,14 @@ test('a cover photo opens large, with its name under it, and closes again', asyn
   await page.getByRole('button', { name: `Photo of ${curry.title}` }).click();
   await expect(close).toBeVisible();
   await expect(page.getByText(curry.title, { exact: true }).last()).toBeVisible();
+  if (testInfo.project.name === 'computer') {
+    // A click on the photo zooms in and leaves only the photo, the close button too; a second click zooms back out
+    const viewport = page.viewportSize()!;
+    await page.mouse.click(viewport.width / 2, viewport.height / 2);
+    await expect(close.locator('..')).toHaveCSS('opacity', '0');
+    await page.mouse.click(viewport.width / 2, viewport.height / 2);
+    await expect(close.locator('..')).toHaveCSS('opacity', '1');
+  }
   await page.keyboard.press('Escape');
   await expect(close).toHaveCount(0);
   await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();

@@ -1437,7 +1437,7 @@ td code,p code,li code{font-size:13px;background:var(--color-track);padding:1px 
 <li>Swipe: the pages follow the finger; let go past 50px (or a flick) and the next page glides in, 250ms (<code>motion.base</code>), the curve in; otherwise back, 200ms. The tile ring moves to the new page at once.</li>
 <li>Arrows, ← →, a tile: the same glide, 250ms.</li>
 <li>Double-tap (phone) or click (computer): to 2.5× at that point, 250ms; again: back to 1×. Pinch or Ctrl+wheel follows the fingers, 1× to 4×; let go below 1× and it goes back to 1× in 200ms.</li>
-<li>Zoomed: the title, tiles and arrows fade out 150ms, the close button stays. Swiping between pages is off while zoomed; drag looks around (it stops at the photo's edges).</li>
+<li>Zoomed: the title, the close button, tiles and arrows fade out 150ms, so only the photo is left; zooming back out (double-tap, pinch, a click) brings them back. Esc and Android's back still close it. Swiping between pages is off while zoomed; drag looks around (it stops at the photo's edges).</li>
 </ul></div>
 <div class="card"><h3>Reduced motion</h3><ul>
 <li>Opening and closing: no fade; the viewer is there, then gone.</li>
@@ -1519,7 +1519,7 @@ function frame(el,o){
     <div class="pv" role="dialog" aria-modal="true" aria-label="Photo"><div class="back"><div class="sheet"></div></div><div class="track"></div>
       <div class="chrome cap"></div><div class="chrome strip"></div>
       <button class="ib chrome prev" aria-label="${t.prev}">${SVG.l}</button><button class="ib chrome next" aria-label="${t.next}">${SVG.r}</button>
-      <button class="ib x" aria-label="${t.close}">${SVG.x}</button></div></div>`;
+      <button class="ib chrome x" aria-label="${t.close}">${SVG.x}</button></div></div>`;
   const fr=el.firstElementChild,pv=fr.querySelector('.pv'),back=pv.querySelector('.back'),track=pv.querySelector('.track');
   const cap=pv.querySelector('.cap'),strip=pv.querySelector('.strip'),prev=pv.querySelector('.prev'),next=pv.querySelector('.next'),x=pv.querySelector('.x');
   const chrome=[...pv.querySelectorAll('.chrome'),x];
