@@ -180,7 +180,7 @@ function RecipesSection() {
   const { links: sent } = useSentLinks(account.status === 'signedIn');
   const sentCount = sent?.filter((link) => !link.stoppedAt).length ?? 0;
   // The tags of the recipes shown, for the line under the Tags row
-  const tagCount = useTagRecipes().tags?.length ?? 0;
+  const tagCount = useTagRecipes({ shown: false }).tags?.length ?? 0;
 
   async function exportAll() {
     if (exporting.name === 'packing') return;
@@ -214,16 +214,16 @@ function RecipesSection() {
       </Text>
       <ListGroup>
         <ListRow
-          title={t('settings.tags')}
-          description={tagCount === 0 ? t('settings.tagsNone') : tagCount === 1 ? t('settings.tagsOne') : t('settings.tagsMany', { count: tagCount })}
-          accessory="chevron"
-          onPress={() => router.push('/tags')}
-        />
-        <ListRow
           title={t('settings.importRecipes')}
           description={t('settings.importRecipesHint')}
           accessory="chevron"
           onPress={() => router.push('/import-recipes')}
+        />
+        <ListRow
+          title={t('settings.tags')}
+          description={tagCount === 0 ? t('settings.tagsNone') : tagCount === 1 ? t('settings.tagsOne') : t('settings.tagsMany', { count: tagCount })}
+          accessory="chevron"
+          onPress={() => router.push('/tags')}
         />
         <ListRow
           title={t('settings.exportRecipes')}

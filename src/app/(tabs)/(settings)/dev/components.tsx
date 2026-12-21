@@ -1177,25 +1177,36 @@ function TagFieldCatalog() {
   );
 }
 
-/** A row of the Tags page that opens the tag's sheet; try typing "vegetarian" to see the merge. */
+/**
+ * Rows of the Tags page that open the tag's sheet: one on a recipe of your own (try typing the other tag's name to see
+ * the merge), one on two recipes shared with Lena.
+ */
 function TagSheetCatalog() {
-  const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const { t, language } = useLanguage();
+  const [open, setOpen] = useState<'own' | 'shared' | null>(null);
+  const veggie = 'veggie';
+  const vegetarian = language === 'de' ? 'vegetarisch' : 'vegetarian';
   const counts = [
-    { tag: 'vegetarian', count: 2 },
-    { tag: 'veggie', count: 1 },
+    { tag: vegetarian, count: 2 },
+    { tag: veggie, count: 1 },
   ];
+  const close = () => setOpen(null);
   return (
     <>
-      <MediaRow
-        title="veggie"
-        description={t('tags.countOne')}
-        media={<TagIcon size={22} color={colors.muted} />}
-        onPress={() => setOpen(true)}
-      />
+      <MediaRow title={veggie} description={t('tags.countOne')} media={<TagIcon size={22} color={colors.muted} />} onPress={() => setOpen('own')} />
+      <MediaRow title={vegetarian} description={t('tags.countMany', { count: 2 })} media={<TagIcon size={22} color={colors.muted} />} onPress={() => setOpen('shared')} />
       <SheetPresence>
         {open ? (
-          <TagSheet tag="veggie" count={1} tags={counts} others={[]} onRename={() => setOpen(false)} onDelete={() => setOpen(false)} onClose={() => setOpen(false)} />
+          <TagSheet
+            key={open}
+            tag={open === 'own' ? veggie : vegetarian}
+            count={open === 'own' ? 1 : 2}
+            tags={counts}
+            others={open === 'shared' ? ['Lena'] : []}
+            onRename={close}
+            onDelete={close}
+            onClose={close}
+          />
         ) : null}
       </SheetPresence>
     </>

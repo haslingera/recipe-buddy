@@ -33,9 +33,9 @@ const de = {
     rename: 'Umbenennen',
     merge: 'Tags zusammenführen',
     delete: 'Tag löschen',
-    renamed: 'Tag umbenannt',
+    renamed: 'Umbenannt',
     merged: 'Zusammengeführt',
-    deleted: 'Tag gelöscht',
+    deleted: 'Gelöscht',
     undo: 'Rückgängig',
   },
   groceries: {

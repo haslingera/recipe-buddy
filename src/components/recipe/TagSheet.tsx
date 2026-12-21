@@ -35,6 +35,7 @@ export function TagSheet({ tag, count, tags, others, onRename, onDelete, onClose
   const target = cleaned !== tag ? tags.find((other) => other.tag === cleaned) : undefined;
   const changed = cleaned !== '' && cleaned !== tag;
   // Saved on the device, which takes no noticeable time and syncs later; this only keeps a second press from doing it twice
+  // while the first is written
   const pressed = useRef(false);
   const shared = others.length > 0;
   const names = namesLine(others, t);
@@ -49,7 +50,11 @@ export function TagSheet({ tag, count, tags, others, onRename, onDelete, onClose
   async function once(action: () => Promise<void> | void) {
     if (pressed.current) return;
     pressed.current = true;
-    await action();
+    try {
+      await action();
+    } finally {
+      pressed.current = false;
+    }
   }
 
   const rename = () => {

@@ -19,37 +19,46 @@ type TagRecipes = {
   collection: Collection | null;
   /** False for a set the person may only view. */
   editable: boolean;
+  /** Reads the recipes again, resolving once they are in. */
+  reload: () => Promise<void>;
 };
 
 /**
  * The recipes whose tags are managed: those of the set the overview shows (with two sets, the one chosen; signed out,
- * every recipe), the same set the overview's tag chips come from.
+ * every recipe), the same set the overview's tag chips come from. `shown` false counts the tags as stored, without
+ * asking for translations (the Settings row only says how many there are).
  */
-export function useTagRecipes(): TagRecipes {
+export function useTagRecipes({ shown: translated = true }: { shown?: boolean } = {}): TagRecipes {
   const repository = useRecipeRepository();
   const { language } = useLanguage();
   const { collections, choice } = useCollections();
   const [stored, setStored] = useState<Recipe[] | null>(null);
   const home = homeCollection(collections);
 
-  const load = useCallback(() => {
-    repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next)));
-  }, [repository]);
-  useFocusEffect(load);
+  const load = useCallback(
+    () => repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next))),
+    [repository],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
   const recipes = useMemo(
     () => (choice && stored ? stored.filter((recipe) => (recipe.collectionId ?? home?.id ?? null) === choice.collection.id) : stored),
     [stored, choice, home],
   );
-  const shown = useShownRecipes(recipes);
-  const tags = useMemo(() => (shown ? tagCounts(shown, language) : null), [shown, language]);
+  const shown = useShownRecipes(translated ? recipes : null);
+  const counted = translated ? shown : recipes;
+  const tags = useMemo(() => (counted ? tagCounts(counted, language) : null), [counted, language]);
   const collection = choice?.collection ?? null;
-  return { recipes, tags, collection, editable: !collection || canEdit(collection) };
+  return { recipes, tags, collection, editable: !collection || canEdit(collection), reload: load };
 }
 
 /** What a change did, for its toast and its Undo. */
-export type TagOutcome = { kind: 'renamed' | 'merged' | 'deleted'; applied: AppliedTagChange[] };
+export type TagOutcome = { kind: 'renamed' | 'merged' | 'deleted'; from: string; to: string | null; applied: AppliedTagChange[] };
 
 /** Renaming, merging and deleting a tag on every one of `recipes` that has it, and undoing that. */
 export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null) {
@@ -79,7 +88,7 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
       if (!changes.length) return null;
       const merging = to !== null && !!tags?.some((other) => other.tag === cleanTag(to));
       const applied = await write(changes, recipes);
-      return { kind: to === null ? 'deleted' : merging ? 'merged' : 'renamed', applied };
+      return { kind: to === null ? 'deleted' : merging ? 'merged' : 'renamed', from, to: to === null ? null : cleanTag(to), applied };
     },
     [recipes, tags, language, write],
   );
