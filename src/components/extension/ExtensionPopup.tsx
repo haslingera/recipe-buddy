@@ -112,8 +112,6 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
             </View>
           ) : null}
         </View>
-        {/* Over the photo too, so a bright one doesn't run into the frame */}
-        <View style={styles.outline} />
       </View>
       {/* On the frame: it isn't about this recipe, and in the sheet its last line ran into the corner */}
       {offers && !marking ? (
@@ -165,7 +163,6 @@ const styles = StyleSheet.create({
   // every page of the app
   frame: { alignSelf: 'flex-start', padding: spacing.s, backgroundColor: colors.frame },
   popup: { width: sheetWidth, overflow: 'hidden', borderRadius: sheetRadius, backgroundColor: colors.background },
-  outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: sheetRadius, pointerEvents: 'none' },
   body: { padding: spacing.l, gap: spacing.m },
   photo: { height: photoHeight },
   reading: { height: readingHeight, justifyContent: 'center' },
