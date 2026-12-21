@@ -955,6 +955,12 @@ function Catalog() {
             <SelectSample />
           </View>
         </Specimen>
+        <Specimen name="Select small (beside a name, as in the dev panel), as it starts and changed">
+          <View style={styles.row}>
+            <SelectSample size="small" />
+            <SelectSample size="small" start="many" />
+          </View>
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.emptyState')}>
@@ -2358,11 +2364,13 @@ function TabBarPlayground() {
   );
 }
 
-function SelectSample() {
+function SelectSample({ size, start = 'some' }: { size?: 'small'; start?: string }) {
   const { t } = useLanguage();
-  const [selected, setSelected] = useState('some');
+  const [selected, setSelected] = useState(start);
   return (
     <Select
+      size={size}
+      changed={size === 'small' && selected !== 'some'}
       label={t('atlas.recipes')}
       closeLabel={t('common.close')}
       options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}

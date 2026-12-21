@@ -5,7 +5,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { coverFromPasted, hasCopiedPicture, readCopiedPicture } from '@/lib/copiedPicture';
 import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
 
@@ -34,8 +34,10 @@ type Props = {
  */
 export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false, covered = false }: Props) {
   const { t } = useLanguage();
-  // The sheet, and whether a picture is copied to offer it (asked before it opens). The atlas can open it offering one
-  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(() => (atlasScene('coverPasteSheet') ? { copied: true } : null));
+  // The sheet, and whether a picture is copied to offer it (asked before it opens)
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
+  // Switched open, offering a copied picture, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('recipeForm').sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
   const [error, setError] = useState<string | null>(null);
 
   function choose() {

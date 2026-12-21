@@ -7,7 +7,7 @@ import { Divider, EmptyState, MediaRow, PageHeader, Presence, Screen, Text, Toas
 import { NoteDrawing } from '@/components/ui/drawings';
 import { TagIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs } from '@/lib/knobs';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -16,13 +16,11 @@ import { colors, spacing } from '@/theme';
  * with Undo after.
  */
 export default function TagsScreen() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const trail = usePageTrail(t('tags.title'));
-  // The atlas opens the sheet of "veggie", with another tag's name typed in, or shows the toast after a change
-  const { tags, editable, jump, open, sheet, toast } = useTagSheet({
-    initial: atlasScene('tagSheet') || atlasScene('tagMerge') ? { tag: 'veggie', name: atlasScene('tagMerge') ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined } : undefined,
-    initialOutcome: atlasScene('tagUndo') ? { kind: 'merged', from: 'veggie', to: 'vegetarian', applied: [] } : undefined,
-  });
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): the sheet of "veggie", also with another
+  // tag's name typed in, or the toast after a change
+  const { tags, editable, jump, open, sheet, toast } = useTagSheet({ knobs: useKnobs('tags') });
 
   return (
     <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('tags.title')} />}>

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TagSheet } from '@/components/recipe/TagSheet';
 import { roomTime, SheetPresence } from '@/components/ui';
 import { useLanguage } from '@/i18n';
+import { useOnKnob } from '@/lib/knobs';
 import type { TagCount } from '@/lib/tags';
 import { useTagChanges, useTagRecipes, type TagOutcome } from '@/lib/useTags';
 import type { Recipe } from '@/types/recipe';
@@ -20,10 +21,13 @@ type Options = {
   onRenamed?: (from: string, to: string | null) => void;
   /** After Undo put the tags back: a page puts back what it held on to before the change. */
   onUndone?: () => void;
-  /** The tag whose sheet is open at first (the atlas), and what its field starts with. */
-  initial?: { tag: string; name?: string };
-  /** The toast after a change, made up (the atlas). */
-  initialOutcome?: TagOutcome;
+  /**
+   * The page's knobs (src/lib/knobs.ts) for its tag sheet: `sheet` opens the sheet of `knobTag` (`merge`: with another
+   * tag's name typed in), `changed` shows the toast after a merge. Missing where the page has none.
+   */
+  knobs?: { sheet?: string; changed?: string };
+  /** The tag the knobs open, one of the made-up recipes' (src/lib/atlas/fixtures.ts). */
+  knobTag?: string;
 };
 
 export type TagSheetState = {
@@ -40,16 +44,20 @@ export type TagSheetState = {
   toast: { visible: boolean; title: string; action: { label: string; onPress: () => void } };
 };
 
-export function useTagSheet({ kept = false, of, onRenamed, onUndone, initial, initialOutcome }: Options = {}): TagSheetState {
-  const { t } = useLanguage();
+export function useTagSheet({ kept = false, of, onRenamed, onUndone, knobs, knobTag = 'veggie' }: Options = {}): TagSheetState {
+  const { t, language } = useLanguage();
   const { recipes, tags: current, collection, editable, reload } = useTagRecipes({ of, shown: kept ? 'kept' : true });
   const { change, undo } = useTagChanges(recipes, current);
   // While a change is written recipe by recipe, what shows the tags stays as it was, then takes the result in one step
   const [held, setHeld] = useState<TagCount[] | null>(null);
   const tags = held ?? current;
   const [jump, setJump] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(initial?.tag ?? null);
-  const [outcome, setOutcome] = useState<TagOutcome | null>(initialOutcome ?? null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<TagOutcome | null>(null);
+  useOnKnob(knobs?.sheet, (value) => setOpen(value ? knobTag : null));
+  useOnKnob(knobs?.changed, (value) =>
+    setOutcome(value === 'merged' ? { kind: 'merged', from: knobTag, to: language === 'de' ? 'vegetarisch' : 'vegetarian', applied: [] } : null),
+  );
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -103,11 +111,12 @@ export function useTagSheet({ kept = false, of, onRenamed, onUndone, initial, in
       <SheetPresence>
         {opened && tags ? (
           <TagSheet
+            key={knobs?.sheet ?? 'real'}
             tag={opened.tag}
             count={opened.count}
             tags={tags}
             others={collection?.others ?? []}
-            initialName={initial?.tag === opened.tag ? initial.name : undefined}
+            initialName={knobs?.sheet === 'merge' && opened.tag === knobTag ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
             onRename={(to) => apply(opened.tag, to)}
             onDelete={() => apply(opened.tag, null)}
             onClose={() => setOpen(null)}
