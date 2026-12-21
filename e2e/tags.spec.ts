@@ -64,6 +64,22 @@ test('a tag is renamed, merged and deleted on every recipe from Settings, with U
 /** Holds what `locator` finds the way a finger does on a touch screen, or with a long click where there is a mouse. */
 async function hold(page: Page, locator: ReturnType<Page['locator']>) {
   await locator.scrollIntoViewIfNeeded();
+  // The page's scroll settles a moment after the jump, and a press that a scroll runs into is let go, as a finger's would be.
+  await page.evaluate(
+    () =>
+      new Promise<void>((settled) => {
+        let quiet = setTimeout(done, 400);
+        function done() {
+          document.removeEventListener('scroll', moved, true);
+          settled();
+        }
+        function moved() {
+          clearTimeout(quiet);
+          quiet = setTimeout(done, 400);
+        }
+        document.addEventListener('scroll', moved, true);
+      }),
+  );
   const box = (await locator.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -87,7 +103,7 @@ test('holding a tag on a recipe page opens its sheet, and the change is made on 
 
   // The recipe written last is open: its tags are at the end of its ingredients
   const recipeTags = page.getByLabel('Tags', { exact: true });
-  await hold(page, recipeTags.getByRole('button', { name: 'veggie' }));
+  await hold(page, recipeTags.getByText('veggie', { exact: true }));
   await expect(page.getByText('On 2 recipes. A new name changes it on each.')).toBeVisible();
   const name = page.getByRole('textbox', { name: 'Name' });
   await name.fill('green');
@@ -103,7 +119,7 @@ test('holding a tag on a recipe page opens its sheet, and the change is made on 
   expect(errors).toEqual([]);
 });
 
-test('holding a filter chip on the overview opens its sheet, and a chosen filter follows the new name', async ({ page }, testInfo) => {
+test('holding a filter chip on the overview opens its sheet, a chosen filter follows the new name, and Undo puts it back', async ({ page }, testInfo) => {
   // On a phone the chips ride over the docked search only while it is used: the computer's row is always there
   test.skip(testInfo.project.name !== 'computer', 'The chips under the search field are the computer layout');
   const errors = collectErrors(page);
@@ -126,5 +142,10 @@ test('holding a filter chip on the overview opens its sheet, and a chosen filter
   await expect(filters.getByRole('button', { name: 'veggie' })).toHaveCount(0);
   await expect(page.getByText(pasta.title).first()).toBeVisible();
   await expect(page.getByText(curry.title).first()).toBeVisible();
+
+  // Undo puts the tags and the chosen filter back as they were
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(filters.getByRole('button', { name: 'veggie' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(pasta.title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

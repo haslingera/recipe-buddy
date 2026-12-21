@@ -5,7 +5,7 @@ import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, type MenuAction, Screen, Toast, useCompact } from '@/components/ui';
+import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -156,10 +156,10 @@ export default function RecipeDetailScreen() {
           onPress: () => router.push(`/cookbook/${cookbook.id}`),
         }))}
         onHoldTag={tagSheet.editable ? tagSheet.open : undefined}
+        otherToast={tagSheet.toast}
       />
       {actions.sheets}
       {tagSheet.sheet}
-      <Toast {...tagSheet.toast} floating="bar" />
     </>
   );
 }

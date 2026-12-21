@@ -16,8 +16,10 @@ type Options = {
   kept?: boolean;
   /** A recipe whose set the tags are of (a recipe page); else the set the overview shows. */
   of?: Pick<Recipe, 'collectionId'>;
-  /** After a change and after its undo: what `from` is called now (null: gone), for a page that holds on to a tag. */
+  /** After a change: what `from` is called now (null: gone), for a page that holds on to a tag. */
   onRenamed?: (from: string, to: string | null) => void;
+  /** After Undo put the tags back: a page puts back what it held on to before the change. */
+  onUndone?: () => void;
   /** The tag whose sheet is open at first (the atlas), and what its field starts with. */
   initial?: { tag: string; name?: string };
   /** The toast after a change, made up (the atlas). */
@@ -38,7 +40,7 @@ export type TagSheetState = {
   toast: { visible: boolean; title: string; action: { label: string; onPress: () => void } };
 };
 
-export function useTagSheet({ kept = false, of, onRenamed, initial, initialOutcome }: Options = {}): TagSheetState {
+export function useTagSheet({ kept = false, of, onRenamed, onUndone, initial, initialOutcome }: Options = {}): TagSheetState {
   const { t } = useLanguage();
   const { recipes, tags: current, collection, editable, reload } = useTagRecipes({ of, shown: kept ? 'kept' : true });
   const { change, undo } = useTagChanges(recipes, current);
@@ -127,9 +129,7 @@ export function useTagSheet({ kept = false, of, onRenamed, initial, initialOutco
           run(
             () => undo(done),
             () => (done.kind === 'renamed' ? done.from : null),
-          ).then(() => {
-            if (done.to !== null && done.kind === 'renamed') onRenamed?.(done.to, done.from);
-          });
+          ).then(() => onUndone?.());
         },
       },
     },

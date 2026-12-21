@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius } from '@/theme';
 
 import { haptics } from './haptics';
+import { quietTouchPress } from './interaction';
 import { Text } from './Text';
 
 export type ChipTone = 'neutral' | 'mustard' | 'peach' | 'green' | 'quiet';
@@ -21,7 +22,10 @@ type Props = {
   tone?: ChipTone;
   /**
    * Holding the chip (touch, or a long click), e.g. a recipe's tag opening its sheet. Only then is the chip pressable:
-   * it shows the pressed shade while held and gives a haptic tap, but has no hover look and a short tap does nothing.
+   * it shows the pressed shade once a finger stays (so a scroll starting on it doesn't flash it) and gives a haptic
+   * tap, but has no hover look, no pointer and a short tap does nothing. It isn't announced as a button or a stop for
+   * the Tab key: screen readers offer the hold as an action (`longPressLabel`); the keyboard's way in is elsewhere
+   * (Settings › Tags).
    */
   onLongPress?: () => void;
   /** What holding does, for screen readers, which offer it as an action. Needed with `onLongPress`. */
@@ -44,7 +48,7 @@ export function Chip({ label, tone = 'neutral', onLongPress, longPressLabel }: P
   };
   return (
     <Pressable
-      accessibilityRole="button"
+      {...quietTouchPress}
       accessibilityLabel={label}
       accessibilityActions={[{ name: 'longpress', label: longPressLabel }]}
       onAccessibilityAction={(event) => {
@@ -63,6 +67,6 @@ const styles = StyleSheet.create({
   outlined: { borderWidth: 1.5, borderColor: colors.border, paddingVertical: 5.5 },
   text: { fontSize: 13, lineHeight: 18 },
   // Holding it on the web must not select its text or open the browser's menu for it
-  holdable: Platform.OS === 'web' ? ({ userSelect: 'none', WebkitTouchCallout: 'none' } as object) : {},
+  holdable: Platform.OS === 'web' ? ({ userSelect: 'none', WebkitTouchCallout: 'none', cursor: 'default' } as object) : {},
   quietPressed: { backgroundColor: colors.trackPressed },
 });

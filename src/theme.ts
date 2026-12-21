@@ -14,8 +14,6 @@ export const colors = {
   frame: '#E2E5E0',
   surface: '#FFFFFF',
   track: '#ECEFEB',
-  // A quiet chip held (a recipe's tag): its own grey a step darker, as the page's pressed fill is darker than the page
-  trackPressed: '#DEE2DD',
   text: '#1F2322',
   muted: '#5F6664',
   border: '#E3E6E2',
@@ -52,6 +50,8 @@ export const colors = {
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#EFF0EE',
   pressedFill: '#ECEDEB',
+  // A quiet chip held (a recipe's tag): its own grey a step darker, as the page's pressed fill is the chip's grey
+  trackPressed: '#DEE2DD',
   // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
   // sheet and its edge stays clear. Pressed is the page's hover
   cardHoverFill: '#F8F9F7',

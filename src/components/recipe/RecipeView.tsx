@@ -95,6 +95,8 @@ type Props = {
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
   /** Holding one of its tags (as shown) opens that tag's sheet, to change it on every recipe. Left out where it can't. */
   onHoldTag?: (tag: string) => void;
+  /** Another toast of the page's (a tag changed, with Undo), in the same place as the page's own: the newer shows. */
+  otherToast?: { visible: boolean; title: string; action?: { label: string; onPress: () => void } };
 };
 
 /**
@@ -102,7 +104,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, onHoldTag }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, onHoldTag, otherToast }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -116,6 +118,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [toast, setToast] = useState(false);
   // What the toast says: what was copied, or what went on the grocery list
   const [toastText, setToastText] = useState<{ title: string; text: string }>({ title: '', text: '' });
+  // One toast at a time in the toast's place: the one that came last, which keeps its words while it goes
+  const otherVisible = otherToast?.visible ?? false;
+  const [toasts, setToasts] = useState({ own: toast, other: otherVisible, last: 'own' as 'own' | 'other' });
+  if (toasts.own !== toast || toasts.other !== otherVisible) {
+    setToasts({ own: toast, other: otherVisible, last: otherVisible && !toasts.other ? 'other' : toast && !toasts.own ? 'own' : toasts.last });
+  }
   // The screen atlas can open it with the grocery sheet open (see src/lib/atlas/frame.web.ts)
   const [shopping, setShopping] = useState(() => atlasScene('groceries'));
   useEffect(() => {
@@ -666,12 +674,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           />
         ) : null}
       </SheetPresence>
-      <Toast
-        visible={toast}
-        title={toastText.title}
-        text={toastText.text}
-        floating={tabBar ? 'bar' : undefined}
-      />
+      {toasts.last === 'other' && otherToast ? (
+        <Toast {...otherToast} floating={tabBar ? 'bar' : undefined} />
+      ) : (
+        <Toast visible={toast} title={toastText.title} text={toastText.text} floating={tabBar ? 'bar' : undefined} />
+      )}
     </>
   );
 }

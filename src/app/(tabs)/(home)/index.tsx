@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
@@ -114,11 +114,15 @@ export default function RecipeListScreen() {
   );
   // Holding a filter chip opens the tag's sheet; a chosen tag follows its new name (a deleted one stops filtering by
   // itself, and filters again if Undo brings it back). The atlas holds the first.
+  const chosenBefore = useRef<string[]>([]);
   const tagSheet = useTagSheet({
     kept: true,
     onRenamed: (from, to) => {
+      chosenBefore.current = chosenTags;
       if (to !== null) setChosenTags((chosen) => (chosen.includes(from) ? [...new Set(chosen.map((tag) => (tag === from ? to : tag)))] : chosen));
     },
+    // Undo brings back the filters as they were chosen, a merged one apart again
+    onUndone: () => setChosenTags(chosenBefore.current),
     initial: atlasScene('heldTag') ? { tag: language === 'de' ? 'vegetarisch' : 'vegetarian' } : undefined,
   });
   const holdTag = (tag: string) => (tagSheet.editable ? () => tagSheet.open(tag) : undefined);
@@ -154,7 +158,7 @@ export default function RecipeListScreen() {
   const [dock, setDock] = useState({ line: 0, chips: 0 });
   const tagFilters = tags.length
     ? {
-        options: tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag) })),
+        options: tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') })),
         selectedKeys: filterTags,
         onSelect: (tag: string) =>
           setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
@@ -216,7 +220,7 @@ export default function RecipeListScreen() {
               <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
                 <ChoiceChips
                   scroll={compact}
-                  options={tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag) }))}
+                  options={tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') }))}
                   selectedKeys={filterTags}
                   onSelect={(tag) =>
                     setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
