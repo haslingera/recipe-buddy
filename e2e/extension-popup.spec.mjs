@@ -105,11 +105,16 @@ test('while pages are marked, only one with a recipe gets the dot', async () => 
   await worker.evaluate(() => {
     globalThis.icons = [];
     chrome.permissions.contains = async () => true;
-    chrome.action.setIcon = async ({ path }) => void globalThis.icons.push(path[16]);
+    // Chrome still sets it, so a picture it can't find fails here too
+    const setIcon = chrome.action.setIcon.bind(chrome.action);
+    chrome.action.setIcon = async (options) => {
+      await setIcon(options);
+      globalThis.icons.push(options.path[16]);
+    };
   });
   const page = await context.newPage();
   await page.goto(`${site}/about`);
-  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('icons/icon-16.png');
+  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-16.png');
   await page.goto(`${site}/shakshuka`);
-  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('icons/icon-dot-16.png');
+  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-dot-16.png');
 });

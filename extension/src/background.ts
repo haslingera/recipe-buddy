@@ -3,8 +3,9 @@
 import { hasRecipeData } from './readPage';
 
 const everySite = { origins: ['<all_urls>'] };
-const plain = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
-const dotted = { 16: 'icons/icon-dot-16.png', 32: 'icons/icon-dot-32.png' };
+// From the extension's root: a path without the slash would be looked for beside this script
+const plain = { 16: '/icons/icon-16.png', 32: '/icons/icon-32.png' };
+const dotted = { 16: '/icons/icon-dot-16.png', 32: '/icons/icon-dot-32.png' };
 
 // The switch is the permission itself: on while Chrome lets the extension look at every page, off without
 const marking = () => chrome.permissions.contains(everySite);
