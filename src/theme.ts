@@ -1,4 +1,4 @@
-import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
@@ -112,6 +112,13 @@ export const textStyles = {
   cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 28, color: colors.text },
   error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 22, color: colors.danger },
 } satisfies Record<string, TextStyle>;
+
+/**
+ * The recipe's title in the browser extension's popup: `cardTitle`, a step lighter. Only the extension has this weight:
+ * /dev/extension loads it, where the extension's build copies it from, and the app itself doesn't.
+ */
+export const extensionFontFiles = { DMSans_500Medium };
+export const popupTitle = { fontFamily: 'DMSans_500Medium' satisfies keyof typeof extensionFontFiles, lineHeight: 24 };
 
 export type TextVariant = keyof typeof textStyles;
 

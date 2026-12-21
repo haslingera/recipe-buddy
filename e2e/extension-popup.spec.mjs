@@ -90,10 +90,9 @@ test('a page with a recipe: the popup shows it, and Save opens it in the review 
   const popup = await openPopup('/shakshuka');
   await expect(popup.getByTestId('popup:title')).toHaveText('Members-only shakshuka');
   await expect(popup.getByText('recipes.example.com')).toBeVisible();
-  await expect(popup.getByTestId('popup:facts')).toHaveText('10 min prep, 1 h 25 min cooking');
-  // The page has no picture: the card has no room for one
+  // The page has no picture: there is no room for one
   await expect(popup.getByTestId('popup:photo')).toHaveCount(0);
-  await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Yes, please.' })).toBeVisible();
 
   const opened = context.waitForEvent('page');
   await popup.getByRole('button', { name: 'Save to RecipeBuddy' }).click();
@@ -105,14 +104,14 @@ test('a page with a recipe: the popup shows it, and Save opens it in the review 
 
 test('a page without recipe data can still be read', async () => {
   const popup = await openPopup('/about');
-  await expect(popup.getByText('No recipe card on this page').first()).toBeVisible();
-  await expect(popup.getByRole('button', { name: 'Read this page' })).toBeVisible();
+  await expect(popup.getByText('No recipe spotted here').first()).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Take a closer look' })).toBeVisible();
 });
 
 test('what is read: a page inside a form, nothing typed, and the recipe of a heavy page', async () => {
   const read = async (path) => {
     const popup = await openPopup(path);
-    await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Yes, please.' })).toBeVisible();
     return popup.evaluate(async () => {
       // By a name the linter doesn't look for: it is in the built extension
       const reader = '/extension/src/readPage.js';
@@ -146,8 +145,8 @@ test('turned on while the page is still read: the offer goes and stays away', as
     permissions.request = async () => true;
   }, `${site}/shakshuka`);
   await popup.goto(popupUrl);
-  await expect(popup.getByRole('button', { name: 'Reading the page' })).toBeDisabled();
-  await popup.getByRole('button', { name: 'Turn it on' }).press('Enter');
+  await expect(popup.getByRole('button', { name: 'Having a look' })).toBeDisabled();
+  await popup.getByRole('button', { name: 'Yes, please.' }).press('Enter');
   await expect(popup.getByTestId('popup:offer')).toHaveCount(0);
   await popup.evaluate(() => globalThis.finishReading());
   await expect(popup.getByText('Members-only shakshuka').first()).toBeVisible();
@@ -157,9 +156,9 @@ test('turned on while the page is still read: the offer goes and stays away', as
 test("Chrome's no leaves the offer where it was", async () => {
   const popup = await openPopup('/shakshuka');
   await popup.evaluate(() => (globalThis.chrome.permissions.request = async () => false));
-  await popup.getByRole('button', { name: 'Turn it on' }).click();
+  await popup.getByRole('button', { name: 'Yes, please.' }).click();
   await popup.waitForTimeout(400);
-  await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Yes, please.' })).toBeVisible();
 });
 
 test('while pages are marked, the hat fills only on one with a recipe, and the popup offers it no more', async () => {

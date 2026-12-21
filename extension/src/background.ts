@@ -1,5 +1,5 @@
 // The extension's service worker: the hat on the icon, which fills with honey on a page with a recipe
-// once "Turn it on" was pressed in the popup, the entry in the icon's menu that turns it off again, and the answer to
+// once "Yes, please." was pressed in the popup, the entry in the icon's menu that turns it off again, and the answer to
 // the app when it asks whether the extension is installed (src/lib/browserExtension.web.ts).
 import { recipeFromJsonLd } from '../../src/lib/recipeImport/jsonLd';
 import { readRecipeData } from './readPage';

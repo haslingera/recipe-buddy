@@ -144,7 +144,7 @@ writeFileSync(
     icons,
     action: { default_title: '__MSG_action__', default_popup: 'popup.html', default_icon: { 16: 'icons/icon-outline-16.png', 32: 'icons/icon-outline-32.png' } },
     background: { service_worker: 'extension/src/background.js', type: 'module' },
-    // The page in front, and only once the icon is pressed; all pages only once the popup's "Turn it on" is pressed
+    // The page in front, and only once the icon is pressed; all pages only once the popup's "Yes, please." is pressed
     permissions: ['activeTab', 'scripting', 'contextMenus'],
     optional_host_permissions: ['<all_urls>'],
     externally_connectable: { matches: [`${app}/*`] },
@@ -159,13 +159,7 @@ function json(value) {
 }
 
 function built() {
-  const texts = Object.fromEntries(
-    languages.map((language) => {
-      const { time, detail } = translations[language];
-      return [language, { ...time, prep: detail.prepLabel, cook: detail.cookLabel }];
-    }),
-  );
-  return `export const appUrl = ${JSON.stringify(app)};\nexport const texts = ${JSON.stringify(texts, null, 2)};\n`;
+  return `export const appUrl = ${JSON.stringify(app)};\n`;
 }
 
 /** What the app does with its own script: hover and pressed, the photo's fade, the lines' breath. */

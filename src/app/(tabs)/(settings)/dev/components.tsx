@@ -986,6 +986,9 @@ function Catalog() {
             action={{ label: t('common.tryAgain'), onPress: noop }}
           />
         </Specimen>
+        <Specimen name="EmptyState titleWeight medium">
+          <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} titleWeight="medium" />
+        </Specimen>
         <Specimen name="EmptyState inline">
           <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
         </Specimen>

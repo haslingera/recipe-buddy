@@ -2,8 +2,8 @@
 // holds the popup's states as the app draws them (`src/components/extension/ExtensionPopup.tsx`, copied out by
 // `npm run extension:build`), in both languages, and this only puts them up and fills in the recipe.
 import { encodeHandoff } from '../../src/lib/extensionHandoff';
-import { recipeFromJsonLd, type ImportedDraft } from '../../src/lib/recipeImport/jsonLd';
-import { appUrl, texts } from './built';
+import { recipeFromJsonLd } from '../../src/lib/recipeImport/jsonLd';
+import { appUrl } from './built';
 import { readPage, type ReadPage } from './readPage';
 
 type State = 'found' | 'reading' | 'none' | 'blocked';
@@ -14,7 +14,6 @@ const fade = 250;
 
 const everySite = { origins: ['<all_urls>'] };
 const language = chrome.i18n.getUILanguage().toLowerCase().startsWith('de') ? 'de' : 'en';
-const words = texts[language];
 const root = document.getElementById('root') as HTMLElement;
 document.documentElement.lang = language;
 
@@ -51,7 +50,7 @@ function show(state: State) {
   if (focused) link?.focus();
 }
 
-/** "Turn it on" is Chrome's permission for all sites. Turning it off again is in the icon's own menu (background.ts). */
+/** "Yes, please." is Chrome's permission for all sites. Turning it off again is in the icon's own menu (background.ts). */
 async function turnOn() {
   // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
   if (!(await chrome.permissions.request(everySite).catch(() => false))) return;
@@ -74,36 +73,7 @@ function announce(text: string) {
   (document.getElementById('status') as HTMLElement).textContent = text;
 }
 
-/** As `formatMinutes` in src/lib/format.ts. */
-function duration(minutes: number): string {
-  const fill = (text: string) => text.replace('%{hours}', String(Math.floor(minutes / 60))).replace('%{minutes}', String(minutes % 60));
-  // One figure never breaks between its words
-  return fill(minutes < 60 ? words.minutes : minutes % 60 ? words.hoursMinutes : words.hours).replace(/ /g, '\u00a0');
-}
-
-function fillFacts({ prepTime, cookTime }: ImportedDraft) {
-  const facts = [
-    { minutes: prepTime, label: words.prep },
-    { minutes: cookTime, label: words.cook },
-  ].filter((fact): fact is { minutes: number; label: string } => Boolean(fact.minutes));
-  const sentence = part('facts')?.firstElementChild?.lastElementChild;
-  const example = sentence?.firstElementChild;
-  if (!sentence || !example || !facts.length) {
-    part('facts')?.remove();
-    return;
-  }
-  sentence.replaceChildren(
-    ...facts.map(({ minutes, label }, index) => {
-      const fact = example.cloneNode(true) as Element;
-      const value = fact.firstElementChild as Element;
-      value.textContent = `${duration(minutes)} `;
-      fact.replaceChildren(value, index < facts.length - 1 ? `${label}, ` : label);
-      return fact;
-    }),
-  );
-}
-
-/** The page's photo fades into the card like the kit's `Photo`; without one, or if it won't load, the card has none. */
+/** The page's photo fades in like the kit's `Photo`; without one, or if it won't load, the popup starts with the title. */
 function fillPhoto(address: string | null, title: string) {
   const frame = part('photo');
   if (!frame) return;
@@ -166,7 +136,6 @@ async function start() {
   write('title', draft.title);
   announce(draft.title);
   write('site', new URL(page.url).hostname.replace(/^www\./, ''));
-  fillFacts(draft);
   fillPhoto(draft.imageUrl ?? pagePicture(page), draft.title);
   saveWith(page);
 }

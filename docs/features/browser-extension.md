@@ -17,20 +17,23 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   English and German and copies the markup, styles and fonts into `popup.html`, so a change to the kit reaches the
   extension with its next build. Its script (`extension/src/popup.ts`) fills in the recipe through the `popup:` test
   ids. What the app does with its own script is CSS at the end of the build: hover and pressed, the photo's fade.
+- **One surface:** the photo to the sheet's edges, then on the same light grey the title with its site, a divider, and what
+  you can do. No times: they are in the recipe. The title is DM Sans 500 (`popupTitle` in the theme), a step lighter than
+  the app's titles; only `/dev/extension` loads that weight (`extensionFontFiles`), the app doesn't.
 - Chrome draws the popup's window, and an extension can't round its corners. So the popup is a rounded sheet 8px inside the
   app's frame grey, like the app's pages. Chrome gives it at most 600px of height, so its photo is 136px high rather than
   4:3, and the popup fits, also with a long title.
 - **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
-  readers they import (`jsonLd.ts` for the card, `encodeHandoff`), as a store's reviewer can read them. So a file the
+  readers they import (`jsonLd.ts` for the title and photo, `encodeHandoff`), as a store's reviewer can read them. So a file the
   extension imports must import by relative path, without `@/`, and nothing from npm.
 - **What it reads** (`readPage` in `extension/src/readPage.ts`, run inside the page once the icon is pressed): recipe
   data without its reviews, the title, the pictures named for sharing, and the page's text without scripts, menus,
   form fields, editors or anything typed into them (a form's other content stays: some sites wrap the whole page in one).
   It goes to the app only when Save is pressed. A post on Instagram or TikTok is read like any page then: the server uses
   the page sent along rather than its own way to a caption (`docs/features/import.md`).
-- **Telling which pages have a recipe** is turned on once: the popup's last line offers it ("Turn it on"), and once it is
+- **Telling which pages have a recipe** is turned on once: the popup's last line offers it ("Yes, please."), and once it is
   on the popup is only the recipe and Save. It is Chrome's permission for all sites, with no setting beside it. It is
-  turned off with "Stop marking pages with a recipe" in the icon's own menu (right-click), which is there only while it
+  turned off with "Stop pointing out recipes" in the icon's own menu (right-click), which is there only while it
   is on (`contextMenus`, no warning at install). The service worker (`background.ts`) then looks for recipe data on each
   page that loads, with the popup's own reader so the two never disagree, and once more two seconds later for sites that
   add it with JavaScript. It fills the hat on the tab's icon with honey. Nothing it sees is kept or sent.
