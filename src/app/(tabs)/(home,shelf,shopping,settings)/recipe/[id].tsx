@@ -118,7 +118,11 @@ export default function RecipeDetailScreen() {
       : []),
     ...actions.rowActions(recipe),
   ];
-  const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
+  const pageMenu = (startOpen?: boolean) =>
+    menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} startOpen={startOpen} /> : null;
+  // The one in sight when the page opens is the one the atlas opens (`recipe.menu`); from 640px the back-to line has a
+  // second one that only shows once the page has scrolled
+  const menu = pageMenu(atlasScene('menu'));
 
   return (
     <>
@@ -139,7 +143,7 @@ export default function RecipeDetailScreen() {
         mine={{ editable, onSave: saveMine }}
         // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
-        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : menu, startScrolled: atlasScrolled }}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : pageMenu(), startScrolled: atlasScrolled }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}
