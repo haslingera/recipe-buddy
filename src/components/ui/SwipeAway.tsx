@@ -144,8 +144,8 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
 }
 
 /**
- * A row that is removed by swiping it to the left. Behind it is a rounded shape in the pressed beige, with the bin in
- * the middle of the part the row has uncovered; the row turns the hover beige while it is held. Past a third of its
+ * A row that is removed by swiping it to the left. Behind it is a rounded shape in the pressed grey, with the bin in
+ * the middle of the part the row has uncovered; the row turns the hover grey while it is held. Past a third of its
  * width the bin grows a little and the phone gives a light tick (a lighter one back under it): letting go then slides
  * the row off (`motion.fast`, easing in) while the shape stretches across and fades, and `onRemove` is called. Short of
  * it, the row springs back (`motion.back`). The threshold's change runs on one value (90ms), so the drag never makes
@@ -188,7 +188,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
       {/* The shape behind the row, with the bin in the middle of what the row has uncovered */}
       <Animated.View
         pointerEvents="none"
-        // Only there while the row has moved: a row fading as a whole mustn't show beige through it (Android)
+        // Only there while the row has moved: a row fading as a whole mustn't show grey through it (Android)
         style={[styles.shape, { opacity: Animated.multiply(uncovered.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }]}
       >
         <Animated.View style={[styles.bin, { width: uncovered, opacity: shown }]}>
@@ -204,7 +204,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
               ],
             }}
           >
-            <TrashIcon size={22} color={colors.accent} />
+            <TrashIcon size={22} color={colors.danger} />
           </Animated.View>
         </Animated.View>
       </Animated.View>
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bin: { position: 'absolute', top: 0, bottom: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
-  // The row covers the shape where it still is; held, it takes the hover beige with its own rounded ends
+  // The row covers the shape where it still is; held, it takes the hover grey with its own rounded ends
   row: { marginStart: -start, marginEnd: -end, paddingStart: start, paddingEnd: end, borderRadius: corners, backgroundColor: colors.background },
   held: { backgroundColor: colors.hoverFill },
 });

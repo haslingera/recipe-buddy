@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AddRecipesSheet } from '@/components/recipe/AddRecipesSheet';
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
@@ -8,26 +8,23 @@ import { DeleteCookbookSheet } from '@/components/recipe/DeleteCookbookSheet';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  Card,
   EmptyState,
-  HeaderActions,
   IconButton,
   Menu,
   PageHeader,
   RowList,
   Screen,
-  selectionBarOptions,
+  SelectionControls,
   type SelectionProps,
-  Text,
   TextField,
-  TextLink,
   Toast,
   useCompact,
   useRegisterBarActions,
   SheetPresence,
 } from '@/components/ui';
-import { pageBarDefaults } from '@/components/navigation/headerButtons';
-import { BookIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { usePageTrail } from '@/components/navigation/pageTrail';
+import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -37,7 +34,7 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { labelGap, motion, spacing } from '@/theme';
+import { motion } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** A cookbook: its name and line, then its recipes. A recipe added from here goes into it. */
@@ -79,6 +76,10 @@ export default function CookbookScreen() {
   const [atlasSelect] = useState(() => atlasScene('select'));
   const selection = useSelection(ids, atlasSelect);
   const selected = selection.selected;
+  // The way back, on the line at the page's top; the page is named by the cookbook's name in what is opened above it
+  const trail = usePageTrail(cookbook?.name ?? null);
+  // The screen atlas can open it scrolled, the cookbook's name in the line
+  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
   const several = ids.length > 1;
   const actions = useRecipeActions({ list: true, cookbook, onSelect: several ? selection.start : undefined });
   const selectedRecipes = selected ? (recipes ?? []).filter((recipe) => selected.has(recipe.id)) : [];
@@ -96,12 +97,16 @@ export default function CookbookScreen() {
 
   if (all && !cookbook) {
     return (
-      <Screen floating="bar">
-        <EmptyState title={t('cookbooks.gone')} />
+      <Screen floating="bar" header={{ steps: trail }}>
+        <EmptyState drawing={EmptyPlateDrawing} title={t('cookbooks.gone')} />
       </Screen>
     );
   }
-  if (!cookbook || !recipes) return null;
+  if (!cookbook) return null;
+  // The cookbook is known at once; its recipes load a moment later. The page is there already, its rows arriving then,
+  // so opening it shows no bare frame first
+  const loaded = recipes !== null;
+  const inIt = recipes ?? [];
 
   const newRecipe = () => {
     setAdding(false);
@@ -114,7 +119,7 @@ export default function CookbookScreen() {
   const candidates = everyRecipe.filter((recipe) => !recipe.cookbookIds.includes(cookbook.id) && place(recipe.collectionId) === place(cookbook.collectionId));
   const addRecipe = () => (candidates.length ? setAdding(true) : newRecipe());
   const title = selected ? t('select.count', { count: selected.size }) : cookbook.name;
-  const elsewhere = recipes.filter((recipe) => recipe.cookbookIds.length > 1).length;
+  const elsewhere = inIt.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
   const menu = (
     <Menu
@@ -138,23 +143,25 @@ export default function CookbookScreen() {
 
   return (
     // While it is empty, the button in the empty state takes over
-    <Screen floating="bar" action={{ label: t('list.add'), onPress: addRecipe }} selection={selected ? selectAll : null}>
-      <Stack.Screen
-        options={{
-          title,
-          // Beside the title where it is in the content; in the navigation bar on a phone
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, {
-            ...pageBarDefaults,
-            headerRight: compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-          }),
-        }}
-      />
-      <View style={styles.header}>
-        <PageHeader title={title} trailing={selected ? undefined : menu} />
-        {cookbook.description ? <Text variant="hint">{cookbook.description}</Text> : null}
-      </View>
-      {recipes.length > 5 ? (
+    <Screen
+      floating="bar"
+      action={{ label: t('list.add'), onPress: addRecipe }}
+      selection={selected ? selectAll : null}
+      // Its title (from 640px) and description on the frame, its recipes on the sheet
+      // The back-to line at its top. Its ⋯ at the line's end on a phone (from 640px beside the title, and on the line
+      // once the title is under it); while selecting on a phone, Select all and Cancel there instead
+      header={{
+        steps: trail,
+        trailing: compact ? (selected ? <SelectionControls {...selectAll} placement="line" /> : menu) : undefined,
+        joinedTrailing: compact || selected ? undefined : menu,
+        startScrolled: atlasScrolled,
+      }}
+      // Its title and description on the frame, its recipes on the sheet
+      above={<PageHeader introduced title={title} trailing={selected || compact ? undefined : menu} description={cookbook.description} />}
+    >
+      {/* Swiping back would leave the page instead of ending the selection */}
+      <Stack.Screen options={{ title, gestureEnabled: !selected }} />
+      {inIt.length > 5 ? (
         <TextField
           accessibilityLabel={t('cookbooks.search', { name: cookbook.name })}
           placeholder={t('cookbooks.search', { name: cookbook.name })}
@@ -172,16 +179,15 @@ export default function CookbookScreen() {
           }
         />
       ) : null}
-      {recipes.length && !shown.length ? (
-        <View style={styles.noMatch}>
-          <Text variant="bodyStrong">{t('list.noMatch', { query: query.trim() })}</Text>
-          <Text variant="hint">
-            {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={() => setQuery('')} />.
-          </Text>
+      {inIt.length && !shown.length ? (
+        <View accessibilityLiveRegion="polite">
+          <EmptyState drawing={SearchPlateDrawing} title={t('list.noMatch', { query: query.trim() })} text={t('cookbooks.noMatchHint')} />
         </View>
       ) : null}
       {shown.length ? (
         <RowList
+          // Its first picture the sheet's room under its edge, when nothing comes before it
+          flushTop={inIt.length <= 5}
           items={shown}
           keyOf={(recipe) => recipe.id}
           renderItem={(recipe) => (
@@ -205,10 +211,8 @@ export default function CookbookScreen() {
           )}
         />
       ) : null}
-      {!recipes.length ? (
-        <Card>
-          <EmptyState icon={BookIcon} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
-        </Card>
+      {loaded && !inIt.length ? (
+        <EmptyState drawing={OpenBookDrawing} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
       ) : null}
       <SheetPresence>
         {adding ? (
@@ -248,7 +252,7 @@ export default function CookbookScreen() {
         {deleting ? (
           <DeleteCookbookSheet
             cookbooks={[cookbook]}
-            count={recipes.length}
+            count={inIt.length}
             elsewhere={elsewhere}
             onDelete={async (withRecipes) => {
               await repository.removeCookbook(cookbook.id, withRecipes);
@@ -263,8 +267,3 @@ export default function CookbookScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { gap: labelGap },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
-});

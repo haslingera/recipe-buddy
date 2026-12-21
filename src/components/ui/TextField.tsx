@@ -404,6 +404,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               // A tap on the padding, or on an icon or mark there, puts the cursor in the field, as in an input
               accessible={false}
               focusable={false}
+              // On the web Pressable makes itself a tab stop whatever `focusable` says
+              tabIndex={-1}
               {...fieldFrame}
               onPress={() => input.current?.focus()}
               style={[styles.frame, { paddingStart: startPadding, paddingEnd: endPadding }, marked ? styles.marked : null, error ? styles.invalid : null]}
@@ -458,6 +460,8 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
             >
               <Pressable
                 focusable={false}
+                // On the web Pressable makes itself a tab stop whatever `focusable` says
+                tabIndex={-1}
                 importantForAccessibility="no-hide-descendants"
                 aria-hidden
                 onPress={() => {
@@ -521,7 +525,7 @@ const styles = StyleSheet.create({
   withIcon: { paddingStart: withIconStart },
   icon: { position: 'absolute', start: textInset, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
-  invalid: { borderColor: colors.accent },
+  invalid: { borderColor: colors.danger },
   marked: { borderColor: colors.mustard, backgroundColor: colors.filledWash },
   code: { fontFamily: fonts.bodySemiBold, fontSize: 22, letterSpacing: 8, fontVariant: ['tabular-nums'] },
   // Takes back the field's own gap, which would otherwise be there with no note

@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
+import { Button, Divider, EmptyState, IconButton, MediaRow, PageHeader, Presence, Screen, Text } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { ClockIcon, XIcon } from '@/components/ui/icons';
+import { NoteDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { groceryQuantity } from '@/lib/ingredient';
@@ -16,6 +18,8 @@ import { colors, spacing } from '@/theme';
  */
 export default function GrocerySuggestionsScreen() {
   const { t, language } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('grocerySuggestions.title'));
   const history = useBoughtBefore();
 
   async function clearAll() {
@@ -29,9 +33,8 @@ export default function GrocerySuggestionsScreen() {
   }
 
   return (
-    <Screen floating="bar">
+    <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('grocerySuggestions.title')} />}>
       <Stack.Screen options={{ title: t('grocerySuggestions.title') }} />
-      <PageHeader title={t('grocerySuggestions.title')} />
       {history.length ? (
         <View style={styles.blocks}>
           <Text variant="hint">{t('grocerySuggestions.lead')}</Text>
@@ -67,9 +70,7 @@ export default function GrocerySuggestionsScreen() {
           <Button variant="secondary" size="small" fit label={t('grocerySuggestions.forgetAll')} onPress={clearAll} />
         </View>
       ) : (
-        <Card>
-          <EmptyState icon={ClockIcon} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
-        </Card>
+        <EmptyState drawing={NoteDrawing} title={t('grocerySuggestions.emptyTitle')} text={t('grocerySuggestions.emptyText')} />
       )}
     </Screen>
   );

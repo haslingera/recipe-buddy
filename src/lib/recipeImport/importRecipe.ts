@@ -1,8 +1,7 @@
-// The whole import on the server: fetch the page, read the recipe from its data, or from its text if it has none. The
-// browser extension sends the page as the browser saw it (`sentPage`), so the server reads that instead of fetching.
+// The whole import on the server: fetch the page, read the recipe from its data, or from its text if it has none.
 import { recipeFromJsonLd, type ImportedDraft } from './jsonLd';
 import { recipeFromText, reviewDraft } from './llm';
-import { fetchPage, pageImage, pageText, publicUrl, type ImportError } from './page';
+import { fetchPage, maxPageBytes, pageImage, pageText, publicUrl, type ImportError } from './page';
 import { readPost, socialPlatform } from './social';
 
 /** `reason` is for whoever looks into a failure (the browser's network tab, the hosting logs), not for the app's texts. */
@@ -15,6 +14,11 @@ type Env = {
   withinLimit?: () => Promise<boolean>;
   /** The tags already used in the collection, for the model to prefer. */
   knownTags?: string[];
+  /**
+   * The page as the phone read it (iOS and Android, `src/lib/pageFromPhone.ts`): some sites turn away servers but not
+   * a phone. Used in place of fetching the page here; without it, or if it isn't the page, the server reads it itself.
+   */
+  pageFromPhone?: { html: string; finalUrl: string } | null;
 };
 
 /**
@@ -24,23 +28,14 @@ type Env = {
  */
 export const defaultModel = 'gemini-3.5-flash-lite';
 
-/** The most of a page the browser extension may send: its recipe data, sharing tags and text, not the whole page. */
-export const maxSentPageLength = 200_000;
-
-/**
- * `sentPage` is the page as the person's browser showed it (the browser extension's hand-off: its recipe data, title,
- * sharing tags and main text, as HTML). It is read like a fetched page, so a recipe behind a login or a paywall comes
- * through, and the address is only the recipe's source.
- */
-export async function importRecipe(address: string, env: Env, sentPage?: string): Promise<ImportResult> {
+export async function importRecipe(address: string, env: Env): Promise<ImportResult> {
   const knownTags = env.knownTags ?? [];
   const url = publicUrl(address);
   if (!url) return { error: 'invalid_url' };
 
   const platform = socialPlatform(url);
   if (platform) {
-    // A post the browser showed: its text holds the caption, which the platform may hide from our server
-    const post = sentPage ? { caption: pageText(sentPage), imageUrl: pageImage(sentPage, url.toString()) } : await readPost(platform, url);
+    const post = await readPost(platform, url);
     if (!post) return { error: 'no_caption', reason: `${platform} showed no caption for this post` };
     if (!env.GEMINI_API_KEY) return { error: 'no_recipe_in_post', reason: 'GEMINI_API_KEY is not set' };
     if (env.withinLimit && !(await env.withinLimit())) return { error: 'limit' };
@@ -53,13 +48,14 @@ export async function importRecipe(address: string, env: Env, sentPage?: string)
   }
 
   let page: { html: string; finalUrl: string };
-  if (sentPage) {
-    page = { html: sentPage, finalUrl: url.toString() };
-  } else {
+  const fromPhone = env.pageFromPhone ? phonePage(env.pageFromPhone, url) : null;
+  if (fromPhone) page = fromPhone;
+  else {
     try {
       page = await fetchPage(url);
     } catch (error) {
-      return { error: typeof error === 'string' ? (error as ImportError) : 'unreachable' };
+      const kind = typeof error === 'string' ? (error as ImportError) : 'unreachable';
+      return { error: kind, ...(kind === 'blocked' ? { reason: `${url.host} turns away the server${env.pageFromPhone === undefined ? '' : ' and the phone'}` } : {}) };
     }
   }
 
@@ -93,6 +89,25 @@ export async function importRecipe(address: string, env: Env, sentPage?: string)
   } catch (error) {
     return { error: 'unavailable', reason: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/**
+ * The page the phone sent, if it can be taken: its address public, of the same site as the link (a redirect may change
+ * the path, not the site), and not too big. Its HTML is read like a fetched page's; nothing else is trusted from it.
+ */
+export function phonePage(sent: { html: string; finalUrl: string }, url: URL): { html: string; finalUrl: string } | null {
+  const finalUrl = publicUrl(sent.finalUrl);
+  const site = (host: string) => host.toLowerCase().replace(/^www\./, '');
+  if (!finalUrl || site(finalUrl.hostname) !== site(url.hostname)) return null;
+  if (!sent.html || sent.html.length > maxPageBytes) return null;
+  return { html: sent.html, finalUrl: finalUrl.toString() };
+}
+
+/** What the app sent as `page`, checked for its shape: `{ html, finalUrl }` strings, or null. */
+export function sentPage(value: unknown): { html: string; finalUrl: string } | null {
+  if (!value || typeof value !== 'object') return null;
+  const { html, finalUrl } = value as { html?: unknown; finalUrl?: unknown };
+  return typeof html === 'string' && typeof finalUrl === 'string' ? { html, finalUrl } : null;
 }
 
 /** The collection's tags the app sends along, checked: at most 60 short strings. */

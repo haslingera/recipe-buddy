@@ -6,8 +6,10 @@ import { SignInSteps } from '@/components/account/SignInSteps';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
-import { Button, Card, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
+import { Button, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
+import { EmptyEnvelopeDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -33,9 +35,15 @@ export default function SentRecipeScreen() {
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const [sent, setSent] = useState<SentRecipe | null | undefined>(undefined);
+  // The way back, on the line at the page's top (a sent recipe is opened from a link: to the recipes)
+  const trail = usePageTrail(sent?.recipe.title ?? t('send.pageTitle'));
   const [problem, setProblem] = useState<'offline' | 'failed' | null>(null);
   // Set once the sender has stopped the link
   const [stoppedBy, setStoppedBy] = useState<string | null>(null);
+  // Counts up with each "Try again", which reads the link again
+  const [attempt, setAttempt] = useState(0);
+  // While Try again loads: the card stays and its button is busy
+  const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(() => atlasScene('saving'));
   // The copy once saved, to open it
   const [savedId, setSavedId] = useState<string | null>(() => (atlasScene('saved') || atlasScene('savedNewcomer') ? 'atlas-saved' : null));
@@ -61,12 +69,24 @@ export default function SentRecipeScreen() {
           ? Promise.resolve({ sent: null, stoppedBy: 'Andreas', problem: null })
           : atlasSentRecipe(language, made[1] ?? 'full').then((sent) => ({ sent, stoppedBy: null, problem: null }))
       : readSentRecipe(token);
+    // An answer that comes after a newer load (Try again, another language) is dropped
+    let current = true;
     read.then((answer) => {
+      if (!current) return;
+      setRetrying(false);
       setSent(answer.sent);
       setProblem(answer.problem);
       setStoppedBy(answer.stoppedBy);
     });
-  }, [token, language]);
+    return () => {
+      current = false;
+    };
+  }, [token, language, attempt]);
+
+  const retry = () => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  };
 
   const save = useCallback(async () => {
     if (!sent || busy || savedId) return;
@@ -98,19 +118,23 @@ export default function SentRecipeScreen() {
 
   if (problem || sent === null || stoppedBy) {
     return (
-      <Screen>
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('send.pageTitle')} />}>
         <Stack.Screen options={{ title: t('send.pageTitle') }} />
-        <PageHeader title={t('send.pageTitle')} />
         {problem ? (
-          <Text variant="error">{t(`send.${problem === 'offline' ? 'loadOffline' : 'loadFailed'}`)}</Text>
+          <EmptyState
+            drawing={SpillDrawing}
+            title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
+            text={problem === 'offline' ? t('send.loadOffline') : t('common.loadFailedText')}
+            action={{ label: t('common.tryAgain'), onPress: retry, busy: retrying }}
+          />
         ) : (
-          <Card>
+          <>
             {stoppedBy ? (
-              <EmptyState icon={LinkIcon} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
+              <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.stoppedTitle')} text={t('send.stoppedText', { name: stoppedBy })} />
             ) : (
-              <EmptyState icon={LinkIcon} title={t('send.goneTitle')} text={t('send.goneText')} />
+              <EmptyState drawing={EmptyEnvelopeDrawing} title={t('send.goneTitle')} text={t('send.goneText')} />
             )}
-          </Card>
+          </>
         )}
       </Screen>
     );
@@ -121,11 +145,10 @@ export default function SentRecipeScreen() {
   // Right after saving, a newcomer is led on to their next recipe
   if (savedId && newcomer) {
     return (
-      <Screen>
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('tryIt.savedTitle', { title })} />}>
         <Stack.Screen options={{ title: t('tryIt.savedTitle', { title }) }} />
         <View style={styles.blocks}>
           <View style={styles.heading}>
-            <PageHeader title={t('tryIt.savedTitle', { title })} forceShow />
             <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => openInTabs(`/recipe/${savedId}`)} />
           </View>
           <View style={styles.heading}>
@@ -164,6 +187,7 @@ export default function SentRecipeScreen() {
     <>
       <Stack.Screen options={{ title: '' }} />
       <RecipeView
+        header={{ steps: trail }}
         recipe={sent.recipe}
         photo={sent.photo}
         nutrition={{ shown: shownNutrition(sent.recipe), working: false }}

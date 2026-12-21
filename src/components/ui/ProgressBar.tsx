@@ -13,7 +13,7 @@ type Props = {
   label: string;
 };
 
-/** How far a longer job has come (an import): an accent bar filling a beige track, gliding to each new value. */
+/** How far a longer job has come (an import): an accent bar filling a light grey track, gliding to each new value. */
 export function ProgressBar({ value, label }: Props) {
   const reduce = useReduceMotion();
   const share = Math.min(1, Math.max(0, value));

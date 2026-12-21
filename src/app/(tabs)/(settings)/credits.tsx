@@ -1,6 +1,7 @@
 import { Linking, StyleSheet } from 'react-native';
 
 import { ListGroup, ListRow, PageHeader, Screen, Text } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useLanguage } from '@/i18n';
 import { spacing } from '@/theme';
 
@@ -14,13 +15,15 @@ const usda = 'https://fdc.nal.usda.gov';
  */
 export default function CreditsScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('credits.title'));
   const sections = [
     { title: t('credits.icons'), items: [{ name: t('credits.solar'), license: t('credits.solarLicense'), url: ccBy }] },
     {
       title: t('credits.fonts'),
       items: [
-        { name: t('credits.playfair'), license: t('credits.fontLicense'), url: ofl },
-        { name: t('credits.sourceSans'), license: t('credits.fontLicense'), url: ofl },
+        { name: t('credits.dmSans'), license: t('credits.fontLicense'), url: ofl },
+        { name: t('credits.ibmPlexSans'), license: t('credits.fontLicense'), url: ofl },
       ],
     },
     // The food table the nutrition is worked out from (src/lib/nutrition/foods.ts); public domain, credited all the same
@@ -28,8 +31,7 @@ export default function CreditsScreen() {
   ];
 
   return (
-    <Screen floating="bar">
-      <PageHeader title={t('credits.title')} />
+    <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('credits.title')} />}>
       {sections.map((section, index) => [
         <Text key={`${section.title}-title`} variant="eyebrow" style={index > 0 ? styles.section : undefined}>
           {section.title}

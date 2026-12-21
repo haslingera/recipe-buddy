@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },
 });
 

@@ -1,38 +1,29 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import {
-  BarTitleButton,
-  Card,
   ChoiceChips,
+  DockedSearch,
   EmptyState,
-  FloatingAction,
   IconButton,
   Menu,
-  PageHeader,
-  pageScroll,
   RowList,
-  selectionBarOptions,
-  SelectionControls,
+  Screen,
   type SelectionProps,
   SheetPresence,
-  Text,
   TextField,
-  TextLink,
   Toast,
-  useCollapsingTitle,
   useCompact,
   useFloatingLayout,
   useRegisterBarActions,
-  useWindowWidth,
 } from '@/components/ui';
-import { tabBarDefaults } from '@/components/navigation/headerButtons';
-import { ChefHatFaceIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
@@ -45,11 +36,10 @@ import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, labelGap, motion, pagePadding, pageTopPadding, pageWidth, spacing } from '@/theme';
+import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 export default function RecipeListScreen() {
-  const width = useWindowWidth();
   const compact = useCompact();
   const floating = useFloatingLayout();
   const repository = useRecipeRepository();
@@ -91,7 +81,8 @@ export default function RecipeListScreen() {
       : t('list.title');
   const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
-  const [query, setQuery] = useState('');
+  // The atlas opens it searching for the curry, or for something that isn't there
+  const [query, setQuery] = useState(() => (atlasScene('search') ? 'cur' : atlasScene('noMatch') ? 'lasagne' : ''));
   const [chosenTags, setChosenTags] = useState<string[]>([]);
   // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
   const translated = useShownRecipes(recipes);
@@ -122,6 +113,13 @@ export default function RecipeListScreen() {
   );
   // While selecting, the tab bar holds what can be done with the selected recipes
   const shownIds = shown.map((recipe) => recipe.id);
+  const rows = useMemo(
+    () => [
+      ...queued.map((link) => ({ kind: 'link' as const, link })),
+      ...shown.map((recipe) => ({ kind: 'recipe' as const, recipe })),
+    ],
+    [queued, shown],
+  );
   const selectedRecipes = selected ? (translated ?? []).filter((recipe) => selected.has(recipe.id)) : [];
   useRegisterBarActions(selected ? actions.bulkActions(selectedRecipes, selection.end) : null);
   const selectAll: SelectionProps = {
@@ -133,10 +131,17 @@ export default function RecipeListScreen() {
     cancelLabel: t('common.cancel'),
   };
 
-  const clearSearch = () => {
-    setQuery('');
-    setChosenTags([]);
-  };
+  // On a phone the search is docked above the tab bar with the add button at its end; its height (and the tags' over
+  // it) is kept free at the list's end
+  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const tagFilters = tags.length
+    ? {
+        options: tags.map((tag) => ({ key: tag, label: tag })),
+        selectedKeys: filterTags,
+        onSelect: (tag: string) =>
+          setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
+      }
+    : undefined;
 
   const load = useCallback(() => {
     // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
@@ -145,8 +150,6 @@ export default function RecipeListScreen() {
   }, [repository]);
 
   useFocusEffect(load);
-  // The list has no back button
-  const collapsing = useCollapsingTitle({ back: false });
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
   const addRecipe = () => {
@@ -154,30 +157,26 @@ export default function RecipeListScreen() {
     router.push('/add');
   };
 
+  // No recipes at all: nothing to search, so on a phone the page's add button takes the docked search's place (the
+  // empty state has none of its own)
+  const empty = Boolean(recipes && !recipes.length && !queued.length);
+  const docked = compact && !empty;
+
   return (
     <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title,
-          // On a phone the title is in the bar, so there it is the button that switches collections
-          ...(compact && titleMenu
-            ? {
-                headerTitle: () => <BarTitleButton title={title} label={titleMenu.label} onPress={titleMenu.onPress} />,
-              }
-            : null),
-          // While selecting on a phone, the bar holds Cancel and Select all around the count
-          ...selectionBarOptions(selected ? selectAll : null, compact, tabBarDefaults),
-        }}
-      />
-      {collapsing.bar}
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.list, { paddingTop: pageTopPadding(width), paddingBottom: floating.room('action') }]}
-        {...pageScroll}
-        {...collapsing.scrollProps}
+      <Stack.Screen options={{ title }} />
+      <Screen
+        // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds, or the
+        // full-width button above the tab bar while there are no recipes
+        action={docked ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        floating="bar"
+        selection={selected ? selectAll : null}
+        // On a phone the docked line's room, and its tags' over it
+        contentContainerStyle={docked ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
+        shrinkingTitle={{ title, menu: titleMenu }}
       >
-        {collapsing.wrap(<PageHeader title={title} titleMenu={titleMenu} />)}
-        {recipes?.length ? (
+        {recipes?.length && !compact ? (
           <View style={styles.finding}>
             <TextField
               accessibilityLabel={t('list.search')}
@@ -209,58 +208,71 @@ export default function RecipeListScreen() {
             ) : null}
           </View>
         ) : null}
-        {queued.length ? (
+        {/* The links waiting to be imported first, then the recipes: one list, so a hairline parts them as it parts
+            any two rows */}
+        {rows.length ? (
           <RowList
-            items={queued}
-            keyOf={(link) => link.id}
-            renderItem={(link) => (
-              <QueuedLinkRow link={link} onOpen={() => openQueuedLink(link)} onRemove={() => removeQueuedLink(link.id)} />
-            )}
+            items={rows}
+            keyOf={(row) => (row.kind === 'link' ? `link-${row.link.id}` : row.recipe.id)}
+            renderItem={(row) =>
+              row.kind === 'link' ? (
+                <QueuedLinkRow link={row.link} onOpen={() => openQueuedLink(row.link)} onRemove={() => removeQueuedLink(row.link.id)} />
+              ) : (
+                <RecipeRow
+                  recipe={row.recipe}
+                  addedBy={addedByName(row.recipe, collections, userId)}
+                  addedByYou={addedByYou(row.recipe, collections, userId)}
+                  onPress={() => (selected ? selection.toggle(row.recipe.id) : router.push(`/recipe/${row.recipe.id}`))}
+                  selected={selected ? selected.has(row.recipe.id) : undefined}
+                  onLongPress={several ? () => selection.start(row.recipe.id) : undefined}
+                  menu={
+                    <Menu
+                      size="small"
+                      tone="muted"
+                      label={t('select.rowActions', { title: row.recipe.title })}
+                      closeLabel={t('common.close')}
+                      actions={actions.rowActions(row.recipe)}
+                    />
+                  }
+                />
+              )
+            }
           />
         ) : null}
         {recipes?.length && !shown.length ? (
-          <View style={styles.noMatch} accessibilityLiveRegion="polite">
-            <Text variant="bodyStrong">{query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}</Text>
-            <Text variant="hint">
-              {t('list.noMatchHint')} <TextLink label={t('list.clearAll')} onPress={clearSearch} />.
-            </Text>
+          <View accessibilityLiveRegion="polite">
+            <EmptyState
+              drawing={SearchPlateDrawing}
+              title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
+              text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
+            />
           </View>
         ) : null}
-        {shown.length ? (
-          <RowList
-            items={shown}
-            keyOf={(recipe) => recipe.id}
-            renderItem={(recipe) => (
-              <RecipeRow
-                recipe={recipe}
-                addedBy={addedByName(recipe, collections, userId)}
-                addedByYou={addedByYou(recipe, collections, userId)}
-                onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
-                selected={selected ? selected.has(recipe.id) : undefined}
-                onLongPress={several ? () => selection.start(recipe.id) : undefined}
-                menu={
-                  <Menu
-                    size="small"
-                    tone="muted"
-                    label={t('select.rowActions', { title: recipe.title })}
-                    closeLabel={t('common.close')}
-                    actions={actions.rowActions(recipe)}
-                  />
-                }
-              />
-            )}
+        {empty ? (
+          <EmptyState
+            drawing={ChefHatDrawing}
+            title={t('list.emptyTitle')}
+            text={t('list.emptyText')}
           />
         ) : null}
-        {recipes && !recipes.length && !queued.length ? (
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
-        ) : null}
-        {/* Part of the page: from 640px on the title's line, scrolling with it (on a phone the tab bar draws it) */}
-        {collapsing.wrap(selected ? <SelectionControls {...selectAll} /> : <FloatingAction label={t('list.add')} onPress={addRecipe} />)}
-      </ScrollView>
+      </Screen>
       {actions.sheets}
-      <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+      {docked ? (
+        <DockedSearch
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('list.searchShort')}
+          label={t('list.search')}
+          clearLabel={t('list.clearSearch')}
+          action={{ label: t('list.add'), onPress: addRecipe }}
+          filters={tagFilters}
+          away={Boolean(selected)}
+          above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
+          onHeight={setDock}
+        />
+      ) : (
+        <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+      )}
       <SheetPresence>
         {choosing && choice ? (
           <CollectionSheet
@@ -277,15 +289,9 @@ export default function RecipeListScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  finding: { gap: spacing.m, paddingBottom: spacing.xs },
-  noMatch: { gap: labelGap, paddingTop: spacing.s },
-  list: {
-    width: '100%',
-    maxWidth: pageWidth,
-    alignSelf: 'center',
-    padding: pagePadding,
-    gap: spacing.m,
-    paddingBottom: 48,
-  },
+  screen: { flex: 1, backgroundColor: colors.frame },
+  // The search and its chips 16 apart, and the first row's photo 32 under them, as far as the search is under the sheet's
+  // edge (`sheetTopRoom` from 640px, the only widths with this field): the page's gap between blocks (16) and the room
+  // the row keeps around its photo (`MediaRow`, 8) make 24 of it
+  finding: { gap: spacing.l, marginBottom: spacing.xxl - spacing.l - spacing.s },
 });

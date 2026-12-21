@@ -1,60 +1,87 @@
-// Draws the app's icons from one drawing: the cream chef hat (Solar's, from src/components/ui/icons.tsx) with a quiet,
-// happy face, on terracotta.
+// Draws the app's icons from one drawing: the empty overview's chef hat with its quiet, happy face (`ChefHatDrawing` in
+// src/components/ui/drawings.tsx), white on eucalyptus (the theme's `accent`), with the drawing's honey shape set down
+// and to the right like a two-color print. Approved in docs/mocks/app-icon.html.
 // Run it after changing the drawing: `npm run icons`. It writes the PNGs into assets/ (see `targets`).
 //
-// The hat takes 44/64 of the icon's square, as approved in docs/mocks/browser-extension.html. Its lines are 1.5
-// (Solar's own weight, lighter than the kit's 1.9, which is tuned for 24px buttons); the face (closed, happy eyes and a
-// smile) is drawn finer still, 1.0, so it reads as a face at home screen size.
-// On Android the launcher shows only the middle 72 of the adaptive icon's 108dp, so there the hat is that share of the
-// visible part.
+// Two weights, by size:
+// - Where the icon is big (iOS, Android's launcher and themed icons), it is the drawing itself: its lines (1.6 of the
+//   64-unit box, the face as heavy as the hat) and its small face.
+// - Where it is icon-sized (the notification icon, the favicon), it has the weight of the icon set (1.5 of 24) and the
+//   bigger face of `ChefHatFaceIcon`, since the drawing's lines and face vanish there.
+// The honey is left out where the system draws one shape in its own color (Android's themed and notification icons).
+//
+// The hat takes 44/64 of the icon's square. On Android the launcher shows only the middle 72 of the adaptive icon's
+// 108dp, so there the hat is that share of the visible part.
 import { chromium } from 'playwright';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const accent = '#B23F25';
-const cream = '#F5EDE0';
+const accent = '#5A716C';
+const honey = '#DFA73A';
+const white = '#FFFFFF';
 
-const hat = `
-  <path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399"/>
-  <path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584"/>
-  <path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584"/>
-  <path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7"/>
-  <path stroke-linejoin="round" d="M5 18H19"/>
-  <g stroke-width="1" stroke-linejoin="round">
-    <path d="M8.4 11.4Q9.6 10.2 10.8 11.4"/>
-    <path d="M13.2 11.4Q14.4 10.2 15.6 11.4"/>
-    <path d="M10.2 13.9Q12 15.3 13.8 13.9"/>
-  </g>`;
+// The drawing, in its 64-unit box (keep in step with `ChefHatDrawing`)
+const outline = 'M20 46V38a10 10 0 0 1-2-19 14 14 0 0 1 28 0 10 10 0 0 1-2 19v8z';
+const band = 'M20 40h24';
+const drawingFace = 'M27 30a1.6 1.6 0 0 1 3 0M34 30a1.6 1.6 0 0 1 3 0M29 34c2 2 4 2 6 0';
+// The face at icon size: the drawing's, 1.6 times bigger (as in `ChefHatFaceIcon`)
+const iconFace = 'M24.6 30Q27 27.6 29.4 30M34.6 30Q37 27.6 39.4 30M28.3 34Q32 36.9 35.7 34';
+/** How far the honey shape sits down and right of the lines, as in the drawing. */
+const shift = 2.5;
 
-const hatShare = 44 / 64;
-const adaptiveShare = hatShare * (72 / 108);
+// The hat spans 41 units of the box; drawn at 20 of 24 like an icon, the glyph's square is 49.2 units.
+// Centred on its outline...
+const outlineBox = '7.4 0.9 49.2 49.2';
+// ...or, with the honey, optically: halfway between the middle of everything drawn (lines and honey, 32.8, 26.3) and
+// its centre of weight (32.7, 27.6), which is 0.75 units left and 1.45 up from the outline's centre.
+const opticalBox = '8.15 2.35 49.2 49.2';
+
+const weights = {
+  /** The drawing's: 1.6 units, the face as heavy. */
+  drawing: { line: 1.6, face: 1.6, d: drawingFace },
+  /** The icon set's: 1.5 of 24 for the hat, 1.0 for the face, in units of the 49.2-unit glyph. */
+  icon: { line: 1.5 * (49.2 / 24), face: 1.0 * (49.2 / 24), d: iconFace },
+};
+
+/** The hat, as an SVG of `px` pixels. */
+function hat({ px, color, withHoney, weight }) {
+  const w = weights[weight];
+  const fill = withHoney ? `<path d="${outline}" fill="${honey}" transform="translate(${shift} ${shift})"/>` : '';
+  return `<svg width="${px}" height="${px}" viewBox="${withHoney ? opticalBox : outlineBox}" fill="none"
+    stroke-linecap="round" stroke-linejoin="round">${fill}
+    <path d="${outline}${band}" stroke="${color}" stroke-width="${w.line}"/>
+    <path d="${w.d}" stroke="${color}" stroke-width="${w.face}"/></svg>`;
+}
 
 /**
  * One icon: a square of `size` with the hat at `share` of it, centered.
  * `background` null leaves it transparent; `radius` rounds the square (a share of the size).
  */
-function icon({ size, share, color, background = null, radius = 0 }) {
+function icon({ size, share, color = white, background = null, radius = 0, withHoney = false, weight = 'drawing' }) {
   const box = size * share;
   const offset = (size - box) / 2;
   const fill = background
     ? `<rect width="${size}" height="${size}" rx="${size * radius}" fill="${background}"/>`
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fill}
-    <svg x="${offset}" y="${offset}" width="${box}" height="${box}" viewBox="0 0 24 24" fill="none" stroke="${color}"
-      stroke-width="1.5" stroke-linecap="round">${hat}</svg></svg>`;
+  const glyph = share ? hat({ px: box, color, withHoney, weight }).replace('<svg ', `<svg x="${offset}" y="${offset}" `) : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fill}${glyph}</svg>`;
 }
+
+const hatShare = 44 / 64;
+const adaptiveShare = hatShare * (72 / 108);
 
 const targets = [
   // iOS and the stores: full bleed, the system rounds the corners
-  { file: 'assets/icon.png', size: 1024, share: hatShare, color: cream, background: accent },
-  // Android's adaptive icon: the hat on its own layer, the terracotta behind it, and the hat alone for themed icons
-  { file: 'assets/android-icon-foreground.png', size: 512, share: adaptiveShare, color: cream },
-  { file: 'assets/android-icon-background.png', size: 512, share: 0, color: cream, background: accent },
-  { file: 'assets/android-icon-monochrome.png', size: 432, share: adaptiveShare, color: '#FFFFFF' },
+  { file: 'assets/icon.png', size: 1024, share: hatShare, background: accent, withHoney: true },
+  // Android's adaptive icon: the hat with its honey on its own layer, the eucalyptus behind it, and the lines alone
+  // for themed icons (the system colors them)
+  { file: 'assets/android-icon-foreground.png', size: 512, share: adaptiveShare, withHoney: true },
+  { file: 'assets/android-icon-background.png', size: 512, share: 0, background: accent },
+  { file: 'assets/android-icon-monochrome.png', size: 432, share: adaptiveShare },
   // Android's notification icon (the timers): a white shape only, the system colors it (expo-notifications `color`)
-  { file: 'assets/notification-icon.png', size: 96, share: 0.92, color: '#FFFFFF' },
-  // The browser tab: rounded like the toolbar icon
-  { file: 'assets/favicon.png', size: 48, share: hatShare, color: cream, background: accent, radius: 0.25 },
+  { file: 'assets/notification-icon.png', size: 96, share: 0.92, weight: 'icon' },
+  // The browser tab: rounded, the hat larger in the square so it holds at 16 and 32px
+  { file: 'assets/favicon.png', size: 48, share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' },
 ];
 
 const browser = await chromium.launch();

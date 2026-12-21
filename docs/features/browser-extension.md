@@ -17,9 +17,9 @@ place already.
    the format, for the extension's build and the tests.
 4. The Add page's `LinkImportField` takes it (`pendingExtensionHandoff`, then `finishExtensionHandoff`), puts the
    address in the field and reads it at once, busy from its first frame, like a link shared from another app.
-5. `requestImport` sends `{ url, tags, page }` to `POST /import`. `importRecipe` reads the sent page instead of
-   fetching it, so recipes behind a login or a paywall come through; the address is only the source. A sent page counts
-   against the daily import limit like any other import, and is refused above 200,000 characters (`not_html`).
+5. `requestImport` sends it as the import's `page: { html, finalUrl }`, the same way in as a page the phone read
+   itself (`docs/features/import.md`, "The phone reads the page first"). The server reads it instead of fetching, so
+   recipes behind a login or a paywall come through, and it counts against the daily import limit like any other.
 
 Everything after that is the usual link import (`docs/features/import.md`): the review form, or offline the waiting
 list (which keeps only the link).

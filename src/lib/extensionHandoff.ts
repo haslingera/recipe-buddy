@@ -4,7 +4,7 @@
 export type ExtensionHandoff = { url: string; page: string };
 
 const marker = '#extension=';
-/** As much as the import accepts (`maxSentPageLength` in src/lib/recipeImport/importRecipe.ts). */
+/** The most the extension hands over: recipe data, title, sharing tags and text, not the whole page. The import takes more. */
 const maxPage = 200_000;
 
 /**

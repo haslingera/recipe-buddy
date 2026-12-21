@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, motion, radius, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, motion, radius, shadow, spacing } from '@/theme';
 
 import { ConfirmIcon } from './ConfirmIcon';
 import { withTap } from './haptics';
@@ -30,19 +30,30 @@ type Props = {
   onDark?: boolean;
   /** A secondary button on the accent (a timer that is up): a light wash with light text, no frame. */
   inverse?: boolean;
+  /** Deletes or ends something: the button is cherry instead of eucalyptus (a primary one filled, a text one its label). */
+  destructive?: boolean;
   /** small: for dense lists. See controlMetrics. */
   size?: ControlSize;
   /** A primary button only as wide as its content, at the start of its line, instead of the full width. */
   fit?: boolean;
   /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
   wide?: boolean;
+  /**
+   * Floats over the page, above the tab bar (a cookbook's add button on a phone): lifted with `shadow.chip`, the stronger
+   * shadow a dark fill needs to show it floats beside the docked line's softer one.
+   */
+  floating?: boolean;
+  /** Read out instead of the label where the label alone doesn't say what it does (“Back to Weeknight dinners” for “Weeknight dinners”). */
+  accessibilityLabel?: string;
+  /** Its label gives way where the button is narrower than it, cut with … (a long step of `BackLine`). */
+  shrink?: boolean;
   style?: StyleProp<ViewStyle>;
   /** To move the focus to the button, e.g. after the last field of a form. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, size = 'default', fit, wide, style, ref }: Props) {
-  const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : colors.accent;
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, accessibilityLabel, shrink, style, ref }: Props) {
+  const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : destructive ? colors.danger : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
   const small = size === 'small';
@@ -53,6 +64,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
       {...instantPress}
       ref={ref}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled || busy}
       accessibilityState={{ disabled: disabled || busy, busy }}
       onPress={withTap(onPress)}
@@ -63,7 +75,9 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           styles.base,
           styles[variant],
           onDark && variant === 'primary' && styles.onDark,
-          current && variant === 'primary' && (onDark ? styles[`onDark${current === 'pressed' ? 'Pressed' : 'Hovered'}`] : styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`]),
+          destructive && variant === 'primary' && styles.destructive,
+          current && variant === 'primary' && destructive && styles[current === 'pressed' ? 'destructivePressed' : 'destructiveHovered'],
+          current && variant === 'primary' && !destructive && (onDark ? styles[`onDark${current === 'pressed' ? 'Pressed' : 'Hovered'}`] : styles[`primary${current === 'pressed' ? 'Pressed' : 'Hovered'}`]),
           current && variant !== 'primary' && !inverse && fillStyle(current, fills),
           current && variant === 'secondary' && !inverse && styles.secondaryActive,
           inverse && [styles.inverse, current && styles[current === 'pressed' ? 'inversePressed' : 'inverseHovered']],
@@ -71,6 +85,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           hint && variant === 'primary' && styles.withHint,
           fit && styles.fit,
           wide && styles.wide,
+          floating && styles.floating,
           disabled && !busy && styles.disabled,
           style,
         ];
@@ -86,7 +101,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
         // word onto a line of its own, out of sight ("Add" for "Add cookbook"; on a full-width button "Add 1" for
         // "Add 1 recipe", which then also sat off center)
         numberOfLines={1}
-        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel]}
+        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel, shrink && styles.shrinkLabel]}
         color={color}
       >
         {label}
@@ -152,8 +167,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   fit: { alignSelf: 'flex-start' },
+  floating: { ...shadow.chip },
   wide: { alignSelf: 'stretch' },
-  label: { fontFamily: fonts.bodySemiBold },
+  label: { fontFamily: fonts.bodyMedium },
+  shrinkLabel: { flexShrink: 1 },
   smallLabel: { fontSize: 14, lineHeight: 20 },
   primaryLabel: { fontSize: 17, lineHeight: 22 },
   // With a hint, the label goes left and the hint right, so a long label can't run into it
@@ -166,6 +183,9 @@ const styles = StyleSheet.create({
   onDark: { backgroundColor: colors.mustard },
   onDarkHovered: { backgroundColor: colors.mustardHover },
   onDarkPressed: { backgroundColor: colors.mustardPressed },
+  destructive: { backgroundColor: colors.danger },
+  destructiveHovered: { backgroundColor: colors.dangerHover },
+  destructivePressed: { backgroundColor: colors.dangerPressed },
   primaryHovered: { backgroundColor: colors.accentHover },
   primaryPressed: { backgroundColor: colors.accentPressed },
   // The fill comes from the surface (see fillStyle); the frame of a secondary button darkens too

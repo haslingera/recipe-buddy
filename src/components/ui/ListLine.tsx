@@ -1,10 +1,13 @@
-import { useState, type ComponentRef, type Ref } from 'react';
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import { colors, textStyles } from '@/theme';
+import { colors, motion, textStyles } from '@/theme';
+
+import { Appear } from './Appear';
 
 import { CheckMark } from './CheckRow';
+import { MagnifierIcon, PencilLineIcon } from './icons';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { Keycap } from './Keycap';
 import { controlMetrics, type ControlSize } from './size';
@@ -27,9 +30,16 @@ type Props = {
   /**
    * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open and ticked: a line on the
    * list being changed in place, looking as the row does: a ticked one keeps its check, and its words stay crossed out
-   * and muted while they are written in.
+   * and muted while they are written in. search and write: a line docked on its own paper (`DockedLine`), its mark a
+   * muted icon in the mark's place: a magnifier for a line that searches the page (a search field), a pencil for one
+   * that adds (the grocery list).
    */
-  mark?: 'add' | 'open' | 'ticked';
+  mark?: 'add' | 'open' | 'ticked' | 'search' | 'write';
+  /**
+   * A small control at the line's end, like a cross that clears a search (`IconButton size="row"`). Given at all (null
+   * too), its room is kept, so the text never moves as the control comes and goes; it fades in as it comes.
+   */
+  trailing?: ReactNode;
   /**
    * The rest of a suggested name, after what was typed, in a faint color behind the caret, with a "tab" key after it
    * (only with a real keyboard; web).
@@ -86,8 +96,13 @@ export function ListLine({
   autoFocus,
   noHover = false,
   size = 'small',
+  trailing,
   ref,
 }: Props) {
+  // The last control at the end, kept while it fades out
+  const [keptTrailing, setKeptTrailing] = useState<ReactNode>(trailing ?? null);
+  if (trailing && trailing !== keptTrailing) setKeptTrailing(trailing);
+  const search = kind === 'search';
   // The room around the mark of a `CheckRow` of this size, so the line's mark sits where the rows' do
   const room = (controlMetrics(size).height - mark) / 2;
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
@@ -139,13 +154,25 @@ export function ListLine({
     onSubmitEditing: () => onReturn?.(),
     // Return adds the line and the keyboard stays for the next
     blurOnSubmit: false,
-    enterKeyHint: 'enter' as const,
+    enterKeyHint: search ? ('search' as const) : ('enter' as const),
+    // A search line is a search field (on the web a textarea, which `oneLine` names a searchbox)
+    inputMode: search ? ('search' as const) : undefined,
   };
 
   return (
     // Hovered like the rows above it, as one more line of the list
     <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
-      <View style={styles.mark}>{kind === 'add' ? <AddMark /> : <CheckMark checked={kind === 'ticked'} />}</View>
+      <View style={styles.mark}>
+        {kind === 'add' ? (
+          <AddMark />
+        ) : kind === 'search' ? (
+          <MagnifierIcon size={mark} color={colors.muted} />
+        ) : kind === 'write' ? (
+          <PencilLineIcon size={mark} color={colors.muted} />
+        ) : (
+          <CheckMark checked={kind === 'ticked'} />
+        )}
+      </View>
       <View style={styles.text}>
         {ghost ? (
           // Behind the field: what was typed, unseen, so the rest of the name starts where the typing ends
@@ -188,6 +215,16 @@ export function ListLine({
           style={[textStyles.body, styles.input, oneLineStyle, kind === 'ticked' && styles.crossed]}
         />
       </View>
+      {trailing !== undefined ? (
+        // It fades in as it comes and out as it goes (the last one kept for that), its room always there
+        <View style={styles.trailing} pointerEvents={trailing ? 'auto' : 'none'} aria-hidden={!trailing}>
+          {keptTrailing ? (
+            <Appear distance={0} duration={motion.fast} leaving={!trailing}>
+              {keptTrailing}
+            </Appear>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -203,7 +240,7 @@ function AddMark() {
   return (
     <Svg width={mark} height={mark} viewBox="0 0 24 24">
       <Rect x={1} y={1} width={22} height={22} rx={8} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray={dashes} strokeDashoffset={dashOffset} />
-      <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={1.9} strokeLinecap="round" />
+      <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={1.5} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -223,6 +260,8 @@ const styles = StyleSheet.create({
     marginEnd: -14,
   },
   mark: { width: mark, height: mark },
+  // An `IconButton size="row"` (28px)
+  trailing: { width: 28, height: 28 },
   text: { flex: 1, justifyContent: 'center' },
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },

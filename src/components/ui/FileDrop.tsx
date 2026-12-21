@@ -5,7 +5,7 @@ import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
-import { useFileDrop } from './fileDrop';
+import { useFileDrop } from './useFileDrop';
 import { DownloadSimpleIcon } from './icons';
 import { useHasTouch } from './interaction';
 import { Text } from './Text';
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
-  error: { borderColor: colors.accent, borderStyle: 'solid' },
+  error: { borderColor: colors.danger, borderStyle: 'solid' },
   layer: { ...StyleSheet.absoluteFill, borderRadius: radius.small },
   outline: { margin: -1.5, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.accent },
   tint: { backgroundColor: colors.accent },

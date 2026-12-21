@@ -1,11 +1,13 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
-import { EmptyState, HeaderActions, Menu, useCompact } from '@/components/ui';
-import { RestartIcon } from '@/components/ui/icons';
-import { useRecipeRepository } from '@/db';
+import { usePageTrail } from '@/components/navigation/pageTrail';
+import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
+import { FireIcon, RestartIcon } from '@/components/ui/icons';
+import { EmptyPlateDrawing } from '@/components/ui/drawings';
+import { lastRead, useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -24,7 +26,8 @@ export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const repository = useRecipeRepository();
   const { t, language } = useLanguage();
-  const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+  // Drawn at once from the recipe as the list just read it, then read again (so opening it shows no bare page)
+  const [recipe, setRecipe] = useState<Recipe | null | undefined>(() => lastRead(id));
   const { collections, userId } = useCollections();
   const { all: allCookbooks } = useCookbooks();
   const groceries = useGroceries();
@@ -61,6 +64,8 @@ export default function RecipeDetailScreen() {
   // The atlas shows the made-up recipe as if its nutrition were still being worked out
   const [atlasNutritionWorking] = useState(() => atlasScene('nutritionWorking'));
   const nutrition = recipe && !atlasNutritionWorking ? shownNutrition(recipe) : null;
+  // Each ingredient's calories, from the menu: only while the page is open, like cooking mode
+  const [perIngredient, setPerIngredient] = useState(() => atlasScene('nutritionPerIngredient'));
 
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
@@ -74,9 +79,19 @@ export default function RecipeDetailScreen() {
   const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : '';
   const [progress] = useCookingProgress(recipe?.id ?? null, version);
   const timers = useTimers();
+  // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
+  const trail = usePageTrail((shown ?? recipe)?.title ?? null);
+  // The screen atlas can open it scrolled, the recipe's name in the line
+  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
 
-  if (recipe === undefined) return null;
-  if (recipe === null) return <EmptyState title={t('detail.missing')} />;
+  // While it loads, and once it is gone, the way back is there all the same
+  if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
+  if (recipe === null)
+    return (
+      <Screen floating="bar" header={{ steps: trail }}>
+        <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+      </Screen>
+    );
 
   // In a collection the account may only view, the recipe is read only
   const home = homeCollection(collections);
@@ -88,21 +103,25 @@ export default function RecipeDetailScreen() {
   const inCookbooks = cookbooksOf(recipe, cookbooks);
 
   const started = hasProgress(progress) || timers.some((timer) => timer.recipeId === recipe.id);
-  const menuActions = [
-    // First while it means something: someone mid-recipe wants it at hand
-    ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, onPress: () => startOver(recipe.id) }] : []),
+  // First, in a group of their own, what changes the page in front of you; then the recipe's own menu
+  const menuActions: MenuAction[] = [
+    // While it means something: someone mid-recipe wants it at hand
+    ...(started ? [{ label: t('cook.startOver'), icon: RestartIcon, group: 'page', onPress: () => startOver(recipe.id) }] : []),
+    // Only an estimate has values per line
+    ...(nutrition?.source === 'estimate'
+      ? [{
+          label: perIngredient ? t('nutrition.hidePerIngredient') : t('nutrition.showPerIngredient'),
+          icon: FireIcon,
+          group: 'page',
+          onPress: () => setPerIngredient((shown) => !shown),
+        }]
+      : []),
     ...actions.rowActions(recipe),
   ];
   const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          // Beside the title where it is in the content; in the navigation bar on a phone
-          headerRight: compact && menu ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-        }}
-      />
       <RecipeView
         recipe={shown ?? recipe}
         photo={photo}
@@ -116,9 +135,11 @@ export default function RecipeDetailScreen() {
         // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
         version={version}
         progressKey={recipe.id}
-        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking }}
+        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking, perIngredient }}
         mine={{ editable, onSave: saveMine }}
+        // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : menu, startScrolled: atlasScrolled }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}

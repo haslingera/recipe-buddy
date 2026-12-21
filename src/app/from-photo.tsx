@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -25,14 +26,18 @@ const withKeys = (photos: { uri: string }[]): PagePhoto[] => photos.map(({ uri }
  */
 export default function FromPhotoScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('importPhoto.title'));
   const repository = useRecipeRepository();
   const compact = useCompact();
   const hasTouch = useHasTouch();
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
   useEffect(() => clearPendingPhotos, []);
   const [choosing, setChoosing] = useState(false);
+  // Opened by images shared to the app (src/app/add.tsx): read at once, as a shared link is, so it starts busy
+  const { read: readNow } = useLocalSearchParams<{ read?: string }>();
   // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
-  const [busy, setBusy] = useState(() => atlasScene('photoReading'));
+  const [busy, setBusy] = useState(() => atlasScene('photoReading') || readNow === '1');
   const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
   const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
@@ -48,6 +53,11 @@ export default function FromPhotoScreen() {
     setBusy(true);
     setProblem(null);
     setPickError(null);
+    await readPhotos();
+  }
+
+  /** Reads the photos; the page is already busy. */
+  async function readPhotos() {
     const result = await importFromPhotos(
       photos.map((photo) => photo.source),
       allTags(await repository.list()),
@@ -60,6 +70,11 @@ export default function FromPhotoScreen() {
     // In place of this page, so the saved recipe's back button leads to the list
     router.replace('/recipe/new?from=photo');
   }
+
+  const readShared = useEffectEvent(() => void readPhotos());
+  useEffect(() => {
+    if (readNow === '1') readShared();
+  }, [readNow]);
 
   // Nothing on the photos is a problem with the photos, so it shows beside their label; the rest under the button
   const fieldError = problem === 'no_recipe_in_photo' ? t('importPhoto.errorNoRecipe') : null;
@@ -85,8 +100,7 @@ export default function FromPhotoScreen() {
         : t('importPhoto.hint');
 
   return (
-    <Screen>
-      <PageHeader title={t('importPhoto.title')} />
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('importPhoto.title')} />}>
       <View style={styles.blocks}>
         <Text>{t('importPhoto.intro')}</Text>
         <Field label={t('importPhoto.photos')} error={fieldError}>

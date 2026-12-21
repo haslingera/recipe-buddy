@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 
-import { colors, pageWidth, radius } from '@/theme';
+import { colors, radius } from '@/theme';
+
+/** The styled scrollbar's width where there is a mouse. */
+const scrollbarWidth = 12;
 
 const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 
-const scrollbarWidth = 12;
-// A window this wide has room for the widest content and a scrollbar's room on both sides
-const centeredFrom = pageWidth + 2 * scrollbarWidth;
 
 // Inset rings sit in frames with radius.medium and a 1.5px border (ListGroup, Menu). The browser shrinks
 // an outline's curve by its offset, so giving the row the frame's inner radius makes the ring concentric.
@@ -143,12 +143,14 @@ textarea[data-list-line="true"]:hover {
     border-color: ${colors.borderStrong} !important;
   }
 }
-/* Where a page's content is centered, it keeps room for its scrollbar on both sides, so it is in the same place on
-   every page. Narrower, the content starts at the left edge either way, and the room would only push it off the line
-   of the header's back button */
-@media (min-width: ${centeredFrom}px) {
+/* A page has no scrollbar of the browser's where there is a mouse: it would take room beside the page, which the sheet
+   can't reach. \`PageScrollbar\` floats a thin one over the sheet instead */
+@media (hover: hover) and (pointer: fine) {
   [data-page-scroll="true"] {
-    scrollbar-gutter: stable both-edges;
+    scrollbar-width: none;
+  }
+  [data-page-scroll="true"]::-webkit-scrollbar {
+    display: none;
   }
 }
 /* A stepper, a tag field and a one-line text field are one frame with a field inside: the frame shows hover, focus
@@ -173,6 +175,8 @@ textarea[data-list-line="true"]:hover {
   box-shadow: none !important;
 }
 `;
+
+const styleHref = 'recipe-buddy-web-styles';
 
 /** Global CSS for the web (focus ring, hover of inputs). React hoists the style tag into the head. */
 export function WebStyles() {
@@ -211,8 +215,17 @@ export function WebStyles() {
     };
   }, []);
 
+  // React keeps the first style tag it hoisted for an href and ignores new children for it, so after a hot reload of the
+  // theme an open tab would go on showing the old CSS (an old hover color, say) until it is reloaded. In development the
+  // tag takes the new CSS; Fast Refresh runs this again whenever this module or one it imports changes
+  useEffect(() => {
+    if (!__DEV__) return;
+    const tag = document.querySelector(`style[data-href="${styleHref}"]`);
+    if (tag && tag.textContent !== css) tag.textContent = css;
+  }, []);
+
   return (
-    <style href="recipe-buddy-web-styles" precedence="default">
+    <style href={styleHref} precedence="default">
       {css}
     </style>
   );

@@ -6,7 +6,7 @@ import { colors, disabledOpacity, radius, spacing } from '@/theme';
 import { Avatar } from './Avatar';
 import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
-import { fillStyle } from './surface';
+import { fillStyle, SurfaceContext, useFills } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
@@ -22,11 +22,14 @@ type GroupProps = {
 export function ListGroup({ children, accessibilityRole }: GroupProps) {
   return (
     <View accessibilityRole={accessibilityRole} style={styles.group}>
-      {Children.toArray(children).map((child, index) => (
-        <View key={index} style={index > 0 && styles.divider}>
-          {child}
-        </View>
-      ))}
+      {/* Its rows take the card's lighter fills */}
+      <SurfaceContext.Provider value="card">
+        {Children.toArray(children).map((child, index) => (
+          <View key={index} style={index > 0 && styles.divider}>
+            {child}
+          </View>
+        ))}
+      </SurfaceContext.Provider>
     </View>
   );
 }
@@ -54,6 +57,7 @@ type RowProps = {
 
 export function ListRow({ title, description, icon: IconComponent, avatar, iconColor = 'accent', descriptionAlert, destructive, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
   const radio = accessory === 'radio';
+  const fills = useFills();
 
   return (
     <Pressable
@@ -64,7 +68,7 @@ export function ListRow({ title, description, icon: IconComponent, avatar, iconC
       aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
       onPress={withTap(onPress)}
-      style={(state) => [styles.row, fillStyle(interaction(state)), disabled && styles.disabled]}
+      style={(state) => [styles.row, fillStyle(interaction(state), fills), disabled && styles.disabled]}
     >
       {avatar !== undefined ? (
         <Avatar name={avatar} />
@@ -74,11 +78,11 @@ export function ListRow({ title, description, icon: IconComponent, avatar, iconC
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={styles.title} color={destructive ? colors.accent : undefined}>
+        <Text style={styles.title} color={destructive ? colors.danger : undefined}>
           {title}
         </Text>
         {description ? (
-          <Text variant="hint" color={descriptionAlert ? colors.accent : undefined}>
+          <Text variant="hint" color={descriptionAlert ? colors.danger : undefined}>
             {description}
           </Text>
         ) : null}

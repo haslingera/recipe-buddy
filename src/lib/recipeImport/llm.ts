@@ -71,7 +71,9 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
   group titles ("groups", one per ingredient, null where "ingredientGroups" is null), translated into German ("de")
   and English ("en"), leaving out the one that is the recipe's own language. Write them as a cookbook in that language
   would, never word for word: the names shops there use for each ingredient, a dish known under its own name keeping
-  it ("Spätzle", "Shakshuka"), one with a usual name there getting that. Keep the amounts and units as they are. Leave out "cards" if "found" is false.`;
+  it ("Spätzle", "Shakshuka"), one with a usual name there getting that. Keep every amount, unit and size
+  as it is and never convert one, also inside a name: "1 28-ounce can chopped tomatoes" is "1 Dose (28 oz) gehackte
+  Tomaten", never "(800 g)". Translate every word of the line, how it is prepared too ("minced" is "fein gehackt"). Leave out "cards" if "found" is false.`;
 
 /** The rules with the collection's tags put in, for the model to prefer. */
 export function rulesWith(knownTags: string[]): string {
@@ -290,9 +292,17 @@ export type Part = { text: string } | { inlineData: { mimeType: string; data: st
  */
 export const overloadFallbackModel = 'gemini-3.5-flash';
 
-export async function askModel(parts: Part[], options: Options, timeoutMs = 25_000): Promise<string> {
+/**
+ * `minimal` asks the model to think as little as it can (Gemini 3 can't switch thinking off entirely): for a question
+ * that needs no reasoning, where hidden thinking would only cost output tokens.
+ */
+export type Thinking = 'minimal';
+
+export async function askModel(parts: Part[], options: Options, timeoutMs = 25_000, thinking?: Thinking): Promise<string> {
   const { apiKey } = options;
   let model = options.model;
+  // Dropped again if Google turns it down (a model that doesn't know the level), so the question is still answered
+  let thinkingLevel = thinking;
   const send = () =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -300,7 +310,11 @@ export async function askModel(parts: Part[], options: Options, timeoutMs = 25_0
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0,
+          ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
+        },
       }),
     });
   // Google's models are overloaded now and then ("high demand", 503), each at its own moments and only briefly, so a
@@ -317,6 +331,11 @@ export async function askModel(parts: Part[], options: Options, timeoutMs = 25_0
     if (attempt.model !== model) console.warn(`${model} is overloaded; asking ${attempt.model}`);
     model = attempt.model;
     response = await send();
+    if (response.status === 400 && thinkingLevel) {
+      console.warn(`${model} turned down thinking level ${thinkingLevel}; asking without it`);
+      thinkingLevel = undefined;
+      response = await send();
+    }
     if (response.status !== 503) break;
   }
   if (!response.ok) {

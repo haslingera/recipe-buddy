@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { pagePadding, pageTopPadding, spacing } from '@/theme';
+import { pageSide, pageTopPadding, spacing } from '@/theme';
 
 import { useBarCopy } from './BarCopy';
 import { Button } from './Button';
@@ -28,9 +28,9 @@ type Props = {
  * A page's add action ("Add recipe", "Add cookbook", "Add item"). It is the kit's own `Button` (the default size, with
  * its plus and what it adds) until the page scrolls down, when it condenses to a small round plus (`IconButton filled`,
  * the label is its accessible name). From 640px it sits at the top of the page, on the title's line at the content's
- * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, above the tab bar and
- * right-aligned, which is easier to reach, where it keeps the default size while the page scrolls: the label folds
- * away and a round plus of the same height stays (`fullSize`): the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
+ * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, across the row above the
+ * tabs and floating, which is easier to reach, where it keeps the default size while the page scrolls (with condensing
+ * on, the label folds away and a round plus of the same height stays, `fullSize`): the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
  * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
  * button's row above it, so the last row never sits under it (`useFloatingLayout().room('action')`; `Screen floating` does).
  */
@@ -51,7 +51,8 @@ function PageAction({ label, onPress, icon }: { label: string; onPress: () => vo
 }
 
 function Handover({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
-  useRegisterFloatingAction({ label, onPress, icon });
+  // A page that hands its action over has it shown, also where its docked line usually has the plus (an empty Recipes)
+  useRegisterFloatingAction({ label, onPress, icon }, true);
   return null;
 }
 
@@ -76,7 +77,7 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
 function TopPlace({ children }: { children: ReactNode }) {
   const width = useWindowWidth();
   return (
-    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pagePadding }]}>
+    <View pointerEvents="box-none" style={[styles.top, { top: pageTopPadding(width) - titleAlign, right: pageSide(width) }]}>
       {children}
     </View>
   );
@@ -90,8 +91,11 @@ export type SelectionProps = {
   selectAllLabel: string;
   selectNoneLabel: string;
   cancelLabel: string;
-  /** Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in place. */
-  placement?: 'floating' | 'inline';
+  /**
+   * Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in
+   * place (`inline`); on a phone a page's back-to line has the two as small text buttons at its end (`line`).
+   */
+  placement?: 'floating' | 'inline' | 'line';
 };
 
 /**
@@ -108,13 +112,21 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
     </View>
   );
   if (placement === 'inline') return controls;
+  if (placement === 'line')
+    return (
+      <View style={styles.selection}>
+        <Button variant="text" size="small" fit label={allSelected ? selectNoneLabel : selectAllLabel} onPress={onToggleAll} />
+        <Button variant="text" size="small" fit label={cancelLabel} onPress={onCancel} />
+      </View>
+    );
   if (compact) return null;
   return <TopPlace>{controls}</TopPlace>;
 }
 
 /**
  * The button itself, as the page and the tab bar draw it: a `Button`, or once condensed a small filled `IconButton`;
- * `fullSize` (a phone, above the tab bar) condenses to a filled `IconButton` of the default size instead.
+ * `fullSize` (a phone, above the tab bar) spans the row it is in and floats (`Button floating`), and condenses to a
+ * filled `IconButton` of the default size instead.
  */
 export function ActionButton({
   label,
@@ -130,7 +142,7 @@ export function ActionButton({
   fullSize?: boolean;
 }) {
   if (condensed) return <IconButton filled flush size={fullSize ? 'default' : 'small'} icon={icon} label={label} onPress={onPress} />;
-  return <Button fit label={label} icon={icon} onPress={onPress} />;
+  return <Button fit={!fullSize} floating={fullSize} label={label} icon={icon} onPress={onPress} />;
 }
 
 /** Whether a mouse is over the control or the keyboard is on it (React Native Web adds both to the state). */

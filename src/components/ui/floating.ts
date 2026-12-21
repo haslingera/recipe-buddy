@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Platform } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { AppState, Platform } from 'react-native';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, pagePadding } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
@@ -12,59 +12,35 @@ import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
 /**
- * Where the floating tab bar sits, for the window as it is. On a phone the bar spans the window `pagePadding` in from
- * its edges (on the page's own edges, so it lines up with the page's rows and title), with the page's add button above it; from 640px the bar is centered and the button sits at the top of the page.
+ * Where the tab bar sits, for the window as it is: centered at the bottom. On a phone what floats above it (the add
+ * button, a docked line, the toasts) spans the window `pagePadding` in from its edges (on the page's own edges, so it
+ * lines up with the page's rows and title); from 640px the add button sits at the top of the page.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
   const chips = useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + insets.bottom;
-  const barHeight = compact ? floating.barHeight : floating.barHeightWide;
+  const barHeight = floating.barHeight;
   return {
     compact,
     /** From the window's bottom edge to the bar's. */
     bottom,
     barHeight,
-    /** Room between the window's sides and the bar on a phone: the page's own edges. */
+    /** Room between the window's sides and what floats above the bar on a phone: the page's own edges. */
     left: compact ? pagePadding + insets.left : 0,
     right: compact ? pagePadding + insets.right : 0,
     /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar, and on a phone of
-     * the add button above it (`action`), whose row is the bar's width.
+     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the page's
+     * fade above it (`floating.fade`), and on a phone of the add button above it (`action`), whose row is the bar's width.
      */
     room: (kind: FloatingKind = 'bar') =>
       bottom +
       barHeight +
-      spacing.xl +
+      floating.fade +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
-}
-
-// How wide the tab bar is from 640px, where its labels decide it: a line docked above it is as wide (`DockedLine`)
-let wideBarWidth = 0;
-const barWidthListeners = new Set<() => void>();
-
-/** The tab bar says how wide it is from 640px (`TabBar`). */
-export function setFloatingBarWidth(width: number) {
-  if (Math.abs(width - wideBarWidth) < 0.5) return;
-  wideBarWidth = width;
-  barWidthListeners.forEach((listener) => listener());
-}
-
-/** How wide the tab bar is from 640px, or 0 before it was laid out. */
-export function useFloatingBarWidth(): number {
-  return useSyncExternalStore(
-    (listener) => {
-      barWidthListeners.add(listener);
-      return () => {
-        barWidthListeners.delete(listener);
-      };
-    },
-    () => wideBarWidth,
-    () => 0,
-  );
 }
 
 // Whether timer chips sit above the bar (`TabBar above`), which pages leave room for at their end too
@@ -82,6 +58,11 @@ export function setFloatingChips(shown: boolean) {
   chipListeners.forEach((listener) => listener());
 }
 
+/** Whether timer chips sit above the bar now (the fade behind the bar reaches up behind them). */
+export function useFloatingChipsShown(): boolean {
+  return useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
+}
+
 // Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)
 let condensed = false;
 const condensedListeners = new Set<() => void>();
@@ -90,7 +71,7 @@ function setCondensed(next: boolean) {
   if (condensed === next) return;
   condensed = next;
   // The add button keeps the shape it had while its page was in front, for its way out
-  if (pageHasAdd && barVisible) addState = { ...addState, condensed: next };
+  if (present() && barVisible) addState = { ...addState, condensed: next };
   condensedListeners.forEach((listener) => listener());
   actionListeners.forEach((listener) => listener());
 }
@@ -210,6 +191,13 @@ let addState: FloatingAddState = {
 // What the route says about the page in front: whether it has the tab bar, and an add button beside it
 let barVisible = true;
 let pageHasAdd = true;
+// A page whose route has no add button beside the bar (its docked line has the plus) that shows one anyway while it is in
+// front: Recipes and Cookbooks on a phone while they are empty, where the search has nothing to find
+let addForced = false;
+
+function present() {
+  return pageHasAdd || addForced;
+}
 
 function setAction(next: FloatingActionSpec | null) {
   action = next;
@@ -227,21 +215,35 @@ export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
   const cameBack = bar && !barVisible;
   barVisible = bar;
   pageHasAdd = add;
-  if (bar) addState = { ...addState, present: add, condensed: add ? condensed : addState.condensed, instant: cameBack };
+  const shown = present();
+  if (bar) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: cameBack };
   actionListeners.forEach((listener) => listener());
 }
 
-/** While the page is in front, its add action is the one the tab bar shows beside itself. */
-export function useRegisterFloatingAction(spec: FloatingActionSpec) {
+function setAddForced(next: boolean) {
+  if (addForced === next) return;
+  addForced = next;
+  const shown = present();
+  if (barVisible) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: false };
+  actionListeners.forEach((listener) => listener());
+}
+
+/**
+ * While the page is in front, its add action is the one the tab bar shows beside itself. `force` shows it even where the
+ * route says the page has none (a page whose docked line has the plus, while that line isn't there).
+ */
+export function useRegisterFloatingAction(spec: FloatingActionSpec, force = false) {
   const { label, onPress, icon } = spec;
   useFocusEffect(
     useCallback(() => {
       const mine = { label, onPress, icon };
       setAction(mine);
+      if (force) setAddForced(true);
       return () => {
         if (action === mine) setAction(null);
+        if (force) setAddForced(false);
       };
-    }, [label, onPress, icon]),
+    }, [label, onPress, icon, force]),
   );
 }
 
@@ -273,6 +275,32 @@ export function useFloatingActionSpec(): FloatingActionSpec | null {
   );
 }
 
+// The room a line docked above the bar takes (its height and the gap over it), while the page in front has one: what the
+// tab bar puts above itself (timer chips, a toast) goes above the line instead of over it
+let dockRoom = 0;
+const dockListeners = new Set<() => void>();
+
+/** A docked line tells the tab bar how much room it takes (0 when it has none, or is away). */
+export function setFloatingDockRoom(room: number) {
+  if (room === dockRoom) return;
+  dockRoom = room;
+  dockListeners.forEach((listener) => listener());
+}
+
+/** The room the docked line of the page in front takes above the bar, or 0. */
+export function useFloatingDockRoom(): number {
+  return useSyncExternalStore(
+    (listener) => {
+      dockListeners.add(listener);
+      return () => {
+        dockListeners.delete(listener);
+      };
+    },
+    () => dockRoom,
+    () => 0,
+  );
+}
+
 /** Which floating controls a page has under it: the tab bar, or the tab bar with an add button beside it. */
 export type FloatingKind = 'bar' | 'action';
 
@@ -287,34 +315,72 @@ export const thinKeyboard = 120;
 export function useKeyboardShown(): boolean {
   const touch = useHasTouch();
   const webUp = useScreenKeyboardUp();
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    if (Platform.OS !== 'web') {
-      // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
-      // A real keyboard attached to an iPad or a phone leaves only a thin bar on the screen: that counts as none
-      const show = KeyboardEvents.addListener('keyboardWillShow', (event) => setShown(event.height >= thinKeyboard));
-      const hide = KeyboardEvents.addListener('keyboardWillHide', () => setShown(false));
-      // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
-      // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
-      let recheck: ReturnType<typeof setTimeout> | undefined;
-      const unsubscribe = subscribeSheets(() => {
-        clearTimeout(recheck);
-        if (sheets === 0) recheck = setTimeout(() => setShown(Keyboard.isVisible()), sheetGoneSettle);
-      });
-      return () => {
-        show.remove();
-        hide.remove();
-        unsubscribe();
-        clearTimeout(recheck);
-      };
-    }
-    // The browser: `useScreenKeyboardUp` reads it from the window being covered
-    return undefined;
-  }, []);
-
+  const shown = useSyncExternalStore(subscribeNativeKeyboard, () => nativeKeyboard, () => false);
   // A browser with a mouse and a real keyboard has nothing to cover
   return Platform.OS === 'web' ? touch && webUp : shown;
+}
+
+// One answer for the whole app (iOS and Android), so a part mounted while the keyboard is up knows it too, and one missed
+// event can be put right in one place
+let nativeKeyboard = false;
+const nativeKeyboardListeners = new Set<() => void>();
+let stopNativeKeyboard: (() => void) | undefined;
+
+function setNativeKeyboard(next: boolean) {
+  if (nativeKeyboard === next) return;
+  nativeKeyboard = next;
+  nativeKeyboardListeners.forEach((listener) => listener());
+}
+
+function subscribeNativeKeyboard(listener: () => void) {
+  nativeKeyboardListeners.add(listener);
+  if (Platform.OS !== 'web' && !stopNativeKeyboard) stopNativeKeyboard = watchNativeKeyboard();
+  return () => {
+    nativeKeyboardListeners.delete(listener);
+    if (nativeKeyboardListeners.size === 0) {
+      stopNativeKeyboard?.();
+      stopNativeKeyboard = undefined;
+    }
+  };
+}
+
+function watchNativeKeyboard() {
+  // Told as the keyboard starts to move, on Android too (React Native's own events there only come once it has)
+  // A real keyboard attached to an iPad or a phone leaves only a thin bar on the screen: that counts as none
+  const willShow = KeyboardEvents.addListener('keyboardWillShow', (event) => setNativeKeyboard(event.height >= thinKeyboard));
+  const willHide = KeyboardEvents.addListener('keyboardWillHide', () => setNativeKeyboard(false));
+  // And again once it has stopped: on Android a keyboard that starts up and is called back at once (the field lost its
+  // focus as it came) can end without a "will hide", which left the tab bar away until the next keyboard
+  const didShow = KeyboardEvents.addListener('keyboardDidShow', (event) => setNativeKeyboard(event.height >= thinKeyboard));
+  const didHide = KeyboardEvents.addListener('keyboardDidHide', () => setNativeKeyboard(false));
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+  const askAgain = () => {
+    clearTimeout(recheck);
+    recheck = setTimeout(() => setNativeKeyboard(keyboardIsUp()), sheetGoneSettle);
+  };
+  // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
+  // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
+  const unsubscribeSheets = subscribeSheets(() => {
+    if (sheets === 0) askAgain();
+  });
+  // A keyboard that goes while the app is away (the phone locked with it up) says nothing either: ask on coming back
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state === 'active') askAgain();
+  });
+  return () => {
+    willShow.remove();
+    willHide.remove();
+    didShow.remove();
+    didHide.remove();
+    unsubscribeSheets();
+    appState.remove();
+    clearTimeout(recheck);
+  };
+}
+
+function keyboardIsUp() {
+  if (!KeyboardController.isVisible()) return false;
+  return KeyboardController.state().height >= thinKeyboard;
 }
 
 // How long after the last sheet went the keyboard is asked about again: its way down is over by then

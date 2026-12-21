@@ -66,6 +66,7 @@ export function DeleteCookbookSheet({ cookbooks, count, elsewhere, onDelete, onC
         <Button
           label={several ? t('select.deleteCookbooksAction', { count: cookbooks.length }) : t('cookbooks.deleteAction')}
           onPress={remove}
+          destructive
         />
         <Button variant="text" label={t('common.cancel')} onPress={onClose} />
       </View>

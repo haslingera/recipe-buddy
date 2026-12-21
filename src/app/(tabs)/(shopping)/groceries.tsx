@@ -1,21 +1,18 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import {
   Appear,
-  Card,
   CheckRow,
   Divider,
   DockedLine,
   EmptyState,
-  HeaderActions,
   IconButton,
   ListLine,
   type ListLineRef,
   Menu,
-  PageHeader,
   Presence,
   roomCurve,
   roomTime,
@@ -25,14 +22,15 @@ import {
   Screen,
   SwipeAway,
   Toast,
-  useCompact,
   useKeyboardKind,
   useKeyboardShown,
   useLayoutReduceMotion,
   useRegisterFloatingStill,
+  useWindowWidth,
   StillLayout,
 } from '@/components/ui';
-import { BasketIcon, CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -43,7 +41,7 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, motion, pagePadding, pageSide, sheetTopRoom, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
@@ -58,10 +56,10 @@ import { Animated } from '@/components/ui/animated';
  * suggestion). The screen stays on while it is open.
  */
 export default function GroceriesScreen() {
-  const compact = useCompact();
   const hasTouch = useHasTouch();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
+  const width = useWindowWidth();
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
@@ -642,6 +640,7 @@ export default function GroceriesScreen() {
         value={line}
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}
+        mark="write"
         noHover
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
@@ -755,17 +754,14 @@ export default function GroceriesScreen() {
           {
             key: 'empty',
             node: (
-              <View style={styles.empty}>
-                <Card>
-                  <EmptyState icon={BasketIcon} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
-                </Card>
-              </View>
+              // Centred on the sheet like the other tabs' empty states
+              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
             ),
           },
         ]
       : [];
   // Everything on the list ticked off (on a later visit: rows ticked now stay where they are): one quiet line says so
-  // where the list starts, and goes the same way as the empty card as soon as something is to buy again
+  // where the list starts, and goes the same way as the empty state as soon as something is to buy again
   const doneLine =
     items && items.length > 0 && open.length === 0
       ? [
@@ -792,7 +788,7 @@ export default function GroceriesScreen() {
       <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.lineGap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
+      <EndRoom height={dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
     </>
   );
 
@@ -806,19 +802,17 @@ export default function GroceriesScreen() {
         // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
         docked={writingOnScreen ? dock.chips + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
+        // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
+        shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
       >
-        <Stack.Screen
-          options={{
-            // Beside the title where it is in the content; in the navigation bar on a phone
-            headerRight: any && compact ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-          }}
-        />
-        <PageHeader title={t('groceries.title')} trailing={any ? menu : undefined} />
-        {/* With nothing on the list, the card is under the title; it goes as the first row arrives. One block of the
-            page, without the page's gap between blocks, so nothing is left as the card goes */}
+        {/* With nothing on the list, the card is centred on the sheet (`EmptyState` takes the page's room); it goes as the
+            first row arrives. One block of the page, without the page's gap between blocks, so nothing is left as the card
+            goes */}
         <View>
           <Presence items={emptyCard} />
-          {list}
+          {/* The first row's box as far under the sheet's edge as the rows are from its sides: pulled up by the room
+              the row keeps above its box */}
+          <View style={{ marginTop: pageSide(width) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
         </View>
       </Screen>
       <DockedLine
@@ -942,6 +936,4 @@ const styles = StyleSheet.create({
   doneLine: { paddingVertical: listMarkRoom - checkRowMarkRoom('small') },
   // As tall as a (default size) row, so the rows' rhythm goes on through it
   tickedSection: { minHeight: controlHeight, justifyContent: 'center' },
-  // The empty card, a step under the title (its room is what closes as the first row comes)
-  empty: { paddingTop: spacing.xs },
 });

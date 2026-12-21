@@ -10,6 +10,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Moves with the keyboard as it moves (React Native's own jumps on Android, before or after the keyboard)
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
@@ -25,6 +26,13 @@ type Props = {
   onClose: () => void;
   /** Accessible name of the dimmed backdrop, which closes the sheet when tapped. */
   closeLabel: string;
+  /**
+   * As tall as it can be, for something the person works in (a web page to log in to): on a phone it reaches 52px
+   * under the status bar, as a card from 600px it is 560 wide and 88% of the window high. The content fills it
+   * (give the part that grows `flex: 1`) and brings its own space at the sides; swiping down works on the sheet's head
+   * (the top 96px), so what scrolls inside keeps its own swipes.
+   */
+  tall?: boolean;
 };
 
 /** Set by `SheetPresence` while its sheet is going: the sheet plays its way out, then calls it. */
@@ -36,6 +44,9 @@ const cardRise = 16;
 const useNative = Platform.OS !== 'web';
 /** How far down a swipe on a sheet's top has to go to close it (or a quick flick). */
 const swipeToClose = 48;
+/** How far under the top of the window a tall sheet starts on a phone, and how high a tall card is. */
+const tallGap = 52;
+const tallCard = 0.88;
 /** How long a sheet from the bottom waits for the tab bar to start going. */
 const sheetAfterBar = 80;
 
@@ -83,7 +94,7 @@ export function useSwipeDown(onClose: () => void) {
  * little quicker. Put it inside `SheetPresence` (where the page decides whether it shows), so it can still play its
  * way out once the page has closed it.
  */
-export function Sheet({ children, onClose, closeLabel }: Props) {
+export function Sheet({ children, onClose, closeLabel, tall = false }: Props) {
   const { width, height } = useWindowDimensions();
   const sheet = width < 600;
   const reduce = useReduceMotion();
@@ -119,6 +130,7 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
   }, [leaving, left, reduce, shown, sheet]);
 
   const rise = sheet ? sheetRise : cardRise;
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       {/* Above the page, not in it: what is in the sheet doesn't scroll the page behind it */}
@@ -134,6 +146,7 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
           <Animated.View
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
+              tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),
               {
                 // Visible over the first part of the way, so it is there while it still moves
                 opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
@@ -145,11 +158,11 @@ export function Sheet({ children, onClose, closeLabel }: Props) {
             ]}
           >
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
-            <View style={[styles.panel, sheet ? styles.sheet : styles.card, { maxHeight: height * 0.85 }]}>
+            <View style={[styles.panel, sheet ? styles.sheet : styles.card, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard]}>
               {children}
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
-                <View style={styles.swipeZone} {...swipe.handlers}>
+                <View style={[styles.swipeZone, tall && styles.tallSwipeZone]} {...swipe.handlers}>
                   <SheetHandle />
                 </View>
               ) : null}
@@ -195,4 +208,9 @@ const styles = StyleSheet.create({
   swipeZone: { position: 'absolute', top: 0, left: 0, right: 0, height: spacing.xl + spacing.xs },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginTop: spacing.s },
   card: { width: '100%', maxWidth: 440, borderRadius: radius.large },
+  // A tall sheet fills the room above the keyboard; the content brings its own space at the sides
+  tallWrap: { flex: 1 },
+  tall: { flex: 1, paddingHorizontal: 0 },
+  tallCard: { maxWidth: 560, paddingTop: spacing.xl + spacing.xs },
+  tallSwipeZone: { height: 96 },
 });

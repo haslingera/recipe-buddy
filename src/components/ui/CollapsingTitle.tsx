@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, pagePadding, pageWidth } from '@/theme';
+import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
@@ -32,6 +32,8 @@ import { floatingContentResized, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
+import { useAlongScroll } from './alongScroll';
+import { Animated } from './animated';
 import { useWindowWidth } from './useCompact';
 
 type ViewHandle = ComponentRef<typeof View>;
@@ -48,6 +50,21 @@ export function useTitlePassed() {
   return useContext(TitlePassedContext);
 }
 
+/**
+ * Under a back-to line (`Screen header`): the page's scroll, and where the line's band ends at rest (`rest`) and how
+ * much it grows along the first scroll (`grow`). A `LargeTitle` in it fades out along the scroll, ending where its
+ * letters meet the band, so the band never cuts it.
+ */
+type TitleFade = { scrollY: Animated.Value; timeline: string | null; rest: number; grow: number };
+
+/** How far the page scrolls before letters `ink` down the page meet a band that ends `rest` down and grows by `grow`. */
+export function meetsBand(ink: number, rest: number, grow: number) {
+  const early = (ink - rest) / 2;
+  return Math.max(0, early < grow ? early : ink - rest - grow);
+}
+const TitleFadeContext = createContext<TitleFade | null>(null);
+export const TitleFadeProvider = TitleFadeContext.Provider;
+
 // Where the web bar starts its title: 4px after the left slot, which holds the back button
 const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 2 + IconButton.size + 4;
 
@@ -63,8 +80,17 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 export function useCollapsingTitle({
   back = true,
   glideKey,
+  edge = 0,
+  band,
 }: {
   back?: boolean;
+  /** How far under the scroll view's top the title goes under what covers it (a page's back-to line, `Screen header`). */
+  edge?: number;
+  /**
+   * Under a back-to line: the band ends `rest` down and grows by `grow` with the scroll. The title has passed once its
+   * letters meet it, as it has faded out by then (`TitleFadeProvider`), rather than once it is under the edge.
+   */
+  band?: { rest: number; grow: number };
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
@@ -119,12 +145,16 @@ export function useCollapsingTitle({
     const frame = node?.getNativeScrollRef?.() ?? node;
     if (!title || !frame) return;
     frame.measureInWindow((_x, frameTop) => {
-      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(titleTop + titleHeight <= frameTop));
+      title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(
+          band
+            ? titleTop + backLine.titleInk <= frameTop + band.rest + Math.min(Math.max(offset.current, 0), band.grow) + 0.5
+            : titleTop + titleHeight <= frameTop + edge,
+        ));
     });
   };
 
   // On a wide web window the content is a centered column while the bar spans the window; the title follows the content
-  const contentStart = Math.max(0, (width - pageWidth) / 2) + pagePadding;
+  const contentStart = contentEdge(width);
   const inset = Platform.OS === 'web' ? Math.max(0, contentStart - (back ? afterBackButton : pagePadding)) : 0;
 
 
@@ -139,6 +169,9 @@ export function useCollapsingTitle({
   }, [glideKey, reduce]);
 
   return {
+    /** The page's large title, while one is watched, and whether it has gone under the bar. */
+    title: watched?.title ?? null,
+    passed: watched !== null && passed,
     scrollProps: {
       ref: scroll,
       onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -182,6 +215,8 @@ type Props = {
   menu?: TitleMenu;
   /** A control right beside the title, like the page's "⋯" menu, so it is easy to find. */
   trailing?: ReactNode;
+  /** On one line, ending in "…" (a title that shrinks into a bar). */
+  oneLine?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -189,9 +224,29 @@ type Props = {
 export type TitleMenu = { label: string; onPress: () => void };
 
 /** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, trailing, style }: Props) {
+export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
+  const fade = useContext(TitleFadeContext);
+  const pageScroll = useContext(PageScrollContext);
+  // Where the title starts in the page's content, so its fade can be tied to the scroll
+  const [top, setTop] = useState<number | null>(null);
+  const measure = () => {
+    const node = ref.current;
+    if (!fade || !pageScroll || !node) return;
+    void pageScroll.frame().then((frame) => {
+      if (!frame) return;
+      node.measureInWindow((_x, y) => setTop(Math.round(y - frame.top + pageScroll.offset())));
+    });
+  };
+  // At least a pixel of scroll, so the fade has a range
+  const fadeTo = top === null || !fade ? null : Math.max(1, meetsBand(top + backLine.titleInk, fade.rest, fade.grow));
+  const fadeFrom = fadeTo === null ? null : Math.max(0, fadeTo - backLine.titleFade);
+  useAlongScroll(ref, fade && fadeTo !== null ? fade.timeline : null, `title-fade`, 'from { opacity: 1; } to { opacity: 0; }', fadeFrom ?? 0, fadeTo ?? 0);
+  const opacity =
+    fade && !fade.timeline && fadeFrom !== null && fadeTo !== null
+      ? fade.scrollY.interpolate({ inputRange: [fadeFrom, fadeTo], outputRange: [1, 0], extrapolate: 'clamp' })
+      : undefined;
 
   useEffect(() => {
     if (!watch || !register) return;
@@ -202,16 +257,18 @@ export function LargeTitle({ title, watch = true, menu, trailing, style }: Props
     <>
       {menu ? (
         // The fill's room sits outside the text, so the title stays on the content's left edge
-        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={styles.menu}>
+        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={[styles.menu, oneLine && styles.menuOneLine]}>
           <View style={styles.menuRow}>
             <Text variant="title" accessibilityRole="header" style={styles.menuText} numberOfLines={1}>
               {title}
             </Text>
-            <CaretDownIcon size={26} color={colors.muted} />
+            <View style={styles.caret}>
+              <CaretDownIcon size={26} color={colors.muted} />
+            </View>
           </View>
         </Tappable>
       ) : (
-        <Text variant="title" accessibilityRole="header" style={trailing ? styles.menuText : undefined}>
+        <Text variant="title" accessibilityRole="header" style={[trailing ? styles.menuText : undefined, oneLine && styles.oneLine]} numberOfLines={oneLine ? 1 : undefined}>
           {title}
         </Text>
       )}
@@ -219,33 +276,50 @@ export function LargeTitle({ title, watch = true, menu, trailing, style }: Props
   );
 
   return (
-    <View ref={ref} collapsable={false} style={style}>
+    <Animated.View
+      ref={ref}
+      collapsable={false}
+      onLayout={fade ? measure : undefined}
+      style={[oneLine && menu && !trailing && styles.oneLineRow, style, opacity !== undefined && { opacity }]}
+    >
       {trailing ? (
-        <View style={styles.withTrailing}>
+        <View style={[styles.withTrailing, !menu && styles.firstLine]}>
           {text}
-          {trailing}
+          {menu ? trailing : <View style={styles.besideFirstLine}>{trailing}</View>}
         </View>
       ) : (
         text
       )}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  // One line clips what reaches below its line box, and the display face's descenders (the "g" of "Settings") do: room
+  // for them under it, taken back so the title stays where it was
+  oneLine: { paddingBottom: spacing.s, marginBottom: -spacing.s },
   menu: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
     marginHorizontal: -Tappable.inset,
   },
+  // On one line (a tab page's shrinking title) it gives way in its row instead: a width in percent there was taken from
+  // a box sized by its own content, and cut the title to a few letters on the web
+  menuOneLine: { maxWidth: undefined, flexShrink: 1, minWidth: 0 },
+  oneLineRow: { flexDirection: 'row' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuText: { flexShrink: 1 },
+  // Only the title gives way, never its caret
+  caret: { flexShrink: 0 },
   // The control sits right after the title, not at the far end of the line
   withTrailing: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    gap: 4,
+    gap: spacing.s,
   },
+  // A title on several lines keeps what follows it beside its first line
+  firstLine: { alignItems: 'flex-start' },
+  besideFirstLine: { marginTop: (textStyles.title.lineHeight - controlHeight) / 2 },
 });

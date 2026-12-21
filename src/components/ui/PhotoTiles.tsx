@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
-import { useImageDrop } from './fileDrop';
+import { useImageDrop } from './useFileDrop';
 import { withTap } from './haptics';
 import { IconButton } from './IconButton';
 import { PlusIcon, XIcon } from './icons';

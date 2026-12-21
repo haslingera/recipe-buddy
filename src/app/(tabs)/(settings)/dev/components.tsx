@@ -10,17 +10,22 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
+import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
 import { StepRow } from '@/components/recipe/StepRow';
 import {
   CheckMark,
+  SheetCorners,
+  ShrinkingTitle,
+  useShrinkingTitleSize,
   SelectionControls,
   AddButton,
   Appear,
   Avatar,
   AvatarStack,
   BarTitle,
+  BackLine,
   BarTitleButton,
   Button,
   type ButtonVariant,
@@ -29,6 +34,7 @@ import {
   CheckRow,
   Composer,
   DockedLine,
+  DockedSearch,
   FoldLabel,
   FoldLine,
   Keycap,
@@ -97,12 +103,18 @@ import {
   Skeleton,
   Toggle,
   SheetPresence,
+  WebWindow,
 } from '@/components/ui';
 import { ServingsControl } from '@/components/recipe/ServingsControl';
+import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
+import { DishDrawing } from '@/components/ui/dishDrawings';
+import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
+import { atlasPage } from '@/lib/atlas/webPages';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
 import { addTags, tagSuggestions } from '@/lib/tags';
@@ -251,6 +263,10 @@ function Catalog() {
           <Button variant="secondary" wide label={t('form.discardRecipe')} onPress={noop} />
           <Button variant="text" wide label={t('form.keepEditing')} onPress={noop} />
         </Specimen>
+        <Specimen name='Button destructive (deleting or ending something: cherry instead of eucalyptus)'>
+          <Button label={t('detail.deleteConfirmAction')} onPress={noop} destructive />
+          <Button variant="text" label={t('detail.deleteConfirmAction')} onPress={noop} destructive />
+        </Specimen>
         <ConfirmedButton />
       </Section>
 
@@ -272,6 +288,9 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
+        </Specimen>
+        <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row, floating with the stronger shadow a dark fill needs, Button floating)'>
+          <FloatingAction placement="inline" fullSize label={t('list.add')} onPress={noop} />
         </Specimen>
         <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
           <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
@@ -320,6 +339,40 @@ function Catalog() {
             forceShow
           />
         </Specimen>
+        <ShrinkingTitleSpecimens />
+        <Specimen name="BackLine (the top of a page deeper than a tab: the page one up, from 900px the whole way, each step a small text button)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined={false}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine joined (scrolled: the page's name after a ›, in the text's colour; it fades in and rises 6px)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine with a long name (at rest cut only at the ⋯; joined, the page's name is cut first, a step keeps at most half the line)">
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineLongBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined={false}
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+          <BackLine
+            steps={[{ title: t('cookbooks.title'), onPress: noop }, { title: t('catalog.backLineLongBook'), onPress: noop }]}
+            current={t('catalog.backLineRecipe')}
+            joined
+            trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+          />
+        </Specimen>
+        <Specimen name="BackLine with one step (a page right under a tab's own page)">
+          <BackLine steps={[{ title: t('settings.title'), onPress: noop }]} current={t('credits.title')} joined={false} />
+        </Specimen>
         <Specimen name="BarTitleButton (titleMenu's title in the navigation bar on a phone)">
           <View style={styles.row}>
             <BarTitleButton title={t('list.title')} label={t('collections.choose')} onPress={noop} />
@@ -328,6 +381,31 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.rows')}>
+        <Specimen name="RecipeRow: every detail, then each alone (photo, time, source, rating, added by) and none">
+          <RowList
+            items={[
+              { key: 'all', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource'), rating: 4 }, photo: sampleDish, addedBy: 'Lena' },
+              { key: 'long', recipe: { title: t('catalog.longTitle'), prepTime: 75, cookTime: 50, sourceNote: t('catalog.sampleSource'), rating: 5 }, photo: sampleDish, addedByYou: true },
+              { key: 'photo', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null }, photo: sampleDish },
+              { key: 'time', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: null } },
+              { key: 'source', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: t('catalog.sampleSource') } },
+              { key: 'rating', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null, rating: 3 } },
+              { key: 'addedBy', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null }, addedBy: 'Max' },
+              { key: 'none', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null } },
+            ]}
+            keyOf={(row) => row.key}
+            renderItem={(row) => (
+              <RecipeRow
+                recipe={row.recipe}
+                photo={row.photo}
+                addedBy={row.addedBy}
+                addedByYou={row.addedByYou}
+                onPress={noop}
+                menu={<Menu size="small" tone="muted" label={t('select.rowActions', { title: row.recipe.title })} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop }]} />}
+              />
+            )}
+          />
+        </Specimen>
         <Specimen name="RowList · RecipeRow (without a photo, with a long title)">
           <RowList
             items={[
@@ -420,6 +498,14 @@ function Catalog() {
             facts={[
               { value: t('time.minutes', { minutes: 10 }), label: t('detail.prepLabel') },
               { value: t('time.minutes', { minutes: 25 }), label: t('detail.cookLabel') },
+            ]}
+          />
+        </Specimen>
+        <Specimen name="IconFacts, no icon">
+          <IconFacts
+            facts={[
+              { value: t('time.minutes', { minutes: 15 }), label: t('detail.prepLabel') },
+              { value: t('time.minutes', { minutes: 30 }), label: t('detail.cookLabel') },
             ]}
           />
         </Specimen>
@@ -815,16 +901,18 @@ function Catalog() {
             />
           </View>
         </Specimen>
-        <Specimen name="Menu">
+        <Specimen name='Menu with groups (MenuAction group; destructive entries are a group of their own)'>
           <Text variant="hint">{t('catalog.menuHint')}</Text>
           <View style={styles.row}>
             <Menu
               label={t('detail.more')}
               closeLabel={t('common.close')}
               actions={[
+                { label: t('nutrition.showPerIngredient'), icon: FireIcon, group: 'page', onPress: noop },
                 { label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop },
                 { label: t('collections.move'), icon: MoveToFolderIcon, onPress: noop },
                 { label: t('collections.copy'), icon: CopyIcon, onPress: noop },
+                { label: t('select.removeFromCookbook'), icon: XIcon, group: 'destructive', onPress: noop },
                 { label: t('detail.delete'), icon: TrashIcon, onPress: noop, destructive: true },
               ]}
             />
@@ -841,7 +929,7 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.emptyState')}>
-        <Specimen name="ChefHatFaceIcon (the app icon's hat with its face) beside ChefHatIcon, at 14, 24 and 32">
+        <Specimen name="ChefHatFaceIcon (the app icon's hat: our own drawing, not Solar's) beside ChefHatIcon, at 14, 24 and 32">
           <View style={styles.iconRow}>
             {[14, 24, 32].map((size) => (
               <View key={size} style={styles.iconRow}>
@@ -851,20 +939,52 @@ function Catalog() {
             ))}
           </View>
         </Specimen>
-        <Specimen name="EmptyState icon">
-          <Card>
-            <EmptyState icon={ChefHatFaceIcon} title={t('list.emptyTitle')} text={t('list.emptyText')} />
-          </Card>
+        <Specimen name="Drawings (drawings.tsx)">
+          <View style={styles.drawingRow}>
+            {Object.entries(allDrawings).map(([name, DrawingComponent]) => (
+              <View key={name} style={styles.drawingItem}>
+                <DrawingComponent />
+                <Text variant="hint">{name.replace(/Drawing$/, '')}</Text>
+              </View>
+            ))}
+          </View>
         </Specimen>
-        <Specimen name="EmptyState icon text action">
-          <Card>
-            <EmptyState
-              icon={ChefHatFaceIcon}
-              title={t('list.emptyTitle')}
-              text={t('list.emptyText')}
-              action={{ label: t('list.add'), icon: PlusIcon, onPress: noop }}
-            />
-          </Card>
+        <Specimen name="DishDrawing (dishDrawings.tsx; a recipe without a photo): full on the recipe page, over a centre cross to check it sits in the middle by eye; tone reduced in a row's tile">
+          <View style={styles.drawingRow}>
+            {dishKinds.map((kind) => (
+              <View key={kind} style={styles.drawingItem}>
+                <View style={styles.dishCross}>
+                  <View style={styles.dishCrossH} />
+                  <View style={styles.dishCrossV} />
+                  <DishDrawing kind={kind} size={dishCrossSize} />
+                </View>
+                <Text variant="hint">{kind}</Text>
+              </View>
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="MediaRow · DishDrawing tone reduced (a recipe row without a photo)">
+          <View style={styles.dishRows}>
+            {dishKinds.map((kind) => (
+              <View key={kind} style={styles.dishRow}>
+                <MediaRow title={kind} media={<DishDrawing kind={kind} size={28} line={1.9} tone="reduced" />} onPress={noop} />
+              </View>
+            ))}
+          </View>
+        </Specimen>
+        <Specimen name="EmptyState drawing">
+          <EmptyState drawing={ChefHatDrawing} title={t('list.emptyTitle')} text={t('list.emptyText')} />
+        </Specimen>
+        <Specimen name="EmptyState drawing title only">
+          <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+        </Specimen>
+        <Specimen name="EmptyState drawing text action">
+          <EmptyState
+            drawing={SpillDrawing}
+            title={t('send.loadFailedTitle')}
+            text={t('common.loadFailedText')}
+            action={{ label: t('common.tryAgain'), onPress: noop }}
+          />
         </Specimen>
         <Specimen name="EmptyState inline">
           <EmptyState inline icon={CheckCircleIcon} title={t('groceries.allTicked')} />
@@ -1130,6 +1250,12 @@ function CookingCatalog() {
           <CheckRow value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={!checked} onChange={(value) => setChecked(!value)} />
         </View>
       </Specimen>
+      <Specimen name="CheckRow detail (a quiet figure at the end, fading in and out: an ingredient's calories)">
+        <View>
+          <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} detail={checked ? null : t('nutrition.kcal', { kcal: 239 })} />
+          <CheckRow size="small" value="2" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} detail={t('nutrition.kcal', { kcal: 1456 })} />
+        </View>
+      </Specimen>
       <Specimen name="CheckRow onLongPress (a grocery: a tap ticks, holding it edits)">
         <CheckRow value="1 l" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} onLongPress={noop} />
       </Specimen>
@@ -1221,8 +1347,8 @@ function CookingCatalog() {
         />
       </Specimen>
       <Specimen name="StepIngredientsLine (TextLink: an action written into a line of text)">
-        <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
-        <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
+        <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
+        <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
       </Specimen>
       <Specimen name="ScaleAmountsLine (under the form's ingredients heading: scale when the servings changed, then undo)">
         <ScaleAmountsLine state="offer" servings={8} onPress={() => {}} />
@@ -1249,7 +1375,7 @@ function CookingCatalog() {
           leading="1"
           accessibilityLabel={t('form.stepLabel', { number: 1 })}
           defaultValue={t('catalog.sampleStep')}
-          footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+          footer={footerShown ? <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
           onFooterPress={() => setSheet(true)}
         />
       </Specimen>
@@ -1262,6 +1388,7 @@ function CookingCatalog() {
               text={t('catalog.sampleStep')}
               ingredients={catalogIngredients}
               allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
+              unitLanguage={language}
               onChange={setLinks}
               onClose={() => setSheet(false)}
             />
@@ -1386,6 +1513,7 @@ function FormCatalog() {
   const [step, setStep] = useState('');
   const [unit, setUnit] = useState('tbsp');
   const [sheet, setSheet] = useState(false);
+  const [tallSheet, setTallSheet] = useState(false);
   const [ingredients, setIngredients] = useState<Ingredient[]>([
     { id: 'sample-1', amount: 400, unit: 'g', name: t('catalog.sampleIngredient') },
     { id: 'sample-2', amount: 2, unit: 'tbsp', name: t('catalog.sampleIngredient'), group: t('catalog.sampleGroup') },
@@ -1496,12 +1624,31 @@ function FormCatalog() {
           ) : null}
         </SheetPresence>
       </Specimen>
+      <Specimen name="Sheet tall · WebWindow (a page the person works in: as tall as it can be, the site in a rounded window with its address; on the web a made-up page stands in) · OpenPageSheet">
+        <Button variant="secondary" label={t('catalog.openTallSheet')} onPress={() => setTallSheet(true)} />
+        <View style={{ height: 260 }}>
+          <WebWindow url="https://www.example.com/recipes/lemon-pasta" onPage={ignorePage} preview={atlasPage(true)} />
+        </View>
+        <SheetPresence>
+          {tallSheet ? (
+            <OpenPageSheet
+              url="https://www.example.com/recipes/lemon-pasta"
+              tags={async () => []}
+              onClose={() => setTallSheet(false)}
+              onTakePhotos={() => setTallSheet(false)}
+              onImported={async () => setTallSheet(false)}
+            />
+          ) : null}
+        </SheetPresence>
+      </Specimen>
       <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
-        <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
+        <IngredientEditor ingredients={ingredients} onChange={setIngredients} unitLanguage={language} />
       </Specimen>
     </>
   );
 }
+
+const ignorePage = () => {};
 
 /** One Button whose props can be switched, to see every combination. */
 /** The button after it has done its thing: the icon is answered by a drawn check, the label and the length stay. */
@@ -1672,11 +1819,69 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+
+/**
+ * A tab page's shrinking title at rest, halfway and shrunk (`Screen shrinkingTitle` moves it with the page's scroll),
+ * with the grocery list's ⋯ at the end of its line.
+ */
+function ShrinkingTitleSpecimens() {
+  const { t } = useLanguage();
+  const size = useShrinkingTitleSize();
+  const [values] = useState(() => [0, size.fold / 2, size.fold].map((y) => new Animated.Value(y)));
+  const names = ['at rest', 'halfway', 'shrunk into the bar, the sheet’s corners under it'];
+  return (
+    <>
+      {values.map((scrollY, index) => (
+        <Specimen key={names[index]} name={`ShrinkingTitle · ${names[index]}`}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
+            <ShrinkingTitle
+              title={t('groceries.title')}
+              trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+              scrollY={scrollY}
+              timeline={null}
+              width={0}
+            />
+          </View>
+        </Specimen>
+      ))}
+      {[t('catalog.titleChoiceShort'), t('catalog.titleChoiceLong')].map((name) => (
+        <Specimen key={name} name={`ShrinkingTitle · ${t('catalog.titleChoice')}`}>
+          <View style={{ height: size.top + SheetCorners.size, backgroundColor: colors.background }}>
+            <ShrinkingTitle
+              title={name}
+              menu={{ label: t('spaces.choose'), onPress: noop }}
+              trailing={<Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), onPress: noop }]} />}
+              scrollY={values[0]}
+              timeline={null}
+              width={0}
+            />
+          </View>
+        </Specimen>
+      ))}
+      <Specimen name="SheetCorners (the sheet's top corners kept round where its edge has scrolled under a bar: two squares in the frame's color with a quarter circle cut out, here over the sheet's color)">
+        <View style={{ height: 2 * SheetCorners.size, backgroundColor: colors.background }}>
+          <SheetCorners />
+        </View>
+      </Specimen>
+    </>
+  );
+}
+
+/** The dish drawings over their centre cross, as big as on a recipe page beside the text. */
+const dishCrossSize = 96;
+
 const styles = StyleSheet.create({
+  dishCross: { width: dishCrossSize, height: dishCrossSize, alignItems: 'center', justifyContent: 'center' },
+  dishCrossH: { position: 'absolute', left: 0, right: 0, top: dishCrossSize / 2, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+  dishCrossV: { position: 'absolute', top: 0, bottom: 0, left: dishCrossSize / 2, width: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
+  dishRows: { flexDirection: 'row', flexWrap: 'wrap' },
+  dishRow: { width: 220 },
   // A column as narrow as a small phone's, so a long label wraps
   narrow: { maxWidth: 300 },
   rowButtons: { flexDirection: 'row', gap: 2 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m },
+  drawingRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.l },
+  drawingItem: { alignItems: 'center', gap: spacing.xs },
   content: { gap: spacing.xl },
   hidden: { display: 'none' },
   sideNavFrame: { maxWidth: 280 },
@@ -1823,7 +2028,9 @@ function ListWritingPlayground() {
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
   // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
-  const [dock, setDock] = useState<'off' | 'rest' | 'chips'>('off');
+  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search'>('off');
+  const [searchText, setSearchText] = useState('');
+  const [searchTags, setSearchTags] = useState<string[]>([]);
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
   const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
@@ -1876,6 +2083,12 @@ function ListWritingPlayground() {
           <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
         </View>
       </Specimen>
+      <Specimen name='ListLine mark="search" · "write" trailing (on a paper of its own, DockedLine: a magnifier for a line that searches, a pencil for one that adds; a small control at the end, like the cross that clears a search, its room kept while it is away)'>
+        <View style={[styles.narrow, { gap: spacing.s }]}>
+          <ListLine value={name.slice(0, 3)} onChangeText={noop} placeholder={t('list.search')} mark="search" noHover trailing={<IconButton size="row" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={noop} />} />
+          <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" noHover />
+        </View>
+      </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
         <View style={styles.narrow}>
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
@@ -1906,16 +2119,34 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine (the add line docked above the tab bar on the bar's paper, on every device, with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it and filter chips over it while it is used; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
             <Button variant="secondary" size="small" label={dock === 'chips' ? t('catalog.dockedLineRest') : t('catalog.dockedLineChips')} onPress={() => setDock((current) => (current === 'chips' ? 'rest' : 'chips'))} />
           ) : null}
+          {dock !== 'off' ? (
+            <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
+          ) : null}
         </View>
-        {dock !== 'off' ? (
+        {dock === 'search' ? (
+          <DockedSearch
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder={t('list.searchShort')}
+            label={t('list.search')}
+            clearLabel={t('list.clearSearch')}
+            action={{ label: t('list.add'), onPress: noop }}
+            filters={{
+              options: ['baking', 'vegetarian', 'weeknight'].map((tag) => ({ key: tag, label: tag })),
+              selectedKeys: searchTags,
+              onSelect: (tag) => setSearchTags((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag])),
+            }}
+          />
+        ) : dock !== 'off' ? (
           <DockedLine
             onKeyboard={dock === 'chips'}
+            action={{ label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'
@@ -1930,7 +2161,7 @@ function ListWritingPlayground() {
                 : undefined
             }
           >
-            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
+            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
           </DockedLine>
         ) : null}
       </Specimen>
@@ -2009,10 +2240,10 @@ function TabBarPlayground() {
   const { t } = useLanguage();
   const [selected, setSelected] = useState('recipes');
   const tabs = [
-    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon },
-    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon },
-    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, badge: 12 },
-    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon },
+    { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
+    { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
+    { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];
   const barActions = [
     { key: 'cookbooks', label: t('select.addToCookbook'), icon: BookIcon, onPress: noop },
@@ -2021,17 +2252,17 @@ function TabBarPlayground() {
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" compact (a phone: icon above its label; the badge counts, e.g. what is left to buy; two digits make room for themselves)'>
-        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact condensed (a phone while the page scrolls down: only icons, lower)'>
-        <TabBar placement="inline" compact condensed tabs={tabs} selected={selected} onSelect={setSelected} />
-      </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} (from 640px: label beside the icon, as wide as its tabs)'>
+      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
         <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
       </Specimen>
-      <Specimen name='TabBar placement="inline" compact={false} condensed (while the page scrolls down: the selected tab keeps its label, the others show theirs in a tooltip on hover)'>
-        <TabBar placement="inline" compact={false} condensed tabs={tabs} selected={selected} onSelect={setSelected} />
+      <Specimen name='TabBar placement="inline" (a count over 99 stays inside its tab as 99+; a tab without selectedIcon keeps its line icon while selected)'>
+        <TabBar
+          placement="inline"
+          compact={false}
+          tabs={tabs.map((tab) => (tab.key === 'groceries' ? { ...tab, badge: 120 } : tab.key === 'recipes' ? { ...tab, selectedIcon: undefined } : tab))}
+          selected={selected}
+          onSelect={setSelected}
+        />
       </Specimen>
       <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
         <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />

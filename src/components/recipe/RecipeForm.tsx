@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { atlasScene } from '@/lib/atlas/frame';
@@ -15,7 +16,7 @@ import { parseCount } from '@/lib/format';
 import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
-import { normalizeUnit } from '@/lib/units';
+import { normalizeUnit, unitLanguageOf } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
@@ -67,7 +68,9 @@ type Props = {
 type Extra = 'description' | 'source';
 
 export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, draft = false, onSubmit }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // The form shows the recipe as written, so its units are in its language too
+  const unitLanguage = unitLanguageOf(initial?.language, language);
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
@@ -588,6 +591,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           ref={ingredientEditor}
           ingredients={ingredients}
           onChange={changeIngredients}
+          unitLanguage={unitLanguage}
           onDone={goToSteps}
           marked={markedIngredients}
         />
@@ -658,6 +662,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                       <StepIngredientsLine
                         ingredients={ingredients}
                         links={step.ingredients}
+                        unitLanguage={unitLanguage}
                         fresh={new Set([...fresh].filter((mark) => mark.startsWith(`${step.key}:`)).map((mark) => mark.slice(step.key.length + 1)))}
                         onOpen={() => setLinkingStep(step.key)} />
                     ) : undefined
@@ -701,6 +706,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             text={steps[linkingIndex].text}
             ingredients={ingredients.filter((item) => item.name.trim())}
             allLinks={steps.map((step) => step.ingredients)}
+            unitLanguage={unitLanguage}
             onChange={(links) =>
               setSteps((list) =>
                 list.map((item, index) => {
@@ -724,6 +730,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
 
   const compact = useCompact();
   const submitRoom = usePageSubmitRoom();
+  const trail = usePageTrail(heading);
   const saveButtonNode = (
     <PageSubmit
       ref={saveButton}
@@ -752,12 +759,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           keyboard on Android. Here it sits on the keyboard */}
       <View style={styles.flex}>
         <Screen
+          // The way back on the line at its top; the title, and from 640px Save at its far end, on the frame under it
+          header={{ steps: trail }}
+          above={<PageHeader introduced title={heading} action={compact ? undefined : saveButtonNode} />}
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
           // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the
           // title's line at the top right, scrolling with it
           over={compact ? saveButtonNode : undefined}
         >
-          <PageHeader title={heading} action={compact ? undefined : saveButtonNode} />
           {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
               photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
               twelve, with the photo first. The description and source always span all twelve */}

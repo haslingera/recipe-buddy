@@ -1,97 +1,116 @@
-import { PlayfairDisplay_600SemiBold } from '@expo-google-fonts/playfair-display';
-import { SourceSans3_400Regular, SourceSans3_500Medium, SourceSans3_600SemiBold } from '@expo-google-fonts/source-sans-3';
+import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
 import type { TextStyle, ViewStyle } from 'react-native';
 
-// Design direction A (warm, earthy). Every color, size and font of the app comes from this file.
-// The component catalog (/dev/components) shows all of it.
+// Eucalyptus, blueberry and honey on silver white (chosen in the look playground, December 2026). Every color, size and
+// font of the app comes from this file. The component catalog (/dev/components) shows all of it.
+// The keys keep their old names (`green`, `mustard`) so the components need no change: `green` is now blueberry, the
+// color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  background: '#F5EDE0',
-  surface: '#FBF6EC',
-  track: '#E9DCC6',
-  text: '#2A1D16',
-  muted: '#6B5645',
-  border: '#E4D5BE',
-  borderStrong: '#CDB99B',
-  // The same beige a little darker while hovered and pressed, for a switch that is off
-  borderStrongHover: '#C2AC8B',
-  borderStrongPressed: '#B49D7A',
-  accent: '#B23F25',
-  onAccent: '#F5EDE0',
-  green: '#3E5A3B',
-  // The same green darker while hovered and pressed, for a switch that is on
-  greenHover: '#344D32',
-  greenPressed: '#2B4029',
-  mustard: '#E3A93C',
-  mustardHover: '#D49A2E',
-  mustardPressed: '#C48B26',
-  peach: '#EBC3A8',
-  // A field the import filled in: a mustard frame on a faint mustard wash
-  filledWash: '#FBF0D9',
-  // A translucent mustard wash, for the circle of a note about something filled in
-  mustardWash: 'rgba(227, 169, 60, 0.28)',
+  /** The page: the sheet every page is drawn on, with round top corners, and what scrolls behind the tabs. */
+  background: '#F3F4F2',
+  /** Around the sheet: under the status bar, the title's band and the page bars, and what introduces a recipe. */
+  frame: '#E2E5E0',
+  surface: '#FFFFFF',
+  track: '#ECEFEB',
+  text: '#1F2322',
+  muted: '#5F6664',
+  border: '#E3E6E2',
+  borderStrong: '#C3C9C2',
+  // The same grey a little darker while hovered and pressed, for a switch that is off
+  borderStrongHover: '#B9BFB8',
+  borderStrongPressed: '#B0B5AF',
+  // Eucalyptus: interaction
+  accent: '#5A716C',
+  onAccent: '#FFFFFF',
+  // Cherry: destructive actions (Delete) and errors, a red that sits with the blueberry
+  danger: '#B23A48',
+  dangerHover: '#A0343F',
+  dangerPressed: '#8E2E39',
+  // Blueberry: selection and done
+  green: '#5873B0',
+  // The same blueberry darker while hovered and pressed, for a switch that is on
+  greenHover: '#4A6194',
+  greenPressed: '#3D4F79',
+  // Honey: information from the app, and the star rating
+  mustard: '#DFA73A',
+  mustardHover: '#D09C36',
+  mustardPressed: '#C09032',
+  peach: '#F3E2C2',
+  // Paprika: only in the app's own drawings (src/components/ui/drawings.tsx), never on something to press, a tick or an error
+  paprika: '#E0714B',
+  // A field the import filled in: a honey frame on a faint honey wash
+  filledWash: '#FCF6EB',
+  // A translucent honey wash, for the circle of a note about something filled in
+  mustardWash: 'rgba(223, 167, 58, 0.28)',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
-  accentHover: '#9E3720',
-  accentPressed: '#88301C',
-  // Translucent fills, so they work on both background and surface
-  // Hover is a darker beige, pressed a darker one still. Nothing gets lighter.
-  hoverFill: '#F1E8D6',
-  pressedFill: '#EADFCB',
+  accentHover: '#516661',
+  accentPressed: '#485A56',
+  // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
+  hoverFill: '#EFF0EE',
+  pressedFill: '#ECEDEB',
+  // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
+  // sheet and its edge stays clear. Pressed is the page's hover
+  cardHoverFill: '#F8F9F7',
   // Light washes on the accent, for the buttons of a timer that is up (`Button inverse`), darker while hovered and pressed
-  onAccentWash: 'rgba(245, 237, 224, 0.16)',
-  onAccentWashHover: 'rgba(245, 237, 224, 0.24)',
-  onAccentWashPressed: 'rgba(245, 237, 224, 0.32)',
+  onAccentWash: 'rgba(255, 255, 255, 0.16)',
+  onAccentWashHover: 'rgba(255, 255, 255, 0.24)',
+  onAccentWashPressed: 'rgba(255, 255, 255, 0.32)',
   // A translucent accent wash, for the circle of an add button
-  accentWash: 'rgba(178, 63, 37, 0.16)',
+  accentWash: 'rgba(90, 113, 108, 0.16)',
+  // A step darker, while the selected tab's pill is hovered or pressed (pressing it goes back to the tab's start)
+  accentWashActive: 'rgba(90, 113, 108, 0.24)',
   // Dims the page behind a sheet
-  scrim: 'rgba(42, 29, 22, 0.4)',
+  scrim: 'rgba(31, 35, 34, 0.4)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
 export const fontFiles = {
-  PlayfairDisplay_600SemiBold,
-  SourceSans3_400Regular,
-  SourceSans3_500Medium,
-  SourceSans3_600SemiBold,
+  DMSans_600SemiBold,
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
 };
 
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
 export const fonts = {
-  display: 'PlayfairDisplay_600SemiBold',
-  body: 'SourceSans3_400Regular',
-  bodyMedium: 'SourceSans3_500Medium',
-  bodySemiBold: 'SourceSans3_600SemiBold',
+  display: 'DMSans_600SemiBold',
+  body: 'IBMPlexSans_400Regular',
+  // Button labels: at 600 a filled button reads too heavy, so buttons take the 500
+  bodyMedium: 'IBMPlexSans_500Medium',
+  bodySemiBold: 'IBMPlexSans_600SemiBold',
 } satisfies Record<string, keyof typeof fontFiles>;
 
 export const textStyles = {
-  title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.5, color: colors.text },
-  heading: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.text },
+  title: { fontFamily: fonts.display, fontSize: 33, lineHeight: 40, letterSpacing: -0.5, color: colors.text },
+  heading: { fontFamily: fonts.display, fontSize: 23, lineHeight: 32, color: colors.text },
   /** A small sans heading, for a block's title where a serif one would compete with the page title (an empty state). */
-  subheading: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 25, color: colors.text },
+  subheading: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 26, color: colors.text },
   // The title in the navigation bar, as the stack's own bar sets it (src/app/_layout.tsx)
-  barTitle: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: colors.text },
-  cardTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text },
+  barTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 27, color: colors.text },
+  cardTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 25, color: colors.text },
   eyebrow: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 17,
     letterSpacing: 1.7,
     textTransform: 'uppercase',
     color: colors.muted,
   },
-  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text },
-  bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 23, color: colors.text },
-  label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19, color: colors.text },
-  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text },
+  bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 24, color: colors.text },
+  label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.text },
+  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
-  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 33, color: colors.text },
-  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 39, color: colors.text },
-  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 22, color: colors.muted },
-  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 24, color: colors.muted },
+  cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 35, color: colors.text },
+  cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 41, color: colors.text },
+  cookLabel: { fontFamily: fonts.bodySemiBold, fontSize: 17, lineHeight: 23, color: colors.muted },
+  cookLabelLarge: { fontFamily: fonts.bodySemiBold, fontSize: 19, lineHeight: 25, color: colors.muted },
   // What a step uses, listed under it while cooking: smaller than the step, so the step stays the main thing
-  cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
-  cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 27, color: colors.text },
-  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.accent },
+  cookTake: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.text },
+  cookTakeLarge: { fontFamily: fonts.body, fontSize: 19, lineHeight: 28, color: colors.text },
+  error: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 22, color: colors.danger },
 } satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof textStyles;
@@ -131,60 +150,135 @@ export function titleGap(windowWidth: number): number {
 }
 
 /** Widest a page's content gets, the same on every page, so nothing shifts from one page to the next. */
-export const pageWidth = 960;
+export const pageWidth = 1120;
+/** Widest the content itself gets, inside its side room: `pageWidth` less a phone's `pagePadding` on each side. */
+export const contentWidth = pageWidth - 2 * pagePadding;
 
 /**
- * The floating tab bar and the add button. On a phone the bar spans the window, `side` in from its edges, with the add
- * button above it; from 640px it is only as wide as its tabs, starts on the content's left edge and has the add button
- * beside it.
+ * The room at a page's sides: `pagePadding` on a phone, more from 640px (a tablet, a computer), where a page has room
+ * to breathe. The content is never wider than `contentWidth`, so on a wide window the room is larger still.
+ */
+export function pageSide(windowWidth: number): number {
+  return windowWidth >= compactBelow ? spacing.xxl : pagePadding;
+}
+
+/**
+ * The room between the sheet's top edge and a tab page's first block: 12 on a phone, the page's side room from 640px, so
+ * the content is as far from the sheet's edge above as at its sides.
+ */
+export function sheetTopRoom(windowWidth: number): number {
+  return windowWidth >= compactBelow ? pageSide(windowWidth) : spacing.m;
+}
+
+/** How far in from the window's left (and right) a page's content starts: the line headings, fields and bars meet on. */
+export function contentEdge(windowWidth: number): number {
+  return Math.max((windowWidth - contentWidth) / 2, pageSide(windowWidth));
+}
+
+/**
+ * The tab bar and what floats above it. The bar is a flat row of icon tabs centered at the bottom of the window, on the
+ * page itself (no paper of its own), with a fade in the page's color behind it. On a phone the add button (a cookbook's)
+ * spans the window above it, `pagePadding` in from its edges; from 640px the add button sits at the top of the page.
  */
 export const floating = {
-  /** Height of the bar on a phone (icon above its label) and from 640px (label beside the icon), as it is at the top of a page. */
-  barHeight: 62,
-  barHeightWide: 56,
-  /** Height of a tab inside the bar, as it is at the top of a page and condensed while scrolling down. */
-  tabHeight: 51,
-  tabHeightWide: 44,
-  tabHeightCondensed: 35,
-  /** Room above and below the tabs inside the bar. */
-  barPadding: 5,
-  /** Height of a phone's add button, which sits above the bar. */
-  actionHeight: 40,
-  /** Room between the bar and the page's add button (above it on a phone, beside it from 640px). */
-  gap: 10,
+  /** Height of the row of tabs, at every width. */
+  barHeight: 46,
+  /** Each tab: as wide as this, as tall as the row, `tabGap` apart (closer in a window too narrow for it, `TabBar`). */
+  tabWidth: 64,
+  tabGap: 12,
+  /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
+  gap: 16,
+  /**
+   * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
+   * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
+   */
+  fade: 24,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
    * Room between the bar and a toast that rises above it. (On a phone the bar's sides are the page's own, `pagePadding`,
    * so it lines up with what the page shows.)
    */
-  toastGap: 12,
+  toastGap: 16,
   /** Room below the bar everywhere (plus the safe area). */
   bottom: 14,
   /**
-   * The one gap between the things at the bottom of a page with a `DockedLine`: the tab bar, the line, the chips over it,
-   * an Undo over those, and the page's last row (from its mark).
+   * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
+   * and the page's last row (from its mark). Between the tabs and the line is `gap`.
    */
   lineGap: 6,
   keyboardGap: 8,
-  /** Width of a docked line from 640px (on a phone it spans the window as the bar does). */
+  /** Width of a docked line from 640px (on a phone it spans the window less its sides). */
   lineWidth: 520,
 };
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
 export const controlHeight = 48;
 
+/**
+ * The back-to line at the top of a page deeper than a tab (`BackLine` in `Screen header`): where back leads, and once
+ * the page's title has gone under it, the page's name. Measured under the safe area. See docs/design/layout.md.
+ */
+export const backLine = {
+  /**
+   * Its row, as tall as a step can be pressed, in the middle of the bar the band grows into (52 / 64), so a step's
+   * pressed fill has as much room above as below once scrolled, and the row never moves: on a phone this far down…
+   */
+  top: 4,
+  /** …and from 640px. */
+  wideTop: 10,
+  row: 44,
+  /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
+  textBottom: 32,
+  /** Under the band: the title's line box on a phone… */
+  title: 8,
+  /** …and from 640px, so the title's letters are 18 / 20 under the line's. */
+  wideTitle: 10,
+  /** Or a recipe's photo, there instead of the title: on a phone… */
+  photo: 16,
+  /** …and from 640px. */
+  widePhoto: 18,
+  /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
+  trailFrom: 900,
+  /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
+  stepMax: 280,
+  /** How far under the title's line box its letters start (18 / 20 under the line's text, less `title` / `wideTitle`). */
+  titleInk: 10,
+  /**
+   * The large title fades out along at most this much scroll, ending where its letters meet the band (which grows
+   * toward them), so the band never cuts it. At rest they are close: the fade starts with the scroll there.
+   */
+  titleFade: 20,
+};
+
+/**
+ * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
+ */
+export const shrinkingTitle = {
+  /** Above and below the large title at rest: on a phone… */
+  pad: 32,
+  /** …and from 640px. */
+  widePad: 40,
+  /** The bar it shrinks into, under the status bar: on a phone… */
+  bar: 52,
+  /** …and from 640px. */
+  wideBar: 64,
+  /** Its size in that bar, the same as every other page's bar title. */
+  smallTitle: 20,
+};
+
 export const radius = {
   small: 12,
-  medium: 20,
-  large: 28,
+  medium: 18,
+  large: 26,
   pill: 999,
 };
 
 export const shadow = {
   raised: {
     shadowColor: colors.text,
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
@@ -192,7 +286,7 @@ export const shadow = {
   /** The tab bar, floating over the page: soft and wide, so it lifts off without a hard edge. */
   floatingBar: {
     shadowColor: colors.text,
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.13,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
@@ -200,15 +294,18 @@ export const shadow = {
   /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
   sheet: {
     shadowColor: colors.text,
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.15,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
   },
-  /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
+  /**
+   * A timer's chip above the tab bar: a small dark pill lifted off the page. Also what a eucalyptus button floating there
+   * has (`Button floating`, the plus beside a docked line): a dark fill swallows a softer shadow.
+   */
   chip: {
     shadowColor: colors.text,
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.24,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
@@ -216,7 +313,7 @@ export const shadow = {
   /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
   floatingAction: {
     shadowColor: colors.text,
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.11,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
@@ -224,7 +321,7 @@ export const shadow = {
   /** The knob of a switch: a hairline of depth, no more. */
   thumb: {
     shadowColor: colors.text,
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.28,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,
@@ -265,3 +362,5 @@ export const motion = {
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;
+/** Beside the title (from 900px) the cover is as tall as the text next to it, but never lower than this. */
+export const coverBesideMin = 160;

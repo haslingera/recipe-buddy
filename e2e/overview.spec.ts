@@ -14,13 +14,24 @@ test('search finds recipes by title and ingredient, and says when nothing matche
   await expect(page.getByText('Lemon pasta')).toHaveCount(0);
 
   await search.fill('lemn');
-  await expect(page.getByText('No recipes match “lemn”')).toBeVisible();
+  await expect(page.getByText('No recipes for “lemn”')).toBeVisible();
+  await expect(page.getByText('Try another word.')).toBeVisible();
   await expect(page.getByText(curry.title)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Clear search' }).first().click();
   await expect(search).toHaveValue('');
   await expect(page.getByText(curry.title)).toBeVisible();
   await expect(page.getByText('Lemon pasta')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('with no recipes yet, the empty state has no button of its own: the page\'s add button adds the first one', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.getByText('No recipes yet')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add recipe' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add recipe' }).click();
+  await expect(page).toHaveURL(/\/add/);
   expect(errors).toEqual([]);
 });
 
@@ -111,5 +122,51 @@ test('a cookbook gathers recipes picked from its sheet', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Lemon pasta' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Cookbooks' }).click();
   await expect(page.getByText('1 recipe').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// On a phone the search is the line at the bottom and its plus adds; on a computer a field under the title, the add
+// button by the title
+test('the cookbooks can be searched by name, at every width', async ({ page }) => {
+  const errors = collectErrors(page);
+  // A cookbook's name, as a row of the list: the link the row is. Its page's titles can still be there as the tab comes
+  // back (the large one, and from 640px the small copy in the bar, which is no heading)
+  const row = (name: string) => page.getByRole('link').filter({ has: page.getByText(name, { exact: true }) });
+  await page.goto('/cookbooks');
+  for (const name of ['Weeknight dinners', 'Sunday baking']) {
+    await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+    await page.getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page).toHaveURL(/\/cookbook\//);
+    await page.getByRole('tab', { name: 'Cookbooks' }).click();
+    await expect(row(name)).toBeVisible();
+  }
+
+  const search = page.getByRole('searchbox', { name: 'Search cookbooks' });
+  await search.fill('bak');
+  await expect(row('Sunday baking')).toBeVisible();
+  await expect(row('Weeknight dinners')).toHaveCount(0);
+
+  await search.fill('xyz');
+  await expect(page.getByText('No cookbooks for “xyz”')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear search' }).last().click();
+  await expect(search).toHaveValue('');
+  await expect(row('Weeknight dinners')).toBeVisible();
+  await expect(row('Sunday baking')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Tab goes from one text field straight into the next', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('Weeknight dinners');
+  await page.keyboard.press('Tab');
+  // Not first onto the field's frame
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toBeFocused();
+  await page.keyboard.type('Quick ones');
+  await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toHaveValue('Quick ones');
   expect(errors).toEqual([]);
 });
