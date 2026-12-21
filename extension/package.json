@@ -1,0 +1,6 @@
+{
+  "name": "recipe-buddy-extension",
+  "description": "The browser extension; its version is what the stores show. Built by `npm run extension:build`.",
+  "version": "1.0.0",
+  "private": true
+}

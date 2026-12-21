@@ -8,7 +8,7 @@ const kitOnly = ['Pressable', 'TextInput', 'Text', 'Modal', 'Switch', 'Touchable
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'extension/dist/*'],
   },
   {
     files: ['src/**/*.{ts,tsx}'],

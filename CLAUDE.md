@@ -37,7 +37,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Cover photos | `docs/features/cover-photos.md` |
 | Cooking mode, servings, step ingredients, timers | `docs/features/cooking-mode.md` |
 | Import from a link or photos, the model on every import, links while offline | `docs/features/import.md` |
-| The browser extension: the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
+| The browser extension: its popup and build, the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |
 | Translations | `docs/features/translations.md` |
 | Notes and rating | `docs/features/notes-and-rating.md` |

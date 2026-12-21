@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
@@ -14,6 +14,8 @@ type Props = {
   /** An icon, for the inline line (the centred block takes a drawing). */
   icon?: Icon;
   title: string;
+  /** medium: a step lighter, where it stands beside other light titles (the browser extension's popup). */
+  titleWeight?: 'semibold' | 'medium';
   text?: string;
   /** A button that leads straight to filling the gap. */
   action?: { label: string; icon?: Icon; onPress: () => void; busy?: boolean };
@@ -31,7 +33,7 @@ type Props = {
  * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`), and its drawing is pinned where the
  * room says, the same on every tab, the words under it.
  */
-export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, text, action, inline = false }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false }: Props) {
   // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
   const room = usePageRoom();
   if (inline) {
@@ -59,7 +61,7 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
           <DrawingComponent />
         </View>
       ) : null}
-      <Text variant="subheading" style={styles.center}>
+      <Text variant="subheading" style={[styles.center, titleWeight === 'medium' && styles.mediumTitle]}>
         {title}
       </Text>
       {text ? (
@@ -100,6 +102,7 @@ const styles = StyleSheet.create({
   // A little more room under the drawing than between the words
   drawing: { marginBottom: spacing.m },
   center: { textAlign: 'center' },
+  mediumTitle: { fontFamily: fonts.bodyMedium },
   // Close under its title, in short lines
   text: { marginTop: spacing.xs, maxWidth: textWidth },
   action: { alignSelf: 'center', marginTop: spacing.l },

@@ -60,6 +60,7 @@
     "test": "node --test scripts/recipeImport.test.mjs scripts/dishDrawing.test.mjs",
     "e2e": "playwright test",
     "icons": "node scripts/icons.mjs",
+    "extension:build": "node --no-warnings scripts/extension/build.mjs",
     "ui:shoot": "node --no-warnings scripts/ui/shoot.mjs",
     "ui:motion": "node --no-warnings scripts/ui/motion.mjs",
     "ui:compare": "node --no-warnings scripts/ui/compare.mjs",

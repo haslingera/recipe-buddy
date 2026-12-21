@@ -6,13 +6,14 @@
 // Two weights, by size:
 // - Where the icon is big (iOS, Android's launcher and themed icons), it is the drawing itself: its lines (1.6 of the
 //   64-unit box, the face as heavy as the hat) and its small face.
-// - Where it is icon-sized (the notification icon, the favicon), it has the weight of the icon set (1.5 of 24) and the
+// - Where it is icon-sized (the notification icon, the favicon, the browser extension's), it has the weight of the icon set (1.5 of 24) and the
 //   bigger face of `ChefHatFaceIcon`, since the drawing's lines and face vanish there.
 // The honey is left out where the system draws one shape in its own color (Android's themed and notification icons).
 //
 // The hat takes 44/64 of the icon's square. On Android the launcher shows only the middle 72 of the adaptive icon's
 // 108dp, so there the hat is that share of the visible part.
 import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
@@ -44,10 +45,10 @@ const weights = {
 };
 
 /** The hat, as an SVG of `px` pixels. */
-function hat({ px, color, withHoney, weight }) {
+function hat({ px, color, withHoney, weight, box = withHoney ? opticalBox : outlineBox }) {
   const w = weights[weight];
   const fill = withHoney ? `<path d="${outline}" fill="${honey}" transform="translate(${shift} ${shift})"/>` : '';
-  return `<svg width="${px}" height="${px}" viewBox="${withHoney ? opticalBox : outlineBox}" fill="none"
+  return `<svg width="${px}" height="${px}" viewBox="${box}" fill="none"
     stroke-linecap="round" stroke-linejoin="round">${fill}
     <path d="${outline}${band}" stroke="${color}" stroke-width="${w.line}"/>
     <path d="${w.d}" stroke="${color}" stroke-width="${w.face}"/></svg>`;
@@ -55,16 +56,20 @@ function hat({ px, color, withHoney, weight }) {
 
 /**
  * One icon: a square of `size` with the hat at `share` of it, centered.
- * `background` null leaves it transparent; `radius` rounds the square (a share of the size).
+ * `background` null leaves it transparent; `radius` rounds the square (a share of the size). `box` places the hat
+ * otherwise than `hat` would; `margin` leaves room around the square.
  */
-function icon({ size, share, color = white, background = null, radius = 0, withHoney = false, weight = 'drawing' }) {
+function icon({ size, share, color = white, background = null, radius = 0, withHoney = false, weight = 'drawing', box: viewBox, margin = 0 }) {
   const box = size * share;
   const offset = (size - box) / 2;
   const fill = background
     ? `<rect width="${size}" height="${size}" rx="${size * radius}" fill="${background}"/>`
     : '';
-  const glyph = share ? hat({ px: box, color, withHoney, weight }).replace('<svg ', `<svg x="${offset}" y="${offset}" `) : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fill}${glyph}</svg>`;
+  const glyph = share ? hat({ px: box, color, withHoney, weight, box: viewBox }).replace('<svg ', `<svg x="${offset}" y="${offset}" `) : '';
+  // `margin` pixels on each side, in units of a drawing that is then that much smaller
+  const unit = size / (size - 2 * margin);
+  const view = `${-margin * unit} ${-margin * unit} ${size * unit} ${size * unit}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${view}">${fill}${glyph}</svg>`;
 }
 
 const hatShare = 44 / 64;
@@ -84,6 +89,18 @@ const targets = [
   { file: 'assets/favicon.png', size: 48, share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' },
 ];
 
+// The browser extension's icon (extension/icons): the favicon's drawing. In the toolbar it is the
+// lines alone, and the hat fills with honey (information from the app) on a page with a recipe. The stores want the
+// large one with room around it
+const extensionIcon = { share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' };
+targets.push(
+  ...[16, 32, 48].map((size) => ({ ...extensionIcon, file: `extension/icons/icon-${size}.png`, size })),
+  // The lines stay exactly where they are when the honey comes
+  ...[16, 32].map((size) => ({ ...extensionIcon, file: `extension/icons/icon-outline-${size}.png`, size, withHoney: false, box: opticalBox })),
+  { ...extensionIcon, file: 'extension/icons/icon-128.png', size: 128, margin: 16 },
+);
+
+mkdirSync(join(root, 'extension/icons'), { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
