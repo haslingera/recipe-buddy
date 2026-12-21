@@ -7,7 +7,10 @@ import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
+import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
+import { hasCopiedPicture } from '@/lib/copiedPicture';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
 import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
@@ -18,7 +21,10 @@ export default function AddRecipeScreen() {
   const { t } = useLanguage();
   // The way back, on the line at the page's top
   const trail = usePageTrail(t('add.title'));
-  const [choosing, setChoosing] = useState(false);
+  // The photo sheet, and whether a picture is copied to offer it (asked before it opens)
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
+  // Switched open, offering a copied picture, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('add').sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();
@@ -35,6 +41,21 @@ export default function AddRecipeScreen() {
   useEffect(() => {
     if (sharingPhotos) void takeSharedPhotos().then(tookPhotos);
   }, [sharingPhotos]);
+
+  async function choosePhotos() {
+    setPhotoError(null);
+    setChoosing({ copied: await hasCopiedPicture() });
+  }
+
+  function takePhotos(photos: { uri: string }[]) {
+    setPendingPhotos(photos);
+    // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
+    router.replace('/from-photo');
+  }
+
+  // On a computer Photo opens the photo import empty, where photos are added, pasted or dropped; a phone first asks
+  // camera, library or (while a picture is copied) paste
+  const hasTouch = useHasTouch();
 
   return (
     <Screen keyboardShouldPersistTaps="handled" header={{ steps: trail }} above={<PageHeader introduced title={t('add.title')} />}>
@@ -53,10 +74,7 @@ export default function AddRecipeScreen() {
               icon={CameraIcon}
               title={t('add.photoTitle')}
               description={t('add.photoDescription')}
-              onPress={() => {
-                setPhotoError(null);
-                setChoosing(true);
-              }}
+              onPress={hasTouch ? () => void choosePhotos() : () => router.replace('/from-photo')}
               accessory="chevron"
             />
           </ListGroup>
@@ -67,24 +85,12 @@ export default function AddRecipeScreen() {
           key={shared}
           copied
           shared={shared}
-          onTakePhotos={() => {
-            setPhotoError(null);
-            setChoosing(true);
-          }}
+          onTakePhotos={() => void choosePhotos()}
         />
       </View>
       <SheetPresence>
         {choosing ? (
-          <PagePhotoSheet
-            limit={maxPhotos}
-            onClose={() => setChoosing(false)}
-            onError={setPhotoError}
-            onPicked={(photos) => {
-              setPendingPhotos(photos);
-              // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
-              router.replace('/from-photo');
-            }}
-          />
+          <PagePhotoSheet limit={maxPhotos} copied={choosing.copied} onClose={() => setChoosing(null)} onError={setPhotoError} onPicked={takePhotos} />
         ) : null}
       </SheetPresence>
     </Screen>

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { controlHeight, spacing, titleGap } from '@/theme';
 
-import { LargeTitle, type TitleMenu } from './CollapsingTitle';
+import { FadeUnderLine, LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { Text } from './Text';
 import { useCompact, useWindowWidth } from './useCompact';
 
@@ -48,7 +48,8 @@ export function PageHeader({ title, titleMenu, forceShow, trailing, action, intr
       <View>
         <View style={[styles.header, styles.introduced]}>
           <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
-          {action}
+          {/* Fades out with the title under the back-to line, so the band never cuts it */}
+          {action ? <FadeUnderLine>{action}</FadeUnderLine> : null}
         </View>
         {line}
       </View>

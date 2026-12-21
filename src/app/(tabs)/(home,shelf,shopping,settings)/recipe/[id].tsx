@@ -1,8 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
+import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
@@ -10,7 +12,7 @@ import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { hasProgress, startOver, useCookingProgress } from '@/lib/cookingProgress';
@@ -20,6 +22,8 @@ import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
 import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
+
+import sampleDish from '../../../../../assets/samples/dish.jpg';
 
 export default function RecipeDetailScreen() {
   const compact = useCompact();
@@ -45,27 +49,31 @@ export default function RecipeDetailScreen() {
 
   useFocusEffect(load);
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
-  // The screen atlas can open it with a sheet open (see src/lib/atlas/frame.web.ts)
-  const { openForAtlas } = actions;
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
+  const knobs = useKnobs('recipe');
+  const { openSheet } = actions;
   useEffect(() => {
-    if (recipe) openForAtlas(recipe);
-  }, [recipe, openForAtlas]);
-  const photo = usePhotoUri(recipe?.imagePath ?? null);
+    if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as 'send' | 'delete' | 'cookbooks', recipe);
+  }, [recipe, knobs.sheet, openSheet]);
+  const storedPhoto = usePhotoUri(recipe?.imagePath ?? null);
+  const photo = knobs.photo === 'photo' && !recipe?.imagePath ? sampleDish : storedPhoto;
   // In the app's language: what is missing of it is translated the first time it is opened so
-  const { shown, state: shownState } = useShownRecipe(recipe);
-  // The atlas shows a recipe being translated, and one translated, as if it was written in the other language
-  const [atlasTranslation] = useState<'translating' | 'translated' | null>(() => (atlasScene('translating') ? 'translating' : atlasScene('translated') ? 'translated' : null));
-  const translationState = atlasTranslation ?? shownState;
+  const { shown: shownTranslated, state: shownState } = useShownRecipe(recipe);
+  // As the knobs switch it: only what is shown, never what is saved or translated
+  const shown = useMemo(() => (shownTranslated ? knobbedRecipe(shownTranslated, knobs, t) : shownTranslated), [shownTranslated, knobs, t]);
+  // Switched to being translated, or translated, as if it was written in the other language
+  const knobTranslation = (knobs.translation as 'translating' | 'translated' | undefined) ?? null;
+  const translationState = knobTranslation ?? shownState;
   // What is in it, worked out from the recipe as written (its lines' stamps), and said under the ingredients
   // Only where the person may change the recipe: storing it is a change, which in a collection they may only view
   // would come back as a copy of their own. A recipe in a collection not known yet waits for it
   const workedOn = recipe?.collectionId ? collections?.find((collection) => collection.id === recipe.collectionId) : null;
   const nutritionWorking = useNutrition(recipe && (!recipe.collectionId || (workedOn && canEdit(workedOn))) ? recipe : null);
-  // The atlas shows the made-up recipe as if its nutrition were still being worked out
-  const [atlasNutritionWorking] = useState(() => atlasScene('nutritionWorking'));
-  const nutrition = recipe && !atlasNutritionWorking ? shownNutrition(recipe) : null;
+  const knobNutrition = shown ? knobbedNutrition(shown, knobs) : undefined;
+  const nutrition = knobNutrition ? knobNutrition.shown : recipe ? shownNutrition(recipe) : null;
   // Each ingredient's calories, from the menu: only while the page is open, like cooking mode
-  const [perIngredient, setPerIngredient] = useState(() => atlasScene('nutritionPerIngredient'));
+  const [perIngredient, setPerIngredient] = useState(false);
+  useOnKnob(knobs.nutrition, (value) => setPerIngredient(value === 'perIngredient'));
 
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
@@ -81,12 +89,12 @@ export default function RecipeDetailScreen() {
   const timers = useTimers();
   // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
   const trail = usePageTrail((shown ?? recipe)?.title ?? null);
-  // The screen atlas can open it scrolled, the recipe's name in the line
-  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
+  // Holding one of its tags changes it on every recipe of the recipe's set (the `tag` knob holds the first)
+  const tagSheet = useTagSheet({ kept: true, of: recipe ?? undefined, knobs: { sheet: knobs.tag }, knobTag: language === 'de' ? 'vegetarisch' : 'vegetarian' });
 
   // While it loads, and once it is gone, the way back is there all the same
   if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
-  if (recipe === null)
+  if (recipe === null || knobs.page === 'gone')
     return (
       <Screen floating="bar" header={{ steps: trail }}>
         <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
@@ -118,7 +126,12 @@ export default function RecipeDetailScreen() {
       : []),
     ...actions.rowActions(recipe),
   ];
-  const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
+  // Small on the back-to line, like everything there; the default size beside the large title
+  const pageMenu = (startOpen?: boolean, size?: 'small') =>
+    menuActions.length ? <Menu key={knobs.menu ?? 'real'} label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} startOpen={startOpen} size={size} /> : null;
+  // The one in sight when the page opens is the one the `menu` knob opens (a new one, as a menu opens itself only as it mounts); from 640px the back-to line has a
+  // second one that only shows once the page has scrolled
+  const menu = pageMenu(knobs.menu === 'open', compact ? 'small' : undefined);
 
   return (
     <>
@@ -126,8 +139,8 @@ export default function RecipeDetailScreen() {
         recipe={shown ?? recipe}
         photo={photo}
         translation={
-          atlasTranslation
-            ? { state: atlasTranslation, from: language === 'de' ? 'en' : 'de' }
+          knobTranslation
+            ? { state: knobTranslation, from: language === 'de' ? 'en' : 'de' }
             : translationState !== 'own' && recipe.language
               ? { state: translationState, from: recipe.language }
               : null
@@ -135,11 +148,12 @@ export default function RecipeDetailScreen() {
         // The ticks and servings belong to the recipe as written, so a translation arriving keeps them
         version={version}
         progressKey={recipe.id}
-        nutrition={{ shown: nutrition, working: nutritionWorking || atlasNutritionWorking, perIngredient }}
+        nutrition={{ shown: nutrition, working: knobNutrition ? knobNutrition.working : nutritionWorking, perIngredient }}
+        knobs={knobs}
         mine={{ editable, onSave: saveMine }}
         // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
-        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : menu, startScrolled: atlasScrolled }}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedMenu: compact ? undefined : pageMenu(false, 'small'), startScrolled: knobs.scroll === 'scrolled' }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}
@@ -148,8 +162,11 @@ export default function RecipeDetailScreen() {
           name: cookbook.name,
           onPress: () => router.push(`/cookbook/${cookbook.id}`),
         }))}
+        onHoldTag={tagSheet.editable ? tagSheet.open : undefined}
+        otherToast={tagSheet.toast}
       />
       {actions.sheets}
+      {tagSheet.sheet}
     </>
   );
 }

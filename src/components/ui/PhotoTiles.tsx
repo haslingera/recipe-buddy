@@ -24,6 +24,10 @@ type Props = {
   addLabel: string;
   /** Tapping the add tile. Without it (or once `max` photos are there) there is no add tile. */
   onAdd?: () => void;
+  /** Tapping photo `index` (not its cross) opens it larger (`PhotoViewer`). */
+  onView?: (index: number) => void;
+  /** With `onView`: what tapping a photo does, for screen readers. */
+  viewHint?: string;
   /** Removing photo `index`. Without it the photos have no remove buttons (e.g. while they are being read). */
   onRemove?: (index: number) => void;
   /** At most this many photos; the add tile goes once they are there. */
@@ -44,7 +48,7 @@ const tileRatio = 3 / 4;
  * Photos of a recipe's pages in order, as upright tiles with their number and a remove button, then a tile to add
  * another. A third of the row each on a phone, a fixed size with more room. On the web image files can be dropped on them.
  */
-export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, onRemove, max, onDropFiles, dragOver = false }: Props) {
+export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, onView, viewHint, onRemove, max, onDropFiles, dragOver = false }: Props) {
   const compact = useCompact();
   const [rowWidth, setRowWidth] = useState(0);
   const frame = useRef<ComponentRef<typeof View>>(null);
@@ -58,7 +62,13 @@ export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, o
     <View ref={frame} style={styles.row} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {photos.map((photo, index) => (
         <View key={photo.key} style={[styles.tile, size]}>
-          <Photo fill source={photo.source} label={photoLabel(index + 1)} />
+          <Photo
+            fill
+            source={photo.source}
+            label={photoLabel(index + 1)}
+            onPress={onView && (() => onView(index))}
+            pressHint={viewHint}
+          />
           <View style={styles.number}>
             <Text variant="label">{index + 1}</Text>
           </View>
@@ -109,7 +119,8 @@ const styles = StyleSheet.create({
   add: {
     borderStyle: 'dashed',
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    // The page's own colour inside the dashes, like a place left free on it; hover and pressed darken it
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.s,

@@ -5,7 +5,7 @@ import { Screen, Text } from '@/components/ui';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasParam, setScenePath } from '@/lib/atlas/frame';
+import { atlasParam } from '@/lib/atlas/frame';
 import { ensureFixtures, importedRecipe, type AtlasData, type FixtureIds } from '@/lib/atlas/fixtures';
 import { findState } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
@@ -72,7 +72,10 @@ export default function AtlasFrameScreen() {
         if (kind === 'recipe') return until(async () => (await repository.list())[0]?.id ?? null, 10000);
         return (await repository.listCookbooks())[0]?.id ?? null;
       };
-      let path = state?.path ?? '/';
+      // Without a state, the page the dev panel shows (src/app/dev/inspect.tsx), unless it is one recipe or cookbook,
+      // which the made-up recipes don't have
+      const to = atlasParam('to');
+      let path = state?.path ?? (to && !/^\/(recipe\/(?!new)|cookbook\/)/.test(to) ? to : '/');
       for (const match of path.matchAll(/\{(recipe|cookbook):(\w+)\}/g)) {
         const [placeholder, kind, name] = match;
         const id = world ? await first(kind) : (kind === 'recipe' ? ids.recipes : ids.cookbooks)[name];
@@ -88,7 +91,6 @@ export default function AtlasFrameScreen() {
       }
       if (state?.photos) setPendingPhotos(await Promise.all(Array.from({ length: state.photos }, () => samplePhoto())));
 
-      setScenePath(path);
       // A server route (the test invite) is not a screen the router knows
       if (path.startsWith('/test-invite')) window.location.replace(testLoginKey() ? `${path}&key=${encodeURIComponent(testLoginKey() as string)}` : path);
       else router.replace(path as never);

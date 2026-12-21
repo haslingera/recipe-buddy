@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, motion, photoBannerHeight, radius, spacing } from '@/theme';
+import { colors, motion, photoBannerHeight, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useImageDrop } from './useFileDrop';
@@ -9,6 +9,7 @@ import { withTap } from './haptics';
 import { IconButton } from './IconButton';
 import { DownloadSimpleIcon, ImageSquareIcon, PencilSimpleIcon, XIcon } from './icons';
 import { instantPress, interaction } from './interaction';
+import { Keycap } from './Keycap';
 import { Photo } from './Photo';
 import { fillStyle } from './surface';
 import { Text } from './Text';
@@ -34,11 +35,22 @@ type Props = {
   dragOver?: boolean;
   /** Stretches to the height of its parent (which then needs a height of its own) instead of being a low banner. */
   fill?: boolean;
+  /** Tapping the photo itself (not its buttons) opens it larger (`PhotoViewer`). */
+  onView?: () => void;
+  /** With `onView`: what tapping the photo does, for screen readers. */
+  viewHint?: string;
+  /**
+   * A line under the empty field's circle saying what else it takes, e.g. "Drop or paste a photo", followed by the
+   * `shortcut` keycap. Only where there is a real keyboard; the line steps aside while a file is dragged over.
+   */
+  pasteHint?: string;
+  /** The keycap after `pasteHint`, e.g. "⌘V". */
+  shortcut?: string;
 };
 
 /**
- * The cover photo in a form: a dashed area to tap while empty, the photo with change and remove buttons once set. It is a
- * low full-width banner, or with `fill` as tall as its parent; either way the photo is cropped to fit it. On the web an
+ * The cover photo in a form: a dashed area to tap while empty, the photo with change and remove buttons once set (and,
+ * with `onView`, the photo itself opens larger). It is a low full-width banner, or with `fill` as tall as its parent; either way the photo is cropped to fit it. On the web an
  * image file can be dropped on it, empty or not.
  */
 export function PhotoField({
@@ -53,6 +65,10 @@ export function PhotoField({
   onDropFile,
   dragOver = false,
   fill = false,
+  onView,
+  viewHint,
+  pasteHint,
+  shortcut,
 }: Props) {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const dragging = useImageDrop(frame, onDropFile) || dragOver;
@@ -73,7 +89,7 @@ export function PhotoField({
         <View style={styles.filled}>
           {/* Comes a little closer while a new file hovers over it */}
           <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: drag.interpolate(range(1, 1.06)) }] }]}>
-            <Photo fill source={source} label={photoLabel} />
+            <Photo fill source={source} label={photoLabel} onPress={onView} pressHint={viewHint} />
           </Animated.View>
           <View style={styles.actions}>
             <IconButton floating icon={PencilSimpleIcon} label={changeLabel} onPress={onPick} />
@@ -81,7 +97,7 @@ export function PhotoField({
           </View>
         </View>
       )}
-      <DropStage empty={empty} dragging={dragging} drag={drag} spring={spring} bob={bob} label={dropLabel} />
+      <DropStage empty={empty} dragging={dragging} drag={drag} spring={spring} bob={bob} label={dropLabel} hint={pasteHint} shortcut={shortcut} />
     </View>
   );
 }
@@ -134,6 +150,8 @@ type StageProps = {
   spring: Animated.Value;
   bob: Animated.Value;
   label: string;
+  hint?: string;
+  shortcut?: string;
 };
 
 /**
@@ -142,8 +160,12 @@ type StageProps = {
  * sliding out as an arrow slides in, while the label rises into the room below. Over a photo the same circle comes in
  * on a veil that softens the picture.
  */
-function DropStage({ empty, dragging, drag, spring, bob, label }: StageProps) {
+function DropStage({ empty, dragging, drag, spring, bob, label, hint, shortcut }: StageProps) {
   const clamp = (inputRange: number[], outputRange: number[]) => drag.interpolate({ inputRange, outputRange, extrapolate: 'clamp' });
+  // With a hint line, the circle and the line are centred together: the circle sits half the line's room higher, and
+  // goes back to the middle while a file is over the field, where the drop label takes the room below it
+  const withHint = empty && hint !== undefined;
+  const shift = withHint ? clamp([0, 1], [-hintShift, 0]) : 0;
 
   return (
     <View pointerEvents="none" style={styles.stage}>
@@ -156,7 +178,10 @@ function DropStage({ empty, dragging, drag, spring, bob, label }: StageProps) {
         style={{
           // Over a photo there is no circle until a file arrives
           opacity: empty ? 1 : clamp([0, 0.5], [0, 1]),
-          transform: [{ translateY: spring.interpolate(range(0, -lift)) }, { scale: spring.interpolate(range(empty ? 1 : 0.6, grown)) }],
+          transform: [
+            { translateY: withHint ? Animated.add(spring.interpolate(range(0, -lift)), shift) : spring.interpolate(range(0, -lift)) },
+            { scale: spring.interpolate(range(empty ? 1 : 0.6, grown)) },
+          ],
         }}
       >
         <View style={styles.circle}>
@@ -175,6 +200,13 @@ function DropStage({ empty, dragging, drag, spring, bob, label }: StageProps) {
         </View>
       </Animated.View>
 
+      {withHint ? (
+        <Animated.View aria-hidden={dragging} style={[styles.hint, { opacity: clamp([0, 0.3], [1, 0]), transform: [{ translateY: shift }] }]}>
+          <Text variant="hint">{hint}</Text>
+          {shortcut ? <Keycap label={shortcut} /> : null}
+        </Animated.View>
+      ) : null}
+
       <Animated.View
         aria-hidden={!dragging}
         style={[styles.dropLabel, { opacity: clamp([0.35, 1], [0, 1]), transform: [{ translateY: spring.interpolate(range(10, 0)) }] }]}
@@ -191,6 +223,8 @@ const circleSize = 44;
 // While a file is over the field the circle grows by this much and rises by `lift`, making room for the label
 const grown = 1.15;
 const lift = 14;
+// Half of the hint line's room (its line of text and the gap above it), which the circle moves up to make
+const hintShift = (textStyles.hint.lineHeight + spacing.m) / 2;
 
 const styles = StyleSheet.create({
   banner: { width: '100%', height: photoBannerHeight },
@@ -202,7 +236,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    // The page's own colour inside the dashes, as the photo import's Add a page tile
+    backgroundColor: 'transparent',
   },
   filled: { flex: 1, borderRadius: radius.small, overflow: 'hidden', borderWidth: 1.5, borderColor: colors.border },
   actions: { position: 'absolute', right: spacing.m, bottom: spacing.m, flexDirection: 'row', gap: spacing.s },
@@ -220,6 +255,19 @@ const styles = StyleSheet.create({
   },
   circleFull: { backgroundColor: colors.accent, borderRadius: radius.pill },
   glyph: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  // Under the circle, a gap below it
+  hint: {
+    position: 'absolute',
+    left: spacing.m,
+    right: spacing.m,
+    top: '50%',
+    marginTop: circleSize / 2 + spacing.m,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.s,
+  },
   // Under the lifted, grown circle
   dropLabel: { position: 'absolute', left: spacing.m, right: spacing.m, top: '50%', marginTop: (circleSize * grown) / 2 - lift + spacing.s, alignItems: 'center' },
 });

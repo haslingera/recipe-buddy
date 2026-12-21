@@ -4,6 +4,6 @@
 /** Where to get the browser extension, for the line under the link field; null where it can't be installed. */
 export type ExtensionOffer = { browser: string; storeUrl: string };
 
-export function useExtensionOffer(): ExtensionOffer | null {
+export function useExtensionOffer(_shown = false): ExtensionOffer | null {
   return null;
 }

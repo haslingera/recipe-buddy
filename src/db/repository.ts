@@ -39,6 +39,13 @@ export type RecipeRepository = {
    * where it is in the list.
    */
   setNutrition: (id: string, basedOn: string, nutrition: Recipe['nutrition']) => Promise<boolean>;
+  /**
+   * Stores a recipe's tags after a tag was renamed, merged or deleted on every recipe (`changeTag` in
+   * `src/lib/tags.ts`), with its translations (the card follows the tags). Only if the recipe is still the version
+   * `basedOn`; answers whether it was stored. Like a translation, a change for sync that leaves the recipe where it is
+   * in the list: changing a tag isn't editing the recipe.
+   */
+  setTags: (id: string, basedOn: string, tags: string[], translations: Recipe['translations']) => Promise<boolean>;
   /** The cookbooks a recipe is in (replacing the ones it was in). */
   setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
   /** Every cookbook, by name. */
