@@ -6,7 +6,6 @@ import { backLine, colors, fonts, motion } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
-import { IconButton } from './IconButton';
 import { ArrowLeftIcon, CaretRightIcon } from './icons';
 import { Text } from './Text';
 import { Animated } from './animated';
@@ -34,8 +33,10 @@ type Props = {
 const rise = 6;
 // A small text button's side room: the line is pulled out by it, so the steps' text sits on the content's edge
 const stepPad = controlMetrics('small').padding;
-// The ⋯'s room around its icon, so the icon sits on the content's edge
-const trailingPull = (IconButton.size - IconButton.iconSize) / 2;
+// Everything on the line is the small size (`controlMetrics('small')`), its ⋯ too. The room around a small ⋯'s icon: the
+// line's end is pulled out by it, so the icon sits on the content's edge
+const small = controlMetrics('small');
+export const lineEndPull = (small.height - small.icon) / 2;
 
 /**
  * The line at the top of a page deeper than a tab, where its navigation bar was: where back leads, and the way there
@@ -136,5 +137,5 @@ const styles = StyleSheet.create({
   currentText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.text, paddingStart: stepPad, flexShrink: 1 },
   // As far after the name as the ⋯ is after the large title: its button 8px after the text, so its fill never covers it
   menu: { marginStart: 8, flexShrink: 0 },
-  trailing: { marginEnd: -trailingPull, flexDirection: 'row', alignItems: 'center' },
+  trailing: { marginEnd: -lineEndPull, flexDirection: 'row', alignItems: 'center' },
 });

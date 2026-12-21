@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { pageSide, pageTopPadding, spacing } from '@/theme';
 
+import { lineEndPull } from './BackLine';
 import { Button } from './Button';
 import { FadeUnderLine } from './CollapsingTitle';
 import { HeaderActions } from './HeaderActions';
@@ -204,7 +205,7 @@ export function selectionBarOptions<Restore extends { headerLeft?: BarSlot; head
 
 const styles = StyleSheet.create({
   lineCopy: { alignSelf: 'center' },
-  lineCopyLast: { marginEnd: (IconButton.size - IconButton.iconSize) / 2 },
+  lineCopyLast: { marginEnd: lineEndPull },
   top: { position: 'absolute' },
   selection: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
 });
