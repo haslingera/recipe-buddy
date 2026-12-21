@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 
 import { atlasScene } from './atlas/frame';
 import type { ExtensionOffer } from './browserExtension';
+import { showDevTools } from './devTools';
 
 export type { ExtensionOffer } from './browserExtension';
 
@@ -16,6 +17,16 @@ type Store = 'chrome' | 'edge';
  * leads nowhere would be worse than none.
  */
 const listings: Record<Store, { url: string; id: string } | null> = { chrome: null, edge: null };
+
+/**
+ * Whether the app takes a recipe from this extension to save without the form: once it is in a store, only the listed
+ * one (another extension could otherwise put recipes into the account), and any on previews and while developing, where
+ * it is loaded by hand under an id of its own.
+ */
+export function trustedExtension(id: string): boolean {
+  const listed = Object.values(listings).flatMap((listing) => (listing ? [listing.id] : []));
+  return showDevTools || !listed.length || listed.includes(id);
+}
 
 const installedKey = 'browserExtension.installed';
 

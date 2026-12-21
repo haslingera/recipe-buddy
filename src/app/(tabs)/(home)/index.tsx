@@ -35,6 +35,7 @@ import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
+import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
 import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -96,6 +97,10 @@ export default function RecipeListScreen() {
       (recipe, index) => matchesRecipe(recipe, words, filterTags) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words, filterTags)),
     );
   }, [translated, recipes, query, filterTags]);
+  // Saved from the browser extension and not opened since; the atlas shows the first two so
+  const storedUnchecked = useUncheckedRecipes();
+  const [atlasUnchecked] = useState(() => atlasScene('unchecked'));
+  const unchecked = atlasUnchecked ? ids.slice(0, 2) : storedUnchecked;
   // Links added without a connection, read once there is one
   // The atlas shows made-up links in each state, and the note that one was put on the list
   const [atlasQueued] = useState(() => atlasScene('queued'));
@@ -220,6 +225,7 @@ export default function RecipeListScreen() {
               ) : (
                 <RecipeRow
                   recipe={row.recipe}
+                  unchecked={unchecked.includes(row.recipe.id)}
                   addedBy={addedByName(row.recipe, collections, userId)}
                   addedByYou={addedByYou(row.recipe, collections, userId)}
                   onPress={() => (selected ? selection.toggle(row.recipe.id) : router.push(`/recipe/${row.recipe.id}`))}

@@ -1,15 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Divider, EmptyState, Photo, Skeleton, Text, TextLink } from '@/components/ui';
+import { Button, Divider, EmptyState, Notice, Photo, Skeleton, Text, TextLink } from '@/components/ui';
 import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
 import { colors, popupTitle, radius, spacing, textStyles } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
- * but its text can be read. blocked: a page the browser keeps closed to extensions.
+ * but its text can be read. blocked: a page the browser keeps closed to extensions. The others follow Save: saving, then
+ * saved (on the account) or local (signed out: in this browser only), or failed, offline or limit (the day's imports).
  */
-export type ExtensionPopupState = 'found' | 'reading' | 'none' | 'blocked';
+export type ExtensionPopupState = (typeof extensionPopupStates)[number];
+export const extensionPopupStates = ['found', 'reading', 'none', 'blocked', 'saving', 'saved', 'local', 'failed', 'offline', 'limit'] as const;
 
 const sheetWidth = 320;
 /** Flatter than the app's 4:3: Chrome gives a popup at most 600px, and the German one has to fit without scrolling. */
@@ -33,17 +35,18 @@ const nothing = () => {};
  */
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
   const { t } = useLanguage();
-  const hasRecipe = state === 'found' || state === 'reading';
+  const hasRecipe = state !== 'none' && state !== 'blocked';
+  const offers = state === 'found' || state === 'reading' || state === 'none';
   return (
     <View style={styles.frame}>
       <View style={styles.popup}>
         {hasRecipe ? (
-          <View testID={state === 'found' ? 'popup:photo' : undefined} style={styles.photo}>
+          <View testID={state === 'reading' ? undefined : 'popup:photo'} style={styles.photo}>
             <Photo source={null} label="" fill />
           </View>
         ) : null}
         <View style={styles.body}>
-          {state === 'found' ? (
+          {hasRecipe && state !== 'reading' ? (
             <View>
               <View testID="popup:title">
                 <Text variant="cardTitle" style={popupTitle}>
@@ -61,14 +64,33 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
             </View>
           ) : null}
           {hasRecipe ? <Divider tight /> : null}
-          {hasRecipe ? (
+          {state === 'found' || state === 'reading' ? (
             <View style={styles.action}>
               <View testID="popup:save">
                 <Button label={t(state === 'found' ? 'extension.save' : 'extension.reading')} busy={state === 'reading'} onPress={nothing} />
               </View>
+              {/* There while the page is read too, so nothing moves when the recipe is found */}
+              <View testID="popup:edit">
+                <Button variant="secondary" wide label={t('extension.edit')} disabled={state === 'reading'} onPress={nothing} />
+              </View>
+            </View>
+          ) : null}
+          {state === 'saving' ? (
+            <View style={styles.action}>
+              <Button label={t('extension.saving')} busy onPress={nothing} />
               <Text variant="hint" style={styles.center}>
-                {t('extension.saveHint')}
+                {t('extension.savingHint')}
               </Text>
+            </View>
+          ) : null}
+          {state === 'saved' || state === 'local' || state === 'failed' || state === 'offline' || state === 'limit' ? (
+            <View testID="popup:outcome">
+              <Outcome state={state} />
+            </View>
+          ) : null}
+          {state === 'failed' || state === 'offline' ? (
+            <View testID="popup:save">
+              <Button label={t('extension.failedAction')} onPress={nothing} />
             </View>
           ) : null}
           {state === 'none' ? (
@@ -87,7 +109,7 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
               <EmptyState drawing={SpillDrawing} title={t('extension.blockedTitle')} titleWeight="medium" text={t('extension.blockedText')} />
             </View>
           ) : null}
-          {state !== 'blocked' && !marking ? (
+          {offers && !marking ? (
             <View testID="popup:offer" style={styles.offer}>
               <Divider tight />
               <Text variant="hint">
@@ -96,8 +118,43 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
             </View>
           ) : null}
         </View>
+        {/* Over the photo too, so a bright one doesn't run into the frame */}
+        <View style={styles.outline} />
       </View>
     </View>
+  );
+}
+
+/** How the save turned out, in the buttons' place. */
+function Outcome({ state }: { state: 'saved' | 'local' | 'failed' | 'offline' | 'limit' }) {
+  const { t } = useLanguage();
+  if (state === 'saved') return <Notice outcome="done" title={t('extension.savedTitle')} text={<TextLink label={t('extension.savedAction')} onPress={nothing} />} />;
+  if (state === 'local')
+    return (
+      <Notice
+        outcome="done"
+        title={t('extension.localTitle')}
+        text={
+          <>
+            {t('extension.localText')} <TextLink label={t('extension.localAction')} onPress={nothing} />
+          </>
+        }
+      />
+    );
+  return (
+    <Notice
+      outcome="failed"
+      title={t('extension.failedTitle')}
+      text={
+        state === 'limit' ? (
+          <>
+            {t('extension.limitText')} <TextLink label={t('extension.limitAction')} onPress={nothing} />
+          </>
+        ) : (
+          t(state === 'offline' ? 'extension.offlineText' : 'extension.failedText')
+        )
+      }
+    />
   );
 }
 
@@ -106,6 +163,7 @@ const styles = StyleSheet.create({
   // every page of the app
   frame: { alignSelf: 'flex-start', padding: spacing.s, backgroundColor: colors.frame },
   popup: { width: sheetWidth, overflow: 'hidden', borderRadius: radius.large, backgroundColor: colors.background },
+  outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.large, pointerEvents: 'none' },
   body: { padding: spacing.l, gap: spacing.m },
   photo: { height: photoHeight },
   reading: { height: readingHeight, justifyContent: 'center' },

@@ -90,6 +90,7 @@ function AppStack() {
           back-to line (`Screen header`), with its title large on the frame under it, and hides this bar. `title` names
           the browser's tab */}
       <Stack.Screen name="add" options={{ title: t('add.title'), headerShown: false }} />
+      <Stack.Screen name="extension-save" options={{ title: t('extension.pageTitle'), headerShown: false }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerShown: false }} />
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerShown: false }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerShown: false }} />

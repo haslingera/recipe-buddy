@@ -18,6 +18,7 @@ import { useTimers } from '@/lib/timers';
 import { useGroceries } from '@/lib/useGroceries';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
+import { markChecked } from '@/lib/uncheckedRecipes';
 import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
 
@@ -44,6 +45,8 @@ export default function RecipeDetailScreen() {
   }, [repository, id]);
 
   useFocusEffect(load);
+  // Opened: the list no longer says "Not checked yet"
+  useEffect(() => markChecked(id), [id]);
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
   // The screen atlas can open it with a sheet open (see src/lib/atlas/frame.web.ts)
   const { openForAtlas } = actions;

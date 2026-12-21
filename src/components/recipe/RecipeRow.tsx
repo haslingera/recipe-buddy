@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 
-import { MediaRow, Photo, StarRating } from '@/components/ui';
+import { FilledMark, MediaRow, Photo, StarRating } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -17,6 +17,8 @@ type Props = {
   addedBy?: string | null;
   /** Added by the account itself, in a collection shared with others. */
   addedByYou?: boolean;
+  /** Saved from the browser extension without the review form, and not opened since. In place of its rating. */
+  unchecked?: boolean;
   onPress: () => void;
   /** Its "⋯" menu at the end of the row, shown on hover with a mouse. */
   menu?: ReactNode;
@@ -32,7 +34,7 @@ type Props = {
  * A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo; without
  * one, after a quiet drawing of the dish (docs/mocks/dish-drawings.html).
  */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
+export function RecipeRow({ recipe, place, addedBy, addedByYou = false, unchecked = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
   const { t } = useLanguage();
   const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
   const photo = givenPhoto ?? storedPhoto;
@@ -49,7 +51,7 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, onPress,
     <MediaRow
       title={recipe.title}
       description={meta}
-      descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
+      descriptionEnd={unchecked ? <FilledMark label={t('list.unchecked')} /> : recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
       media={
         recipe.imagePath || givenPhoto !== undefined ? (
           <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />

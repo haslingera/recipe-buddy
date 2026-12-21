@@ -2,12 +2,10 @@ import { useFonts } from 'expo-font';
 import { Redirect } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ExtensionPopup, type ExtensionPopupState } from '@/components/extension/ExtensionPopup';
+import { ExtensionPopup, extensionPopupStates } from '@/components/extension/ExtensionPopup';
 import { Text } from '@/components/ui';
 import { showDevTools } from '@/lib/devTools';
 import { colors, extensionFontFiles, spacing } from '@/theme';
-
-const states: ExtensionPopupState[] = ['found', 'reading', 'none', 'blocked'];
 
 /** The browser extension's popup in each state, where its build copies it from (`npm run extension:build`). */
 export default function ExtensionPopupsScreen() {
@@ -17,7 +15,7 @@ export default function ExtensionPopupsScreen() {
   if (!fontsLoaded) return null;
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.row}>
-      {states.map((state) => (
+      {extensionPopupStates.map((state) => (
         <View key={state} style={styles.state}>
           <Text variant="label">{state}</Text>
           <View testID={`extension-popup:${state}`}>
