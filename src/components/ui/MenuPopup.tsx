@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { motion } from '@/theme';
@@ -53,8 +53,7 @@ export function MenuPopup({ place, onClose, closeLabel, style, children }: Props
   // Each opening lays the rows out afresh (`key`), so the card is measured again even when it opens while still going
   const [lastOpen, setLastOpen] = useState(open);
   const [openings, setOpenings] = useState(0);
-  // Whether this opening has its height yet. Until then the card is unseen (its progress is 0 after it was first
-  // shown, and its fade 0 after it went), and its rows lay themselves out at their own height
+  // Whether this opening has its height yet: until then its rows lay themselves out at their own height
   const [measured, setMeasured] = useState(false);
   if (open !== lastOpen) {
     setLastOpen(open);
@@ -67,28 +66,46 @@ export function MenuPopup({ place, onClose, closeLabel, style, children }: Props
   const progress = useSharedValue(0);
   const shown = useSharedValue(1);
   const above = kept?.bottom !== undefined;
+  // Nothing to play out before it has ever opened: a closed menu on every row of a list starts no animation
+  const everOpened = useRef(false);
+  // An opening that waits for its height, to start the moment it has it
+  const waiting = useRef(false);
+
+  // As it opens, before its rows are laid out: whatever was playing stops (a fade out, when it opens again while still
+  // going), and the card waits folded and unseen (progress 0) for its height
+  useLayoutEffect(() => {
+    if (!open) return;
+    everOpened.current = true;
+    waiting.current = true;
+    cancelAnimation(shown);
+    progress.set(0);
+  }, [open, progress, shown]);
 
   useEffect(() => {
-    if (open) {
-      if (!measured) return;
-      shown.value = 1;
-      progress.value = 0;
-      progress.value = reduce ? 1 : withTiming(1, { duration: openTime, easing: openCurve });
-      return;
-    }
+    if (open || !everOpened.current) return;
+    waiting.current = false;
     // With reduced motion it is gone at once (below); otherwise it fades where it is, then leaves the screen
     if (reduce) {
-      progress.value = 0;
+      progress.set(0);
       return;
     }
-    shown.value = withTiming(0, { duration: motion.quick, easing: closeCurve }, (finished) => {
-      if (finished) scheduleOnRN(setKept, null);
-    });
-  }, [open, measured, reduce, progress, shown]);
+    shown.set(withTiming(0, { duration: motion.quick, easing: closeCurve }, (finished) => {
+      if (!finished) return;
+      // Gone: the next opening starts folded, whatever happens in between
+      progress.set(0);
+      scheduleOnRN(setKept, null);
+    }));
+  }, [open, reduce, progress, shown]);
 
+  // Its height, on each layout of its rows; the first of an opening starts the unfolding right there, without waiting
+  // for React to render again
   function measure(event: LayoutChangeEvent) {
-    full.value = event.nativeEvent.layout.height;
-    if (open && !measured) setMeasured(true);
+    full.set(event.nativeEvent.layout.height);
+    if (!open || !waiting.current) return;
+    waiting.current = false;
+    shown.set(1);
+    progress.set(reduce ? 1 : withTiming(1, { duration: openTime, easing: openCurve }));
+    setMeasured(true);
   }
 
   const cardStyle = useAnimatedStyle(() => ({

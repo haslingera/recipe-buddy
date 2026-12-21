@@ -30,8 +30,10 @@ export const menuCard = StyleSheet.create({
     borderColor: colors.border,
     ...shadow.raised,
   },
-  // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds
-  clip: { borderRadius: radius.medium, overflow: 'hidden' },
+  // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds.
+  // It takes the shape's elevation too: Android draws a view of higher elevation over its siblings whatever their order,
+  // so without it the white shape would cover the rows (with no background of its own it casts no second shadow)
+  clip: { borderRadius: radius.medium, overflow: 'hidden', elevation: shadow.raised.elevation },
   // The rows, inset from the card's edge (and its hairline)
   content: { padding: menuInset + StyleSheet.hairlineWidth },
   // A rounded row inside the card's corners: the card's radius less its inset
