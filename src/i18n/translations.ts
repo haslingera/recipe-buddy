@@ -660,9 +660,6 @@ const de = {
     showPerIngredient: 'Kalorien je Zutat zeigen',
     hidePerIngredient: 'Kalorien je Zutat ausblenden',
     kcal: '%{kcal}\u00a0kcal',
-    total: '%{kcal}\u00a0kcal für %{count} Portionen',
-    totalOne: '%{kcal}\u00a0kcal für 1 Portion',
-    totalWhole: '%{kcal}\u00a0kcal für das ganze Rezept',
   },
   detail: {
     addedBy: 'Hinzugefügt von %{name}',
@@ -1693,9 +1690,6 @@ const en: Translations = {
     showPerIngredient: 'Show calories per ingredient',
     hidePerIngredient: 'Hide calories per ingredient',
     kcal: '%{kcal}\u00a0kcal',
-    total: '%{kcal}\u00a0kcal for %{count} servings',
-    totalOne: '%{kcal}\u00a0kcal for 1 serving',
-    totalWhole: '%{kcal}\u00a0kcal for the whole recipe',
   },
   detail: {
     addedBy: 'Added by %{name}',

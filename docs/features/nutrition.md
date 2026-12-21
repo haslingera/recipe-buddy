@@ -41,12 +41,8 @@ A recipe someone sent (`/sent/[token]`) shows what it carries and never asks. Th
 
 ## Calories per ingredient
 
-For an estimate (a website's figures have no values per line), the recipe page's ⋯ menu has "Show calories per ingredient" in its first group, with what changes the page in front of you (after "Start over" while cooking has begun; Solar's Fire icon). It is kept only while the page is open, like cooking mode, and the item then reads "Hide calories per ingredient". While on:
-
-- each ingredient row shows its calories at its end, in the hint style with figures of one width (`CheckRow detail`), for the servings shown: they change with the stepper like the amounts. A line that couldn't be weighed, or that rounds to 0 kcal (salt), shows none. The figures fade in and out (`motion.base`, at once with reduced motion); the label makes room for them;
-- a total closes the list, above the sentence: "1,240 kcal for 4 servings" ("… for 1 serving", or "… for the whole recipe" without servings), coming and going in a `Presence`. The sentence moves a line's gap below it.
-
-The sentence itself stays per serving.
+For an estimate (a website's figures have no values per line), the recipe page's ⋯ menu has "Show calories per ingredient" in its first group, with what changes the page in front of you (after "Start over" while cooking has begun; Solar's Fire icon). It is kept only while the page is open, like cooking mode, and the item then reads "Hide calories per ingredient". While on, each ingredient row shows its calories at its end, in the hint style with figures of one width (`CheckRow detail`), for the servings shown: they change with the stepper like the amounts. A line that couldn't be weighed, or that rounds to 0 kcal (salt), shows none. The figures fade in and out (`motion.base`, at once with reduced motion); the label makes room for them.
+There is no total: the sentence stays as it is, per serving, and says enough.
 
 ## Screen atlas
 
