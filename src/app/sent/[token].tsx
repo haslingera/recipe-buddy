@@ -7,6 +7,7 @@ import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { Button, EmptyState, FeatureBand, haptics, Notice, PageHeader, Screen, Sheet, Text, TextLink, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { ChefHatIcon, DownloadSimpleIcon, LinkIcon, ShareIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { EmptyEnvelopeDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -34,6 +35,8 @@ export default function SentRecipeScreen() {
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const [sent, setSent] = useState<SentRecipe | null | undefined>(undefined);
+  // The way back, on the line at the page's top (a sent recipe is opened from a link: to the recipes)
+  const trail = usePageTrail(sent?.recipe.title ?? t('send.pageTitle'));
   const [problem, setProblem] = useState<'offline' | 'failed' | null>(null);
   // Set once the sender has stopped the link
   const [stoppedBy, setStoppedBy] = useState<string | null>(null);
@@ -125,9 +128,8 @@ export default function SentRecipeScreen() {
 
   if (problem || sent === null || stoppedBy) {
     return (
-      <Screen>
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('send.pageTitle')} />}>
         <Stack.Screen options={{ title: t('send.pageTitle') }} />
-        <PageHeader title={t('send.pageTitle')} />
         {problem ? (
           <EmptyState
             drawing={SpillDrawing}
@@ -153,11 +155,10 @@ export default function SentRecipeScreen() {
   // Right after saving, a newcomer is led on to their next recipe
   if (savedId && newcomer) {
     return (
-      <Screen>
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('tryIt.savedTitle', { title })} />}>
         <Stack.Screen options={{ title: t('tryIt.savedTitle', { title }) }} />
         <View style={styles.blocks}>
           <View style={styles.heading}>
-            <PageHeader title={t('tryIt.savedTitle', { title })} forceShow />
             <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => openInTabs(`/recipe/${savedId}`)} />
           </View>
           <View style={styles.heading}>
@@ -196,6 +197,7 @@ export default function SentRecipeScreen() {
     <>
       <Stack.Screen options={{ title: '' }} />
       <RecipeView
+        header={{ steps: trail }}
         recipe={sent.recipe}
         photo={sent.photo}
         nutrition={{ shown: shownNutrition(sent.recipe), working: false }}

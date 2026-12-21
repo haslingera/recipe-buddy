@@ -73,7 +73,8 @@ ${target === 'de' ? `- German recipe style: instructions in the infinitive, as G
 - "known", where given, holds texts of the recipe whose translation is settled already (text as written → its
   translation): use exactly that translation for each of them, and translate the other texts so they fit it in
   wording and terms. These are what the person wrote before; never improve them.
-- Keep every amount, time, temperature and number exactly as written. Write in normal casing.
+- Keep every amount, size, unit, time, temperature and number exactly as written, and never convert one ("(28 oz)" stays
+  "(28 oz)", never "(800 g)"). Write in normal casing.
 - Ingredient names as they would be written inside a sentence, not as a heading: in English in lower case ("olive oil",
   "flat-leaf parsley") but for proper names ("Dijon mustard"); in German nouns with a capital and everything else not
   ("kleine gelbe Zwiebeln", "glatte Petersilie").`;

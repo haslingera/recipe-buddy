@@ -1,27 +1,64 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
 import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
+import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
+import { hasCopiedPicture } from '@/lib/copiedPicture';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
+import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
 
 // The link and photo imports run on our server (src/app/import+api.ts, import-photos+api.ts). The web app is served from
 // there; the iOS and Android apps reach it through the expo-router `origin` in app.json.
 export default function AddRecipeScreen() {
   const { t } = useLanguage();
-  const [choosing, setChoosing] = useState(false);
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('add.title'));
+  // The photo sheet, and whether a picture is copied to offer it (asked before it opens)
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
+  // Switched open, offering a copied picture, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('add').sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();
+  // Images shared to the app (Chrome's long screenshot of a recipe page) go to the photo import, read at once
+  const [sharingPhotos] = useState(() => (shared ? sharedPhotos(shared) : false));
+  const tookPhotos = useEffectEvent((uris: string[]) => {
+    if (uris.length === 0) {
+      setPhotoError(t('importPhoto.errorUnreadable'));
+      return;
+    }
+    setPendingPhotos(uris.map((uri) => ({ uri })));
+    router.replace('/from-photo?read=1');
+  });
+  useEffect(() => {
+    if (sharingPhotos) void takeSharedPhotos().then(tookPhotos);
+  }, [sharingPhotos]);
+
+  async function choosePhotos() {
+    setPhotoError(null);
+    setChoosing({ copied: await hasCopiedPicture() });
+  }
+
+  function takePhotos(photos: { uri: string }[]) {
+    setPendingPhotos(photos);
+    // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
+    router.replace('/from-photo');
+  }
+
+  // On a computer Photo opens the photo import empty, where photos are added, pasted or dropped; a phone first asks
+  // camera, library or (while a picture is copied) paste
+  const hasTouch = useHasTouch();
 
   return (
-    <Screen keyboardShouldPersistTaps="handled">
-      <PageHeader title={t('add.title')} />
+    <Screen keyboardShouldPersistTaps="handled" header={{ steps: trail }} above={<PageHeader introduced title={t('add.title')} />}>
       {/* Writing it yourself and the photo first, then "or" and the link to paste and import right here */}
       <View style={styles.blocks}>
         <View style={styles.rows}>
@@ -37,30 +74,23 @@ export default function AddRecipeScreen() {
               icon={CameraIcon}
               title={t('add.photoTitle')}
               description={t('add.photoDescription')}
-              onPress={() => {
-                setPhotoError(null);
-                setChoosing(true);
-              }}
+              onPress={hasTouch ? () => void choosePhotos() : () => router.replace('/from-photo')}
               accessory="chevron"
             />
           </ListGroup>
           {photoError ? <Text variant="error">{photoError}</Text> : null}
         </View>
         <Divider label={t('add.or')} />
-        <LinkImportField key={shared} copied shared={shared} />
+        <LinkImportField
+          key={shared}
+          copied
+          shared={shared}
+          onTakePhotos={() => void choosePhotos()}
+        />
       </View>
       <SheetPresence>
         {choosing ? (
-          <PagePhotoSheet
-            limit={maxPhotos}
-            onClose={() => setChoosing(false)}
-            onError={setPhotoError}
-            onPicked={(photos) => {
-              setPendingPhotos(photos);
-              // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
-              router.replace('/from-photo');
-            }}
-          />
+          <PagePhotoSheet limit={maxPhotos} copied={choosing.copied} onClose={() => setChoosing(null)} onError={setPhotoError} onPicked={takePhotos} />
         ) : null}
       </SheetPresence>
     </Screen>

@@ -96,7 +96,7 @@ li{margin:4px 0}
 <figure><div class="phone w768" id="recipe.bare-768"></div><figcaption><b>recipe.bare-768</b> · across the page the cover keeps the photo's banner height (280); the drawing stays 128, so the band reads as a page with a spot illustration, not a stretched picture.</figcaption></figure>
 </div>
 <div class="frames" style="margin-top:28px">
-<figure><div class="phone w1280" id="recipe.bare-1280"></div><figcaption><b>recipe.bare-1280</b> · from 900px beside the text, in the ingredients' column, as tall as the text (at least 160): drawing 96.</figcaption></figure>
+<figure><div class="phone w1280" id="recipe.bare-1280"></div><figcaption><b>recipe.bare-1280</b> · from 900px beside the text, in the ingredients' column, at least 4:3 of it like a photo (taller only where the text is): drawing 96.</figcaption></figure>
 </div>
 
 <h2>3 · How a recipe gets its drawing</h2>
@@ -290,7 +290,7 @@ recipe('recipe.fallback-390',{t:'Overnight oats',facts:'5 min prep'});
 // 768: across the page, banner 704x280
 $$('recipe.bare-768').innerHTML=`<div style="position:absolute;left:32px;top:18px;font-size:24px">←</div><div style="padding:80px 32px 0"><div class="cover" style="height:280px">${svgC(A.bread,128,2.4)}</div><div class="bigtitle" style="margin-top:20px">Warm up bakery bread <span style="font-size:18px;font-weight:700;vertical-align:middle;margin-left:10px">···</span></div>${stars(0)}<div class="facts" style="margin-top:10px">In <b>Weeknight dinners</b></div></div><div class="sheet" style="top:560px;padding:32px">${lower(false)}</div>`+tabs;
 // 1280: beside the text
-$$('recipe.bare-1280').innerHTML=`<div style="position:absolute;left:180px;top:20px;font-size:24px">←</div><div style="position:absolute;left:180px;top:88px;display:grid;grid-template-columns:285px 1fr;gap:32px;width:920px"><div class="cover" style="height:160px">${svgC(A.bread,96,2.4)}</div><div style="padding-top:8px"><div class="bigtitle">Warm up bakery bread <span style="font-size:18px;font-weight:700;vertical-align:middle;margin-left:12px">···</span></div>${stars(0)}<div class="facts" style="margin-top:12px">In <b>Weeknight dinners</b></div></div></div><div class="sheet" style="top:290px;padding:40px 0"><div style="width:920px;margin:0 auto;display:grid;grid-template-columns:285px 1fr;gap:32px"><div>${lower(false).split('<div class="hr"></div>')[0]}</div><div>${lower(false).split('<div class="hr"></div>')[1]}</div></div></div>`+tabs;
+$$('recipe.bare-1280').innerHTML=`<div style="position:absolute;left:180px;top:20px;font-size:24px">←</div><div style="position:absolute;left:180px;top:88px;display:grid;grid-template-columns:285px 1fr;gap:32px;width:920px"><div class="cover" style="height:214px">${svgC(A.bread,96,2.4)}</div><div style="padding-top:8px"><div class="bigtitle">Warm up bakery bread <span style="font-size:18px;font-weight:700;vertical-align:middle;margin-left:12px">···</span></div>${stars(0)}<div class="facts" style="margin-top:12px">In <b>Weeknight dinners</b></div></div></div><div class="sheet" style="top:290px;padding:40px 0"><div style="width:920px;margin:0 auto;display:grid;grid-template-columns:285px 1fr;gap:32px"><div>${lower(false).split('<div class="hr"></div>')[0]}</div><div>${lower(false).split('<div class="hr"></div>')[1]}</div></div></div>`+tabs;
 // set
 $$('set').innerHTML=K.map(([k,name])=>`<div><div class="pair cross">${svgC(A[k],72,2.4)}</div><div class="pair"><div class="mini">${tileIcon(k)}</div></div>${esc(name)}</div>`).join('');
 // try

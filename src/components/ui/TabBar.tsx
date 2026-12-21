@@ -28,6 +28,7 @@ import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { useToggleValue } from './useToggleValue';
+import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
 
 export type Tab = {
@@ -88,7 +89,7 @@ const rowBottom = floating.barHeight + floating.gap;
  * the page's color behind it that is whole behind the tabs and eases out above them, so the page scrolls on behind
  * without an edge. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
- * moves nothing.
+ * moves nothing: the icon is filled and the pill is there at once.
  *
  * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
@@ -186,6 +187,10 @@ export function TabBar({
   const reach = useGlide(whole, still || switching);
   const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
+  // The tabs are `tabGap` apart, closer where the window is too narrow for that: never closer to its edges than to each other
+  const windowWidth = useWindowWidth();
+  const gap = tabGapFor(windowWidth, tabs.length);
+
   const bar = actions ? (
     <View accessibilityRole="toolbar" style={[styles.bar, compact && styles.actionsCompact]}>
       {actions.map((action) => (
@@ -193,7 +198,7 @@ export function TabBar({
       ))}
     </View>
   ) : (
-    <View accessibilityRole="tablist" style={styles.bar}>
+    <View accessibilityRole="tablist" style={[styles.bar, { gap }]}>
       {tabs.map((tab) => (
         <TabItem key={tab.key} tab={tab} on={tab.key === selected} tooltip={!compact} onSelect={onSelect} />
       ))}
@@ -325,13 +330,16 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       onBlur={() => setKeyFocus(false)}
       style={(state) => {
         const current = interaction(state);
-        // Hovering or pressing another tab is the kit's grey; the selected one's pill turns a step darker (pressing it
-        // goes back to the tab's start)
-        return [styles.tab, on ? (current ? styles.tabOnActive : styles.tabOn) : current && fillStyle(current)];
+        // Hovering or pressing another tab is the kit's grey; the selected one's pill (its own view behind the icon) turns
+        // a step darker (pressing it goes back to the tab's start)
+        return [styles.tab, !on && current && fillStyle(current)];
       }}
     >
       {(state) => (
         <>
+          {on ? (
+            <View pointerEvents="none" style={[styles.pill, interaction(state) ? styles.tabOnActive : styles.tabOn]} />
+          ) : null}
           {/* A count hangs off the icon's corner */}
           <View>
             <TabIcon size={icon} color={color} />
@@ -422,6 +430,15 @@ function AddSlot({
   );
 }
 
+/**
+ * How far apart `count` tabs are in a window `width` wide: `floating.tabGap`, or less where that doesn't fit with at least
+ * as much room at either end as between them.
+ */
+function tabGapFor(width: number, count: number): number {
+  const room = (width - count * floating.tabWidth) / (count + 1);
+  return Math.max(0, Math.min(floating.tabGap, Math.floor(room)));
+}
+
 const styles = StyleSheet.create({
   // The tabs: a flat row, centered, no paper of its own
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: floating.tabGap },
@@ -455,6 +472,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scrimHeight },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.accentWash },
   tabOnActive: { backgroundColor: colors.accentWashActive },
   tabBox: { flex: 1 },

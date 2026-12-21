@@ -1,10 +1,15 @@
 // Fetching a recipe page and getting its text. Runs on the server only (the import API route), never in the app.
 import { decodeEntities, plainText } from './jsonLd';
+import { maxPageBytes } from './trimPage';
+
+export { maxPageBytes };
 
 /** Why an import failed. The app shows a message for each. */
 export type ImportError =
   | 'invalid_url'
   | 'unreachable'
+  /** The site turns away apps and servers (a bot blocker such as DataDome or Cloudflare's challenge) */
+  | 'blocked'
   | 'not_html'
   | 'no_recipe'
   | 'unavailable'
@@ -15,7 +20,6 @@ export type ImportError =
   /** Today's model imports are used up for this visitor (importLimit.ts) */
   | 'limit';
 
-const maxPageBytes = 2 * 1024 * 1024;
 const fetchTimeoutMs = 10_000;
 
 /** An http(s) address of a public site, or null. Keeps the import from being pointed at addresses inside a network. */
@@ -35,6 +39,16 @@ export function publicUrl(input: string): URL | null {
   return url;
 }
 
+/**
+ * A site that refuses to show its page to anything but a person's browser: 401 or 403, or the answer of a bot blocker
+ * (DataDome, Cloudflare's challenge) whatever its status. NYT Cooking is one (DataDome, 403).
+ */
+export function blockedResponse(response: Pick<Response, 'status' | 'headers'>): boolean {
+  if (response.status === 401 || response.status === 403) return true;
+  const server = (response.headers.get('server') ?? '').toLowerCase();
+  return server === 'datadome' || response.headers.has('x-datadome') || response.headers.get('cf-mitigated') === 'challenge';
+}
+
 /** The page's HTML, read up to a size limit. Throws an `ImportError` string. */
 export async function fetchPage(url: URL): Promise<{ html: string; finalUrl: string }> {
   let response: Response;
@@ -47,6 +61,7 @@ export async function fetchPage(url: URL): Promise<{ html: string; finalUrl: str
   } catch {
     throw 'unreachable' satisfies ImportError;
   }
+  if (blockedResponse(response)) throw 'blocked' satisfies ImportError;
   if (!response.ok) throw 'unreachable' satisfies ImportError;
   const type = response.headers.get('content-type') ?? '';
   if (type && !/html|xml/i.test(type)) throw 'not_html' satisfies ImportError;

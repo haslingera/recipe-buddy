@@ -1,15 +1,16 @@
 // Every icon of the app: Solar (its "linear" style) by 480 Design, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-// Changed: only the icons used are copied here, with a slightly thicker line. The license asks for credit, which the
-// settings screen shows. Import icons from here only, so the set and its line width are chosen in one place; copy a new
-// one from the same set and style. The tabs' four also come filled (Solar's Bold style), for the selected tab only.
+// Only the icons used are copied here, as Solar draws them (lines 1.5 wide). The license asks for credit, which the
+// Credits screen shows. Import icons from here only; copy a new one from the same set and style, unchanged. Where an
+// icon is filled (the selected tab, a rated star), it is Solar's Bold style, never a line icon filled or outlined.
+// The one exception is `ChefHatFaceIcon`, the app's own hat (the empty overview's drawing), drawn in Solar's weight.
 import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 export type IconProps = { size?: number; color?: string };
 export type Icon = (props: IconProps) => ReactNode;
 
-/** Width of the lines, in units of the 24-unit box (Solar draws them 1.5 wide). */
-const line = 1.9;
+/** Width of the lines, in units of the 24-unit box: Solar's own. */
+const line = 1.5;
 
 function icon(shapes: ReactNode): Icon {
   return function SolarIcon({ size = 24, color }: IconProps) {
@@ -112,27 +113,34 @@ export const ChefHatIcon = icon(
   </>,
 );
 
-/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat, as in the app icon (there 1.0 to the hat's 1.5). */
-const faceLine = 1.3;
+/** Width of the face's lines in `ChefHatFaceIcon`: finer than the hat (1.0 to the hat's 1.5). */
+const faceLine = 1.0;
 
 /**
- * The chef hat with the app icon's quiet, happy face (closed, curved eyes and a small smile), as drawn by
- * `scripts/icons.mjs`. For the places where the hat stands for the app itself, such as the empty overview.
+ * The app's own chef hat with its quiet, happy face: not Solar's, but the empty overview's drawing (`ChefHatDrawing`
+ * in `drawings.tsx`: three round puffs and a short band) scaled into the 24-unit box (20 of 24, like Solar's icons),
+ * with Solar's 1.5 lines. The face is the app icon's at icon size, bigger than the drawing's, whose eyes would be dots
+ * at 24px. Lines only, never the honey: here it is something to press. For the places where the hat stands for the
+ * app itself: the cooking-mode switch. Approved in docs/mocks/app-icon.html; `scripts/icons.mjs` draws the same.
  */
 export const ChefHatFaceIcon = icon(
   <>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
-      <Path d="M5 14.584C3.2341 13.8124 2 12.0503 2 10C2 7.23858 4.23858 5 7 5C7.25052 5 7.49673 5.01842 7.73736 5.05399" />
-      <Path d="M19 14.584V18C19 19.8856 19 20.8284 18.4142 21.4142C17.8284 22 16.8856 22 15 22H9C7.11438 22 6.17157 22 5.58579 21.4142C5 20.8284 5 19.8856 5 18V14.584" />
-      <Path d="M16.2627 5.05399C16.5033 5.01842 16.7495 5 17.0001 5C19.7615 5 22.0001 7.23858 22.0001 10C22.0001 12.0503 20.766 13.8124 19.0001 14.584" />
-      <Path d="M16.5 7V6.5C16.5 5.99416 16.4165 5.50782 16.2626 5.05399C15.6604 3.27806 13.9794 2 12 2C10.0206 2 8.33962 3.27806 7.73736 5.05399C7.58346 5.50782 7.5 5.99416 7.5 6.5V7" />
-      <Path strokeLinejoin="round" d="M5 18H19" />
-    </G>
-    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={faceLine}>
-      <Path d="M8.4 11.4Q9.6 10.2 10.8 11.4" />
-      <Path d="M13.2 11.4Q14.4 10.2 15.6 11.4" />
-      <Path d="M10.2 13.9Q12 15.3 13.8 13.9" />
-    </G>
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={line}
+      d="M6.146 22V18.098a4.878 4.878 0 0 1-0.976-9.268 6.829 6.829 0 0 1 13.659 0 4.878 4.878 0 0 1-0.976 9.268V22zM6.146 19.073h11.707"
+    />
+    <Path
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={faceLine}
+      d="M8.39 14.195Q9.561 13.024 10.732 14.195M13.268 14.195Q14.439 13.024 15.61 14.195M10.195 16.146Q12 17.561 13.805 16.146"
+    />
   </>,
 );
 
@@ -249,6 +257,18 @@ export const DownloadSimpleIcon = icon(
   </>,
 );
 
+// Solar's "Clipboard Text": pasting a picture that was copied
+export const ClipboardTextIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M16 4.00171C18.175 4.01382 19.3529 4.11027 20.1213 4.87865C21 5.75733 21 7.17154 21 9.99997V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H9C6.17157 22 4.75736 22 3.87868 21.1213C3 20.2426 3 18.8284 3 16V9.99997C3 7.17154 3 5.75733 3.87868 4.87865C4.64706 4.11027 5.82497 4.01382 8 4.00171" />
+      <Path d="M7 14.5H15" />
+      <Path d="M7 18H12.5" />
+      <Path d="M9.5 6H14.5C15.3284 6 16 5.32843 16 4.5V3.5C16 2.67157 15.3284 2 14.5 2H9.5C8.67157 2 8 2.67157 8 3.5V4.5C8 5.32843 8.67157 6 9.5 6Z" />
+    </G>
+  </>,
+);
+
 export const ImageIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -350,6 +370,16 @@ export const SlidersHorizontalIcon = icon(
   </>,
 );
 
+export const TagIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M2.85574 7.39057L2.57231 8.61875C2.08083 10.7485 1.83509 11.8134 2.12264 12.816C2.41018 13.8186 3.18295 14.5914 4.72848 16.1369L6.55812 17.9665C9.24711 20.6555 10.5916 22 12.2623 22C13.933 22 15.2775 20.6555 17.9665 17.9665C20.6555 15.2775 22 13.933 22 12.2623C22 10.5916 20.6555 9.24711 17.9665 6.55812L16.1369 4.72848C14.5914 3.18295 13.8186 2.41018 12.816 2.12264C11.8134 1.83509 10.7485 2.08083 8.61875 2.57231L7.39057 2.85574C5.59881 3.26922 4.70292 3.47597 4.08944 4.08944C3.47597 4.70292 3.26922 5.59881 2.85574 7.39057Z" />
+      <Circle cx={8.607} cy={8.879} r={2} />
+      <Path d="M11.5413 18.4998L18.5203 11.5205" />
+    </G>
+  </>,
+);
+
 export const TrashIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -375,9 +405,9 @@ export const StarIcon = icon(
   <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />,
 );
 
-/** The same star filled, for a star that is part of a rating. */
+/** Solar "Star" (its Bold style): a star that is part of a rating. */
 export const StarFilledIcon = icon(
-  <Path fill="currentColor" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />,
+  <Path fill="currentColor" d="M9.15316 5.40838C10.4198 3.13613 11.0531 2 12 2C12.9469 2 13.5802 3.13612 14.8468 5.40837L15.1745 5.99623C15.5345 6.64193 15.7144 6.96479 15.9951 7.17781C16.2757 7.39083 16.6251 7.4699 17.3241 7.62805L17.9605 7.77203C20.4201 8.32856 21.65 8.60682 21.9426 9.54773C22.2352 10.4886 21.3968 11.4691 19.7199 13.4299L19.2861 13.9372C18.8096 14.4944 18.5713 14.773 18.4641 15.1177C18.357 15.4624 18.393 15.8341 18.465 16.5776L18.5306 17.2544C18.7841 19.8706 18.9109 21.1787 18.1449 21.7602C17.3788 22.3417 16.2273 21.8115 13.9243 20.7512L13.3285 20.4768C12.6741 20.1755 12.3469 20.0248 12 20.0248C11.6531 20.0248 11.3259 20.1755 10.6715 20.4768L10.0757 20.7512C7.77268 21.8115 6.62118 22.3417 5.85515 21.7602C5.08912 21.1787 5.21588 19.8706 5.4694 17.2544L5.53498 16.5776C5.60703 15.8341 5.64305 15.4624 5.53586 15.1177C5.42868 14.773 5.19043 14.4944 4.71392 13.9372L4.2801 13.4299C2.60325 11.4691 1.76482 10.4886 2.05742 9.54773C2.35002 8.60682 3.57986 8.32856 6.03954 7.77203L6.67589 7.62805C7.37485 7.4699 7.72433 7.39083 8.00494 7.17781C8.28555 6.96479 8.46553 6.64194 8.82547 5.99623L9.15316 5.40838Z" />,
 );
 
 export const UsersGroupIcon = icon(
@@ -470,7 +500,7 @@ export const RestartIcon = icon(
   </>,
 );
 
-// The selected tab shows its icon filled: the same icons in Solar's Bold style, as Solar draws them (only these four)
+// The selected tab shows its icon filled: the same icons in Solar's Bold style, as Solar draws them
 
 // Solar "fork-knife-bold" (its Bold style): the selected tab of Recipes
 export const ForkKnifeFilledIcon = icon(

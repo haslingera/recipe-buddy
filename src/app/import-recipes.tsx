@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Appear, Button, CheckRow, EmptyState, Field, FileDrop, haptics, PageHeader, ProgressBar, Screen, Text, TextLink, useCompact } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CardsDoneDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -28,6 +29,8 @@ const firstRows = 100;
  */
 export default function ImportRecipesScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('recipeFiles.title'));
   const compact = useCompact();
   const repository = useRecipeRepository();
   const account = useAccount();
@@ -89,8 +92,7 @@ export default function ImportRecipesScreen() {
 
   if (stage.name === 'done') {
     return (
-      <Screen>
-        <PageHeader title={t('recipeFiles.title')} />
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('recipeFiles.title')} />}>
         <Appear>
           <EmptyState
             drawing={CardsDoneDrawing}
@@ -105,8 +107,7 @@ export default function ImportRecipesScreen() {
 
   if (stage.name === 'importing') {
     return (
-      <Screen>
-        <PageHeader title={t('recipeFiles.title')} />
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('recipeFiles.title')} />}>
         <View style={styles.progress}>
           <Text variant="bodyStrong" accessibilityLiveRegion="polite">
             {t('recipeFiles.importing', { done: Math.min(stage.done + 1, stage.total), total: stage.total })}
@@ -130,8 +131,7 @@ export default function ImportRecipesScreen() {
       .join(' · ');
 
     return (
-      <Screen>
-        <PageHeader title={t('recipeFiles.title')} />
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('recipeFiles.title')} />}>
         <View style={styles.blocks}>
           <View style={styles.summary}>
             <View style={styles.summaryText}>
@@ -189,8 +189,7 @@ export default function ImportRecipesScreen() {
   }
 
   return (
-    <Screen>
-      <PageHeader title={t('recipeFiles.title')} />
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('recipeFiles.title')} />}>
       <View style={styles.blocks}>
         <Text>{t('recipeFiles.intro')}</Text>
         <Field label={t('recipeFiles.file')} error={stage.unreadable ? t('recipeFiles.noRecipes') : null}>

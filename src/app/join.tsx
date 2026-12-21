@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, ListGroup, ListRow, PageHeader, Screen, Text, TextLink } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -29,6 +30,8 @@ const sameTitle = (title: string) =>
 export default function JoinScreen() {
   const { collection: sharedId } = useLocalSearchParams<{ collection: string }>();
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('spaces.joinTitle'));
   const repository = useRecipeRepository();
   const { syncNow } = useSync();
   const { userId, collections } = useCollections();
@@ -79,7 +82,7 @@ export default function JoinScreen() {
 
   if (!data) {
     return (
-      <Screen>
+      <Screen header={{ steps: trail }}>
         <Stack.Screen options={{ title: t('spaces.joinTitle') }} />
         <Text variant="hint">{t('spaces.joinLoading')}</Text>
       </Screen>
@@ -128,9 +131,8 @@ export default function JoinScreen() {
   if (step === 'choose') {
     const allTicked = ticked.length === data.own.length;
     return (
-      <Screen>
+      <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('spaces.chooseTitle')} />}>
         <Stack.Screen options={{ title: t('spaces.chooseTitle') }} />
-        <PageHeader title={t('spaces.chooseTitle')} />
         <Text variant="hint">
           {t('spaces.chosenOf', { count: ticked.length, total: data.own.length })} ·{' '}
           <TextLink
@@ -163,10 +165,13 @@ export default function JoinScreen() {
   const count = data.own.length;
   const ownBooks = ownCookbooks.length;
   return (
-    <Screen>
+    <Screen
+      header={{ steps: trail }}
+      // The question on the frame, as a page's title
+      above={<PageHeader introduced title={count === 1 ? t('spaces.addYoursOne') : t('spaces.addYours', { count })} />}
+    >
       <Stack.Screen options={{ title: t('spaces.joinTitle') }} />
       <View style={styles.heading}>
-        <PageHeader title={count === 1 ? t('spaces.addYoursOne') : t('spaces.addYours', { count })} forceShow />
         <Text>
           {ownBooks === 1
             ? t('spaces.addYoursTextBookOne', { names: others })

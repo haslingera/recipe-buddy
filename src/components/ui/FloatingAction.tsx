@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 
 import { pageSide, pageTopPadding, spacing } from '@/theme';
 
-import { useBarCopy } from './BarCopy';
+import { lineEndPull } from './BackLine';
 import { Button } from './Button';
+import { FadeUnderLine } from './CollapsingTitle';
 import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
 import { IconButton } from './IconButton';
@@ -61,11 +62,12 @@ const titleAlign = 0;
 
 function TopAction({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
   const condensed = useFloatingCondensed();
-  // A small copy in the navigation bar once the title has scrolled away
-  useBarCopy({ label, onPress, icon });
   return (
     <TopPlace>
-      <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+      {/* Under a back-to line it fades out with the title, so the band never cuts it */}
+      <FadeUnderLine>
+        <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+      </FadeUnderLine>
     </TopPlace>
   );
 }
@@ -83,6 +85,17 @@ function TopPlace({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * From 640px, a small copy of a page's main button (its add button, a form's Save) at the end of its back-to line once
+ * the large title, and the button on its line with it, has scrolled under the line, so it stays in reach. The page puts
+ * it in its `Screen header`'s `joinedTrailing` (`Screen action` does this itself), which fades it in with the page's name.
+ */
+export function LineCopy({ label, onPress, icon, hint, busy, last }: { label: string; onPress: () => void; icon?: Icon; hint?: string; busy?: boolean; last?: boolean }) {
+  // Centred on the line, also beside the taller ⋯ (a fitted button aligns itself to the start). `last`: nothing after it,
+  // so it takes back the room the line pulls its end out by for a ⋯'s icon, and ends on the content's edge
+  return <Button fit size="small" icon={icon} label={label} hint={hint} onPress={onPress} busy={busy} disabled={busy} style={[styles.lineCopy, last && styles.lineCopyLast]} />;
+}
+
 export type SelectionProps = {
   /** Everything the list shows is selected: the first button then selects none. */
   allSelected: boolean;
@@ -91,8 +104,11 @@ export type SelectionProps = {
   selectAllLabel: string;
   selectNoneLabel: string;
   cancelLabel: string;
-  /** Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in place. */
-  placement?: 'floating' | 'inline';
+  /**
+   * Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in
+   * place (`inline`); on a phone a page's back-to line has the two as small text buttons at its end (`line`).
+   */
+  placement?: 'floating' | 'inline' | 'line';
 };
 
 /**
@@ -109,6 +125,13 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
     </View>
   );
   if (placement === 'inline') return controls;
+  if (placement === 'line')
+    return (
+      <View style={styles.selection}>
+        <Button variant="text" size="small" fit label={allSelected ? selectNoneLabel : selectAllLabel} onPress={onToggleAll} />
+        <Button variant="text" size="small" fit label={cancelLabel} onPress={onCancel} />
+      </View>
+    );
   if (compact) return null;
   return <TopPlace>{controls}</TopPlace>;
 }
@@ -181,6 +204,8 @@ export function selectionBarOptions<Restore extends { headerLeft?: BarSlot; head
 }
 
 const styles = StyleSheet.create({
+  lineCopy: { alignSelf: 'center' },
+  lineCopyLast: { marginEnd: lineEndPull },
   top: { position: 'absolute' },
   selection: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
 });

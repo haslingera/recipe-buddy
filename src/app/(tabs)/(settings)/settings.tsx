@@ -10,6 +10,7 @@ import { languageNames, languages, useLanguage, type LanguagePreference } from '
 import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
 import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
+import { useTagRecipes } from '@/lib/useTags';
 import { confirmDestructive } from '@/lib/confirm';
 import { useKnobs } from '@/lib/knobs';
 import { formatSyncedTime } from '@/lib/format';
@@ -181,6 +182,8 @@ function RecipesSection() {
   // Once a recipe was sent as a link, the list of them is here (stopped ones don't count as links)
   const { links: sent } = useSentLinks(account.status === 'signedIn');
   const sentCount = sent?.filter((link) => !link.stoppedAt).length ?? 0;
+  // The tags of the recipes shown, for the line under the Tags row
+  const tagCount = useTagRecipes({ shown: false }).tags?.length ?? 0;
 
   async function exportAll() {
     if (exporting.name === 'packing') return;
@@ -218,6 +221,12 @@ function RecipesSection() {
           description={t('settings.importRecipesHint')}
           accessory="chevron"
           onPress={() => router.push('/import-recipes')}
+        />
+        <ListRow
+          title={t('settings.tags')}
+          description={tagCount === 0 ? t('settings.tagsNone') : tagCount === 1 ? t('settings.tagsOne') : t('settings.tagsMany', { count: tagCount })}
+          accessory="chevron"
+          onPress={() => router.push('/tags')}
         />
         <ListRow
           title={t('settings.exportRecipes')}

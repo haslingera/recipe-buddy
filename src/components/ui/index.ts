@@ -3,6 +3,7 @@
 export { AddButton } from './AddButton';
 export { Appear, MotionUnseen, StillLayout, motionOverride, useLayoutReduceMotion, useReduceMotion } from './Appear';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
+export { BackLine, type BackStep } from './BackLine';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
@@ -20,7 +21,7 @@ export { FeatureBand } from './FeatureBand';
 export { Field } from './Field';
 export { FileDrop } from './FileDrop';
 export { FlowChart, type FlowBand, type FlowEdge, type FlowNode } from './FlowChart';
-export { FloatingAction, SelectionControls, selectionBarOptions, type SelectionProps } from './FloatingAction';
+export { FloatingAction, LineCopy, SelectionControls, selectionBarOptions, type SelectionProps } from './FloatingAction';
 export {
   useDockedAtBottom,
   useFloatingAside,
@@ -39,6 +40,7 @@ export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton, rowButtonGap } from './IconButton';
 export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
+export { usePastedImages, usePasteShortcut } from './usePastedImages';
 export { ListLine, lineCardStart, type ListLineRef } from './ListLine';
 export { Highlight } from './Highlight';
 export { IconFacts, type Fact } from './IconFacts';
@@ -91,3 +93,4 @@ export { useCompact, useWindowWidth } from './useCompact';
 export { useScreenVisit } from './useScreenVisit';
 export { DragHandle, useReorder } from './reorder';
 export { StepTimer, TimeLink, TimerChips, TimerRing, type TimeLinkState, type TimerChip } from './Timer';
+export { WebWindow } from './WebWindow';

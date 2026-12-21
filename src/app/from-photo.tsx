@@ -1,16 +1,19 @@
 import * as Crypto from 'expo-crypto';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
-import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence } from '@/components/ui';
+import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { hasCopiedPicture } from '@/lib/copiedPicture';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
-import { pagePhotosFromFiles } from '@/lib/pagePhotos';
+import { pagePhotosFromFiles, pickPagePhotos } from '@/lib/pagePhotos';
+import { canTakePhoto } from '@/lib/photoPicker';
 import { allTags } from '@/lib/tags';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
 import { spacing } from '@/theme';
@@ -25,33 +28,69 @@ const withKeys = (photos: { uri: string }[]): PagePhoto[] => photos.map(({ uri }
  */
 export default function FromPhotoScreen() {
   const { t } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('importPhoto.title'));
   const repository = useRecipeRepository();
   const compact = useCompact();
   const hasTouch = useHasTouch();
   const [photos, setPhotos] = useState<PagePhoto[]>(() => withKeys(readPendingPhotos()));
   useEffect(() => clearPendingPhotos, []);
-  const [choosing, setChoosing] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // The photo sheet, and whether a picture is copied to offer it (asked before it opens)
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
+  // Opened by images shared to the app (src/app/add.tsx): read at once, as a shared link is, so it starts busy
+  const { read: readNow } = useLocalSearchParams<{ read?: string }>();
+  const [busy, setBusy] = useState(readNow === '1');
   const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
   // Switched to reading, or to nothing found, from the dev panel or the screen atlas (src/lib/knobs.ts)
-  useOnKnob(useKnobs('fromPhoto').reading, (value) => {
+  const knobs = useKnobs('fromPhoto');
+  useOnKnob(knobs.reading, (value) => {
     setBusy(value === 'busy');
     setProblem(value === 'noRecipe' ? 'no_recipe_in_photo' : null);
   });
   const signedIn = useAccount().status === 'signedIn';
   const [pickError, setPickError] = useState<string | null>(null);
+  // Switched to a paste that found the page full
+  useOnKnob(knobs.pasted, (value) => setPickError(value === 'full' ? t('importPhoto.full', { n: maxPhotos }) : null));
 
   function add(picked: { uri: string }[]) {
     setProblem(null);
-    setPickError(null);
+    // More than fit (only pasting can bring them): the rest are left out, and the page says why
+    setPickError(photos.length + picked.length > maxPhotos ? t('importPhoto.full', { n: maxPhotos }) : null);
     setPhotos((current) => [...current, ...withKeys(picked)].slice(0, maxPhotos));
   }
+
+  function choose() {
+    // A browser with a mouse would offer only the library (no camera, no paste row): its file picker opens at once,
+    // straight from the press as the browser needs
+    if (Platform.OS === 'web' && !canTakePhoto) void pickAtOnce();
+    else void hasCopiedPicture().then((copied) => setChoosing({ copied }));
+  }
+
+  async function pickAtOnce() {
+    try {
+      const result = await pickPagePhotos('library', maxPhotos - photos.length);
+      if (result === 'denied') setPickError(t('form.photoDenied'));
+      else if (result !== 'cancelled') add(result);
+    } catch {
+      setPickError(t('form.photoFailed'));
+    }
+  }
+
+  // On a computer a pasted picture becomes the next page
+  const focused = useIsFocused();
+  const pasteShortcut = usePasteShortcut(t('form.pasteKey'));
+  usePastedImages((files) => add(pagePhotosFromFiles(files)), focused && choosing === null && !busy);
 
   async function read() {
     if (busy || photos.length === 0) return;
     setBusy(true);
     setProblem(null);
     setPickError(null);
+    await readPhotos();
+  }
+
+  /** Reads the photos; the page is already busy. */
+  async function readPhotos() {
     const result = await importFromPhotos(
       photos.map((photo) => photo.source),
       allTags(await repository.list()),
@@ -64,6 +103,11 @@ export default function FromPhotoScreen() {
     // In place of this page, so the saved recipe's back button leads to the list
     router.replace('/recipe/new?from=photo');
   }
+
+  const readShared = useEffectEvent(() => void readPhotos());
+  useEffect(() => {
+    if (readNow === '1') readShared();
+  }, [readNow]);
 
   // Nothing on the photos is a problem with the photos, so it shows beside their label; the rest under the button
   const fieldError = problem === 'no_recipe_in_photo' ? t('importPhoto.errorNoRecipe') : null;
@@ -85,12 +129,11 @@ export default function FromPhotoScreen() {
     : fieldError
       ? t('importPhoto.errorNoRecipeHint')
       : canDrop
-        ? `${t('importPhoto.hint')} ${t('importPhoto.dropHint')}`
+        ? `${t('importPhoto.hint')} ${pasteShortcut ? t('importPhoto.pasteHint', { key: pasteShortcut }) : t('importPhoto.dropHint')}`
         : t('importPhoto.hint');
 
   return (
-    <Screen>
-      <PageHeader title={t('importPhoto.title')} />
+    <Screen header={{ steps: trail }} above={<PageHeader introduced title={t('importPhoto.title')} />}>
       <View style={styles.blocks}>
         <Text>{t('importPhoto.intro')}</Text>
         <Field label={t('importPhoto.photos')} error={fieldError}>
@@ -100,12 +143,13 @@ export default function FromPhotoScreen() {
             removeLabel={(n) => t('importPhoto.remove', { n })}
             addLabel={t('importPhoto.add')}
             max={maxPhotos}
-            onAdd={busy ? undefined : () => setChoosing(true)}
+            onAdd={busy ? undefined : choose}
             onRemove={
               busy
                 ? undefined
                 : (index) => {
                     setProblem(null);
+                    setPickError(null);
                     setPhotos((current) => current.filter((_, at) => at !== index));
                   }
             }
@@ -130,7 +174,13 @@ export default function FromPhotoScreen() {
       </View>
       <SheetPresence>
         {choosing ? (
-          <PagePhotoSheet limit={maxPhotos - photos.length} onClose={() => setChoosing(false)} onPicked={add} onError={setPickError} />
+          <PagePhotoSheet
+            limit={maxPhotos - photos.length}
+            copied={choosing.copied}
+            onClose={() => setChoosing(null)}
+            onPicked={add}
+            onError={setPickError}
+          />
         ) : null}
       </SheetPresence>
     </Screen>

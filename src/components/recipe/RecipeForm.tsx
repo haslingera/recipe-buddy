@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type R
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
@@ -15,8 +16,8 @@ import { parseCount } from '@/lib/format';
 import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
-import { normalizeUnit } from '@/lib/units';
-import { controlHeight, labelGap, spacing } from '@/theme';
+import { normalizeUnit, unitLanguageOf } from '@/lib/units';
+import { controlHeight, labelGap, motion, spacing } from '@/theme';
 import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
@@ -67,7 +68,9 @@ type Props = {
 type Extra = 'description' | 'source';
 
 export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, draft = false, onSubmit }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // The form shows the recipe as written, so its units are in its language too
+  const unitLanguage = unitLanguageOf(initial?.language, language);
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
@@ -94,6 +97,17 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(initialPhoto ?? null);
   const storedPhoto = usePhotoUri(initial?.imagePath ?? null);
   const photoUri = photoChange === 'removed' ? null : photoChange ? photoChange.uri : storedPhoto;
+  // A cover replaced by a paste on a computer, with what was there before, for the toast's Undo
+  const [replacedCover, setReplacedCover] = useState<{ before: typeof photoChange } | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): that toast, which then stays
+  const knobs = useKnobs('recipeForm');
+  const coverKnob = knobs.cover;
+  useOnKnob(coverKnob, (value) => setReplacedCover(value === 'replaced' ? { before: null } : null));
+  useEffect(() => {
+    if (!replacedCover || coverKnob) return;
+    const timer = setTimeout(() => setReplacedCover(null), motion.toast);
+    return () => clearTimeout(timer);
+  }, [replacedCover, coverKnob]);
   // Description and source stay out of the way until asked for; a recipe that has them shows them
   // In the order they were asked for, so a field never jumps above one the user opened before it
   const [shown, setShown] = useState<Extra[]>([
@@ -325,7 +339,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   // The way out that was held up, taken once the person decides to leave anyway
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   // Switched to asking about leaving unsaved, from the dev panel or the screen atlas (src/lib/knobs.ts)
-  useOnKnob(useKnobs('recipeForm').sheet, (value) => setLeaving(value === 'unsaved' ? () => () => {} : null));
+  useOnKnob(knobs.sheet, (value) => setLeaving(value === 'unsaved' ? () => () => {} : null));
   // Back, the swipe back, Android's back button and the browser's are held up by the navigator, which on the web also
   // has the browser ask before the tab is closed or reloaded
   const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => setLeaving(() => repeat));
@@ -417,8 +431,16 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
       fill={twoColumns}
       source={photoUri}
       title={title}
-      onPicked={(uri) => setPhotoChange({ uri })}
-      onRemove={() => setPhotoChange('removed')}
+      onPicked={(uri, pasted) => {
+        // Undo only ever undoes the paste just made: any other change of the photo ends its offer
+        setReplacedCover(pasted && photoUri !== null ? { before: photoChange } : null);
+        setPhotoChange({ uri });
+      }}
+      onRemove={() => {
+        setReplacedCover(null);
+        setPhotoChange('removed');
+      }}
+      covered={linkingStep !== null || leaving !== null}
     />
   );
 
@@ -589,6 +611,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           ref={ingredientEditor}
           ingredients={ingredients}
           onChange={changeIngredients}
+          unitLanguage={unitLanguage}
           onDone={goToSteps}
           marked={markedIngredients}
         />
@@ -659,6 +682,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                       <StepIngredientsLine
                         ingredients={ingredients}
                         links={step.ingredients}
+                        unitLanguage={unitLanguage}
                         fresh={new Set([...fresh].filter((mark) => mark.startsWith(`${step.key}:`)).map((mark) => mark.slice(step.key.length + 1)))}
                         onOpen={() => setLinkingStep(step.key)} />
                     ) : undefined
@@ -702,6 +726,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             text={steps[linkingIndex].text}
             ingredients={ingredients.filter((item) => item.name.trim())}
             allLinks={steps.map((step) => step.ingredients)}
+            unitLanguage={unitLanguage}
             onChange={(links) =>
               setSteps((list) =>
                 list.map((item, index) => {
@@ -725,6 +750,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
 
   const compact = useCompact();
   const submitRoom = usePageSubmitRoom();
+  const trail = usePageTrail(heading);
   const saveButtonNode = (
     <PageSubmit
       ref={saveButton}
@@ -753,12 +779,21 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           keyboard on Android. Here it sits on the keyboard */}
       <View style={styles.flex}>
         <Screen
+          // The way back on the line at its top; the title, and from 640px Save at its far end, on the frame under it
+          // From 640px a small Save at the line's end once the title (and the Save on its line) has gone under it
+          header={{
+            steps: trail,
+            joinedTrailing: compact ? undefined : (
+              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} last />
+            ),
+            startScrolled: knobs.scroll === 'scrolled',
+          }}
+          above={<PageHeader introduced title={heading} action={compact ? undefined : saveButtonNode} />}
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
           // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the
           // title's line at the top right, scrolling with it
           over={compact ? saveButtonNode : undefined}
         >
-          <PageHeader title={heading} action={compact ? undefined : saveButtonNode} />
           {/* One grid of twelve columns at every width. From 900px the title with prep and cook time below it sits beside the
               photo, six columns each, and the two lists and the Save button take six each; narrower, every block spans all
               twelve, with the photo first. The description and source always span all twelve */}
@@ -821,6 +856,20 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             ) : null}
           </Grid>
         </Screen>
+        {/* Above the docked Save button where there is one */}
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, compact ? { bottom: submitRoom } : null]}>
+          <Toast
+            visible={replacedCover !== null}
+            title={t('form.photoReplaced')}
+            action={{
+              label: t('form.photoUndo'),
+              onPress: () => {
+                if (replacedCover) setPhotoChange(replacedCover.before);
+                setReplacedCover(null);
+              },
+            }}
+          />
+        </View>
       </View>
       <SheetPresence>
         {leaving ? (

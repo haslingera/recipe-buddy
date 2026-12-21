@@ -1,10 +1,11 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
-import { EmptyState, HeaderActions, Menu, type MenuAction, useCompact } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
+import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -85,9 +86,17 @@ export default function RecipeDetailScreen() {
   const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : '';
   const [progress] = useCookingProgress(recipe?.id ?? null, version);
   const timers = useTimers();
+  // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
+  const trail = usePageTrail((shown ?? recipe)?.title ?? null);
 
-  if (recipe === undefined) return null;
-  if (recipe === null || knobs.page === 'gone') return <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />;
+  // While it loads, and once it is gone, the way back is there all the same
+  if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
+  if (recipe === null || knobs.page === 'gone')
+    return (
+      <Screen floating="bar" header={{ steps: trail }}>
+        <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+      </Screen>
+    );
 
   // In a collection the account may only view, the recipe is read only
   const home = homeCollection(collections);
@@ -114,16 +123,15 @@ export default function RecipeDetailScreen() {
       : []),
     ...actions.rowActions(recipe),
   ];
-  const menu = menuActions.length ? <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} /> : null;
+  // Small on the back-to line, like everything there; the default size beside the large title
+  const pageMenu = (startOpen?: boolean, size?: 'small') =>
+    menuActions.length ? <Menu key={knobs.menu ?? 'real'} label={t('detail.more')} closeLabel={t('common.close')} actions={menuActions} startOpen={startOpen} size={size} /> : null;
+  // The one in sight when the page opens is the one the `menu` knob opens (a new one, as a menu opens itself only as it mounts); from 640px the back-to line has a
+  // second one that only shows once the page has scrolled
+  const menu = pageMenu(knobs.menu === 'open', compact ? 'small' : undefined);
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          // Beside the title where it is in the content; in the navigation bar on a phone
-          headerRight: compact && menu ? () => <HeaderActions>{menu}</HeaderActions> : undefined,
-        }}
-      />
       <RecipeView
         recipe={shown ?? recipe}
         photo={photo}
@@ -140,7 +148,9 @@ export default function RecipeDetailScreen() {
         nutrition={{ shown: nutrition, working: knobNutrition ? knobNutrition.working : nutritionWorking, perIngredient }}
         knobs={knobs}
         mine={{ editable, onSave: saveMine }}
+        // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedMenu: compact ? undefined : pageMenu(false, 'small'), startScrolled: knobs.scroll === 'scrolled' }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}

@@ -3,6 +3,7 @@
 // import or when a list needs it, the rest (description, steps) the first time the recipe is opened in that language.
 // Each part carries a stamp of what it was made from, so after an edit it is simply not used until it is made again.
 // Pure, so it is tested with `npm test`.
+import { withWrittenSize } from './ingredientText';
 import { findUnitKey } from './units';
 
 import type { Ingredient, KnownTexts, Recipe, RecipeInput, RecipeTranslation, RecipeTranslations, TranslatedBody, TranslatedCard } from '@/types/recipe';
@@ -34,7 +35,8 @@ export function bodyStamp(recipe: Pick<Content, 'description' | 'steps'>): strin
   return stampOf([recipe.description, recipe.steps.map((step) => step.text)]);
 }
 
-function validCard(recipe: Content, language: AppLanguage): TranslatedCard | null {
+/** A recipe's translated card in `language`, if it is still of the recipe as it is. */
+export function validCard(recipe: Content, language: AppLanguage): TranslatedCard | null {
   const card = translationsOf(recipe)[language]?.card;
   return card && card.stamp === cardStamp(recipe) ? card : null;
 }
@@ -197,7 +199,7 @@ export function applyAnswer(recipe: Recipe, language: AppLanguage, answer: Trans
       const translated = answer.card.ingredients[item.id];
       if (!translated) continue;
       ingredients[item.id] = {
-        name: settle(item.name, translated.name),
+        name: settle(item.name, withWrittenSize(item.name, translated.name)),
         ...(translated.unit ? { unit: settle(item.unit, translated.unit) } : {}),
         ...(translated.group ? { group: settle(item.group, translated.group) } : {}),
       };

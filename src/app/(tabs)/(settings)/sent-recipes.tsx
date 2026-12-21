@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { SentLinkSheet } from '@/components/recipe/SentLinkSheet';
 import { EmptyState, MediaRow, PageHeader, Photo, RowList, Screen, Text, SheetPresence } from '@/components/ui';
+import { usePageTrail } from '@/components/navigation/pageTrail';
 import { EnvelopeDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -18,6 +19,8 @@ import { spacing } from '@/theme';
  */
 export default function SentRecipesScreen() {
   const { t, language } = useLanguage();
+  // The way back, on the line at the page's top
+  const trail = usePageTrail(t('sentList.title'));
   const account = useAccount();
   const { links, problem, reload } = useSentLinks(account.status === 'signedIn');
   const [open, setOpen] = useState<SentLink | null>(null);
@@ -30,9 +33,8 @@ export default function SentRecipesScreen() {
   };
 
   return (
-    <Screen floating="bar">
+    <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('sentList.title')} />}>
       <Stack.Screen options={{ title: t('sentList.title') }} />
-      <PageHeader title={t('sentList.title')} />
       {links && links.length ? (
         <View style={styles.blocks}>
           <Text variant="hint">{t('sentList.lead')}</Text>

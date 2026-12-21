@@ -75,7 +75,7 @@ export default function AtlasFrameScreen() {
       // Without a state, the page the dev panel shows (src/app/dev/inspect.tsx), unless it is one recipe or cookbook,
       // which the made-up recipes don't have
       const to = atlasParam('to');
-      let path = state?.path ?? (to && !/^\/(recipe|cookbook)\//.test(to) ? to : '/');
+      let path = state?.path ?? (to && !/^\/(recipe\/(?!new)|cookbook\/)/.test(to) ? to : '/');
       for (const match of path.matchAll(/\{(recipe|cookbook):(\w+)\}/g)) {
         const [placeholder, kind, name] = match;
         const id = world ? await first(kind) : (kind === 'recipe' ? ids.recipes : ids.cookbooks)[name];

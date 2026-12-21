@@ -20,7 +20,11 @@ export type KnobValues = Record<string, string>;
 
 /** The kit's components with knobs of their own, shown in the dev panel while one is on the page in front. */
 export const componentKnobs: Record<string, Knob[]> = {
-  recipeForm: [{ key: 'sheet', options: ['unsaved'] }],
+  recipeForm: [
+    { key: 'sheet', options: ['unsaved', 'copiedPicture'] },
+    { key: 'cover', options: ['replaced'] },
+    { key: 'scroll', options: ['scrolled'] },
+  ],
   recipeRow: [
     { key: 'photo', options: ['show', 'hide'] },
     { key: 'time', options: ['show', 'hide'] },

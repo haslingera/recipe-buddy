@@ -245,7 +245,7 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
   recipes.plain = await repository.create(input({ title: language === 'de' ? 'Overnight Oats mit Beeren' : 'Overnight oats', prepTime: 5 }), null);
   // With the figures its page gave
   recipes.shakshuka = await repository.create(
-    fromPage({ ...sampleRecipe(language), sourceUrl: 'https://www.example.com/shakshuka-with-feta', sourceNote: 'www.example.com' }, { kcal: 268, protein: 14, carbs: 14, fat: 17 }),
+    fromPage({ ...sampleRecipe(language), sourceUrl: 'https://www.example.com/shakshuka-with-feta', sourceNote: 'www.example.com', tags: ['veggie'] }, { kcal: 268, protein: 14, carbs: 14, fat: 17 }),
     null,
   );
   await ensureOneDetail(repository, language, recipes, async () => photo);
@@ -263,8 +263,8 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
     for (const [index, name] of names.more.entries()) {
       const id = await repository.createCookbook({ name, description: null }, null);
       cookbooks[`more${index}`] = id;
-      // Every cookbook gets a few, some with photos for their collage
-      for (const key of fillerIds.slice(index * 6, index * 6 + 6)) await repository.setCookbooks(recipes[key], [id]);
+      // Every cookbook gets a few, some with photos for their collage; the weeknight one all of them too, so it scrolls
+      for (const key of fillerIds.slice(index * 6, index * 6 + 6)) await repository.setCookbooks(recipes[key], [id, cookbooks.weeknight]);
     }
   }
 
