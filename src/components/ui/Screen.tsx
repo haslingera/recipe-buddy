@@ -20,7 +20,7 @@ import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
-import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
+import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
@@ -29,6 +29,7 @@ import { SheetCorners } from './SheetCorners';
 import { useReportPageShown } from './TabBackdrop';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
+import { PlusIcon } from './icons';
 import { useCompact, useWindowWidth } from './useCompact';
 
 /**
@@ -89,6 +90,8 @@ type Props = ScrollViewProps & {
     steps: BackStep[];
     trailing?: ReactNode;
     joinedTrailing?: ReactNode;
+    /** Right after the page's name once it has joined the line (from 640px its ⋯). */
+    joinedMenu?: ReactNode;
     photoFirst?: boolean;
     /** Opens scrolled past its title, the name in the line (the screen atlas). */
     startScrolled?: boolean;
@@ -343,7 +346,11 @@ export function Screen({
               current={collapsing.title ?? ''}
               joined={collapsing.passed}
               trailing={header.trailing}
-              joinedTrailing={header.joinedTrailing}
+              joinedTrailing={
+                // From 640px the add action on the title's line has a small copy at the line's end once it is gone
+                action && !compact && !selection ? <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last /> : header.joinedTrailing
+              }
+              joinedMenu={header.joinedMenu}
               scrollY={scrollY}
               timeline={timeline}
               width={column}

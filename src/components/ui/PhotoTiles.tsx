@@ -109,7 +109,8 @@ const styles = StyleSheet.create({
   add: {
     borderStyle: 'dashed',
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    // The page's own colour inside the dashes, like a place left free on it; hover and pressed darken it
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.s,

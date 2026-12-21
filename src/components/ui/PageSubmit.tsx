@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { controlHeight, pagePadding, spacing } from '@/theme';
 
-import { useBarCopy } from './BarCopy';
 import { Button } from './Button';
 import { Scrim } from './Scrim';
 import { useKeyboardShown } from './floating';
@@ -33,7 +32,8 @@ type Props = {
  * window, full width, floating over the page like the tab bar, with the same translucent fade behind it (`Scrim`, from
  * the window's bottom edge to the button's top) so the page scrolls on behind it, and above the keyboard while it is up;
  * from 640px part of the page, on the title's line at the content's right edge, scrolling away with the title (the page
- * puts it in its `PageHeader`'s `action`; ⌘/Ctrl+Enter saves from anywhere). On a phone the page leaves room for it
+ * puts it in its `PageHeader`'s `action`; ⌘/Ctrl+Enter saves from anywhere), and once the title has gone under the
+ * back-to line a small copy of it is at the line's end (`LineCopy` in the page's `Screen header` `joinedTrailing`). On a phone the page leaves room for it
  * at its end with `usePageSubmitRoom`. On iOS and Android a focused field is kept above it, as the system only keeps one clear of the keyboard: the page passes
  * it as its `Screen`'s `over`, and it tells that page how much of it it covers (`coverBottom` of `usePageScroll`). On
  * the keyboard it leaves out the room for the home indicator, which the keyboard covers, like the `Composer`.
@@ -45,8 +45,6 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
   const keyboard = useKeyboardShown();
   const page = usePageScroll();
   const inline = placement === 'inline';
-  // From 640px a small copy in the navigation bar once the title has scrolled away
-  useBarCopy({ label, onPress, hint, busy }, !compact && !inline);
 
   if (compact) {
     return (

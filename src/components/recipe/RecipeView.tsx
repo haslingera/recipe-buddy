@@ -71,7 +71,7 @@ type Props = {
    * The back-to line at the page's top instead of a navigation bar (`Screen header`): the way back, what sits at the
    * line's end (a phone's ⋯), and what joins it once the title has scrolled under it (the ⋯ from 640px).
    */
-  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; startScrolled?: boolean };
+  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; joinedMenu?: ReactNode; startScrolled?: boolean };
   /**
    * The recipe is shown in the app's language but written in another (`from`, a language code): being translated
    * (lines stand in for its description and steps), translated, or as written for want of a connection.
@@ -180,7 +180,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
   const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
 
-  // Each ingredient's calories for the servings shown, and what they come to, while the menu has them shown
+  // Each ingredient's calories for the servings shown, while the menu has them shown
   const estimate = nutrition?.shown?.source === 'estimate' ? nutrition.shown : null;
   const perIngredient = Boolean(nutrition?.perIngredient && estimate);
   const kcalText = (kcal: number) => t('nutrition.kcal', { kcal: formatAmount(Math.round(kcal * factor), language) });
@@ -189,28 +189,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     const values = estimate?.byIngredient[id];
     return values && Math.round(values.kcal * factor) > 0 ? kcalText(values.kcal) : null;
   };
-  const totalText =
-    perIngredient && estimate
-      ? recipe.servings && shownServings
-        ? t(shownServings === 1 ? 'nutrition.totalOne' : 'nutrition.total', { kcal: formatAmount(Math.round(estimate.total.kcal * factor), language), count: shownServings })
-        : t('nutrition.totalWhole', { kcal: formatAmount(Math.round(estimate.total.kcal), language) })
-      : null;
 
   // Not while cooking. What is in it and the tags, a block of its own set apart by a hairline: quiet, and only where there is something to
-  // say (the total while the calories are shown per ingredient, the sentence or it being worked out, the tags). It comes
+  // say (the sentence or it being worked out, the tags). It comes
   // after the notes: beside the preparation last in its column, one below the other last on the page
   const aboutFood = (
       <Presence
         items={
-          !cooking && (totalText || nutrition?.shown || nutrition?.working || recipe.tags.length)
+          !cooking && (nutrition?.shown || nutrition?.working || recipe.tags.length)
             ? [
                 {
                   key: 'nutritionBlock',
                   node: (
                     <View style={styles.nutritionBlock}>
                       <Divider />
-                      {/* What the ingredients come to, for the servings shown, while the calories are shown per ingredient */}
-                      <Presence items={totalText ? [{ key: 'total', node: <Text variant="hint">{totalText}</Text> }] : []} />
                       <Presence
                         swap
                         items={
@@ -218,7 +210,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                             ? [
                                 {
                                   key: 'nutrition',
-                                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} afterTotal={Boolean(totalText)} />,
+                                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} />,
                                 },
                               ]
                             : nutrition?.working
@@ -227,7 +219,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                         }
                       />
                       {/* A hairline between what is in it and the tags, when there are both */}
-                      {recipe.tags.length && (totalText || nutrition?.shown || nutrition?.working) ? <Divider /> : null}
+                      {recipe.tags.length && (nutrition?.shown || nutrition?.working) ? <Divider /> : null}
                       {recipe.tags.length ? (
                         <View style={styles.tags} accessibilityLabel={t('form.tags')}>
                           {recipe.tags.map((tag) => (
@@ -684,9 +676,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
 }
 
 /** What is in it, closing the ingredient list; a website's own figures say where they are from on a line of their own. */
-function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; from: string | null; afterTotal: boolean }) {
+function NutritionSentence({ sentence, from }: { sentence: string; from: string | null }) {
   return (
-    <View style={afterTotal ? styles.nutritionAfterTotal : styles.nutrition}>
+    <View>
       <Text variant="hint">{sentence}</Text>
       {from ? (
         <Text variant="hint" style={styles.nutritionFrom}>
@@ -732,8 +724,6 @@ const styles = StyleSheet.create({
   controls: { marginBottom: spacing.l },
   // A hairline and what is in it, as far from the buttons above as the notes' hairline is from them (24 each side)
   nutritionBlock: { gap: spacing.l },
-  nutrition: {},
-  nutritionAfterTotal: { marginTop: spacing.s },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   // The notes' button, as far under them as the ingredients' buttons are under the list
