@@ -159,6 +159,23 @@ export async function setRecipeTranslations(
 }
 
 /**
+ * Stores a recipe's tags (and its translations, whose card follows them) after a tag was changed on every recipe, only
+ * if the recipe is still the version it was read at. One millisecond later, like a translation, so sync passes it on
+ * without moving the recipe in the list.
+ */
+export async function setRecipeTags(db: SQLiteDatabase, id: string, basedOn: string, tags: string[], translations: Recipe['translations']): Promise<boolean> {
+  const result = await db.runAsync(
+    'UPDATE recipes SET tags = ?, translations = ?, updated_at = ?, changed = 1 WHERE id = ? AND updated_at = ? AND deleted_at IS NULL',
+    JSON.stringify(tags),
+    JSON.stringify(translations),
+    new Date(Date.parse(basedOn) + 1).toISOString(),
+    id,
+    basedOn,
+  );
+  return result.changes > 0;
+}
+
+/**
  * Stores a recipe's nutrition, only if the recipe is still the version it was worked out for. One millisecond later,
  * like a translation, so sync passes it on without moving the recipe in the list.
  */

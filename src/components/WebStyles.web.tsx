@@ -66,6 +66,12 @@ body {
 [data-presence-item="true"]:has(:focus-visible) {
   z-index: 1;
 }
+/* The same for rows to tick that sit close together without a Presence (a recipe's ingredients, CheckRow): the hover or
+   the ring's room of the next row would cut off the ring */
+[role="checkbox"]:focus-visible,
+[data-hover-row="pill"]:has(> [role="checkbox"]:focus-visible) {
+  z-index: 1;
+}
 /* A control that shows its state on one part only (FoldLabel: the caret's round mark): the ring goes round that part */
 [data-focus-ring="mark"]:focus-visible {
   outline: none;

@@ -111,7 +111,6 @@ tr:last-child td{border-bottom:0}
       <tr><td>Nothing to show</td><td>Nothing rendered</td><td>1</td></tr>
       <tr><td>Menu item</td><td>The recipe page's existing ⋯ menu (<code>useRecipeActions</code>), one more row</td><td>2</td></tr>
       <tr><td>Calories per ingredient</td><td><code>CheckRow</code> with a new <code>detail</code> prop (kit and catalog first); fades in and out instead of growing from the side</td><td>2</td></tr>
-      <tr><td>Total line</td><td><code>Text variant="hint"</code> above the sentence</td><td>2</td></tr>
     </tbody>
   </table>
   <p class="hint" style="margin-top:14px;max-width:780px"><b>Atlas states:</b> recipe.full (estimated), recipe.long (partly counted), recipe.nutritionFromPage, recipe.nutritionWorking. <b>Motion:</b> the sentence and its lines come and go in a <code>Presence swap</code> (a room opening, 250ms); the lines give way to the sentence in place, as tall as it at three lines. Numbers keep their unit on the same line (no-break space). <b>New icons:</b> none. <b>Android:</b> plain text in a <code>Text</code>, no view inside it; nothing the web can't show.</p>
@@ -147,7 +146,6 @@ tr:last-child td{border-bottom:0}
               <div class="heading">Ingredients</div>
               <div class="ctl"><span>for</span><button class="sb" data-d="-1" aria-label="Fewer servings">−</button><span class="sv" id="sv">4</span><button class="sb" data-d="1" aria-label="More servings">+</button><span id="svl">servings</span></div>
               <ul class="ing" id="ing"></ul>
-              <div class="room"><div><p class="hint" id="tot"></p></div></div>
               <div class="nutri">
                 <p class="hint">Per serving about 310 kcal, with 16 g protein, 17 g carbs and 20 g fat. Most of it comes from the eggs and the feta. Estimated from the ingredients.</p>
               </div>
@@ -172,9 +170,9 @@ tr:last-child td{border-bottom:0}
       <h3>The estimate note</h3>
       <p>"Estimated from the ingredients." ends the sentence itself, in the same quiet type: no dot, no line of its own. The "about" already says it's a guess; the note just says from what.</p>
       <h3>Per ingredient, from the ⋯ menu</h3>
-      <p>"Show calories per ingredient" sits right after Edit, as it changes how the page reads. Chosen, every line shows its calories for the servings shown, and a quiet total joins the sentence. The menu item then reads "Hide calories per ingredient". Like cooking mode, it's kept only while the page is open.</p>
+      <p>"Show calories per ingredient" sits right after Edit, as it changes how the page reads. Chosen, every line shows its calories for the servings shown. There is no total: the sentence says enough. The menu item then reads "Hide calories per ingredient". Like cooking mode, it's kept only while the page is open.</p>
       <h3>Scales with the servings</h3>
-      <p>The sentence is per serving and stays the same. The calories per ingredient and the total follow the stepper like the amounts. Try 2 or 6.</p>
+      <p>The sentence is per serving and stays the same. The calories per ingredient follow the stepper like the amounts. Try 2 or 6.</p>
       <h3>Draws on</h3>
       <p>Printed cookbooks and food magazines, which give the per-serving line as a small note set apart from the method (Ottolenghi's books, BBC Good Food). For the menu: Apple's Notes and Books, whose ⋯ menu changes how a page is viewed.</p>
     </div>
@@ -239,7 +237,6 @@ tr:last-child td{border-bottom:0}
       <tr><td>Being worked out (read out)</td><td>Estimating nutrition…</td><td>Nährwerte werden geschätzt …</td></tr>
       <tr><td>The note</td><td>Estimated from the ingredients. (ends the sentence)</td><td>Aus den Zutaten geschätzt.</td></tr>
       <tr><td>Menu</td><td>Show calories per ingredient / Hide calories per ingredient</td><td>Kalorien je Zutat zeigen / Kalorien je Zutat ausblenden</td></tr>
-      <tr><td>Total</td><td>1240 kcal for 4 servings</td><td>1240 kcal für 4 Portionen</td></tr>
     </tbody>
   </table>
   <p class="hint" style="margin-top:14px;max-width:780px">"Most of it comes from…" names the one or two ingredients that give more than half the calories between them, in the words of the ingredient list without its preparation, and is left out when nothing stands out. The fire icon in the menu is a stand-in for Solar's "Fire". There is no setting: the sentence shows on every recipe that has it.</p>
@@ -261,8 +258,6 @@ tr:last-child td{border-bottom:0}
     document.getElementById('ing').innerHTML=ing.map(([a,n,c])=>{
       let amt='';if(a!==null){amt=n.startsWith('g ')?String(Math.round(a*k/(a*k>=50?5:1))*(a*k>=50?5:1)):fmt(a*k)}
       return `<li><span class="box"></span><span class="n">${amt?amt+' ':''}${n}</span><span class="k">${Math.round(c*k)} kcal</span></li>`}).join('');
-    const tot=Math.round(ing.reduce((s,x)=>s+x[2],0)*k);
-    document.getElementById('tot').textContent=`${tot} kcal for ${serv} ${serv===1?'serving':'servings'}`;
     phone.classList.toggle('per',per);
     document.getElementById('perItem').setAttribute('aria-checked',per);
     document.getElementById('perLabel').textContent=per?'Hide calories per ingredient':'Show calories per ingredient';
