@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Divider, EmptyState, Notice, Photo, Skeleton, Text, TextLink } from '@/components/ui';
 import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
-import { colors, popupTitle, radius, spacing, textStyles } from '@/theme';
+import { colors, controlHeight, popupTitle, spacing, textStyles } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
@@ -24,6 +24,9 @@ const readingHeight = popupTitle.lineHeight + textStyles.hint.lineHeight;
  * page: on top of the sheet's padding that was twice as much above the drawing as under the last line.
  */
 const emptyLift = 20;
+
+/** The round ends of the buttons plus the room around them, so the sheet's corners run parallel to the lowest button's. */
+const sheetRadius = controlHeight / 2 + spacing.l;
 
 const nothing = () => {};
 
@@ -162,8 +165,8 @@ const styles = StyleSheet.create({
   // The browser draws the popup's window, corners included. So the popup is a rounded sheet on the app's frame, like
   // every page of the app
   frame: { alignSelf: 'flex-start', padding: spacing.s, backgroundColor: colors.frame },
-  popup: { width: sheetWidth, overflow: 'hidden', borderRadius: radius.large, backgroundColor: colors.background },
-  outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.large, pointerEvents: 'none' },
+  popup: { width: sheetWidth, overflow: 'hidden', borderRadius: sheetRadius, backgroundColor: colors.background },
+  outline: { ...StyleSheet.absoluteFill, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: sheetRadius, pointerEvents: 'none' },
   body: { padding: spacing.l, gap: spacing.m },
   photo: { height: photoHeight },
   reading: { height: readingHeight, justifyContent: 'center' },

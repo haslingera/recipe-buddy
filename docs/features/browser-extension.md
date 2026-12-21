@@ -22,7 +22,8 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   the app's titles; only `/dev/extension` loads that weight (`extensionFontFiles`), the app doesn't.
 - Chrome draws the popup's window, and an extension can't round its corners. So the popup is a rounded sheet 8px inside the
   app's frame grey, like the app's pages, with a 1px line round it that also crosses the photo, so a bright one doesn't
-  run into the frame. Chrome gives it at most 600px of height, so its photo is 136px high rather than
+  run into the frame. Its corners are 40: the buttons' round ends (24) plus the 16 around them, so the curves run parallel.
+  Its states change without a transition, and the offer goes at once: folding looked slow in a window that shrinks with it. Chrome gives it at most 600px of height, so its photo is 136px high rather than
   4:3, and the popup fits, also with a long title.
 - **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
   readers they import (`jsonLd.ts` for the title and photo, `encodeHandoff`), as a store's reviewer can read them. So a file the

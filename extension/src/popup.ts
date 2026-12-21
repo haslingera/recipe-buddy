@@ -62,17 +62,8 @@ async function turnOn() {
   // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
   if (!(await chrome.permissions.request(everySite).catch(() => false))) return;
   marking = true;
-  const offer = part('offer');
-  if (!offer) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    offer.remove();
-    return;
-  }
-  // Its room closes, with the gap above it
-  offer.style.overflow = 'hidden';
-  const gap = getComputedStyle(offer.parentElement as HTMLElement).rowGap;
-  const closing = offer.animate([{ height: `${offer.offsetHeight}px`, marginTop: '0px' }, { height: '0px', marginTop: `-${gap}` }], { duration: fade, easing: 'ease-in-out', fill: 'forwards' });
-  closing.onfinish = () => offer.remove();
+  // At once: a line folding away in a window that shrinks with it only looked slow
+  part('offer')?.remove();
 }
 
 /** Read out by screen readers, which don't notice that the popup has changed. */
@@ -133,11 +124,8 @@ function fill({ title, site, photo }: Shown) {
   fillPhoto(photo, title);
 }
 
-const sheet = () => root.firstElementChild?.firstElementChild as HTMLElement | null | undefined;
-
-/** Puts up a state that follows the one shown: the sheet's room opens or closes, and the keyboard stays where it was. */
+/** Puts up a state that follows the one shown: the keyboard stays where it was. */
 function follow(state: State, shown: Shown) {
-  const before = sheet()?.offsetHeight;
   // While it is saved there is nothing to press: the action that comes after takes the focus then
   const keyboard = root.contains(document.activeElement) || root.dataset.keyboard === 'waiting';
   show(state);
@@ -145,9 +133,6 @@ function follow(state: State, shown: Shown) {
   const next = root.querySelector<HTMLElement>('[data-testid="popup:save"] button, [data-testid="popup:outcome"] [role="button"]');
   root.dataset.keyboard = keyboard && !next ? 'waiting' : '';
   if (keyboard) next?.focus();
-  const now = sheet();
-  if (!now || !before || before === now.offsetHeight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  now.animate([{ height: `${before}px` }, { height: `${now.offsetHeight}px` }], { duration: fade, easing: 'ease-in-out' });
 }
 
 /** The save this popup shows, or has just asked for (then without an id until the service worker has made its job). */
