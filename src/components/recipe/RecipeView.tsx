@@ -462,13 +462,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
-  // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
-  // phone); wider, it keeps this height and is cropped to a banner
+  // Beside the text the photo is at least 4:3 in its column, the whole photo (taller only where the text beside it is
+  // taller, then cropped from its center). Across the page it is 4:3 only while that stays low enough (a phone); wider,
+  // it keeps this height and is cropped to a banner
   const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
   // Without a photo, a drawing of the dish takes its place, in the same frame (docs/mocks/dish-drawings.html)
   const cover = (
     <View style={sideBySide ? styles.coverColumn : { height: coverHeight }}>
+      {/* Holds the column open at 4:3, so a wide column doesn't flatten the photo into a strip */}
+      {sideBySide && recipe.imagePath ? <View style={styles.coverRatio} /> : null}
       {recipe.imagePath ? (
         <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
       ) : (
@@ -690,8 +693,10 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.s },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
-  // Beside the text: as tall as it, at least `coverBesideMin`, the photo cropped to fill
+  // Beside the text: as tall as it, at least `coverBesideMin` (a drawing) or 4:3 (a photo, `coverRatio`), the photo
+  // cropped to fill
   coverColumn: { width: '100%', flex: 1, minHeight: coverBesideMin },
+  coverRatio: { width: '100%', aspectRatio: photoAspectRatio },
   // The frame a photo would fill, in the grey of a photo still loading, the drawing in its middle
   drawnCover: { flex: 1, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
   // The title, description and source belong together
