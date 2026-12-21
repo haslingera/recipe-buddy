@@ -1,9 +1,36 @@
 # The browser extension
 
 A browser extension for Chrome and the browsers built on it (Edge, Brave, Opera, Arc) saves the recipe on the page you
-are reading. Approved mock: `docs/mocks/browser-extension.html` (popup A, Add page line H2). The extension itself
-(`extension/`, its popup, its build) comes in its own pull request; this page describes the app's side, which is in
-place already.
+are reading. Approved mock: `docs/mocks/browser-extension.html` (popup A, Add page line H2). It isn't in a store yet.
+
+## Building and trying it
+
+`npm run extension:build` writes the extension to `extension/dist` (not in git). It opens the production app; with
+`-- --app https://recipe-buddy--<id>.expo.app` it opens a pull request's preview instead. To load it: `chrome://extensions`,
+turn on Developer mode, then "Load unpacked" with that folder (or drop the folder on the page). After a new build,
+press the reload arrow on its card there. `extension/package.json` has the version the stores show.
+
+## The extension
+
+- **The popup is the app's own.** `src/components/extension/ExtensionPopup.tsx` builds its states (found, reading, none,
+  blocked) out of the kit, and `/dev/extension` shows them. The build (`scripts/extension/build.mjs`) opens that page in
+  English and German and copies the markup, styles and fonts into `popup.html`, so a change to the kit reaches the
+  extension with its next build. Its script (`extension/src/popup.ts`) fills in the recipe through the `popup:` test
+  ids. What the app does with its own script is CSS at the end of the build: hover and pressed, the switch, the photo's fade.
+- Chrome gives a popup at most 600px of height, so its photo is 160px high rather than 4:3, and the German popup fits.
+- **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
+  readers they import (`jsonLd.ts` for the card, `encodeHandoff`), as a store's reviewer can read them. So a file the
+  extension imports must import by relative path, without `@/`, and nothing from npm.
+- **What it reads** (`readPage` in `extension/src/readPage.ts`, run inside the page once the icon is pressed): recipe
+  data without its reviews, the title, the pictures named for sharing, and the page's text without scripts, menus,
+  forms or anything typed into them. It goes to the app only when Save is pressed.
+- **"Mark pages with a recipe"** is Chrome's permission for all sites, asked for when it is turned on and given back when
+  it is turned off; there is no setting beside it. The service worker (`background.ts`) then looks for recipe data on each
+  page that loads and gives the tab's icon the honey dot. Nothing it sees is kept or sent.
+- The icons (`extension/icons`) are drawn by `npm run icons`: the app's icon as the favicon has it, and with the dot.
+- The popup follows the browser's language, not the app's setting. Its texts are under `extension` in `translations.ts`.
+- `e2e/extension-popup.spec.mjs` builds it from the app under test, loads it in Chromium and saves a recipe with it.
+  Chrome's own permission dialog and the press on the toolbar icon can't be tested there: try them by hand.
 
 ## How the pieces connect
 

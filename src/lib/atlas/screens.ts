@@ -254,8 +254,8 @@ export const atlasGroups: AtlasGroup[] = [
   },
 ];
 
-/** Routes that are no screens to look at: the atlas itself and the page that sends its frames on. */
-export const atlasOwnRoutes = ['dev/screens', 'dev/frame'];
+/** Routes that are no screens of the app: the atlas itself, the page that sends its frames on, and the extension's popup for its build. */
+export const atlasOwnRoutes = ['dev/screens', 'dev/frame', 'dev/extension'];
 
 export function findState(screenKey: string, stateKey: string): { screen: AtlasScreen; state: AtlasState } | null {
   for (const group of atlasGroups) {

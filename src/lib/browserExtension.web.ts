@@ -66,7 +66,7 @@ type ChromeRuntime = {
 
 // Asked once when the app starts. An extension that was removed since is noticed here too, and the line comes back.
 const listing = browser ? listings[browser.store] : null;
-const runtime = (globalThis as { chrome?: { runtime?: ChromeRuntime } }).chrome?.runtime;
+const runtime = (globalThis as unknown as { chrome?: { runtime?: ChromeRuntime } }).chrome?.runtime;
 if (listing && runtime?.sendMessage) {
   try {
     runtime.sendMessage(listing.id, { type: 'recipebuddy:hello' }, (answer) => {
