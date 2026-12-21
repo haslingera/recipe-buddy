@@ -167,11 +167,11 @@ test('once pages are marked, one quiet line stands in for the switch, and can tu
     permissions.remove = async () => (globalThis.givenBack = true);
   }, `${site}/shakshuka`);
   await popup.goto(popupUrl);
-  await expect(popup.getByText('The hat turns yellow on pages with a recipe.')).toBeVisible();
+  await expect(popup.getByText('The hat marks recipes until you turn it off.')).toBeVisible();
   await expect(popup.getByRole('switch')).toHaveCount(0);
-  await popup.getByRole('button', { name: 'Turn it off' }).click();
+  await popup.getByRole('button', { name: 'turn it off' }).click();
   await expect(popup.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
-  await expect(popup.getByRole('button', { name: 'Turn it off' })).toHaveCount(0);
+  await expect(popup.getByRole('button', { name: 'turn it off' })).toHaveCount(0);
   expect(await popup.evaluate(() => globalThis.givenBack)).toBe(true);
 });
 

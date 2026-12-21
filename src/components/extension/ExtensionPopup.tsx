@@ -21,6 +21,8 @@ const readingHeight = (timeLines: number) =>
   textStyles.cardTitle.lineHeight + textStyles.hint.lineHeight + timeLines * textStyles.body.lineHeight + 2 * spacing.xs;
 
 const nothing = () => {};
+// Stands in for the link in the sentence, where it is split
+const linkMarker = '\u0000';
 
 /**
  * The browser extension's popup (docs/features/browser-extension.md), out of the kit. The app never shows it: the
@@ -31,6 +33,7 @@ const nothing = () => {};
  */
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
   const { t, language } = useLanguage();
+  const [beforeLink, afterLink] = t('extension.marked', { link: linkMarker }).split(linkMarker);
   return (
     <View style={styles.frame}>
       <View style={styles.popup}>
@@ -98,8 +101,10 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
             <Divider tight />
             {marking ? (
               <View testID="popup:marked">
-                <Text variant="hint" style={styles.center}>
-                  {t('extension.marked')} <TextLink label={t('extension.markedOff')} onPress={nothing} />
+                <Text variant="hint">
+                  {beforeLink}
+                  <TextLink label={t('extension.markedOff')} onPress={nothing} />
+                  {afterLink}
                 </Text>
               </View>
             ) : (

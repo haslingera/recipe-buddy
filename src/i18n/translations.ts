@@ -1027,8 +1027,8 @@ const de = {
     blockedTitle: 'RecipeBuddy kann diese Seite nicht lesen',
     blockedText: 'Das gilt für PDFs, die Seiten des Browsers und RecipeBuddy selbst. Öffne ein Rezept auf einer Website und drück dort auf das Symbol.',
     mark: 'Rezeptseiten markieren',
-    marked: 'Der Hut wird gelb, wenn eine Seite ein Rezept hat.',
-    markedOff: 'Ausschalten',
+    marked: 'Der Hut meldet Rezepte, bis du %{link}.',
+    markedOff: 'es abstellst',
     markHint: 'Der Hut im Symbol wird gelb, wenn auf einer Seite ein Rezept ist. Dafür schaut sich die Erweiterung die Seiten an, die du öffnest; nichts verlässt deinen Browser.',
   },
   time: {
@@ -2078,8 +2078,8 @@ const en: Translations = {
     blockedTitle: 'RecipeBuddy can’t read this page',
     blockedText: 'That goes for PDFs, the browser’s own pages and RecipeBuddy itself. Open a recipe on a website and press the icon there.',
     mark: 'Mark pages with a recipe',
-    marked: 'The hat turns yellow on pages with a recipe.',
-    markedOff: 'Turn it off',
+    marked: 'The hat marks recipes until you %{link}.',
+    markedOff: 'turn it off',
     markHint: 'The hat on the icon turns yellow when a page has one. For that the extension looks at the pages you open; nothing leaves your browser.',
   },
   time: {
