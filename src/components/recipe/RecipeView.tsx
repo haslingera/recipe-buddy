@@ -93,6 +93,10 @@ type Props = {
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
+  /** Holding one of its tags (as shown) opens that tag's sheet, to change it on every recipe. Left out where it can't. */
+  onHoldTag?: (tag: string) => void;
+  /** Another toast of the page's (a tag changed, with Undo), in the same place as the page's own: the newer shows. */
+  otherToast?: { visible: boolean; title: string; action?: { label: string; onPress: () => void } };
   /** The recipe page's knobs (src/lib/knobs.ts): cooking mode, a timer, writing a note, the grocery sheet. */
   knobs?: Readonly<Record<string, string | undefined>>;
 };
@@ -102,7 +106,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, knobs = noKnobs }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, knobs = noKnobs, onHoldTag, otherToast }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -116,6 +120,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [toast, setToast] = useState(false);
   // What the toast says: what was copied, or what went on the grocery list
   const [toastText, setToastText] = useState<{ title: string; text: string }>({ title: '', text: '' });
+  // One toast at a time in the toast's place: the one that came last, which keeps its words while it goes
+  const otherVisible = otherToast?.visible ?? false;
+  const [toasts, setToasts] = useState({ own: toast, other: otherVisible, last: 'own' as 'own' | 'other' });
+  if (toasts.own !== toast || toasts.other !== otherVisible) {
+    setToasts({ own: toast, other: otherVisible, last: otherVisible && !toasts.other ? 'other' : toast && !toasts.own ? 'own' : toasts.last });
+  }
   const [shopping, setShopping] = useState(false);
   useOnKnob(knobs.sheet, (value) => setShopping(value === 'groceries'));
   useEffect(() => {
@@ -223,7 +233,13 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                       {recipe.tags.length ? (
                         <View style={styles.tags} accessibilityLabel={t('form.tags')}>
                           {recipe.tags.map((tag) => (
-                            <Chip key={tag} label={tag} tone="quiet" />
+                            <Chip
+                              key={tag}
+                              label={tag}
+                              tone="quiet"
+                              onLongPress={onHoldTag ? () => onHoldTag(tag) : undefined}
+                              longPressLabel={t('tags.holdAction')}
+                            />
                           ))}
                         </View>
                       ) : null}
@@ -681,12 +697,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           />
         ) : null}
       </SheetPresence>
-      <Toast
-        visible={toast}
-        title={toastText.title}
-        text={toastText.text}
-        floating={tabBar ? 'bar' : undefined}
-      />
+      {toasts.last === 'other' && otherToast ? (
+        <Toast {...otherToast} floating={tabBar ? 'bar' : undefined} />
+      ) : (
+        <Toast visible={toast} title={toastText.title} text={toastText.text} floating={tabBar ? 'bar' : undefined} />
+      )}
     </>
   );
 }

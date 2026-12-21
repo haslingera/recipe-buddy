@@ -7,6 +7,7 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { canEdit, homeCollection, useCollections, type Collection } from '@/lib/collections';
 import { changeTag, cleanTag, revertTagChanges, tagCounts, type AppliedTagChange, type TagChange, type TagCount } from '@/lib/tags';
+import { shownIn } from '@/lib/translation';
 import { useShownRecipes } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
 
@@ -26,12 +27,15 @@ type TagRecipes = {
 /**
  * The recipes whose tags are managed: those of the set the overview shows (with two sets, the one chosen; signed out,
  * every recipe), the same set the overview's tag chips come from. `shown` false counts the tags as stored, without
- * asking for translations (the Settings row only says how many there are).
+ * asking for translations (the Settings row only says how many there are); `'kept'` shows the translations already
+ * there without asking for more (a page that asks for its own, the overview and a recipe page, so they aren't asked
+ * twice). `of` takes the set of that recipe instead (a recipe page, whose recipe may be in another set than the one the
+ * overview shows). Signed in, nothing is changeable until the set is known: never every set's recipes at once.
  */
-export function useTagRecipes({ shown: translated = true }: { shown?: boolean } = {}): TagRecipes {
+export function useTagRecipes({ shown: translated = true, of }: { shown?: boolean | 'kept'; of?: Pick<Recipe, 'collectionId'> } = {}): TagRecipes {
   const repository = useRecipeRepository();
   const { language } = useLanguage();
-  const { collections, choice } = useCollections();
+  const { collections, choice, userId } = useCollections();
   const [stored, setStored] = useState<Recipe[] | null>(null);
   const home = homeCollection(collections);
 
@@ -46,15 +50,19 @@ export function useTagRecipes({ shown: translated = true }: { shown?: boolean } 
   );
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
 
+  const ofId = of ? (of.collectionId ?? home?.id ?? null) : undefined;
+  const collection = ofId !== undefined ? (collections?.find((other) => other.id === ofId) ?? null) : (choice?.collection ?? null);
+  // Signed in without the set known (the sets still loading, or the recipe's not among them): nothing yet
+  const unknown = userId !== null && !collection;
   const recipes = useMemo(
-    () => (choice && stored ? stored.filter((recipe) => (recipe.collectionId ?? home?.id ?? null) === choice.collection.id) : stored),
-    [stored, choice, home],
+    () => (unknown || !stored ? null : collection ? stored.filter((recipe) => (recipe.collectionId ?? home?.id ?? null) === collection.id) : stored),
+    [stored, collection, home, unknown],
   );
-  const shown = useShownRecipes(translated ? recipes : null);
-  const counted = translated ? shown : recipes;
+  const asked = useShownRecipes(translated === true ? recipes : null);
+  const kept = useMemo(() => (translated === 'kept' && recipes ? recipes.map((recipe) => shownIn(recipe, language)) : null), [translated, recipes, language]);
+  const counted = translated === true ? asked : translated === 'kept' ? kept : recipes;
   const tags = useMemo(() => (counted ? tagCounts(counted, language) : null), [counted, language]);
-  const collection = choice?.collection ?? null;
-  return { recipes, tags, collection, editable: !collection || canEdit(collection), reload: load };
+  return { recipes, tags, collection, editable: !unknown && (!collection || canEdit(collection)), reload: load };
 }
 
 /** What a change did, for its toast and its Undo. */
