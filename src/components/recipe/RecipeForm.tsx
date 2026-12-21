@@ -15,7 +15,7 @@ import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
 import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
-import { addTags, allTags, tagSuggestions } from '@/lib/tags';
+import { addTags, tagSuggestions, tagsIn } from '@/lib/tags';
 import { normalizeUnit, unitLanguageOf } from '@/lib/units';
 import { controlHeight, labelGap, motion, spacing } from '@/theme';
 import type { Fills } from '@/lib/linkImport';
@@ -88,11 +88,12 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [cookTime, setCookTime] = useState(initial?.cookTime?.toString() ?? '');
   const [sourceNote, setSourceNote] = useState(initial?.sourceNote ?? '');
   const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
-  // The tags of every recipe, to offer while typing
+  // The tags of every recipe, to offer while typing, in the language the recipe is written in (a recipe in the other
+  // language gives its translated tags)
   const [knownTags, setKnownTags] = useState<string[]>([]);
   useEffect(() => {
-    repository.list().then((recipes) => setKnownTags(allTags(recipes)));
-  }, [repository]);
+    repository.list().then((recipes) => setKnownTags(tagsIn(recipes, unitLanguage)));
+  }, [repository, unitLanguage]);
   // The cover photo: untouched, a newly picked one (a file that is only stored when the recipe is saved), or removed
   const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(initialPhoto ?? null);
   const storedPhoto = usePhotoUri(initial?.imagePath ?? null);

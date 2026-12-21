@@ -274,7 +274,7 @@ test('cups of dry foods in grams', () => {
 });
 
 const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
-const { addTags, allTags, changeTag, cleanTag, revertTagChanges, tagCounts, tagSuggestions } = await import('../src/lib/tags.ts');
+const { addTags, allTags, changeTag, cleanTag, revertTagChanges, tagCounts, tagSuggestions, tagsIn } = await import('../src/lib/tags.ts');
 const { cardStamp, shownIn } = await import('../src/lib/translation.ts');
 
 test('searching recipes', () => {
@@ -311,6 +311,19 @@ test('tags', () => {
   assert.deepEqual(allTags([{ tags: ['soup', 'quick'] }, { tags: ['quick'] }, { tags: ['baking'] }]), ['quick', 'baking', 'soup']);
   assert.deepEqual(tagSuggestions(['quick', 'brunch', 'bread', 'soup'], ['bread'], 'BR'), ['brunch']);
   assert.deepEqual(tagSuggestions(['quick', 'soup'], [], ''), ['quick', 'soup']);
+});
+
+test('the tags the form offers, in its language', () => {
+  const german = { title: 'Linsensuppe', tags: ['vegetarisch', 'suppe'], ingredients: [], language: 'de', translations: {} };
+  const card = { title: 'Lentil soup', tags: ['vegetarian', 'soup'], ingredients: {}, stamp: cardStamp(german) };
+  const translated = { ...german, translations: { en: { card } } };
+  const english = { title: 'Salad', tags: ['vegetarian', 'quick'], ingredients: [], language: 'en', translations: {} };
+  const unknown = { title: 'Toast', tags: ['breakfast'], ingredients: [], language: null, translations: {} };
+  assert.deepEqual(tagsIn([translated, english, unknown], 'en'), ['vegetarian', 'breakfast', 'quick', 'soup'], 'translated tags join the same ones');
+  assert.deepEqual(tagsIn([german, english], 'en'), ['quick', 'vegetarian'], 'none while a recipe has no card yet');
+  assert.deepEqual(tagsIn([translated, english], 'de'), ['suppe', 'vegetarisch'], 'an English recipe without a German card gives none');
+  const outdated = { ...translated, tags: ['vegetarisch'] };
+  assert.deepEqual(tagsIn([outdated], 'en'), [], 'a card of the recipe as it was counts no more');
 });
 
 test('changing a tag on every recipe', () => {

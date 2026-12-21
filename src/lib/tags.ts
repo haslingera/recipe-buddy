@@ -25,6 +25,17 @@ export function allTags(recipes: Pick<Recipe, 'tags'>[]): string[] {
   return [...counts.keys()].sort((a, b) => counts.get(b)! - counts.get(a)! || a.localeCompare(b));
 }
 
+/**
+ * Every tag used in the recipes as it reads in `language`, the most used first: a recipe in another language gives its
+ * translated card's tags, and none while it has no card yet (they would be in the other language). One whose language
+ * isn't known gives its tags as written. For the tags the recipe form offers, in the language it is written in.
+ */
+export function tagsIn(recipes: Recipe[], language: AppLanguage): string[] {
+  return allTags(
+    recipes.map((recipe) => (recipe.language === null || !isForeign(recipe, language) ? recipe : { tags: validCard(recipe, language)?.tags ?? [] })),
+  );
+}
+
 /** Tags to offer while typing: used before, not on this recipe yet, starting with what is typed (all while nothing is). */
 export function tagSuggestions(known: string[], chosen: string[], typed: string, limit = 8): string[] {
   const start = cleanTag(typed);
