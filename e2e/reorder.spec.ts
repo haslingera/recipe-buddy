@@ -71,3 +71,34 @@ test('a group is dragged with its ingredients, also when leaving the line being 
   await expect.poll(() => valuesOf(fields)).toEqual(['Glaze', 'sugar', 'Dough', 'flour', 'water']);
   expect(errors).toEqual([]);
 });
+
+test('dragging the first ingredient out of a group keeps its title in place, and the cursor stays grabbing', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/recipe/new');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  for (const line of ['salt', 'Glaze:', 'sugar', 'lemon']) {
+    await page.keyboard.type(line);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Enter');
+  const fields = page.getByRole('textbox', { name: /^(Group title|Ingredient)/ });
+  await expect.poll(() => valuesOf(fields)).toEqual(['salt', 'Glaze', 'sugar', 'lemon']);
+  // Marked, to see that the same title field is still there afterwards rather than a new one in its place
+  await page.getByRole('textbox', { name: 'Group title' }).evaluate((element) => element.setAttribute('data-was-here', 'yes'));
+
+  const handle = page.getByRole('button', { name: 'Move sugar', exact: true });
+  const box = (await handle.boundingBox())!;
+  const salt = (await fields.nth(0).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let step = 1; step <= 12; step += 1) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + ((salt.y + salt.height / 2 - box.y) * step) / 12);
+  // Over another field on the way, the cursor is still the grabbing hand
+  const cursor = await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)!).cursor, [salt.x + 20, salt.y + salt.height / 2]);
+  expect(cursor).toBe('grabbing');
+  await page.mouse.up();
+
+  await expect.poll(() => valuesOf(fields)).toEqual(['sugar', 'salt', 'Glaze', 'lemon']);
+  await expect(page.getByRole('textbox', { name: 'Group title' })).toHaveAttribute('data-was-here', 'yes');
+  expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).not.toBe('grabbing');
+  expect(errors).toEqual([]);
+});

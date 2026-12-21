@@ -61,6 +61,12 @@ body {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
 }
+/* While a row is dragged to reorder it (useReorder), the grabbing cursor stays whatever is under the pointer, and no
+   text is selected on the way */
+html[data-reordering], html[data-reordering] * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
 /* A ring reaches into the items above and below. React Native Web makes every view its own layer (z-index 0), so the
    items after it would be painted over it: the item with the keyboard's focus goes on top (Presence) */
 [data-presence-item="true"]:has(:focus-visible) {

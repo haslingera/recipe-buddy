@@ -53,6 +53,15 @@ const settle = motion.back;
 const small = controlMetrics('small');
 
 /**
+ * On the web, while a row is held and until it rests, the whole page shows the grabbing cursor (`WebStyles`): the
+ * pointer passes over fields, buttons and text on the way, and none of them may change it.
+ */
+function grabbing(on: boolean) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+  document.documentElement.toggleAttribute('data-reordering', on);
+}
+
+/**
  * Reordering a list of rows by dragging a handle (or with the arrow keys on the handle, or the move actions of a screen
  * reader). The dragged row lifts and follows the finger while the others glide out of the way to show where it will
  * land; let go, it glides into that place, and only then does the list change, through `onMove`. Rows can be of any
@@ -81,7 +90,13 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     offsets.current.forEach((value) => value.setValue(0));
     targets.current.clear();
   }, [drag]);
-  useEffect(() => () => session.current?.stop(), []);
+  useEffect(
+    () => () => {
+      if (session.current) grabbing(false);
+      session.current?.stop();
+    },
+    [],
+  );
 
   const offsetOf = (key: string) => {
     let value = offsets.current.get(key);
@@ -184,6 +199,7 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     };
     session.current = current;
     targets.current.clear();
+    grabbing(true);
     haptics.select();
     setDrag({ block, settling: false });
     if (!page) return;
@@ -229,6 +245,7 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     haptics.tap();
     const done = () => {
       session.current = null;
+      grabbing(false);
       // Worked out again: leaving the field that was being typed in may have taken a row away while it settled
       const { block, insert, moved } = landing(current);
       // In the same update as the new order, so the rows lose their offsets in the very frame they move to their places

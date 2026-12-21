@@ -8,7 +8,7 @@ import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage, type Language } from '@/i18n';
 import { formatIngredientLine, parseIngredientLine } from '@/lib/ingredient';
-import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
+import { groupTitleKeys, groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Ingredient } from '@/types/recipe';
@@ -39,6 +39,8 @@ function ownUnitsOf(list: Ingredient[]): string[] {
 
 // A group's title field has this key: the prefix and the id of the group's first ingredient
 const groupPrefix = 'group:';
+// The rows of group titles in the list and while dragging, by the group's lasting key (`groupTitleKeys`)
+const titlePrefix = 'title:';
 
 const emptyIngredient = (group?: string): Ingredient => ({ id: Crypto.randomUUID(), amount: null, unit: '', name: '', ...(group ? { group } : {}) });
 
@@ -57,28 +59,41 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
   const draftsRef = useRef(drafts);
   const [focused, setFocused] = useState<string | null>(null);
 
+  // A group's title is one row for as long as the group lasts, also when its first ingredient changes (one dragged out
+  // of its top or in there): its key is kept, so it stays put instead of one title going as another comes
+  // Worked out again while rendering whenever the list changes, from the keys before, so they never lag a frame behind
+  const [titleState, setTitleState] = useState(() => ({ for: ingredients, ...groupTitleKeys(ingredients, new Map()) }));
+  let titles = titleState;
+  if (titleState.for !== ingredients) {
+    titles = { for: ingredients, ...groupTitleKeys(ingredients, titleState.byIngredient) };
+    setTitleState(titles);
+  }
+  const titleRow = (firstId: string) => `${titlePrefix}${titles.keys.get(firstId) ?? `title-${firstId}`}`;
+  const isTitle = (key: string) => key.startsWith(titlePrefix);
+  const firstOf = new Map([...titles.keys.keys()].map((firstId) => [titleRow(firstId), firstId]));
+
   // Dragging: every ingredient and every group title is a row; a group's title moves with its ingredients
-  const rowKeys = ingredients.flatMap((item, index) => [...(startsGroup(ingredients, index) && item.group ? [`${groupPrefix}${item.id}`] : []), item.id]);
+  const rowKeys = ingredients.flatMap((item, index) => [...(startsGroup(ingredients, index) && item.group ? [titleRow(item.id)] : []), item.id]);
   const reorder = useReorder({
     keys: rowKeys,
     blockOf: (key) => {
-      if (!key.startsWith(groupPrefix)) return [key];
+      if (!isTitle(key)) return [key];
       const list = latest.current;
-      const start = list.findIndex((item) => item.id === key.slice(groupPrefix.length));
+      const start = list.findIndex((item) => item.id === firstOf.get(key));
       let end = start + 1;
       while (end < list.length && list[end].group === list[start].group) end += 1;
       return [key, ...list.slice(start, end).map((item) => item.id)];
     },
     // A group can only land before another group's title, or at the end: never inside one, or above ingredients without a group
-    canDropAt: (block, others, insert) => !block[0].startsWith(groupPrefix) || insert === others.length || others[insert].startsWith(groupPrefix),
+    canDropAt: (block, others, insert) => !isTitle(block[0]) || insert === others.length || isTitle(others[insert]),
     onMove: (block, insert) => {
       const list = latest.current;
       const byId = new Map(list.map((item) => [item.id, item]));
-      const groupOf = (key: string) => byId.get(key.startsWith(groupPrefix) ? key.slice(groupPrefix.length) : key)?.group;
+      const groupOf = (key: string) => byId.get(isTitle(key) ? firstOf.get(key) ?? '' : key)?.group;
       const others = rowKeys.filter((key) => !block.includes(key));
       const rows = [...others.slice(0, insert), ...block, ...others.slice(insert)];
-      let next = rows.filter((key) => !key.startsWith(groupPrefix)).map((key) => byId.get(key)!);
-      if (!block[0].startsWith(groupPrefix)) {
+      let next = rows.filter((key) => !isTitle(key)).map((key) => byId.get(key)!);
+      if (!isTitle(block[0])) {
         // One ingredient joins the group of the row above it, or has none at the very top
         const at = rows.indexOf(block[0]);
         const group = at > 0 ? groupOf(rows[at - 1]) : undefined;
@@ -336,13 +351,13 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
             ...(startsGroup(ingredients, index) && item.group
               ? [
               {
-                key: `${groupPrefix}${item.id}`,
-                raised: reorder.raised(`${groupPrefix}${item.id}`),
+                key: titleRow(item.id),
+                raised: reorder.raised(titleRow(item.id)),
                 node: (
-                  <Animated.View {...reorder.row(`${groupPrefix}${item.id}`)}>
+                  <Animated.View {...reorder.row(titleRow(item.id))}>
                   <GroupTitleField
-                    lifted={reorder.lifted(`${groupPrefix}${item.id}`)}
-                    handle={handleFor(`${groupPrefix}${item.id}`, item.group ?? '')}
+                    lifted={reorder.lifted(titleRow(item.id))}
+                    handle={handleFor(titleRow(item.id), item.group ?? '')}
                     inputRef={(node) => {
                       if (node) inputs.current.set(`${groupPrefix}${item.id}`, node);
                       else inputs.current.delete(`${groupPrefix}${item.id}`);
@@ -420,7 +435,8 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
           ...(pendingGroup
             ? [
               {
-                key: `${groupPrefix}${pendingGroup}`,
+                // The key its title keeps once the group has its first ingredient (which takes this id)
+                key: titleRow(pendingGroup),
                 node: (
                   <GroupTitleField
                     inputRef={(node) => {
