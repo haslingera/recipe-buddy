@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Divider, EmptyState, Notice, Photo, Skeleton, Text, TextLink } from '@/components/ui';
 import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { useLanguage } from '@/i18n';
-import { colors, controlHeight, popupTitle, spacing, textStyles } from '@/theme';
+import { colors, popupTitle, spacing, textStyles } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
@@ -25,8 +25,11 @@ const readingHeight = popupTitle.lineHeight + textStyles.hint.lineHeight;
  */
 const emptyLift = 20;
 
-/** The round ends of the buttons plus the room around them, so the sheet's corners run parallel to the lowest button's. */
-const sheetRadius = controlHeight / 2 + spacing.l;
+/**
+ * Between `radius.large` (26), which clashed with the outlined button in the corner, and 40, which would run parallel to
+ * its round end but looked too round (chosen by the owner).
+ */
+const sheetRadius = 32;
 
 const nothing = () => {};
 
