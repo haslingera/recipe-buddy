@@ -820,6 +820,15 @@ test('a recipe as groceries', () => {
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
 });
 
+test("a recipe's form writes units in the recipe's language", async () => {
+  const { unitLabel, unitLanguageOf } = await import('../src/lib/units.ts');
+  assert.equal(unitLabel('can', unitLanguageOf('en', 'de'), 1), 'can');
+  assert.equal(unitLabel('tbsp', unitLanguageOf('de', 'en'), 2), 'EL');
+  // Not known yet, or a language the units have no names in: the app's
+  assert.equal(unitLanguageOf(null, 'de'), 'de');
+  assert.equal(unitLanguageOf('fr', 'en'), 'en');
+});
+
 test('a recipe goes on the grocery list in the units shown', () => {
   const recipe = {
     id: 'r1',

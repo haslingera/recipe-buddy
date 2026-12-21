@@ -70,11 +70,12 @@ export function parseIngredientLine(line: string, ownUnits: string[] = []): Ingr
 /**
  * The typed form of an ingredient again, as its field shows it: "2 EL Olivenöl". It must read back as the same amount
  * when the line is typed in again, so no thousands separator ("1000 g", never "1,000 g", which reads as one gram), and
- * quarters below ten as a person writes them ("¾ tbsp", "1½").
+ * quarters below ten as a person writes them ("¾ tbsp", "1½"). Numbers follow `language`, the app's; the unit is written in
+ * `unitLanguage` where the recipe is in another one (`unitLanguageOf`).
  */
-export function formatIngredientLine({ amount, amountMax, unit, name }: IngredientParts, language: Language): string {
+export function formatIngredientLine({ amount, amountMax, unit, name }: IngredientParts, language: Language, unitLanguage: Language = language): string {
   const typed = amountMax !== undefined && amount !== null ? `${typedAmount(amount, language)}–${typedAmount(amountMax, language)}` : typedAmount(amount, language);
-  return [typed, unitLabel(unit, language, amountMax ?? amount), name].filter(Boolean).join(' ');
+  return [typed, unitLabel(unit, unitLanguage, amountMax ?? amount), name].filter(Boolean).join(' ');
 }
 
 function typedAmount(amount: number | null, language: Language): string {
@@ -83,10 +84,14 @@ function typedAmount(amount: number | null, language: Language): string {
   return amount.toLocaleString(localeFor(language), { maximumFractionDigits: 2, useGrouping: false });
 }
 
-/** "400 g", "2 EL" or "4": the quantity part of an ingredient, empty if there is none. */
-export function formatQuantity({ amount, amountMax, unit }: Pick<IngredientParts, 'amount' | 'amountMax' | 'unit'>, language: Language): string {
+/** "400 g", "2 EL" or "4": the quantity part of an ingredient, empty if there is none. `unitLanguage` as in `formatIngredientLine`. */
+export function formatQuantity(
+  { amount, amountMax, unit }: Pick<IngredientParts, 'amount' | 'amountMax' | 'unit'>,
+  language: Language,
+  unitLanguage: Language = language,
+): string {
   const shown = amountMax !== undefined && amount !== null ? `${formatAmount(amount, language)}–${formatAmount(amountMax, language)}` : formatAmount(amount, language);
-  return [shown, unitLabel(unit, language, amountMax ?? amount)].filter(Boolean).join(' ');
+  return [shown, unitLabel(unit, unitLanguage, amountMax ?? amount)].filter(Boolean).join(' ');
 }
 
 const quarters = ['', '¼', '½', '¾'];
@@ -128,11 +133,11 @@ export function formatScaledQuantity(
 
 /**
  * The part of an ingredient a step uses ("1 tbsp", "½ onion" reads "½"), written in quarters like a scaled amount, for
- * `factor` times the recipe's servings.
+ * `factor` times the recipe's servings. `unitLanguage` as in `formatIngredientLine`.
  */
-export function formatPartQuantity(unit: string, amount: number, language: Language, factor = 1): string {
+export function formatPartQuantity(unit: string, amount: number, language: Language, factor = 1, unitLanguage: Language = language): string {
   const scaled = factor === 1 ? amount : (scaleAmount(amount, unit, factor) ?? amount);
-  return [formatScaledAmount(scaled, language), unitLabel(unit, language, scaled)].filter(Boolean).join(' ');
+  return [formatScaledAmount(scaled, language), unitLabel(unit, unitLanguage, scaled)].filter(Boolean).join(' ');
 }
 
 /**

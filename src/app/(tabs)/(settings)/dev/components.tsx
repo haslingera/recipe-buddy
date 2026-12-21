@@ -1347,8 +1347,8 @@ function CookingCatalog() {
         />
       </Specimen>
       <Specimen name="StepIngredientsLine (TextLink: an action written into a line of text)">
-        <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
-        <StepIngredientsLine ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
+        <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} />
+        <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={[]} onOpen={() => setSheet(true)} />
       </Specimen>
       <Specimen name="ScaleAmountsLine (under the form's ingredients heading: scale when the servings changed, then undo)">
         <ScaleAmountsLine state="offer" servings={8} onPress={() => {}} />
@@ -1375,7 +1375,7 @@ function CookingCatalog() {
           leading="1"
           accessibilityLabel={t('form.stepLabel', { number: 1 })}
           defaultValue={t('catalog.sampleStep')}
-          footer={footerShown ? <StepIngredientsLine ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
+          footer={footerShown ? <StepIngredientsLine unitLanguage={language} ingredients={catalogIngredients} links={links} onOpen={() => setSheet(true)} /> : undefined}
           onFooterPress={() => setSheet(true)}
         />
       </Specimen>
@@ -1388,6 +1388,7 @@ function CookingCatalog() {
               text={t('catalog.sampleStep')}
               ingredients={catalogIngredients}
               allLinks={[[{ ingredientId: 'c-oil', amount: 1 }], links]}
+              unitLanguage={language}
               onChange={setLinks}
               onClose={() => setSheet(false)}
             />
@@ -1625,7 +1626,7 @@ function FormCatalog() {
         </SheetPresence>
       </Specimen>
       <Specimen name="IngredientEditor (each ingredient a field; Add group, the + on a group's title, or Enter on a line ending in a colon starts a group)">
-        <IngredientEditor ingredients={ingredients} onChange={setIngredients} />
+        <IngredientEditor ingredients={ingredients} onChange={setIngredients} unitLanguage={language} />
       </Specimen>
     </>
   );
