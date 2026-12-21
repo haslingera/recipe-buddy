@@ -13,11 +13,12 @@ export function useSelection(existing: readonly string[], preview = false) {
   const [raw, setRaw] = useState<Set<string> | null>(null);
   const ready = preview && existing.length > 1;
   const [first, second] = existing;
-  // Once, when the rows are there (set while rendering, as React suggests for state that follows other state)
+  // When the rows are there, and again when `preview` is switched (set while rendering, as React suggests for state that
+  // follows other state): two selected, or the list again
   const [previewed, setPreviewed] = useState(false);
-  if (ready && !previewed) {
-    setPreviewed(true);
-    setRaw(new Set([first, second]));
+  if (ready !== previewed) {
+    setPreviewed(ready);
+    setRaw(ready ? new Set([first, second]) : null);
   }
   const selected = useMemo(() => (raw ? stillThere(raw, existing) : null), [raw, existing]);
   const end = useCallback(() => setRaw(null), []);

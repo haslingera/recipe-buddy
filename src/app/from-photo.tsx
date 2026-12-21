@@ -10,8 +10,8 @@ import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { pagePhotosFromFiles, pickPagePhotos } from '@/lib/pagePhotos';
 import { canTakePhoto } from '@/lib/photoPicker';
 import { allTags } from '@/lib/tags';
@@ -39,12 +39,18 @@ export default function FromPhotoScreen() {
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
   // Opened by images shared to the app (src/app/add.tsx): read at once, as a shared link is, so it starts busy
   const { read: readNow } = useLocalSearchParams<{ read?: string }>();
-  // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
-  const [busy, setBusy] = useState(() => atlasScene('photoReading') || readNow === '1');
-  const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
+  const [busy, setBusy] = useState(readNow === '1');
+  const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  // Switched to reading, or to nothing found, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  const knobs = useKnobs('fromPhoto');
+  useOnKnob(knobs.reading, (value) => {
+    setBusy(value === 'busy');
+    setProblem(value === 'noRecipe' ? 'no_recipe_in_photo' : null);
+  });
   const signedIn = useAccount().status === 'signedIn';
-  // The atlas can show a paste that found the page full
-  const [pickError, setPickError] = useState<string | null>(() => (atlasScene('pasteFull') ? t('importPhoto.full', { n: maxPhotos }) : null));
+  const [pickError, setPickError] = useState<string | null>(null);
+  // Switched to a paste that found the page full
+  useOnKnob(knobs.pasted, (value) => setPickError(value === 'full' ? t('importPhoto.full', { n: maxPhotos }) : null));
 
   function add(picked: { uri: string }[]) {
     setProblem(null);

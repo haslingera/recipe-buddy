@@ -227,8 +227,12 @@ export function Screen({
     if (!startShrunk && !startScrolled) return;
     // Scrolled past the shrinking title's fold, or past what introduces the page (its title) under the back-to line
     const timer = setTimeout(() => collapsing.scrollProps.ref.current?.scrollTo({ y: startShrunk ? size.fold : introHeight.current, animated: false }), 300);
-    return () => clearTimeout(timer);
-    // Only as the page opens
+    // Switched back in the dev panel, it goes back to its top
+    return () => {
+      clearTimeout(timer);
+      collapsing.scrollProps.ref.current?.scrollTo({ y: 0, animated: false });
+    };
+    // Only as the page opens, or as its knob is switched
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startShrunk, startScrolled]);
 

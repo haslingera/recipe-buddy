@@ -14,7 +14,7 @@ import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { atlasSentRecipe } from '@/lib/atlas/fixtures';
 import { showDevTools } from '@/lib/devTools';
 import { spaceName, useCollections } from '@/lib/collections';
@@ -44,31 +44,41 @@ export default function SentRecipeScreen() {
   const [attempt, setAttempt] = useState(0);
   // While Try again loads: the card stays and its button is busy
   const [retrying, setRetrying] = useState(false);
-  const [busy, setBusy] = useState(() => atlasScene('saving'));
+  const [busy, setBusy] = useState(false);
   // The copy once saved, to open it
-  const [savedId, setSavedId] = useState<string | null>(() => (atlasScene('saved') || atlasScene('savedNewcomer') ? 'atlas-saved' : null));
+  const [savedId, setSavedId] = useState<string | null>(null);
   const account = useAccount();
   // Someone without recipes here is new to the app: it shows them what it does
-  const [newcomer, setNewcomer] = useState(() => atlasScene('newcomer') || atlasScene('savedNewcomer'));
-  const [signingIn, setSigningIn] = useState(() => atlasScene('signIn'));
+  const [hasNoRecipes, setNewcomer] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const saveAfterSignIn = useRef(false);
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts): who visits, saving it,
+  // and what is wrong with the link (for any link, the made-up ones included)
+  const knobs = useKnobs('sent');
+  const newcomer = knobs.visitor === 'newcomer' ? true : knobs.visitor === 'regular' ? false : hasNoRecipes;
+  useOnKnob(knobs.save, (value) => {
+    setBusy(value === 'saving');
+    setSavedId(value === 'saved' ? 'atlas-saved' : null);
+    setSigningIn(value === 'signIn');
+  });
 
   useEffect(() => {
-    if (atlasScene('newcomer') || atlasScene('savedNewcomer')) return;
     repository.list().then((recipes) => setNewcomer(recipes.length === 0));
   }, [repository]);
 
+  const linkKnob = knobs.link;
   useEffect(() => {
     if (!token) return;
     // The screen atlas's made-up links (developer tools only), and the problems a link can have
     const made = showDevTools ? /^atlas-sample(?:-(bare|long|anonymous))?$/.exec(token) : null;
-    const read: Promise<SentAnswer> = made
-      ? atlasScene('offline') || atlasScene('failed')
-        ? Promise.resolve({ sent: null, stoppedBy: null, problem: atlasScene('offline') ? 'offline' : 'failed' })
-        : atlasScene('stopped')
+    const read: Promise<SentAnswer> =
+      linkKnob === 'offline' || linkKnob === 'failed'
+        ? Promise.resolve({ sent: null, stoppedBy: null, problem: linkKnob })
+        : linkKnob === 'stopped'
           ? Promise.resolve({ sent: null, stoppedBy: 'Andreas', problem: null })
-          : atlasSentRecipe(language, made[1] ?? 'full').then((sent) => ({ sent, stoppedBy: null, problem: null }))
-      : readSentRecipe(token);
+          : made
+            ? atlasSentRecipe(language, made[1] ?? 'full').then((sent) => ({ sent, stoppedBy: null, problem: null }))
+            : readSentRecipe(token);
     // An answer that comes after a newer load (Try again, another language) is dropped
     let current = true;
     read.then((answer) => {
@@ -81,7 +91,7 @@ export default function SentRecipeScreen() {
     return () => {
       current = false;
     };
-  }, [token, language, attempt]);
+  }, [token, language, attempt, linkKnob]);
 
   const retry = () => {
     setRetrying(true);

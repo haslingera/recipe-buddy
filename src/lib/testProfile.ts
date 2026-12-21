@@ -24,3 +24,7 @@ export function takeResetRequest(): boolean {
 }
 
 export function resetTestProfile() {}
+
+export function browserStorage(): Storage | null {
+  return null;
+}

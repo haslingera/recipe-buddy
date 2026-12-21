@@ -9,8 +9,8 @@ import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
 import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
@@ -21,8 +21,10 @@ export default function AddRecipeScreen() {
   const { t } = useLanguage();
   // The way back, on the line at the page's top
   const trail = usePageTrail(t('add.title'));
-  // The photo sheet, and whether a picture is copied to offer it (asked before it opens). The atlas can open it offering one
-  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(() => (atlasScene('pasteSheet') ? { copied: true } : null));
+  // The photo sheet, and whether a picture is copied to offer it (asked before it opens)
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
+  // Switched open, offering a copied picture, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(useKnobs('add').sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
   const [photoError, setPhotoError] = useState<string | null>(null);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();

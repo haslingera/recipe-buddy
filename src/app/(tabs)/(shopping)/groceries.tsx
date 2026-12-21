@@ -33,7 +33,7 @@ import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, Tras
 import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { confirmDestructive } from '@/lib/confirm';
 import { boughtBeforeFor, lineSuggestions, positionBetween, rowPosition, withSuggestion, type GroceryRow, type LineSuggestions, type WrittenLine } from '@/lib/groceries';
 import { dictionaryIn } from '@/lib/groceryDictionary';
@@ -129,7 +129,7 @@ export default function GroceriesScreen() {
   const [insertCount, setInsertCount] = useState(0);
   const insertLine = useRef<ListLineRef>(null);
   // What was ticked off is shown when its line is unfolded. Folded whenever the list is opened
-  const [tickedOpen, setTickedOpen] = useState(() => atlasScene('tickedOpen'));
+  const [tickedOpen, setTickedOpen] = useState(false);
   // The ticked rows that came in as it unfolded, in order (rows ticked later just show)
   const [unfolded, setUnfolded] = useState<readonly string[]>([]);
   // While folding: how many rows go one after the other before their room closes
@@ -149,8 +149,13 @@ export default function GroceriesScreen() {
     activeNow.current = next;
     setActive(next);
   };
-  // The atlas's scenes: a few letters typed, or a name that is on the list already
-  const [line, setLine] = useState(() => (atlasScene('typing') ? (language === 'de' ? 'hafer' : 'oa') : atlasScene('onList') ? (language === 'de' ? 'Mil' : 'mil') : ''));
+  const [line, setLine] = useState('');
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts): the docked line with a
+  // few letters typed or a name already on the list, the ticked rows unfolded, and the row knob below
+  const knobs = useKnobs('groceries');
+  const rowKnob = knobs.row;
+  useOnKnob(knobs.line, (value) => setLine(value === 'typing' ? (language === 'de' ? 'hafer' : 'oa') : value === 'onList' ? (language === 'de' ? 'Mil' : 'mil') : ''));
+  useOnKnob(knobs.ticked, (value) => setTickedOpen(value === 'open'));
   // A line just added, still shown until its row is there (see `addLine`); what it says isn't being written any more
   const [handedOver, setHandedOver] = useState<{ text: string; items: number } | null>(null);
   const writing = handedOver ? '' : line;
@@ -165,11 +170,11 @@ export default function GroceriesScreen() {
   const focusOnArrival = useRef<boolean | null>(null);
   const placeNewLine = useCallback((node: ListLineRef | null) => {
     newLine.current = node;
-    if (!node || focusOnArrival.current === false || Platform.OS !== 'web' || atlasScene('editing') || atlasScene('inserting')) return;
+    if (!node || focusOnArrival.current === false || Platform.OS !== 'web' || rowKnob === 'editing' || rowKnob === 'inserting') return;
     focusOnArrival.current = false;
     const media = window.matchMedia?.bind(window);
     if (media?.('(pointer: fine)').matches && !media('(any-pointer: coarse)').matches) node.focus();
-  }, []);
+  }, [rowKnob]);
   const rowLine = useRef<ListLineRef>(null);
 
   // Removed, with Undo for a while
@@ -489,9 +494,17 @@ export default function GroceriesScreen() {
 
   // ---- What is shown ----
 
-  // The atlas's scenes that need the list: the second row crossed off in place, the second row removed with Undo,
-  // every row ticked off as on a later visit (not kept in place)
-  const [scenes, setScenes] = useState(() => ({ crossedOff: atlasScene('crossedOff'), undo: atlasScene('undo'), allTicked: atlasScene('allTicked') }));
+  // The row knob's states that need the list, done once it is there: the second row crossed off in place, the second
+  // row removed with Undo, every row ticked off as on a later visit (not kept in place), the first row being changed,
+  // a new line under the second row with a few letters in it. They act on the list, as a person would
+  const [scenes, setScenes] = useState({ crossedOff: false, undo: false, allTicked: false });
+  const [shownEditing, setShownEditing] = useState(false);
+  const [shownInserting, setShownInserting] = useState(false);
+  useOnKnob(rowKnob, (value) => {
+    setScenes({ crossedOff: value === 'crossedOff', undo: value === 'removed', allTicked: value === 'allTicked' });
+    setShownEditing(value === 'editing');
+    setShownInserting(value === 'inserting');
+  });
   if ((scenes.crossedOff || scenes.undo || scenes.allTicked) && writable[1]) {
     setScenes({ crossedOff: false, undo: false, allTicked: false });
     if (scenes.crossedOff) {
@@ -502,10 +515,8 @@ export default function GroceriesScreen() {
     // In one write, so the picture doesn't wait on a row at a time
     if (scenes.allTicked) tick({ ...writable[0], items: writable.flatMap((entry) => entry.items) }, true);
   }
-  const swipeScene = atlasScene('swipeReady') ? 'ready' : atlasScene('swipe') ? 'held' : undefined;
+  const swipeScene = rowKnob === 'swipeReady' ? 'ready' : rowKnob === 'swipe' ? 'held' : undefined;
 
-  // The atlas's editing scene: the first row being changed, once there is a list
-  const [shownEditing, setShownEditing] = useState(() => atlasScene('editing'));
   if (shownEditing && writable[0]) {
     setShownEditing(false);
     // Only for the picture: set without the blur bookkeeping, which can't be touched while drawing
@@ -513,8 +524,6 @@ export default function GroceriesScreen() {
     setChange(`${rowText(writable[0]).slice(0, -2)}`);
   }
 
-  // The atlas's scene with a new line under the second row, a few letters in it
-  const [shownInserting, setShownInserting] = useState(() => atlasScene('inserting'));
   if (shownInserting && writable[1]) {
     setShownInserting(false);
     setInsertAfter([writable[1].items[0].id]);
@@ -636,7 +645,7 @@ export default function GroceriesScreen() {
     <ListLine
         ref={placeNewLine}
         // With a real keyboard the list is ready to write in as it opens; on a phone it waits for a tap
-        autoFocus={atlasScene('typing') || atlasScene('onList')}
+        autoFocus={knobs.line !== undefined}
         value={line}
         onChangeText={typeIn}
         placeholder={t('groceries.emptyLine')}

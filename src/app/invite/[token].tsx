@@ -8,7 +8,7 @@ import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CheckCircleIcon, UsersGroupIcon } from '@/components/ui/icons';
 import { MugsDrawing, SpillDrawing, TornCardDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs } from '@/lib/knobs';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -45,10 +45,11 @@ export default function InviteScreen() {
   // While Try again loads: the card stays and its button is busy
   const [retrying, setRetrying] = useState(false);
 
+  // Switched to a problem from the dev panel or the screen atlas (src/lib/knobs.ts)
+  const problemKnob = useKnobs('invite').problem;
   useEffect(() => {
     if (!token) return;
-    // The screen atlas's made-up problems (developer tools only)
-    const scene: SharingProblem | null = atlasScene('offline') ? 'offline' : atlasScene('failed') ? 'failed' : null;
+    const scene: SharingProblem | null = problemKnob === 'offline' || problemKnob === 'failed' ? problemKnob : null;
     const read = scene ? Promise.resolve({ data: null, problem: scene }) : inviteInfo(token);
     // An answer that comes after a newer load (Try again, signing in) is dropped
     let current = true;
@@ -61,7 +62,7 @@ export default function InviteScreen() {
     return () => {
       current = false;
     };
-  }, [token, account.status, attempt]);
+  }, [token, account.status, attempt, problemKnob]);
 
   useEffect(() => {
     repository.list().then((recipes) => setRecipeCount(recipes.length));
