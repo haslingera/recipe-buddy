@@ -170,3 +170,51 @@ test('Tab goes from one text field straight into the next', async ({ page }) => 
   await expect(page.getByRole('textbox', { name: 'About it (optional)' })).toHaveValue('Quick ones');
   expect(errors).toEqual([]);
 });
+
+test('a row and its ⋯ stay lit while its menu opens and closes, without a blink', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 640, 'hover is for a mouse');
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await page.goto('/');
+  const row = page.locator('[data-hover-row="pill"]').filter({ hasText: curry.title });
+  const more = row.getByRole('button', { name: /actions/i });
+  await more.hover();
+  const fill = () => more.evaluate((button) => getComputedStyle(button).backgroundColor);
+  await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
+
+  // Every frame from here on in which the row, its ⋯ or the round fill behind it isn't there
+  await row.evaluate((element) => {
+    const clear = 'rgba(0, 0, 0, 0)';
+    const button = [...element.querySelectorAll('[role="button"]')].pop()!;
+    const reveal = element.querySelector('[data-hover-reveal]') ?? button.parentElement!;
+    const blinks: string[] = [];
+    Object.assign(window, { blinks });
+    const look = () => {
+      const lit = [element, ...element.children].some((part) => getComputedStyle(part).backgroundColor !== clear);
+      if (!lit) blinks.push('row');
+      if (getComputedStyle(button).backgroundColor === clear) blinks.push('button fill');
+      if (getComputedStyle(reveal).opacity !== '1') blinks.push('button');
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const { x, y, width, height } = (await more.boundingBox())!;
+  for (let round = 0; round < 2; round++) {
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    await page.waitForTimeout(300);
+    // The mouse is still over the ⋯, on the menu's backdrop: this closes it
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.waitForTimeout(200);
+  }
+  expect(await page.evaluate(() => (window as unknown as { blinks: string[] }).blinks)).toEqual([]);
+
+  // Left with the mouse elsewhere, the row lets go
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await page.mouse.move(x - 300, y + 300);
+  await page.mouse.click(x - 300, y + 300);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+  expect(errors).toEqual([]);
+});

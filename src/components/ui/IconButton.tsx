@@ -1,5 +1,5 @@
 import type { ComponentRef, Ref } from 'react';
-import { Pressable, StyleSheet, type View } from 'react-native';
+import { Pressable, StyleSheet, type PressableStateCallbackType, type View } from 'react-native';
 
 import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
 
@@ -29,6 +29,8 @@ type Props = {
   inverse?: boolean;
   /** A filled one with no margins around it, to put it where it is wanted (the page's add button when it is condensed). */
   flush?: boolean;
+  /** Keeps the hover fill, for the trigger of a menu that is open. */
+  held?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
@@ -43,11 +45,13 @@ export function IconButton({
   filled = false,
   flush = false,
   inverse = false,
+  held = false,
   ref,
 }: Props) {
   const inRow = size === 'row';
   const metrics = inRow ? rowMetrics : controlMetrics(size);
   const fills = useFills();
+  const shade = (state: PressableStateCallbackType) => interaction(state) ?? (held ? 'hovered' : null);
 
   return (
     <Pressable
@@ -67,10 +71,10 @@ export function IconButton({
         // The room before it keeps it apart from a button beside it
         filled && !flush && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
         filled
-          ? [styles.filled, filledState(interaction(state))]
+          ? [styles.filled, filledState(shade(state))]
           : inverse
-            ? [styles.inverse, inverseState(interaction(state))]
-            : fillStyle(interaction(state), fills),
+            ? [styles.inverse, inverseState(shade(state))]
+            : fillStyle(shade(state), fills),
       ]}
     >
       {(state) => (
@@ -80,7 +84,7 @@ export function IconButton({
             filled || inverse
               ? colors.onAccent
               : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
-                tone === 'muted' && !(inRow && interaction(state))
+                tone === 'muted' && !(inRow && shade(state))
                 ? colors.muted
                 : colors.text
           }
