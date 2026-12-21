@@ -90,6 +90,8 @@ type Props = ScrollViewProps & {
     steps: BackStep[];
     trailing?: ReactNode;
     joinedTrailing?: ReactNode;
+    /** Right after the page's name once it has joined the line (from 640px its ⋯). */
+    joinedMenu?: ReactNode;
     photoFirst?: boolean;
     /** Opens scrolled past its title, the name in the line (the screen atlas). */
     startScrolled?: boolean;
@@ -346,15 +348,9 @@ export function Screen({
               trailing={header.trailing}
               joinedTrailing={
                 // From 640px the add action on the title's line has a small copy at the line's end once it is gone
-                action && !compact && !selection ? (
-                  <View style={styles.lineEnd}>
-                    <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last={!header.joinedTrailing} />
-                    {header.joinedTrailing}
-                  </View>
-                ) : (
-                  header.joinedTrailing
-                )
+                action && !compact && !selection ? <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last /> : header.joinedTrailing
               }
+              joinedMenu={header.joinedMenu}
               scrollY={scrollY}
               timeline={timeline}
               width={column}
@@ -402,7 +398,6 @@ const emptyDrawingAt = 0.4;
 // Under a shrinking title's band, the room between the sheet's edge and the page's first line
 
 const styles = StyleSheet.create({
-  lineEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   scope: { flex: 1 },
   blocks: { gap: spacing.m },
   phoneSelection: { flexDirection: 'row', alignItems: 'center' },

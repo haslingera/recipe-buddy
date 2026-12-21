@@ -71,7 +71,7 @@ type Props = {
    * The back-to line at the page's top instead of a navigation bar (`Screen header`): the way back, what sits at the
    * line's end (a phone's ⋯), and what joins it once the title has scrolled under it (the ⋯ from 640px).
    */
-  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; startScrolled?: boolean };
+  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; joinedMenu?: ReactNode; startScrolled?: boolean };
   /**
    * The recipe is shown in the app's language but written in another (`from`, a language code): being translated
    * (lines stand in for its description and steps), translated, or as written for want of a connection.

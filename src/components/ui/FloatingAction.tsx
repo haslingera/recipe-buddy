@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { pageSide, pageTopPadding, spacing } from '@/theme';
 
 import { Button } from './Button';
+import { FadeUnderLine } from './CollapsingTitle';
 import { HeaderActions } from './HeaderActions';
 import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
 import { IconButton } from './IconButton';
@@ -62,7 +63,10 @@ function TopAction({ label, onPress, icon }: { label: string; onPress: () => voi
   const condensed = useFloatingCondensed();
   return (
     <TopPlace>
-      <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+      {/* Under a back-to line it fades out with the title, so the band never cuts it */}
+      <FadeUnderLine>
+        <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+      </FadeUnderLine>
     </TopPlace>
   );
 }

@@ -143,7 +143,7 @@ export default function RecipeDetailScreen() {
         mine={{ editable, onSave: saveMine }}
         // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
         titleAction={compact ? undefined : menu}
-        header={{ steps: trail, trailing: compact ? menu : undefined, joinedTrailing: compact ? undefined : pageMenu(), startScrolled: atlasScrolled }}
+        header={{ steps: trail, trailing: compact ? menu : undefined, joinedMenu: compact ? undefined : pageMenu(), startScrolled: atlasScrolled }}
         tabBar
         groceries={{ items: groceries.items ?? [], onAdd: groceries.add }}
         addedBy={addedByName(recipe, collections, userId)}

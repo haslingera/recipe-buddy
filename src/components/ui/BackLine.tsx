@@ -24,8 +24,10 @@ type Props = {
   joined: boolean;
   /** At the line's far end, always (a phone's ⋯, Cancel and Select all while selecting). */
   trailing?: ReactNode;
-  /** At the line's far end only once the name has joined (from 640px the page's ⋯, beside the large title until then). */
+  /** At the line's far end only once the name has joined (from 640px the small copy of the button on the title's line, `LineCopy`). */
   joinedTrailing?: ReactNode;
+  /** Right after the name once it has joined, as it sits beside the large title until then (from 640px the page's ⋯). */
+  joinedMenu?: ReactNode;
 };
 
 // How far the name rises while it fades in, as the bar's title does
@@ -45,7 +47,7 @@ const trailingPull = (IconButton.size - IconButton.iconSize) / 2;
  * At rest a step is only cut where it meets what is at the line's end. Once the name has joined and both don't fit,
  * the name is cut first; a step keeps at most half the line and `backLine.stepMax`.
  */
-export function BackLine({ steps, current, joined, trailing, joinedTrailing }: Props) {
+export function BackLine({ steps, current, joined, trailing, joinedTrailing, joinedMenu }: Props) {
   const { t } = useLanguage();
   const width = useWindowWidth();
   const reduce = useReduceMotion();
@@ -91,12 +93,13 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing }: P
           </View>
         ))}
         {/* Without room until it joins, so it never cuts a step at rest */}
-        <Animated.View aria-hidden={!joined} pointerEvents="none" style={[styles.current, !joined && styles.currentAway, fade]}>
+        <Animated.View aria-hidden={!joined} pointerEvents={joined && joinedMenu ? 'box-none' : 'none'} style={[styles.current, !joined && styles.currentAway, fade]}>
           {shown.length ? <Separator /> : null}
           {/* Only there once it has joined, so the page's name isn't twice on the page (its title is) */}
           <Text numberOfLines={1} style={styles.currentText}>
             {joined ? current : ''}
           </Text>
+          {joinedMenu && joined ? <View style={styles.menu}>{joinedMenu}</View> : null}
         </Animated.View>
       </View>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
@@ -131,5 +134,7 @@ const styles = StyleSheet.create({
   currentAway: { maxWidth: 0, overflow: 'hidden' },
   // The steps' type (a small text button's label), in the text's colour
   currentText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.text, paddingStart: stepPad, flexShrink: 1 },
+  // As far after the name as the ⋯ is after the large title (8px to its icon)
+  menu: { marginStart: 8 - trailingPull, flexShrink: 0 },
   trailing: { marginEnd: -trailingPull, flexDirection: 'row', alignItems: 'center' },
 });

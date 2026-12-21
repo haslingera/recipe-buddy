@@ -153,7 +153,7 @@ export default function CookbookScreen() {
       header={{
         steps: trail,
         trailing: compact ? (selected ? <SelectionControls {...selectAll} placement="line" /> : menu) : undefined,
-        joinedTrailing: compact || selected ? undefined : menu,
+        joinedMenu: compact || selected ? undefined : menu,
         startScrolled: atlasScrolled,
       }}
       // Its title and description on the frame, its recipes on the sheet
