@@ -5,6 +5,7 @@ import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { editedInTranslation, translatedState, shownIn } from '@/lib/translation';
+import { markChecked } from '@/lib/uncheckedRecipes';
 import type { Recipe } from '@/types/recipe';
 
 export default function EditRecipeScreen() {
@@ -16,6 +17,9 @@ export default function EditRecipeScreen() {
   useEffect(() => {
     repository.get(id).then(setRecipe);
   }, [repository, id]);
+
+  // Its form shows all of it, so it counts as looked at
+  useEffect(() => markChecked(id), [id]);
 
   if (!recipe) return null;
 

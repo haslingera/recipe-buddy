@@ -24,7 +24,7 @@ const { colors, motion } = await import(join(root, 'src/theme.ts'));
 const { translations } = await import(join(root, 'src/i18n/translations.ts'));
 
 export const productionApp = 'https://recipe-buddy.expo.app';
-const states = ['found', 'reading', 'none', 'blocked'];
+const states = ['found', 'reading', 'none', 'blocked', 'saving', 'saved', 'local', 'failed', 'offline', 'limit'];
 const languages = ['en', 'de'];
 
 const args = parseArgs();
@@ -49,7 +49,7 @@ try {
     await page.goto(`${server.base}/dev/extension`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="extension-popup:blocked"]', { timeout: 120_000 });
     // The busy button shows its spinner after `motion.busyDelay`
-    await page.waitForSelector('[data-testid="extension-popup:reading"] [role="progressbar"] svg', { timeout: 10_000 });
+    for (const busy of ['reading', 'saving']) await page.waitForSelector(`[data-testid="extension-popup:${busy}"] [role="progressbar"] svg`, { timeout: 10_000 });
     await settle(page);
     popups[language] = await page.evaluate(
       (names) => Object.fromEntries(names.map((name) => [name, document.querySelector(`[data-testid="extension-popup:${name}"]`).innerHTML])),
@@ -140,12 +140,13 @@ writeFileSync(
     description: '__MSG_description__',
     version,
     default_locale: 'en',
-    minimum_chrome_version: '111',
+    minimum_chrome_version: '112',
     icons,
     action: { default_title: '__MSG_action__', default_popup: 'popup.html', default_icon: { 16: 'icons/icon-outline-16.png', 32: 'icons/icon-outline-32.png' } },
     background: { service_worker: 'extension/src/background.js', type: 'module' },
+    // storage and alarms are for a save going on behind the page; neither shows a warning.
     // The page in front, and only once the icon is pressed; all pages only once the popup's "Yes, please." is pressed
-    permissions: ['activeTab', 'scripting', 'contextMenus'],
+    permissions: ['activeTab', 'scripting', 'contextMenus', 'storage', 'alarms'],
     optional_host_permissions: ['<all_urls>'],
     externally_connectable: { matches: [`${app}/*`] },
   }),
@@ -159,7 +160,9 @@ function json(value) {
 }
 
 function built() {
-  return `export const appUrl = ${JSON.stringify(app)};\n`;
+  return Object.entries({ appUrl: app, badgeColor: colors.danger, badgeTextColor: colors.onAccent })
+    .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};\n`)
+    .join('');
 }
 
 /** What the app does with its own script: hover and pressed, the photo's fade, the lines' breath. */
@@ -170,6 +173,8 @@ function ownCss() {
 #root button, #root [role="button"] { user-select: none; }
 [data-testid="popup:save"] button:enabled:hover { background-color: ${colors.accentHover}; }
 [data-testid="popup:save"] button:enabled:active { background-color: ${colors.accentPressed}; }
+[data-testid="popup:edit"] button:enabled:hover { background-color: ${colors.hoverFill}; border-color: ${colors.muted}; }
+[data-testid="popup:edit"] button:enabled:active { background-color: ${colors.pressedFill}; }
 [data-testid="popup:photo"] { overflow: hidden; transition: height ${motion.base}ms ease-in-out; }
 [data-testid="popup:photo"].gone { height: 0; }
 [data-testid="popup:photo"] img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity linear; }

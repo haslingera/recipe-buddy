@@ -16,6 +16,8 @@ const places: Record<string, Place> = {
   add: { x: 220, y: 90 },
   fromPhoto: { x: 420, y: 36 },
   newRecipe: { x: 620, y: 90 },
+  // Opened by the browser extension, in a tab behind the page being read
+  extensionSave: { x: 820, y: 36, dashed: true },
   recipe: { x: 420, y: 250 },
   editRecipe: { x: 620, y: 250 },
   cookbooks: { x: 220, y: 380 },

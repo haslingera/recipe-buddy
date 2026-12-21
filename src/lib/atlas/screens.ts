@@ -57,6 +57,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'list', label: 'list', path: '/' },
           { key: 'queued', label: 'queuedLinks', path: '/', knobs: { links: 'waiting' } },
+          { key: 'unchecked', label: 'unchecked', path: '/', knobs: { 'recipeRow.unchecked': 'show' }, needsRecipes: true },
           { key: 'search', label: 'search', path: '/', knobs: { search: 'typing' }, needsRecipes: true },
           { key: 'noMatch', label: 'noMatch', path: '/', knobs: { search: 'noMatch' }, needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/', knobs: { selecting: 'several' }, needsRecipes: true },
@@ -96,6 +97,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'extensionHintBlocked', label: 'extensionHintBlocked', path: '/add', knobs: { extension: 'offered', link: 'blocked' } },
         ],
       },
+      // The tab the browser extension saves in, behind the page being read
+      { key: 'extensionSave', route: 'extension-save', knobs: [{ key: 'page', options: ['saving'] }], states: [{ key: 'saving', label: 'extensionSaving', path: '/extension-save', knobs: { page: 'saving' } }] },
       {
         key: 'fromPhoto',
         route: 'from-photo',

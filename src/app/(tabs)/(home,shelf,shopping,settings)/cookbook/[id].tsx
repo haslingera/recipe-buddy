@@ -33,6 +33,7 @@ import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
+import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
 import { motion } from '@/theme';
 import type { Recipe } from '@/types/recipe';
@@ -43,6 +44,7 @@ export default function CookbookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useLanguage();
   const repository = useRecipeRepository();
+  const unchecked = useUncheckedRecipes();
   const { all } = useCookbooks();
   const { collections, userId } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
@@ -197,6 +199,7 @@ export default function CookbookScreen() {
           renderItem={(recipe) => (
             <RecipeRow
               recipe={recipe}
+              unchecked={unchecked.includes(recipe.id)}
               addedBy={addedByName(recipe, collections, userId)}
               addedByYou={addedByYou(recipe, collections, userId)}
               onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
