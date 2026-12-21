@@ -5,15 +5,9 @@ export function atlasLanguage(): 'de' | 'en' | null {
   return null;
 }
 
-export function atlasScene(_name: string): boolean {
-  return false;
-}
-
 export function atlasParam(_name: string): string | null {
   return null;
 }
-
-export function setScenePath(_path: string) {}
 
 export function inAtlasFrame(): boolean {
   return false;

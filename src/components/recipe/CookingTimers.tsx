@@ -8,7 +8,6 @@ import { View } from 'react-native';
 import { StepTimer, TimeLink, useReduceMotion } from '@/components/ui';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
 import { clearStepTarget, setStepTarget, useStepTarget } from '@/lib/stepTarget';
 import { stepTimes, withTimes } from '@/lib/stepTimes';
 import { formatLeft, isDone, newTimer, progress, remaining, setTimersInView, startTimer, stopRecipeTimers, timerActions, useNow, type CookingTimer } from '@/lib/timers';
@@ -181,25 +180,15 @@ export function StepAnchor({ recipeId, step, children }: { recipeId: string; ste
 }
 
 /**
- * The screen atlas's timer states (see src/lib/atlas/screens.ts): a timer from the first time in the recipe's steps,
- * running and in view (`timer`), up (`timerUp`, long enough ago not to ring) or running out of view as a chip
- * (`timerChip`). It goes again with the page, so the frame's profile keeps no timer for its other states.
+ * The recipe page's timer knob (src/lib/knobs.ts): a timer from the first time in the recipe's steps, running and in
+ * view (`running`), up (`up`, long enough ago not to ring), running out of view as a chip (`chip`), or several, one of
+ * them up (`several`). They go again when the knob is switched back or the page goes, so no made-up timer stays.
  */
-export function useAtlasTimer(shown: { id: string; title: string; steps: { text: string }[] }, enabled: boolean) {
+export function useKnobTimer(shown: { id: string; title: string; steps: { text: string }[] }, knob: string | undefined) {
   const { t } = useLanguage();
   // The recipe as the page opened, so a translation arriving doesn't start the timer again
   const [recipe] = useState(shown);
-  const scene = !enabled
-    ? null
-    : atlasScene('timer')
-      ? 'timer'
-      : atlasScene('timerUp')
-        ? 'timerUp'
-        : atlasScene('timerChip')
-          ? 'timerChip'
-          : atlasScene('timerChips')
-            ? 'timerChips'
-            : null;
+  const scene = knob === 'running' ? 'timer' : knob === 'up' ? 'timerUp' : knob === 'chip' ? 'timerChip' : knob === 'several' ? 'timerChips' : null;
   useEffect(() => {
     if (!scene) return;
     const step = recipe.steps.findIndex((each) => stepTimes(each.text).length);

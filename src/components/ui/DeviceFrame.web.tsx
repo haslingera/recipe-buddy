@@ -8,6 +8,8 @@ type Props = {
   src: string;
   /** Its accessible name. */
   title: string;
+  /** Called with the page's window each time it has loaded (the developer tools talk to the app inside). */
+  onLoad?: (window: Window | null) => void;
 };
 
 /**
@@ -15,10 +17,15 @@ type Props = {
  * inside lays itself out for exactly that width and height. The screen atlas puts it in the middle between two
  * columns; dragging a column's edge is how the page is tried at another width. The page inside is live.
  */
-export function DeviceFrame({ src, title }: Props) {
+export function DeviceFrame({ src, title, onLoad }: Props) {
   return (
     <View style={styles.frame}>
-      {createElement('iframe', { src, title, style: { width: '100%', height: '100%', border: 0, display: 'block', background: colors.background } })}
+      {createElement('iframe', {
+        src,
+        title,
+        onLoad: onLoad ? (event: { currentTarget: HTMLIFrameElement }) => onLoad(event.currentTarget.contentWindow) : undefined,
+        style: { width: '100%', height: '100%', border: 0, display: 'block', background: colors.background },
+      })}
     </View>
   );
 }

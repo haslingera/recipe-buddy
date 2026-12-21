@@ -10,7 +10,6 @@ import { haptics, Toast, type BarAction, type MenuAction, SheetPresence } from '
 import { BookIcon, CheckCircleIcon, CopyIcon, MoveToFolderIcon, PencilSimpleIcon, ShareIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
 import { useAccount } from '@/lib/account';
 import { canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { useCookbooks } from '@/lib/cookbooks';
@@ -233,15 +232,11 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
     ];
   }
 
-  // The screen atlas can open the recipe page with a sheet open (see src/lib/atlas/frame.web.ts)
-  const [atlasOpened, setAtlasOpened] = useState(false);
-  function openForAtlas(recipe: Recipe) {
-    if (atlasOpened) return;
-    setAtlasOpened(true);
-    if (atlasScene('send')) setOpen({ kind: 'send', recipe });
-    else if (atlasScene('delete')) setOpen({ kind: 'delete', recipes: [recipe] });
-    else if (atlasScene('cookbooks')) setOpen({ kind: 'cookbooks', recipes: [recipe] });
-  }
+  // A sheet opened from outside the menu: the recipe page's sheet knob (src/lib/knobs.ts)
+  const openSheet = useCallback((kind: 'send' | 'delete' | 'cookbooks', recipe: Recipe) => {
+    if (kind === 'send') setOpen({ kind: 'send', recipe });
+    else setOpen({ kind, recipes: [recipe] });
+  }, []);
 
   const sheets: ReactNode = (
     <>
@@ -301,7 +296,7 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
     </>
   );
 
-  return { rowActions, bulkActions, sheets, openForAtlas };
+  return { rowActions, bulkActions, sheets, openSheet };
 }
 
 /**

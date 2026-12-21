@@ -4,7 +4,6 @@
 // device, so the next visit knows before the page draws.
 import { useSyncExternalStore } from 'react';
 
-import { atlasScene } from './atlas/frame';
 import type { ExtensionOffer } from './browserExtension';
 import { showDevTools } from './devTools';
 
@@ -97,11 +96,13 @@ function subscribe(listener: () => void) {
 
 const getInstalled = () => installed;
 
-/** Where to get the extension, for the line under the link field; null where it can't be installed, or already is. */
-export function useExtensionOffer(): ExtensionOffer | null {
+/**
+ * Where to get the extension, for the line under the link field; null where it can't be installed, or already is.
+ * `shown` (a knob, src/lib/knobs.ts) shows the line as Chrome on a computer sees it.
+ */
+export function useExtensionOffer(shown = false): ExtensionOffer | null {
   const isInstalled = useSyncExternalStore(subscribe, getInstalled, () => false);
-  // The screen atlas shows the line as Chrome on a computer sees it
-  if (atlasScene('extensionHint') || atlasScene('extensionHintNoRecipe') || atlasScene('extensionHintBlocked')) {
+  if (shown) {
     return { browser: 'Chrome', storeUrl: 'https://chromewebstore.google.com/' };
   }
   if (!browser || !listing || isInstalled) return null;

@@ -48,6 +48,7 @@ export function BackLineBand({
   joined,
   trailing,
   joinedTrailing,
+  joinedMenu,
   scrollY,
   timeline,
   width,
@@ -57,6 +58,7 @@ export function BackLineBand({
   joined: boolean;
   trailing?: ReactNode;
   joinedTrailing?: ReactNode;
+  joinedMenu?: ReactNode;
   scrollY: Animated.Value;
   timeline: string | null;
   width: number;
@@ -83,7 +85,7 @@ export function BackLineBand({
       </Animated.View>
       {/* The line itself stays put while the band grows under it */}
       <View pointerEvents="box-none" style={[styles.row, { top: safe + top, left: edge, right: edge }]}>
-        <BackLine steps={steps} current={current} joined={joined} trailing={trailing} joinedTrailing={joinedTrailing} />
+        <BackLine steps={steps} current={current} joined={joined} trailing={trailing} joinedTrailing={joinedTrailing} joinedMenu={joinedMenu} />
       </View>
     </View>
   );

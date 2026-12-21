@@ -21,7 +21,7 @@ import { Animated } from "@/components/ui/animated";
 import { useLanguage } from "@/i18n";
 import { useAccount } from "@/lib/account";
 import { atlasBlockedPage, atlasPage } from "@/lib/atlas/webPages";
-import { atlasScene } from "@/lib/atlas/frame";
+import { useKnobs, useOnKnob } from "@/lib/knobs";
 import { hardBlocked, recipeFound } from "@/lib/recipeImport/browserPage";
 import { maxPageBytes, trimPage } from "@/lib/recipeImport/trimPage";
 import {
@@ -68,16 +68,22 @@ export function OpenPageSheet({
   const signedIn = useAccount().status === "signedIn";
   const reduce = useReduceMotion();
   const site = shortSource(url) ?? url;
-  // The page as it is shown, latest first; the atlas opens it found, reading or with nothing found
+  // The page as it is shown, latest first
   const [page, setPage] = useState<{ html: string; finalUrl: string } | null>(
     null,
   );
-  const [busy, setBusy] = useState(() => atlasScene("openPageReading"));
-  const [problem, setProblem] = useState<Problem | null>(() =>
-    atlasScene("openPageNoRecipe")
-      ? { kind: "no_recipe", html: trimPage(atlasPage(false)) }
-      : null,
-  );
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts); the made-up page below goes with it
+  const knob = useKnobs("add").openPage;
+  useOnKnob(knob, (value) => {
+    setBusy(value === "reading");
+    setProblem(
+      value === "noRecipe"
+        ? { kind: "no_recipe", html: trimPage(atlasPage(false)) }
+        : null,
+    );
+  });
   const found = page !== null && recipeFound(page.html);
   // The page as it came, before trimming took the bot blocker's script that says so
   const [blocked, setBlocked] = useState(false);
@@ -285,11 +291,9 @@ export function OpenPageSheet({
         onPage={onPage}
         onLoadError={onLoadError}
         preview={
-          atlasScene("openPageBlocked")
+          knob === "blocked"
             ? atlasBlockedPage()
-            : atlasPage(
-                atlasScene("openPageFound") || atlasScene("openPageReading"),
-              )
+            : atlasPage(knob === "found" || knob === "reading")
         }
         style={styles.window}
       />

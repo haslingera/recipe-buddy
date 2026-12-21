@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { FilledMark, MediaRow, Photo, StarRating } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
@@ -7,7 +7,10 @@ import { useLanguage } from '@/i18n';
 import { dishKind } from '@/lib/dishDrawing';
 import { shortSource } from '@/lib/source';
 import { formatMinutes, totalTime } from '@/lib/format';
+import { useKnobs } from '@/lib/knobs';
 import type { Recipe } from '@/types/recipe';
+
+import sampleDish from '../../../assets/samples/dish.jpg';
 
 type Props = {
   recipe: Pick<Recipe, 'title' | 'prepTime' | 'cookTime' | 'sourceNote'> & Partial<Pick<Recipe, 'imagePath' | 'rating' | 'tags'>>;
@@ -34,12 +37,25 @@ type Props = {
  * A recipe in the overview: its title, total time, source (or its collection) and who added it, after its photo; without
  * one, after a quiet drawing of the dish (docs/mocks/dish-drawings.html).
  */
-export function RecipeRow({ recipe, place, addedBy, addedByYou = false, unchecked = false, onPress, menu, selected, onLongPress, photo: givenPhoto }: Props) {
+export function RecipeRow(props: Props) {
   const { t } = useLanguage();
+  const {
+    recipe,
+    place,
+    addedBy,
+    addedByYou = false,
+    unchecked = false,
+    onPress,
+    menu,
+    selected,
+    onLongPress,
+    photo: givenPhoto,
+  } = withKnobs(props, useKnobs('recipeRow'), t);
   const storedPhoto = usePhotoUri(givenPhoto === undefined ? (recipe.imagePath ?? null) : null);
   const photo = givenPhoto ?? storedPhoto;
   const time = totalTime(recipe.prepTime, recipe.cookTime);
-  const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
+  // The React Compiler keeps it between renders (the row's props come through its knobs, which useMemo can't follow)
+  const kind = dishKind(recipe.title, recipe.tags);
   // The source, and in a shared collection who added it, so what is what is easy to tell apart
   const source = shortSource(recipe.sourceNote);
   const by = addedBy ? t('list.addedBy', { name: addedBy }) : addedByYou ? t('list.addedByYou') : null;
@@ -66,4 +82,34 @@ export function RecipeRow({ recipe, place, addedBy, addedByYou = false, unchecke
       selected={selected}
     />
   );
+}
+
+/**
+ * The row as its knobs (src/lib/knobs.ts) switch it: each detail shown (with a made-up value where the recipe has none) or
+ * hidden, and the title long. Unchanged where nothing is switched.
+ */
+function withKnobs(props: Props, knobs: Readonly<Record<string, string | undefined>>, t: ReturnType<typeof useLanguage>['t']): Props {
+  if (!Object.keys(knobs).length) return props;
+  const recipe = { ...props.recipe };
+  let { photo, addedBy, addedByYou, unchecked } = props;
+  const pick = (key: string) => knobs[key];
+  if (pick('photo') === 'show' && !recipe.imagePath && photo === undefined) photo = sampleDish;
+  if (pick('photo') === 'hide') {
+    recipe.imagePath = null;
+    photo = undefined;
+  }
+  if (pick('time') === 'show' && totalTime(recipe.prepTime, recipe.cookTime) === null) recipe.cookTime = 35;
+  if (pick('time') === 'hide') recipe.prepTime = recipe.cookTime = null;
+  if (pick('source') === 'show' && !recipe.sourceNote) recipe.sourceNote = t('catalog.sampleSource');
+  if (pick('source') === 'hide') recipe.sourceNote = null;
+  if (pick('rating') === 'show' && !recipe.rating) recipe.rating = 4;
+  if (pick('rating') === 'hide') recipe.rating = null;
+  if (pick('addedBy') === 'show' && !addedBy && !addedByYou) addedBy = 'Lena';
+  if (pick('addedBy') === 'hide') {
+    addedBy = null;
+    addedByYou = false;
+  }
+  if (pick('unchecked')) unchecked = pick('unchecked') === 'show';
+  if (pick('title') === 'long') recipe.title = t('catalog.longTitle');
+  return { ...props, recipe, photo, addedBy, addedByYou, unchecked };
 }

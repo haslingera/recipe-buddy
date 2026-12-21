@@ -35,7 +35,8 @@ export function bodyStamp(recipe: Pick<Content, 'description' | 'steps'>): strin
   return stampOf([recipe.description, recipe.steps.map((step) => step.text)]);
 }
 
-function validCard(recipe: Content, language: AppLanguage): TranslatedCard | null {
+/** A recipe's translated card in `language`, if it is still of the recipe as it is. */
+export function validCard(recipe: Content, language: AppLanguage): TranslatedCard | null {
   const card = translationsOf(recipe)[language]?.card;
   return card && card.stamp === cardStamp(recipe) ? card : null;
 }

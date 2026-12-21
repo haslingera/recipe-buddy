@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { DevBridge } from '@/components/dev/DevBridge';
 import { AppTabBar } from '@/components/navigation/AppTabBar';
 import { pageStackOptions, tabTitle } from '@/components/navigation/pageStack';
 import { PageScrollbar } from '@/components/ui';
@@ -61,6 +62,8 @@ export default function RootLayout() {
                 <AppTabBar />
                 {/* The page's scrollbar in a browser with a mouse, over the sheet's edge */}
                 <PageScrollbar />
+                {/* ⇧D in a browser with the developer tools: the page in the dev panel, with its knobs beside it */}
+                <DevBridge />
                 {/* The browser no one sees, while the link import reads a page in it (iOS and Android) */}
                 <PageReaderHost />
               </View>
@@ -100,6 +103,7 @@ function AppStack() {
       <Stack.Screen name="join" options={{ title: t('spaces.joinTitle'), headerShown: false }} />
       <Stack.Screen name="dev/screens" options={{ title: t('atlas.title') }} />
       <Stack.Screen name="dev/frame" options={{ title: '', headerShown: false }} />
+      <Stack.Screen name="dev/inspect" options={{ title: '', headerShown: false }} />
       <Stack.Screen name="recipe/new" options={{ title: t('form.newTitle'), headerShown: false }} />
       <Stack.Screen name="recipe/edit/[id]" options={{ title: t('form.editTitle'), headerShown: false }} />
     </Stack>

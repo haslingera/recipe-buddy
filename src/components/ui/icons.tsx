@@ -44,6 +44,12 @@ export const CaretDownIcon = icon(
   </>,
 );
 
+export const CaretLeftIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M15 5L9 12L15 19" />
+  </>,
+);
+
 export const CaretRightIcon = icon(
   <>
     <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9 5L15 12L9 19" />
@@ -257,6 +263,18 @@ export const DownloadSimpleIcon = icon(
   </>,
 );
 
+// Solar's "Clipboard Text": pasting a picture that was copied
+export const ClipboardTextIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M16 4.00171C18.175 4.01382 19.3529 4.11027 20.1213 4.87865C21 5.75733 21 7.17154 21 9.99997V16C21 18.8284 21 20.2426 20.1213 21.1213C19.2426 22 17.8284 22 15 22H9C6.17157 22 4.75736 22 3.87868 21.1213C3 20.2426 3 18.8284 3 16V9.99997C3 7.17154 3 5.75733 3.87868 4.87865C4.64706 4.11027 5.82497 4.01382 8 4.00171" />
+      <Path d="M7 14.5H15" />
+      <Path d="M7 18H12.5" />
+      <Path d="M9.5 6H14.5C15.3284 6 16 5.32843 16 4.5V3.5C16 2.67157 15.3284 2 14.5 2H9.5C8.67157 2 8 2.67157 8 3.5V4.5C8 5.32843 8.67157 6 9.5 6Z" />
+    </G>
+  </>,
+);
+
 export const ImageIcon = icon(
   <>
     <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
@@ -354,6 +372,16 @@ export const SlidersHorizontalIcon = icon(
       <Path d="M9 6.9585L2 6.9585" />
       <Path d="M2 16.9585L4 16.9585" />
       <Path d="M22 6.9585L20 6.9585" />
+    </G>
+  </>,
+);
+
+export const TagIcon = icon(
+  <>
+    <G fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth={line}>
+      <Path d="M2.85574 7.39057L2.57231 8.61875C2.08083 10.7485 1.83509 11.8134 2.12264 12.816C2.41018 13.8186 3.18295 14.5914 4.72848 16.1369L6.55812 17.9665C9.24711 20.6555 10.5916 22 12.2623 22C13.933 22 15.2775 20.6555 17.9665 17.9665C20.6555 15.2775 22 13.933 22 12.2623C22 10.5916 20.6555 9.24711 17.9665 6.55812L16.1369 4.72848C14.5914 3.18295 13.8186 2.41018 12.816 2.12264C11.8134 1.83509 10.7485 2.08083 8.61875 2.57231L7.39057 2.85574C5.59881 3.26922 4.70292 3.47597 4.08944 4.08944C3.47597 4.70292 3.26922 5.59881 2.85574 7.39057Z" />
+      <Circle cx={8.607} cy={8.879} r={2} />
+      <Path d="M11.5413 18.4998L18.5203 11.5205" />
     </G>
   </>,
 );

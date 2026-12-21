@@ -8,9 +8,9 @@ import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
 import { useCollections } from '@/lib/collections';
 import { finishExtensionJob, pendingExtensionJob, type ExtensionJob } from '@/lib/extensionHandoff';
+import { useKnobs } from '@/lib/knobs';
 import { jobDone, jobFailed, jobLeft, jobSaved, takeJobPage } from '@/lib/extensionJob';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport } from '@/lib/linkImport';
@@ -31,7 +31,9 @@ export default function ExtensionSaveScreen() {
   const { newRecipeCollection } = useCollections();
   const { syncNow } = useSync();
   const [job] = useState(pendingExtensionJob);
-  const [shown] = useState(() => job !== null || atlasScene('extensionSaving'));
+  // The screen atlas shows it without a job
+  const knobs = useKnobs('extensionSave');
+  const shown = job !== null || knobs.page === 'saving';
   const started = useRef(false);
 
   const save = useEffectEvent(async (task: ExtensionJob) => {

@@ -50,6 +50,8 @@ export const colors = {
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#EFF0EE',
   pressedFill: '#ECEDEB',
+  // A quiet chip held (a recipe's tag): its own grey a step darker, as the page's pressed fill is the chip's grey
+  trackPressed: '#DEE2DD',
   // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
   // sheet and its edge stays clear. Pressed is the page's hover
   cardHoverFill: '#F8F9F7',
@@ -369,5 +371,3 @@ export const motion = {
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;
-/** Beside the title (from 900px) the cover is as tall as the text next to it, but never lower than this. */
-export const coverBesideMin = 160;
