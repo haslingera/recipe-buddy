@@ -154,7 +154,7 @@ type Current = {
 function createViewer(start: number, startWidth: number, still: boolean) {
   const value = (to: number) => new Animated.Value(to);
   const values = {
-    // The whole viewer fades in and out
+    // The whole viewer fades in (once its photo's shape is known) and out
     open: value(still ? 1 : 0),
     // 1 while zoomed: the caption, tiles and arrows step aside
     bare: value(0),
@@ -220,19 +220,22 @@ function createViewer(start: number, startWidth: number, still: boolean) {
     timing(values.pager, -to * now.width, motion.base).start();
   };
 
-  /** A plain fade in (docs/mocks/photo-viewer.html: where it came from isn't shown). */
+  /**
+   * A quick fade in, once the photo's shape is known (docs/mocks/photo-viewer.html: a grow and then a 200ms fade were
+   * tried, both too distracting; none at all was too abrupt).
+   */
   const open = () => {
     if (opened || !now) return;
     opened = true;
-    timing(values.open, 1, motion.back).start();
+    timing(values.open, 1, motion.quick).start();
   };
 
-  /** A plain fade out from wherever it is (zoomed in, pulled down). */
+  /** A quick fade out from wherever it is (zoomed in, pulled down). */
   const dismiss = () => {
     if (closing || !now) return;
     closing = true;
     const { onClose } = now;
-    timing(values.open, 0, motion.fast, easeOut).start(() => onClose());
+    timing(values.open, 0, motion.quick, easeOut).start(() => onClose());
   };
 
   const touchesOf = (event: GestureResponderEvent) => event.nativeEvent.touches ?? [];
@@ -373,7 +376,7 @@ function createViewer(start: number, startWidth: number, still: boolean) {
 }
 
 /**
- * A photo the person added, large: it fades in laid out like every page, its caption and the close button in a row on
+ * A photo the person added, large: it fades in quickly (90ms) laid out like every page, its caption and the close button in a row on
  * the frame at the top, the photo on a sheet under it and, for the pages of a photo import, their tiles centred at the
  * sheet's bottom to go between them (and previous and
  * next beside it from 640px). Double-tap (a click with a mouse) zooms to 2.5× at that point and back, pinching (Ctrl and
@@ -421,7 +424,7 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
   useLayoutEffect(() => {
     viewer.update({ width, height, shown, reduce, count: photos.length, index, onClose, setIndex, setZoomed });
   }, [viewer, width, height, shown, reduce, photos.length, index, onClose]);
-  // It fades in only once its shape is known, so it doesn't change shape on the way
+  // It fades in only once its shape is known, so it doesn't change shape as it appears
   const first = photos[start];
   const sized = !first || first.ratio !== undefined || typeof first.source !== 'string' || first.key in ratios;
   useEffect(() => {
@@ -441,7 +444,7 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
   const close = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || still) return;
-    const timer = setTimeout(() => (close.current as unknown as HTMLElement | null)?.focus?.(), motion.back);
+    const timer = setTimeout(() => (close.current as unknown as HTMLElement | null)?.focus?.(), motion.quick);
     return () => clearTimeout(timer);
   }, [still]);
   // Once it has gone, the keyboard goes back to what opened it (the web)
