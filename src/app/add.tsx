@@ -1,16 +1,16 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
-import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
+import { Divider, ListGroup, ListRow, PageHeader, Screen, Text, SheetPresence } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { CameraIcon, PencilLineIcon } from '@/components/ui/icons';
+import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
-import { pagePhotosFromFiles } from '@/lib/pagePhotos';
 import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
 import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
@@ -24,8 +24,6 @@ export default function AddRecipeScreen() {
   // The photo sheet, and whether a picture is copied to offer it (asked before it opens). The atlas can open it offering one
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(() => (atlasScene('pasteSheet') ? { copied: true } : null));
   const [photoError, setPhotoError] = useState<string | null>(null);
-  // While the link field reads a link, a pasted picture must not take the page away from under it
-  const [readingLink, setReadingLink] = useState(false);
   // Opened by a share from another app (src/app/+native-intent.ts): the link is read at once
   const { shared } = useLocalSearchParams<{ shared?: string }>();
   // Images shared to the app (Chrome's long screenshot of a recipe page) go to the photo import, read at once
@@ -53,10 +51,9 @@ export default function AddRecipeScreen() {
     router.replace('/from-photo');
   }
 
-  // On a computer a picture pasted anywhere on the page goes to the photo import, as if it had been chosen
-  const focused = useIsFocused();
-  const pasteShortcut = usePasteShortcut(t('form.pasteKey'));
-  usePastedImages((files) => takePhotos(pagePhotosFromFiles(files.slice(0, maxPhotos))), focused && choosing === null && !readingLink);
+  // On a computer Photo opens the photo import empty, where photos are added, pasted or dropped; a phone first asks
+  // camera, library or (while a picture is copied) paste
+  const hasTouch = useHasTouch();
 
   return (
     <Screen keyboardShouldPersistTaps="handled" header={{ steps: trail }} above={<PageHeader introduced title={t('add.title')} />}>
@@ -75,9 +72,8 @@ export default function AddRecipeScreen() {
               icon={CameraIcon}
               title={t('add.photoTitle')}
               description={t('add.photoDescription')}
-              onPress={() => void choosePhotos()}
+              onPress={hasTouch ? () => void choosePhotos() : () => router.replace('/from-photo')}
               accessory="chevron"
-              shortcut={pasteShortcut}
             />
           </ListGroup>
           {photoError ? <Text variant="error">{photoError}</Text> : null}
@@ -88,7 +84,6 @@ export default function AddRecipeScreen() {
           copied
           shared={shared}
           onTakePhotos={() => void choosePhotos()}
-          onBusyChange={setReadingLink}
         />
       </View>
       <SheetPresence>

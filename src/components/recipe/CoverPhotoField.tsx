@@ -38,9 +38,12 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(() => (atlasScene('coverPasteSheet') ? { copied: true } : null));
   const [error, setError] = useState<string | null>(null);
 
-  async function choose() {
+  function choose() {
     setError(null);
-    setChoosing({ copied: await hasCopiedPicture() });
+    // A browser with a mouse would offer "Choose photo" alone (no camera, no paste row), so its file picker opens at
+    // once, straight from the press as the browser needs
+    if (Platform.OS === 'web' && !canTakePhoto) void pick('library');
+    else void hasCopiedPicture().then((copied) => setChoosing({ copied }));
   }
 
   async function pick(kind: PhotoSource) {
@@ -86,7 +89,13 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
   usePastedImages((files) => void dropped(files[0], true), focused && choosing === null && !covered);
 
   return (
-    <Field label={t('form.photo')} hint={t('form.optionalHint')} style={fill && styles.fill}>
+    // With a photo, a computer's label says a paste replaces it (empty, the field itself says so)
+    <Field
+      label={t('form.photo')}
+      hint={source !== null && shortcut ? t('form.photoPasteReplace') : t('form.optionalHint')}
+      shortcut={source !== null ? shortcut : undefined}
+      style={fill && styles.fill}
+    >
       <PhotoField
         source={source}
         photoLabel={t('detail.photoAlt', { title: title.trim() || t('form.newTitle') })}
@@ -94,7 +103,7 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         changeLabel={t('form.photoChange')}
         removeLabel={t('form.photoRemove')}
         dropLabel={t('form.photoDrop')}
-        onPick={() => void choose()}
+        onPick={choose}
         onRemove={onRemove}
         onDropFile={dropped}
         fill={fill}

@@ -28,17 +28,22 @@ async function paste(page: Page, { pictures = 1, text }: { pictures?: number; te
   );
 }
 
-test('on a computer a picture pasted on the Add page and the photo page becomes the photos to read', async ({ page }, testInfo) => {
+test('on a computer Photo opens the photo page, where pasted pictures become the photos to read', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'computer', 'Pasting with the keyboard');
   const errors = collectErrors(page);
   await page.goto('/add');
-  // The shortcut on the Photo row
-  await expect(page.getByRole('button', { name: /Photo/ }).getByText('Ctrl+V')).toBeVisible();
+  // The Add page itself takes no picture: a paste there stays where it is
+  await paste(page);
+  await expect(page).toHaveURL(/\/add$/);
+
+  // Photo leads straight to the photo page, empty
+  await page.getByRole('button', { name: /Photo/ }).first().click();
+  await expect(page).toHaveURL(/\/from-photo$/);
+  await expect(page.getByText('You can also paste (Ctrl+V) or drop photos here.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Read recipe' })).toBeDisabled();
 
   await paste(page);
-  await expect(page).toHaveURL(/\/from-photo$/);
   await expect(page.getByRole('button', { name: 'Remove photo 1' })).toBeVisible();
-  await expect(page.getByText('You can also paste (Ctrl+V) or drop photos here.', { exact: false })).toBeVisible();
 
   // Each paste is the next page; what doesn't fit is left out, and the page says why
   await paste(page);
@@ -62,6 +67,8 @@ test('on a computer a pasted picture becomes the cover, a second one replaces it
   await paste(page);
   await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
   await expect(page.getByText('Drop or paste a photo')).toHaveCount(0);
+  // With a photo, the label says a paste replaces it
+  await expect(page.getByText('optional · paste to replace')).toBeVisible();
 
   await paste(page);
   await expect(page.getByText('Cover photo replaced')).toBeVisible();
@@ -82,6 +89,7 @@ test('on a phone the photo sheet is as before when nothing can be pasted', async
   const errors = collectErrors(page);
   await page.goto('/add');
   await expect(page.getByText('Ctrl+V')).toHaveCount(0);
+  // A phone still asks first: camera, library and, while a picture is copied, paste
   await page.getByRole('button', { name: /Photo/ }).first().click();
   await expect(page.getByRole('button', { name: 'Choose photos' })).toBeVisible();
   await expect(page.getByText('Paste picture')).toHaveCount(0);

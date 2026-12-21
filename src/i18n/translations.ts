@@ -672,6 +672,7 @@ const de = {
     photoPasteRowDescription: 'Das du kopiert hast',
     photoPasteGone: 'Das kopierte Bild ist weg. Kopiere es noch einmal.',
     photoPaste: 'Foto ablegen oder einfügen',
+    photoPasteReplace: 'optional · zum Ersetzen einfügen',
     photoReplaced: 'Titelfoto ersetzt',
     photoUndo: 'Rückgängig',
     pasteKey: 'Strg+V',
@@ -950,7 +951,7 @@ const de = {
     },
     states: {
       list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
-      onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', pasteFull: 'Voll, ein Bild eingefügt', pasteSheet: 'Mit kopiertem Bild', coverPasteSheet: 'Titelfoto, mit kopiertem Bild', coverReplaced: 'Titelfoto ersetzt, mit Rückgängig', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
+      noPhotos: 'Noch keine Fotos', onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', pasteFull: 'Voll, ein Bild eingefügt', pasteSheet: 'Mit kopiertem Bild', coverPasteSheet: 'Titelfoto, mit kopiertem Bild', coverReplaced: 'Titelfoto ersetzt, mit Rückgängig', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
       tagsEmpty: 'Keine Tags', tagSheet: 'Tag ändern', tagMerge: 'Tags zusammenführen', tagUndo: 'Geändert, mit Rückgängig',
@@ -1739,6 +1740,7 @@ const en: Translations = {
     photoPasteRowDescription: 'The one you copied',
     photoPasteGone: 'The copied picture is gone. Copy it again.',
     photoPaste: 'Drop or paste a photo',
+    photoPasteReplace: 'optional · paste to replace',
     photoReplaced: 'Cover photo replaced',
     photoUndo: 'Undo',
     pasteKey: 'Ctrl+V',
@@ -2017,7 +2019,7 @@ const en: Translations = {
     },
     states: {
       list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link',
-      onePhoto: 'One photo', fourPhotos: 'Four photos (full)', pasteFull: 'Full, a picture pasted', pasteSheet: 'With a copied picture', coverPasteSheet: 'Cover photo, with a copied picture', coverReplaced: 'Cover photo replaced, with Undo', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
+      noPhotos: 'No photos yet', onePhoto: 'One photo', fourPhotos: 'Four photos (full)', pasteFull: 'Full, a picture pasted', pasteSheet: 'With a copied picture', coverPasteSheet: 'Cover photo, with a copied picture', coverReplaced: 'Cover photo replaced, with Undo', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
       tagsEmpty: 'No tags', tagSheet: 'Changing a tag', tagMerge: 'Merging tags', tagUndo: 'Changed, with Undo',

@@ -76,6 +76,7 @@ export const atlasGroups: AtlasGroup[] = [
         key: 'fromPhoto',
         route: 'from-photo',
         states: [
+          { key: 'empty', label: 'noPhotos', path: '/from-photo' },
           { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
           { key: 'full', label: 'fourPhotos', path: '/from-photo', photos: 4 },
           { key: 'pasteFull', label: 'pasteFull', path: '/from-photo', photos: 4, scene: 'pasteFull' },

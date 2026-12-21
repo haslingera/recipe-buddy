@@ -230,7 +230,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    // The page's own colour inside the dashes, as the photo import's Add a page tile
+    backgroundColor: 'transparent',
   },
   filled: { flex: 1, borderRadius: radius.small, overflow: 'hidden', borderWidth: 1.5, borderColor: colors.border },
   actions: { position: 'absolute', right: spacing.m, bottom: spacing.m, flexDirection: 'row', gap: spacing.s },

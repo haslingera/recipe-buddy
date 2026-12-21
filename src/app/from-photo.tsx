@@ -12,7 +12,8 @@ import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { atlasScene } from '@/lib/atlas/frame';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
-import { pagePhotosFromFiles } from '@/lib/pagePhotos';
+import { pagePhotosFromFiles, pickPagePhotos } from '@/lib/pagePhotos';
+import { canTakePhoto } from '@/lib/photoPicker';
 import { allTags } from '@/lib/tags';
 import { clearPendingPhotos, importFromPhotos, maxPhotos, readPendingPhotos, type PhotoImportProblem } from '@/lib/photoImport';
 import { spacing } from '@/theme';
@@ -52,8 +53,21 @@ export default function FromPhotoScreen() {
     setPhotos((current) => [...current, ...withKeys(picked)].slice(0, maxPhotos));
   }
 
-  async function choose() {
-    setChoosing({ copied: await hasCopiedPicture() });
+  function choose() {
+    // A browser with a mouse would offer only the library (no camera, no paste row): its file picker opens at once,
+    // straight from the press as the browser needs
+    if (Platform.OS === 'web' && !canTakePhoto) void pickAtOnce();
+    else void hasCopiedPicture().then((copied) => setChoosing({ copied }));
+  }
+
+  async function pickAtOnce() {
+    try {
+      const result = await pickPagePhotos('library', maxPhotos - photos.length);
+      if (result === 'denied') setPickError(t('form.photoDenied'));
+      else if (result !== 'cancelled') add(result);
+    } catch {
+      setPickError(t('form.photoFailed'));
+    }
   }
 
   // On a computer a pasted picture becomes the next page
@@ -123,7 +137,7 @@ export default function FromPhotoScreen() {
             removeLabel={(n) => t('importPhoto.remove', { n })}
             addLabel={t('importPhoto.add')}
             max={maxPhotos}
-            onAdd={busy ? undefined : () => void choose()}
+            onAdd={busy ? undefined : choose}
             onRemove={
               busy
                 ? undefined

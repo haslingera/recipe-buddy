@@ -1612,6 +1612,11 @@ function FormCatalog() {
           <Text variant="hint">{t('form.ingredientsEnterDone', { key: t('form.keyEnter') })}</Text>
         </Field>
       </Specimen>
+      <Specimen name="Field shortcut (a keycap after the hint: the cover photo's label once it has a photo, with a real keyboard)">
+        <Field label={t('form.photo')} hint={t('form.photoPasteReplace')} shortcut="⌘V">
+          <Divider tight />
+        </Field>
+      </Specimen>
       <Specimen name='Stepper size="small"'>
         <View style={styles.row}>
           <Stepper
