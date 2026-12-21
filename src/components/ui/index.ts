@@ -40,6 +40,7 @@ export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton, rowButtonGap } from './IconButton';
 export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
+export { usePastedImages, usePasteShortcut } from './usePastedImages';
 export { ListLine, lineCardStart, type ListLineRef } from './ListLine';
 export { Highlight } from './Highlight';
 export { IconFacts, type Fact } from './IconFacts';

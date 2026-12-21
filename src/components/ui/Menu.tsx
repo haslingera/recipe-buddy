@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme';
@@ -46,10 +46,16 @@ type Props = {
 };
 
 /**
- * Told whether a menu inside is open, so the row it belongs to (`MediaRow`) keeps its hover while it is, and it is
- * clear which row the menu is for.
+ * Told whether a menu inside is on screen (its fade out included), so the row it belongs to (`MediaRow`) keeps its hover
+ * while it is, and it is clear which row the menu is for.
  */
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
+
+/**
+ * How long the trigger and its row stay lit after the card has left the screen: until then its backdrop covered them, and
+ * the browser only finds out a frame or two later that the mouse is over them again. Without it their hover would blink.
+ */
+const hoverReturns = 50;
 
 /** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
 export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Props) {
@@ -57,12 +63,20 @@ export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Prop
   const width = useWindowWidth();
   const [position, setPosition] = useState<MenuPlace | null>(null);
   const opened = useContext(MenuOpenContext);
-  const isOpen = position !== null;
-  useEffect(() => {
-    if (!opened || !isOpen) return;
+  // Lit while the card is on screen, as its backdrop takes the mouse's hover from the trigger and its row
+  const [lit, setLit] = useState(false);
+  const unlight = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onShownChange = useCallback((shown: boolean) => {
+    clearTimeout(unlight.current);
+    if (shown) setLit(true);
+    else unlight.current = setTimeout(() => setLit(false), hoverReturns);
+  }, []);
+  // Before the browser paints, so no frame shows the row without its hover
+  useLayoutEffect(() => {
+    if (!opened || !lit) return;
     opened(true);
     return () => opened(false);
-  }, [opened, isOpen]);
+  }, [opened, lit]);
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {
@@ -95,9 +109,9 @@ export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Prop
 
   return (
     <>
-      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} />
 
-      <MenuPopup place={position} onClose={close} closeLabel={closeLabel} style={styles.menu}>
+      <MenuPopup place={position} onClose={close} closeLabel={closeLabel} onShownChange={onShownChange} style={styles.menu}>
         {actions.map((action, index) => (
           <View key={action.label}>
             {/* A line where a new group starts, on its own so it never bends with a row's rounded fill or focus ring */}

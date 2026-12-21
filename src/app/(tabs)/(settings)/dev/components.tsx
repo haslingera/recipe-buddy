@@ -110,12 +110,13 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
+import { pastesWithSystemButton } from '@/lib/copiedPicture';
 import { atlasPage } from '@/lib/atlas/webPages';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -619,6 +620,9 @@ function Catalog() {
         <Specimen name="PhotoField (empty, then with photo)">
           <PhotoFieldCatalog />
         </Specimen>
+        <Specimen name="PhotoField pasteHint shortcut (with a real keyboard: what else it takes, under the circle; it steps aside while a file is over it)">
+          <PhotoFieldCatalog pasteHint={t('form.photoPaste')} shortcut="⌘V" />
+        </Specimen>
         <Specimen name="PhotoField dragOver (an image file dragged over it; on the web, drop one on the fields above)">
           <PhotoFieldCatalog dragOver />
         </Specimen>
@@ -730,6 +734,18 @@ function Catalog() {
             <ListRow icon={PencilLineIcon} title={t('add.writeTitle')} description={t('add.writeDescription')} accessory="chevron" onPress={noop} />
             <ListRow icon={LinkIcon} title={t('add.linkTitle')} description={t('add.linkDescription')} badge={t('add.soon')} disabled />
             <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} badge={t('add.soon')} disabled />
+          </ListGroup>
+        </Specimen>
+        <Specimen name="ListRow shortcut (a keycap before the arrow, only with a real keyboard) · trailing (a control at its end: iOS's Paste button in the photo sheets, which on iOS 16 and later alone takes the press and draws nothing here, so the row shows as on Android)">
+          <ListGroup>
+            <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} accessory="chevron" shortcut="⌘V" onPress={noop} />
+            <ListRow
+              icon={ClipboardTextIcon}
+              title={t('form.photoPasteRow')}
+              description={t('form.photoPasteRowDescription')}
+              onPress={pastesWithSystemButton ? undefined : noop}
+              trailing={<PasteButton kind="image" onPaste={noop} />}
+            />
           </ListGroup>
         </Specimen>
         <Specimen name='ListGroup accessibilityRole="radiogroup" · ListRow accessory="radio"'>
@@ -859,8 +875,9 @@ function Catalog() {
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
         </Specimen>
-        <Specimen name="PasteButton (iOS 16 and later only: Apple's own Paste button, in the link field while a link is copied; it draws nothing on Android and the web)">
+        <Specimen name='PasteButton (iOS 16 and later only: Apple&apos;s own Paste button, in the link field while a link is copied, and with kind="image" in the photo sheets while a picture is; it draws nothing on Android and the web)'>
           <PasteButton onPaste={() => {}} />
+          <PasteButton kind="image" onPaste={() => {}} />
         </Specimen>
         <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
           <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
@@ -1219,7 +1236,7 @@ function TagSheetCatalog() {
 }
 
 /** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
-function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: boolean }) {
+function PhotoFieldCatalog({ fill, dragOver, pasteHint, shortcut }: { fill?: boolean; dragOver?: boolean; pasteHint?: string; shortcut?: string }) {
   const { t } = useLanguage();
   const [photo, setPhoto] = useState<string | number | null>(null);
 
@@ -1237,6 +1254,8 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
       // Shown as it is, uncropped: the field crops it to fit anyway
       onDropFile={(file) => setPhoto(URL.createObjectURL(file))}
       dragOver={dragOver}
+      pasteHint={pasteHint}
+      shortcut={shortcut}
     />
   );
 }
@@ -1598,6 +1617,11 @@ function FormCatalog() {
           <Text variant="hint">{t('form.ingredientsEnterDone', { key: t('form.keyEnter') })}</Text>
         </Field>
       </Specimen>
+      <Specimen name="Field shortcut (a keycap after the hint: the cover photo's label once it has a photo, with a real keyboard)">
+        <Field label={t('form.photo')} hint={t('form.photoPasteReplace')} shortcut="⌘V">
+          <Divider tight />
+        </Field>
+      </Specimen>
       <Specimen name='Stepper size="small"'>
         <View style={styles.row}>
           <Stepper
@@ -1784,8 +1808,9 @@ function IconButtonPlayground() {
   const [size, setSize] = useState<ControlSize | 'row'>('default');
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
+  const [held, setHeld] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', held && 'held']
     .filter(Boolean)
     .join(' ');
 
@@ -1795,7 +1820,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} held={held} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -1810,6 +1835,7 @@ function IconButtonPlayground() {
       <Card style={styles.toggles}>
         <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
         <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
+        <Toggle label={t('catalog.held')} value={held} onChange={setHeld} />
       </Card>
     </Specimen>
   );

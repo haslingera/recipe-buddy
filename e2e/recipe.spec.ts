@@ -192,16 +192,16 @@ test("the menu shows each ingredient's calories for the servings shown, and hide
   await page.getByRole('button', { name: 'More actions' }).first().click();
   await page.getByRole('menuitem', { name: 'Show calories per ingredient' }).click();
   await expect(page.getByText('239\u00a0kcal', { exact: true })).toBeVisible();
-  await expect(page.getByText('1,087\u00a0kcal for 2 servings')).toBeVisible();
+  // No total: the sentence below the list says what a serving has
+  await expect(page.getByText(/kcal for 2 servings/)).toHaveCount(0);
+  await expect(page.getByText(/^Per serving about/)).toBeVisible();
 
   // For the servings shown, like the amounts
   await page.getByRole('button', { name: 'One serving more' }).click();
   await expect(page.getByText('1,182\u00a0kcal', { exact: true })).toBeVisible();
-  await expect(page.getByText('1,631\u00a0kcal for 3 servings')).toBeVisible();
 
   await page.getByRole('button', { name: 'More actions' }).first().click();
   await page.getByRole('menuitem', { name: 'Hide calories per ingredient' }).click();
   await expect(page.getByText('1,182\u00a0kcal', { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/kcal for 3 servings/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
