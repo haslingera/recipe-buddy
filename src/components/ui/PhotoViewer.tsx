@@ -70,6 +70,8 @@ const doubleTap = 300;
 const pullRange = 300;
 const tileWidth = 48;
 const tileHeight = 64;
+/** How far the ring round the page shown sits outside its tile: 2 of ring and 3 of the sheet between. */
+const tileRing = 5;
 /** The size of the buttons' icons (`IconButton`'s default). */
 const iconSize = 24;
 
@@ -80,8 +82,9 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 }
 
 /**
- * Where everything goes in a window of this size: the top row (the caption on the left, the close button's icon on the
- * content's right edge), the photo centred in the room under it, and the page tiles centred under the photo.
+ * Where everything goes in a window of this size, laid out like every page: the top row on the frame (the caption on the
+ * left, the close button's icon on the content's right edge), under it the sheet down to the window's bottom, the page
+ * tiles centred at its bottom, and the photo centred in the sheet's room above them.
  */
 function layout(width: number, height: number, top: number, bottom: number, ratio: number, captionHeight: number, count: number) {
   const compact = width < compactBelow;
@@ -91,20 +94,25 @@ function layout(width: number, height: number, top: number, bottom: number, rati
   const rowTop = top + (compact ? spacing.s : spacing.xl);
   const captionInset = (controlHeight - textStyles.subheading.lineHeight) / 2;
   const rowHeight = Math.max(controlHeight, captionHeight + 2 * captionInset);
-  const photoTop = rowTop + rowHeight + (compact ? spacing.s : spacing.l);
-  const stripRoom = pages ? spacing.m + tileHeight : 0;
+  const sheetTop = rowTop + rowHeight + (compact ? spacing.s : spacing.l);
+  // The sheet's room for the photo: 16 (24 from 640px) inside its top edge, and above the tiles or the window's bottom
+  const inset = compact ? spacing.l : spacing.xl;
+  const stripTop = height - bottom - (compact ? spacing.xl : spacing.xxl) - tileHeight;
+  const photoTop = sheetTop + inset;
+  const roomBottom = pages ? stripTop - inset : height - bottom - (compact ? spacing.xl : spacing.xxl);
   const roomWidth = compact ? width - 2 * spacing.l : Math.min(contentWidth, width - 2 * edge) - (pages ? 2 * (controlHeight + spacing.xl) : 0);
-  const roomHeight = Math.max(120, height - bottom - (compact ? spacing.xl : spacing.xxl) - photoTop - stripRoom);
+  const roomHeight = Math.max(120, roomBottom - photoTop);
   const photoWidth = Math.min(roomWidth, roomHeight * ratio);
   const photo: Rect = { x: (width - photoWidth) / 2, y: photoTop + (roomHeight - photoWidth / ratio) / 2, width: photoWidth, height: photoWidth / ratio };
   // The button is 48 wide with its 24 icon in the middle: the icon's edge sits on the content's edge
   const buttonInset = (controlHeight - iconSize) / 2;
-  const stripWidth = count * tileWidth + (count - 1) * spacing.s;
+  const stripWidth = count * tileWidth + (count - 1) * spacing.m;
   return {
     compact,
+    sheetTop,
     photo,
     caption: { x: edge, y: rowTop + captionInset, width: width - 2 * edge - controlHeight + buttonInset - spacing.s },
-    strip: { x: (width - stripWidth) / 2, y: photo.y + photo.height + spacing.m },
+    strip: { x: (width - stripWidth) / 2, y: stripTop },
     close: { x: width - edge - controlHeight + buttonInset, y: rowTop },
   };
 }
@@ -365,8 +373,9 @@ function createViewer(start: number, startWidth: number, still: boolean) {
 }
 
 /**
- * A photo the person added, large: it fades in on the page's light frame, with its caption and the close button in a
- * row at the top and, for the pages of a photo import, their tiles centred under it to go between them (and previous and
+ * A photo the person added, large: it fades in laid out like every page, its caption and the close button in a row on
+ * the frame at the top, the photo on a sheet under it and, for the pages of a photo import, their tiles centred at the
+ * sheet's bottom to go between them (and previous and
  * next beside it from 640px). Double-tap (a click with a mouse) zooms to 2.5× at that point and back, pinching (Ctrl and
  * the wheel) zooms up to 4×, a drag looks around while zoomed; swiping sideways changes the page; pulling down, a tap
  * beside the photo, the cross, Esc or Android's back fade it out. docs/mocks/photo-viewer.html.
@@ -484,7 +493,9 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
       {/* Dark icons over the light frame: a Modal is a window of its own on Android */}
       <StatusBar style="dark" />
       <Animated.View style={[styles.window, { opacity: open }]} accessibilityViewIsModal>
-        <Animated.View style={[styles.backdrop, { opacity: backdrop }]} />
+        <Animated.View style={[styles.backdrop, { opacity: backdrop }]}>
+          <View style={[styles.sheet, { top: shown.sheetTop }]} />
+        </Animated.View>
         <Animated.View style={[styles.track, { transform: [{ translateX: pager }] }]} pointerEvents="none">
           {photos.map((photo, at) => {
             const frame = frames[at].photo;
@@ -543,7 +554,9 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
                 onPress={withTap(() => viewer.goTo(at))}
                 style={styles.tile}
               >
-                <Photo fill instant={loaded.has(photo.key)} source={photo.source} label="" style={styles.loading} />
+                <View style={styles.tileClip}>
+                  <Photo fill instant={loaded.has(photo.key)} source={photo.source} label="" style={styles.loading} />
+                </View>
                 {at === index ? <View style={styles.tileShown} /> : null}
               </Pressable>
             ))}
@@ -577,9 +590,21 @@ const styles = StyleSheet.create({
   loading: { backgroundColor: colors.track },
   clip: { ...StyleSheet.absoluteFill, borderRadius: radius.medium, overflow: 'hidden' },
   caption: { position: 'absolute' },
-  strip: { position: 'absolute', flexDirection: 'row', gap: spacing.s },
-  tile: { width: tileWidth, height: tileHeight, borderRadius: radius.small, overflow: 'hidden' },
-  // The page shown: blueberry, the selection's colour
-  tileShown: { ...StyleSheet.absoluteFill, borderRadius: radius.small, borderWidth: 2, borderColor: colors.green },
+  // Like every page's (`Screen`): the page's grey with round top corners, no shadow
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
+  strip: { position: 'absolute', flexDirection: 'row', gap: spacing.m },
+  tile: { width: tileWidth, height: tileHeight },
+  tileClip: { ...StyleSheet.absoluteFill, borderRadius: radius.small, overflow: 'hidden' },
+  // The page shown: a blueberry ring (the selection's colour) 3 outside the tile, on the sheet's grey, so it reads on any photo
+  tileShown: {
+    position: 'absolute',
+    top: -tileRing,
+    left: -tileRing,
+    right: -tileRing,
+    bottom: -tileRing,
+    borderRadius: radius.small + tileRing,
+    borderWidth: 2,
+    borderColor: colors.green,
+  },
   button: { position: 'absolute' },
 });
