@@ -56,13 +56,15 @@ type Props = {
   shared?: string;
   /** "Take photos instead" in the open page of a site that turned RecipeBuddy away: the Add page's photo choice. */
   onTakePhotos?: () => void;
+  /** Told when the field starts and stops reading a link, so the page can hold back what would leave it meanwhile. */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
  * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
  */
-export function LinkImportField({ copied: offerCopied = false, shared, onTakePhotos }: Props) {
+export function LinkImportField({ copied: offerCopied = false, shared, onTakePhotos, onBusyChange }: Props) {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
@@ -82,6 +84,8 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   // The link the field holds because it was copied, while it still holds just that
   const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
   const [busy, setBusy] = useState(() => sharedLink !== null || atlasScene('linkBusy'));
+  const busyChanged = useEffectEvent((now: boolean) => onBusyChange?.(now));
+  useEffect(() => busyChanged(busy), [busy]);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() =>
     atlasScene('linkNoRecipe') ? 'no_recipe' : atlasScene('linkBlocked') || openPageScene() ? 'blocked' : null,
   );

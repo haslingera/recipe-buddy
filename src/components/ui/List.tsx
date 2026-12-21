@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, disabledOpacity, radius, spacing } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { Keycap } from './Keycap';
 import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
 import { fillStyle, SurfaceContext, useFills } from './surface';
@@ -53,20 +54,47 @@ type RowProps = {
   /** Short note on the right, e.g. "Coming soon". */
   badge?: string;
   disabled?: boolean;
+  /**
+   * A control at the row's end, in place of the accessory, e.g. iOS's own Paste button. A row with one usually has no
+   * `onPress`: only the control takes presses.
+   */
+  trailing?: ReactNode;
+  /** The keyboard shortcut that does what the row does, as a quiet keycap before the arrow, e.g. "⌘V". Only pass it where there is a real keyboard. */
+  shortcut?: string;
 };
 
-export function ListRow({ title, description, icon: IconComponent, avatar, iconColor = 'accent', descriptionAlert, destructive, onPress, accessory = 'none', selected = false, badge, disabled }: RowProps) {
+export function ListRow({
+  title,
+  description,
+  icon: IconComponent,
+  avatar,
+  iconColor = 'accent',
+  descriptionAlert,
+  destructive,
+  onPress,
+  accessory = 'none',
+  selected = false,
+  badge,
+  disabled,
+  trailing,
+  shortcut,
+}: RowProps) {
   const radio = accessory === 'radio';
   const fills = useFills();
+  // A row whose control at the end takes the press isn't a button itself (nor a dimmed one): screen readers reach
+  // its title and the control on their own
+  const holder = trailing !== undefined && !onPress;
 
   return (
     <Pressable
       {...insetFocusRing}
       {...instantPress}
-      accessibilityRole={radio ? 'radio' : 'button'}
+      accessible={holder ? false : undefined}
+      accessibilityRole={holder ? undefined : radio ? 'radio' : 'button'}
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
       aria-checked={radio ? selected : undefined}
       disabled={disabled || !onPress}
+      focusable={holder ? false : undefined}
       onPress={withTap(onPress)}
       style={(state) => [styles.row, fillStyle(interaction(state), fills), disabled && styles.disabled]}
     >
@@ -88,8 +116,13 @@ export function ListRow({ title, description, icon: IconComponent, avatar, iconC
         ) : null}
       </View>
       {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
-      {radio ? <Radio selected={selected} /> : null}
-      {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
+      {shortcut ? <Keycap label={shortcut} /> : null}
+      {trailing ?? (
+        <>
+          {radio ? <Radio selected={selected} /> : null}
+          {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
+        </>
+      )}
     </Pressable>
   );
 }

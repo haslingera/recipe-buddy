@@ -1,31 +1,50 @@
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
-import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence } from '@/components/ui';
+import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
+import { atlasScene } from '@/lib/atlas/frame';
+import { coverFromPasted, hasCopiedPicture, readCopiedPicture } from '@/lib/copiedPicture';
 import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
+
+import { PastePictureRow } from './PagePhotoSheet';
 
 type Props = {
   /** The photo to show, or null for none. */
   source: string | null;
   /** The recipe's title, for describing the photo to screen readers. */
   title: string;
-  /** A photo was picked: its file, already cropped to 4:3. Not saved yet. */
-  onPicked: (uri: string) => void;
+  /**
+   * A photo was picked: its file, already cropped to 4:3. Not saved yet. `pasted` when it came by the keyboard on a
+   * computer, where the form offers to undo a cover it replaced (on a phone that was asked for through Change).
+   */
+  onPicked: (uri: string, pasted?: boolean) => void;
   onRemove: () => void;
   /** As tall as the container it is in (the form's wide layout) instead of a low banner. */
   fill?: boolean;
+  /** Another sheet of the form is open over it: a picture pasted then is not for the cover. */
+  covered?: boolean;
 };
 
-/** The cover photo of the recipe form: tap to choose between camera and library, then the photo shows with its buttons. */
-export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false }: Props) {
+/**
+ * The cover photo of the recipe form: tap to choose between camera, library and a copied picture, then the photo shows
+ * with its buttons. On a computer a picture can also be dropped on it or pasted anywhere on the page.
+ */
+export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false, covered = false }: Props) {
   const { t } = useLanguage();
-  const [choosing, setChoosing] = useState(false);
+  // The sheet, and whether a picture is copied to offer it (asked before it opens). The atlas can open it offering one
+  const [choosing, setChoosing] = useState<{ copied: boolean } | null>(() => (atlasScene('coverPasteSheet') ? { copied: true } : null));
   const [error, setError] = useState<string | null>(null);
 
+  async function choose() {
+    setError(null);
+    setChoosing({ copied: await hasCopiedPicture() });
+  }
+
   async function pick(kind: PhotoSource) {
-    setChoosing(false);
+    setChoosing(null);
     setError(null);
     // iOS drops a picker presented while the sheet is still closing, so wait for the fade-out. The web must not wait:
     // its file picker only opens straight from a tap.
@@ -39,14 +58,32 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
     }
   }
 
-  async function dropped(file: File) {
+  /** The picture iOS's Paste button handed over, or null to read it from the clipboard (Android, iOS before 16). */
+  async function paste(given: string | null) {
+    setChoosing(null);
     setError(null);
     try {
-      onPicked((await photoFromFile(file)).uri);
+      const data = given ?? (await readCopiedPicture());
+      if (data === null) setError(t('form.photoPasteGone'));
+      else onPicked((await coverFromPasted(data)).uri);
     } catch {
       setError(t('form.photoFailed'));
     }
   }
+
+  async function dropped(file: File, pasted = false) {
+    setError(null);
+    try {
+      onPicked((await photoFromFile(file)).uri, pasted);
+    } catch {
+      setError(t('form.photoFailed'));
+    }
+  }
+
+  // On a computer a picture pasted anywhere on the page becomes the cover, cropped like a dropped one
+  const focused = useIsFocused();
+  const shortcut = usePasteShortcut(t('form.pasteKey'));
+  usePastedImages((files) => void dropped(files[0], true), focused && choosing === null && !covered);
 
   return (
     <Field label={t('form.photo')} hint={t('form.optionalHint')} style={fill && styles.fill}>
@@ -57,19 +94,22 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         changeLabel={t('form.photoChange')}
         removeLabel={t('form.photoRemove')}
         dropLabel={t('form.photoDrop')}
-        onPick={() => setChoosing(true)}
+        onPick={() => void choose()}
         onRemove={onRemove}
         onDropFile={dropped}
         fill={fill}
+        pasteHint={shortcut ? t('form.photoPaste') : undefined}
+        shortcut={shortcut}
       />
       {error ? <Text variant="error">{error}</Text> : null}
       <SheetPresence>
         {choosing ? (
-          <Sheet onClose={() => setChoosing(false)} closeLabel={t('common.close')}>
+          <Sheet onClose={() => setChoosing(null)} closeLabel={t('common.close')}>
             <Text variant="heading">{t('form.photoSheetTitle')}</Text>
             <ListGroup>
               {canTakePhoto ? <ListRow icon={CameraIcon} title={t('form.photoTake')} onPress={() => pick('camera')} /> : null}
               <ListRow icon={ImageIcon} title={t('form.photoChoose')} onPress={() => pick('library')} />
+              {choosing.copied ? <PastePictureRow onPaste={paste} /> : null}
             </ListGroup>
           </Sheet>
         ) : null}

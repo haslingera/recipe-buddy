@@ -68,6 +68,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'openPageLong', label: 'openPageLong', path: '/add', scene: 'openPageLong' },
           { key: 'linkOffline', label: 'linkOffline', path: '/add', scene: 'linkOffline' },
           { key: 'copiedLink', label: 'copiedLink', path: '/add', scene: 'copiedLink' },
+          { key: 'pasteSheet', label: 'pasteSheet', path: '/add', scene: 'pasteSheet' },
         ],
       },
       {
@@ -76,6 +77,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
           { key: 'full', label: 'fourPhotos', path: '/from-photo', photos: 4 },
+          { key: 'pasteFull', label: 'pasteFull', path: '/from-photo', photos: 4, scene: 'pasteFull' },
           { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, scene: 'photoReading' },
           { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, scene: 'photoNoRecipe' },
         ],
@@ -88,6 +90,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'fromLink', label: 'fromLink', path: '/recipe/new?from=import', draft: 'link' },
           { key: 'fromLinkFilled', label: 'fromLinkFilled', path: '/recipe/new?from=import', draft: 'filled' },
           { key: 'fromPhotos', label: 'fromPhotos', path: '/recipe/new?from=photo', draft: 2 },
+          { key: 'pasteSheet', label: 'coverPasteSheet', path: '/recipe/new', scene: 'coverPasteSheet' },
         ],
       },
     ],
@@ -130,6 +133,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'full', label: 'recipeFull', path: '/recipe/edit/{recipe:full}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/edit/{recipe:long}', needsRecipes: true },
           { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', scene: 'unsaved', needsRecipes: true },
+          { key: 'coverReplaced', label: 'coverReplaced', path: '/recipe/edit/{recipe:full}', scene: 'coverReplaced', needsRecipes: true },
         ],
       },
     ],
