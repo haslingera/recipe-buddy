@@ -15,9 +15,12 @@ import { applyAnswer, cardStamp, bodyStamp, missing, shownIn, translationRequest
 const batchSize = 10;
 /** After a failure without a connection, the same part is asked again after this long. */
 const offlineRetry = 60_000;
+/** After a failure with a connection (a busy model, the day's limit), the same part is asked again after this long. */
+const failedRetry = 10 * 60_000;
 
-// What was asked already: by language, recipe, part and the stamp of what it was made from. A failure other than a
-// missing connection isn't asked again until the app starts anew, so a recipe the model can't do never loops.
+// What was asked already: by language, recipe, part and the stamp of what it was made from, with when it may be
+// asked again. A part that was answered isn't asked again until the app starts anew; a failure is asked again after a
+// while (a minute without a connection, ten with one), so a recipe the model can't do never loops.
 const asked = new Map<string, number>();
 
 function askedKey(language: AppLanguage, recipe: Recipe, part: 'card' | 'body'): string {
@@ -25,8 +28,8 @@ function askedKey(language: AppLanguage, recipe: Recipe, part: 'card' | 'body'):
 }
 
 function due(key: string): boolean {
-  const at = asked.get(key);
-  return at === undefined || (at !== Infinity && Date.now() - at > offlineRetry);
+  const again = asked.get(key);
+  return again === undefined || Date.now() > again;
 }
 
 // The recipes being translated now, and those whose last try found no connection, for the recipe page to say so
@@ -80,7 +83,7 @@ async function translate(repository: RecipeRepository, language: AppLanguage, re
     const wanted = parts(recipe);
     return [...(wanted.card ? [askedKey(language, recipe, 'card')] : []), ...(wanted.body ? [askedKey(language, recipe, 'body')] : [])];
   });
-  keys.forEach((key) => asked.set(key, Date.now()));
+  keys.forEach((key) => asked.set(key, Date.now() + offlineRetry));
   recipes.forEach((recipe) => busy.add(recipe.id));
   changed();
   const outcome = await requestTranslations(
@@ -95,18 +98,39 @@ async function translate(repository: RecipeRepository, language: AppLanguage, re
   changed();
   if (outcome === 'offline') return outcome;
   if (outcome === 'failed') {
-    keys.forEach((key) => asked.set(key, Infinity));
+    // Asked again after a while (a busy model, the day's limit), not in a loop
+    keys.forEach((key) => asked.set(key, Date.now() + failedRetry));
+    setTimeout(changed, failedRetry + 1000);
     return outcome;
-  }
-  for (const recipe of recipes) {
-    const answer = outcome.find((item) => item.id === recipe.id);
-    if (!answer) continue;
-    const { language: written, translations } = applyAnswer(recipe, language, answer);
-    await repository.setTranslations(recipe.id, recipe.updatedAt, written, translations);
   }
   // A recipe the answer left out isn't asked again this time
   keys.forEach((key) => asked.set(key, Infinity));
+  for (const recipe of recipes) {
+    const answer = outcome.find((item) => item.id === recipe.id);
+    if (answer && !(await store(repository, recipe, language, answer))) {
+      // Its text changed while it was being translated: asked again for the recipe as it is now
+      keys.filter((key) => key.startsWith(`${language}:${recipe.id}:`)).forEach((key) => asked.delete(key));
+      changed();
+    }
+  }
   return 'done' as const;
+}
+
+/**
+ * Stores an answer on the recipe. Something else saved meanwhile (most often its nutrition, asked for at the same
+ * moment when it is first opened) only moved its `updatedAt`: then the answer is stored on the recipe as it is now,
+ * as long as the texts it was made from are the same. Answers whether it was stored.
+ */
+async function store(repository: RecipeRepository, recipe: Recipe, language: AppLanguage, answer: TranslationAnswer): Promise<boolean> {
+  let current: Recipe | null = recipe;
+  for (let attempt = 0; attempt < 3 && current; attempt++) {
+    if (cardStamp(current) !== cardStamp(recipe) || bodyStamp(current) !== bodyStamp(recipe)) return false;
+    const { language: written, translations } = applyAnswer(current, language, answer);
+    if (await repository.setTranslations(current.id, current.updatedAt, written, translations)) return true;
+    current = await repository.get(recipe.id);
+  }
+  // Gone, or changing too fast to keep up with: nothing to ask again for
+  return true;
 }
 
 /**
@@ -127,8 +151,8 @@ export function useShownRecipes(recipes: Recipe[] | null): Recipe[] | null {
     const timer = setTimeout(async () => {
       for (let start = 0; start < waiting.length && !stopped; start += batchSize) {
         const outcome = await translate(repository, language, waiting.slice(start, start + batchSize), () => ({ card: true, body: false }));
-        if (outcome === 'offline') {
-          setTimeout(() => setRetry((count) => count + 1), offlineRetry + 1000);
+        if (outcome === 'offline' || outcome === 'failed') {
+          setTimeout(() => setRetry((count) => count + 1), (outcome === 'offline' ? offlineRetry : failedRetry) + 1000);
           break;
         }
       }
@@ -152,7 +176,8 @@ export type TranslationState = 'own' | 'translating' | 'translated' | 'offline';
 export function useShownRecipe(recipe: Recipe | null | undefined): { shown: Recipe | null | undefined; state: TranslationState } {
   const { language } = useLanguage();
   const repository = useRecipeRepository();
-  useProgress();
+  // Also looks again when a part may be asked again (a failure's wait is over, an answer couldn't be stored)
+  const step = useProgress();
   const needs = recipe ? missing(recipe, language) : { card: false, body: false };
   const wanted = needs.card || needs.body;
 
@@ -161,7 +186,7 @@ export function useShownRecipe(recipe: Recipe | null | undefined): { shown: Reci
     const parts = missing(recipe, language);
     if (!(parts.card && due(askedKey(language, recipe, 'card'))) && !(parts.body && due(askedKey(language, recipe, 'body')))) return;
     translate(repository, language, [recipe], () => parts);
-  }, [recipe, wanted, language, repository]);
+  }, [recipe, wanted, language, repository, step]);
 
   const shown = useMemo(() => (recipe ? shownIn(recipe, language) : recipe), [recipe, language]);
   // One whose language isn't known yet (written by hand) is most likely in the reader's own, so it shows as it is while
