@@ -133,17 +133,38 @@ function fill({ title, site, photo }: Shown) {
   fillPhoto(photo, title);
 }
 
+const sheet = () => root.firstElementChild?.firstElementChild as HTMLElement | null | undefined;
+
+/** Puts up a state that follows the one shown: the sheet's room opens or closes, and the keyboard stays where it was. */
+function follow(state: State, shown: Shown) {
+  const before = sheet()?.offsetHeight;
+  // While it is saved there is nothing to press: the action that comes after takes the focus then
+  const keyboard = root.contains(document.activeElement) || root.dataset.keyboard === 'waiting';
+  show(state);
+  fill(shown);
+  const next = root.querySelector<HTMLElement>('[data-testid="popup:save"] button, [data-testid="popup:outcome"] [role="button"]');
+  root.dataset.keyboard = keyboard && !next ? 'waiting' : '';
+  if (keyboard) next?.focus();
+  const now = sheet();
+  if (!now || !before || before === now.offsetHeight || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  now.animate([{ height: `${before}px` }, { height: `${now.offsetHeight}px` }], { duration: fade, easing: 'ease-in-out' });
+}
+
 /** The save this popup shows, or has just asked for (then without an id until the service worker has made its job). */
 let shownJob: string | null = null;
 let asked: { from: number; url: string } | null = null;
 
 /** Has the service worker save it, which goes on when the popup is closed. */
 function save(from: number, page: ReadPage, shown: Shown) {
+  // Said at once, without a moment of "Saving…" first
+  if (!navigator.onLine) {
+    showJob({ id: '', from, page, shown, state: 'offline' });
+    return;
+  }
   shownJob = null;
   delete root.dataset.job;
   asked = { from, url: page.url };
-  show('saving');
-  fill(shown);
+  follow('saving', shown);
   announce(heading('button'));
   // It couldn't even be kept to work on
   const refused = () => showJob({ id: '', from, page, shown, state: 'failed' });
@@ -156,8 +177,7 @@ function showJob(job: Job) {
   if (root.dataset.job === job.id && root.dataset.state === job.state) return;
   // Already there from pressing Save: the button keeps turning
   if (!(job.state === 'saving' && root.dataset.state === 'saving')) {
-    show(job.state);
-    fill(job.shown);
+    follow(job.state, job.shown);
     const said = [...(part('outcome')?.querySelectorAll('[dir="auto"]') ?? [])].map((line) => line.textContent);
     announce(said.length ? said.join(' ') : heading('button'));
   }
@@ -170,7 +190,7 @@ function showJob(job: Job) {
     else void open('/recipe/new');
   });
   // Seen: the "!" goes off the icon, and the popup starts with the page in front next time
-  if (isFailure(job.state)) void chrome.runtime.sendMessage({ type: 'seen', id: job.id } satisfies SeenRequest);
+  if (job.id && isFailure(job.state)) void chrome.runtime.sendMessage({ type: 'seen', id: job.id } satisfies SeenRequest);
 }
 
 chrome.storage.session.onChanged.addListener((changes) => {

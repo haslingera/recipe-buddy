@@ -216,14 +216,15 @@ test('the saving tab closes too when the recipe page was left before its upload 
 });
 
 test('without a connection it says so at once', async () => {
-  const worker = context.serviceWorkers()[0];
-  await worker.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
   const popup = await openPopup('/shakshuka');
+  await popup.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
   await popup.getByRole('button', { name: 'Save to RecipeBuddy' }).click();
   await expect(popup.getByTestId('popup:outcome').getByText('You seem to be offline.')).toBeVisible();
-  await worker.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
-  await popup.getByRole('button', { name: 'Try again' }).click();
+  await popup.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true }));
+  // With the keyboard, which is then on what comes next
+  await popup.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(popup.getByTestId('popup:outcome').getByText('Saved in this browser.')).toBeVisible({ timeout: 40_000 });
+  await expect(popup.getByRole('button', { name: 'Sign in.' })).toBeFocused();
 });
 
 test('a link to the saving page that the extension knows nothing of saves nothing', async ({ baseURL }) => {
