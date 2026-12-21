@@ -17,6 +17,11 @@ type Props = {
   onClose: () => void;
   /** Accessible name of the invisible backdrop, which closes the card when tapped. */
   closeLabel: string;
+  /**
+   * Told as the card comes on screen and once it has left it, its fade out included, before the browser paints. For a
+   * trigger that stays lit meanwhile. Pass a stable function.
+   */
+  onShownChange?: (shown: boolean) => void;
   /** For the card's content, e.g. its least width. */
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -44,7 +49,7 @@ const closeCurve = Easing.bezier(0.4, 0, 1, 1);
  * The card is two layers: its white shape with the hairline and the shadow behind, and a clip of the same shape in
  * front holding the rows (iOS doesn't draw the shadow of a view that clips its content).
  */
-export function MenuPopup({ place, onClose, closeLabel, style, children }: Props) {
+export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, children }: Props) {
   const reduce = useReduceMotion();
   // The last place stays while the card plays its way out, so it fades where it was
   const [kept, setKept] = useState<MenuPlace | null>(place);
@@ -117,7 +122,14 @@ export function MenuPopup({ place, onClose, closeLabel, style, children }: Props
     transform: [{ translateY: (above ? rowShift : -rowShift) * (1 - progress.value) }],
   }));
 
-  if (!kept || (reduce && !open)) return null;
+  const onScreen = kept !== null && (open || !reduce);
+  useLayoutEffect(() => {
+    if (!onScreen || !onShownChange) return;
+    onShownChange(true);
+    return () => onShownChange(false);
+  }, [onScreen, onShownChange]);
+
+  if (!kept || !onScreen) return null;
   const { minWidth, ...position } = kept;
 
   return (
