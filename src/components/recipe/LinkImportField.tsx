@@ -87,6 +87,7 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
           atlasScene('linkBlocked') ||
           atlasScene('linkOffline') ||
           atlasScene('extensionHintNoRecipe') ||
+          atlasScene('extensionHintBlocked') ||
           openPageScene()
         ? atlasLink
         : atlasScene('copiedLink')
@@ -97,7 +98,11 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
   const [busy, setBusy] = useState(() => startLink !== null || atlasScene('linkBusy'));
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() =>
-    atlasScene('linkNoRecipe') || atlasScene('extensionHintNoRecipe') ? 'no_recipe' : atlasScene('linkBlocked') || openPageScene() ? 'blocked' : null,
+    atlasScene('linkNoRecipe') || atlasScene('extensionHintNoRecipe') 
+      ? 'no_recipe'
+      : atlasScene('linkBlocked') || atlasScene('extensionHintBlocked') || openPageScene()
+        ? 'blocked'
+        : null,
   );
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);

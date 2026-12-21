@@ -90,7 +90,7 @@ const getInstalled = () => installed;
 export function useExtensionOffer(): ExtensionOffer | null {
   const isInstalled = useSyncExternalStore(subscribe, getInstalled, () => false);
   // The screen atlas shows the line as Chrome on a computer sees it
-  if (atlasScene('extensionHint') || atlasScene('extensionHintNoRecipe')) {
+  if (atlasScene('extensionHint') || atlasScene('extensionHintNoRecipe') || atlasScene('extensionHintBlocked')) {
     return { browser: 'Chrome', storeUrl: 'https://chromewebstore.google.com/' };
   }
   if (!browser || !listing || isInstalled) return null;

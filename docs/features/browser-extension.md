@@ -44,4 +44,4 @@ While a link is read the line stays under the reading hint: closing it would mov
 on a narrow window. The sentence is one text per language with `%{link}` where the link goes, and "for Chrome" never
 breaks between its words.
 
-Atlas states: `add.extensionHint`, `add.extensionHintNoRecipe` (the frame pretends to be Chrome on a computer).
+Atlas states: `add.extensionHint`, `add.extensionHintNoRecipe`, `add.extensionHintBlocked` (the frame pretends to be Chrome on a computer).
