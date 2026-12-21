@@ -24,6 +24,7 @@ export const componentKnobs: Record<string, Knob[]> = {
     { key: 'sheet', options: ['unsaved', 'copiedPicture'] },
     { key: 'cover', options: ['replaced'] },
     { key: 'scroll', options: ['scrolled'] },
+    { key: 'viewer', options: ['viewing'] },
   ],
   recipeRow: [
     { key: 'photo', options: ['show', 'hide'] },

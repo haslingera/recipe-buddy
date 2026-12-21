@@ -81,6 +81,7 @@ import {
   PhotoCollage,
   PhotoField,
   PhotoTiles,
+  PhotoViewer,
   ProgressBar,
   TagField,
   RowList,
@@ -124,7 +125,7 @@ import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
-import { colors, motion, radius, spacing, textStyles, type TextVariant } from '@/theme';
+import { colors, motion, photoAspectRatio, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 import sampleDish from '../../../../../assets/samples/dish.jpg';
 
@@ -617,6 +618,9 @@ function Catalog() {
         <Specimen name="Photo rounded">
           <Photo rounded source={sampleDish} label={t('detail.photoAlt', { title: t('catalog.sampleTitle') })} />
         </Specimen>
+        <Specimen name="Photo onPress (opens it large in PhotoViewer: pinch, double-tap or click to zoom, pull down or Esc to close)">
+          <PhotoViewerCatalog />
+        </Specimen>
         <Specimen name={`Photo source={null} (${t('catalog.photoLoading')})`}>
           <Photo rounded source={null} label="" />
         </Specimen>
@@ -636,6 +640,9 @@ function Catalog() {
         </Specimen>
         <Specimen name="PhotoTiles (the add tile adds the sample photo, up to 4; the cross removes one; on the web, drop photos on them)">
           <PhotoTilesCatalog count={2} />
+        </Specimen>
+        <Specimen name="PhotoTiles onView (a tap on a photo opens the pages in PhotoViewer: swipe, the arrows or ← → between them)">
+          <PhotoTilesCatalog count={3} view />
         </Specimen>
         <Specimen name="PhotoTiles empty">
           <PhotoTilesCatalog count={0} />
@@ -1291,13 +1298,14 @@ function PhotoFieldCatalog({ fill, dragOver, pasteHint, shortcut }: { fill?: boo
 }
 
 /** Photos of a recipe's pages with live state: the add tile adds the sample photo, the cross removes one. */
-function PhotoTilesCatalog({ count, dragOver, still }: { count: number; dragOver?: boolean; still?: boolean }) {
+function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dragOver?: boolean; still?: boolean; view?: boolean }) {
   const { t } = useLanguage();
+  const [viewing, setViewing] = useState<number | null>(null);
   const [photos, setPhotos] = useState<{ key: string; source: string | number }[]>(() =>
     Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
   );
 
-  return (
+  const field = (
     <PhotoTiles
       photos={photos}
       photoLabel={(n) => t('importPhoto.photoLabel', { n })}
@@ -1310,7 +1318,55 @@ function PhotoTilesCatalog({ count, dragOver, still }: { count: number; dragOver
         still ? undefined : (files) => setPhotos((current) => [...current, ...files.map((file) => ({ key: `${file.name}${Date.now()}`, source: URL.createObjectURL(file) }))].slice(0, 4))
       }
       dragOver={dragOver}
+      viewHint={view ? t('photoViewer.openHint') : undefined}
+      onView={view ? setViewing : undefined}
     />
+  );
+  if (viewing === null || !photos[viewing]) return field;
+  return (
+    <>
+      {field}
+      <PhotoViewer
+        photos={photos}
+        index={viewing}
+        caption={(index) => t('photoViewer.page', { n: index + 1, count: photos.length })}
+        photoLabel={(index) => t('importPhoto.photoLabel', { n: index + 1 })}
+        closeLabel={t('common.close')}
+        previousLabel={t('photoViewer.previous')}
+        nextLabel={t('photoViewer.next')}
+        onClose={() => setViewing(null)}
+      />
+    </>
+  );
+}
+
+/** A photo that opens large: the cover of the sample recipe. */
+function PhotoViewerCatalog() {
+  const { t } = useLanguage();
+  const [viewing, setViewing] = useState(false);
+  const label = t('detail.photoAlt', { title: t('catalog.sampleTitle') });
+  return (
+    <>
+      <Photo
+        rounded
+        source={sampleDish}
+        label={label}
+        pressHint={t('photoViewer.openHint')}
+        onPress={() => setViewing(true)}
+      />
+      {viewing ? (
+        <PhotoViewer
+          photos={[{ key: 'sample', source: sampleDish, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => t('catalog.sampleTitle')}
+          photoLabel={() => label}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
+    </>
   );
 }
 

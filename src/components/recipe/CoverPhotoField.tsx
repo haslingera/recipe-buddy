@@ -2,11 +2,12 @@ import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
-import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
+import { Field, ListGroup, ListRow, PhotoField, PhotoViewer, Sheet, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { coverFromPasted, hasCopiedPicture, readCopiedPicture } from '@/lib/copiedPicture';
+import { photoAspectRatio } from '@/theme';
 import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
 
 import { PastePictureRow } from './PagePhotoSheet';
@@ -30,15 +31,21 @@ type Props = {
 
 /**
  * The cover photo of the recipe form: tap to choose between camera, library and a copied picture, then the photo shows
- * with its buttons. On a computer a picture can also be dropped on it or pasted anywhere on the page.
+ * with its buttons (change, remove), and a tap on the photo itself opens it large. On a computer a picture can also be
+ * dropped on it or pasted anywhere on the page.
  */
 export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false, covered = false }: Props) {
   const { t } = useLanguage();
   // The sheet, and whether a picture is copied to offer it (asked before it opens)
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
   // Switched open, offering a copied picture, from the dev panel or the screen atlas (src/lib/knobs.ts)
-  useOnKnob(useKnobs('recipeForm').sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
+  const formKnobs = useKnobs('recipeForm');
+  useOnKnob(formKnobs.sheet, (value) => setChoosing(value === 'copiedPicture' ? { copied: true } : null));
   const [error, setError] = useState<string | null>(null);
+  // The photo opened large (docs/mocks/photo-viewer.html); switched open from the dev panel or the screen atlas
+  const [viewing, setViewing] = useState(false);
+  useOnKnob(formKnobs.viewer, (value) => setViewing(value === 'viewing'));
+  const shownTitle = title.trim() || t('form.newTitle');
 
   function choose() {
     setError(null);
@@ -88,7 +95,7 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
   // On a computer a picture pasted anywhere on the page becomes the cover, cropped like a dropped one
   const focused = useIsFocused();
   const shortcut = usePasteShortcut(t('form.pasteKey'));
-  usePastedImages((files) => void dropped(files[0], true), focused && choosing === null && !covered);
+  usePastedImages((files) => void dropped(files[0], true), focused && choosing === null && !covered && !viewing);
 
   return (
     // With a photo, a computer's label says a paste replaces it (empty, the field itself says so)
@@ -100,12 +107,14 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
     >
       <PhotoField
         source={source}
-        photoLabel={t('detail.photoAlt', { title: title.trim() || t('form.newTitle') })}
+        photoLabel={t('detail.photoAlt', { title: shownTitle })}
         addLabel={t('form.photoAdd')}
         changeLabel={t('form.photoChange')}
         removeLabel={t('form.photoRemove')}
         dropLabel={t('form.photoDrop')}
         onPick={choose}
+        viewHint={t('photoViewer.openHint')}
+        onView={() => setViewing(true)}
         onRemove={onRemove}
         onDropFile={dropped}
         fill={fill}
@@ -113,6 +122,19 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         shortcut={shortcut}
       />
       {error ? <Text variant="error">{error}</Text> : null}
+      {viewing && source ? (
+        <PhotoViewer
+          photos={[{ key: 'cover', source, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => shownTitle}
+          photoLabel={() => t('detail.photoAlt', { title: shownTitle })}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          still={formKnobs.viewer !== undefined}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
       <SheetPresence>
         {choosing ? (
           <Sheet onClose={() => setChoosing(null)} closeLabel={t('common.close')}>

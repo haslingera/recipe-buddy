@@ -44,6 +44,12 @@ export const CaretDownIcon = icon(
   </>,
 );
 
+export const CaretLeftIcon = icon(
+  <>
+    <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M15 5L9 12L15 19" />
+  </>,
+);
+
 export const CaretRightIcon = icon(
   <>
     <Path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={line} d="M9 5L15 12L9 19" />

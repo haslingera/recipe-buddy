@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
-import { Button, Field, PageHeader, PhotoTiles, Screen, Text, useCompact, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
+import { Button, Field, PageHeader, PhotoTiles, PhotoViewer, Screen, Text, useCompact, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
@@ -51,6 +51,10 @@ export default function FromPhotoScreen() {
   const [pickError, setPickError] = useState<string | null>(null);
   // Switched to a paste that found the page full
   useOnKnob(knobs.pasted, (value) => setPickError(value === 'full' ? t('importPhoto.full', { n: maxPhotos }) : null));
+  // The page opened large (docs/mocks/photo-viewer.html), also while reading; switched open on the second page from the
+  // dev panel or the screen atlas
+  const [viewing, setViewing] = useState<number | null>(null);
+  useOnKnob(knobs.viewer, (value) => setViewing(value === 'viewing' ? Math.min(1, photos.length - 1) : null));
 
   function add(picked: { uri: string }[]) {
     setProblem(null);
@@ -79,7 +83,7 @@ export default function FromPhotoScreen() {
   // On a computer a pasted picture becomes the next page
   const focused = useIsFocused();
   const pasteShortcut = usePasteShortcut(t('form.pasteKey'));
-  usePastedImages((files) => add(pagePhotosFromFiles(files)), focused && choosing === null && !busy);
+  usePastedImages((files) => add(pagePhotosFromFiles(files)), focused && choosing === null && !busy && viewing === null);
 
   async function read() {
     if (busy || photos.length === 0) return;
@@ -154,6 +158,8 @@ export default function FromPhotoScreen() {
                   }
             }
             onDropFiles={busy ? undefined : (files) => add(pagePhotosFromFiles(files))}
+            viewHint={t('photoViewer.openHint')}
+            onView={setViewing}
           />
           <Text variant="hint">{note}</Text>
         </Field>
@@ -172,6 +178,19 @@ export default function FromPhotoScreen() {
           ) : null}
         </View>
       </View>
+      {viewing !== null && photos[viewing] ? (
+        <PhotoViewer
+          photos={photos}
+          index={viewing}
+          caption={(index) => t('photoViewer.page', { n: index + 1, count: photos.length })}
+          photoLabel={(index) => t('importPhoto.photoLabel', { n: index + 1 })}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          still={knobs.viewer !== undefined}
+          onClose={() => setViewing(null)}
+        />
+      ) : null}
       <SheetPresence>
         {choosing ? (
           <PagePhotoSheet

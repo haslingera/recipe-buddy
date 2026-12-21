@@ -95,7 +95,7 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'fromPhoto',
         route: 'from-photo',
-        knobs: [{ key: 'reading', options: ['busy', 'noRecipe'] }, { key: 'pasted', options: ['full'] }],
+        knobs: [{ key: 'reading', options: ['busy', 'noRecipe'] }, { key: 'pasted', options: ['full'] }, { key: 'viewer', options: ['viewing'] }],
         states: [
           { key: 'empty', label: 'noPhotos', path: '/from-photo' },
           { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
@@ -103,6 +103,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'pasteFull', label: 'pasteFull', path: '/from-photo', photos: 4, knobs: { pasted: 'full' } },
           { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, knobs: { reading: 'busy' } },
           { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, knobs: { reading: 'noRecipe' } },
+          { key: 'photo', label: 'photoOpen', path: '/from-photo', photos: 4, knobs: { viewer: 'viewing' } },
         ],
       },
       {
@@ -139,6 +140,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'groceries'], group: 'overlays' },
           { key: 'tag', options: ['held'], group: 'overlays' },
           { key: 'menu', options: ['open'], group: 'overlays' },
+          { key: 'viewer', options: ['viewing', 'zoomed'], group: 'overlays' },
           { key: 'scroll', options: ['scrolled'], group: 'overlays' },
           { key: 'page', options: ['gone'], group: 'overlays' },
         ],
@@ -166,6 +168,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'menu', label: 'recipeMenu', path: '/recipe/{recipe:full}', knobs: { menu: 'open' }, needsRecipes: true },
           { key: 'delete', label: 'deleteSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'delete' }, needsRecipes: true },
           { key: 'groceries', label: 'grocerySheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'groceries' }, needsRecipes: true },
+          { key: 'photo', label: 'photoOpen', path: '/recipe/{recipe:full}', knobs: { viewer: 'viewing' }, needsRecipes: true },
+          { key: 'photoZoomed', label: 'photoZoomed', path: '/recipe/{recipe:full}', knobs: { viewer: 'zoomed' }, needsRecipes: true },
           { key: 'gone', label: 'recipeGone', path: '/recipe/gone' },
         ],
       },
@@ -178,6 +182,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'scrolled', label: 'scrolledName', path: '/recipe/edit/{recipe:long}', knobs: { 'recipeForm.scroll': 'scrolled' }, needsRecipes: true },
           { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', knobs: { 'recipeForm.sheet': 'unsaved' }, needsRecipes: true },
           { key: 'coverReplaced', label: 'coverReplaced', path: '/recipe/edit/{recipe:full}', knobs: { 'recipeForm.cover': 'replaced' }, needsRecipes: true },
+          { key: 'photo', label: 'photoOpen', path: '/recipe/edit/{recipe:full}', knobs: { 'recipeForm.viewer': 'viewing' }, needsRecipes: true },
         ],
       },
     ],
