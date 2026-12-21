@@ -139,7 +139,7 @@ writeFileSync(
     default_locale: 'en',
     minimum_chrome_version: '111',
     icons,
-    action: { default_title: '__MSG_action__', default_popup: 'popup.html', default_icon: { 16: icons[16], 32: icons[32] } },
+    action: { default_title: '__MSG_action__', default_popup: 'popup.html', default_icon: { 16: 'icons/icon-outline-16.png', 32: 'icons/icon-outline-32.png' } },
     background: { service_worker: 'extension/src/background.js', type: 'module' },
     // The page in front, and only once the icon is pressed; all pages only if "Mark pages with a recipe" is turned on
     permissions: ['activeTab', 'scripting'],
@@ -165,8 +165,8 @@ function built() {
 
 /** What the app does with its own script: hover and pressed, the switch, the photo's fade, the lines' breath. */
 function ownCss() {
-  return `html, body { margin: 0; background: ${colors.background}; }
-#root { display: flex; width: 320px; min-height: 60px; }
+  return `html, body { margin: 0; background: ${colors.frame}; }
+#root { display: flex; width: 336px; min-height: 60px; }
 [data-testid="popup:save"] button:hover { background-color: ${colors.accentHover}; }
 [data-testid="popup:save"] button:active { background-color: ${colors.accentPressed}; }
 [data-testid="popup:toggle"] [role="switch"] > :first-child { background-color: ${colors.borderStrong} !important; transition: background-color ${motion.snap}ms ease-in-out; }

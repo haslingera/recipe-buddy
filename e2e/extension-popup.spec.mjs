@@ -71,7 +71,7 @@ async function openPopup(path) {
     const query = tabs.query.bind(tabs);
     tabs.query = async () => (await query({})).filter((tab) => tab.url === url);
   }, site + path);
-  await popup.setViewportSize({ width: 320, height: 600 });
+  await popup.setViewportSize({ width: 336, height: 600 });
   await popup.goto(popupUrl);
   return popup;
 }
@@ -99,7 +99,7 @@ test('a page without recipe data can still be read', async () => {
   await expect(popup.getByRole('button', { name: 'Read this page' })).toBeVisible();
 });
 
-test('while pages are marked, only one with a recipe gets the dot', async () => {
+test('while pages are marked, the hat fills only on one with a recipe', async () => {
   // The test's copy may read the made-up site, which stands in for the permission the switch asks for
   const worker = context.serviceWorkers()[0];
   await worker.evaluate(() => {
@@ -114,7 +114,7 @@ test('while pages are marked, only one with a recipe gets the dot', async () => 
   });
   const page = await context.newPage();
   await page.goto(`${site}/about`);
-  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-16.png');
+  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-outline-16.png');
   await page.goto(`${site}/shakshuka`);
-  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-dot-16.png');
+  await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-16.png');
 });

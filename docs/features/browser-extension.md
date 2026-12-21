@@ -17,7 +17,9 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   English and German and copies the markup, styles and fonts into `popup.html`, so a change to the kit reaches the
   extension with its next build. Its script (`extension/src/popup.ts`) fills in the recipe through the `popup:` test
   ids. What the app does with its own script is CSS at the end of the build: hover and pressed, the switch, the photo's fade.
-- Chrome gives a popup at most 600px of height, so its photo is 160px high rather than 4:3, and the German popup fits.
+- Chrome draws the popup's window, and an extension can't round its corners. So the popup is a rounded sheet 8px inside the
+  app's frame grey, like the app's pages. Chrome gives it at most 600px of height, so its photo is 136px high rather than
+  4:3, and the German popup fits.
 - **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
   readers they import (`jsonLd.ts` for the card, `encodeHandoff`), as a store's reviewer can read them. So a file the
   extension imports must import by relative path, without `@/`, and nothing from npm.
@@ -26,8 +28,10 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   forms or anything typed into them. It goes to the app only when Save is pressed.
 - **"Mark pages with a recipe"** is Chrome's permission for all sites, asked for when it is turned on and given back when
   it is turned off; there is no setting beside it. The service worker (`background.ts`) then looks for recipe data on each
-  page that loads and gives the tab's icon the honey dot. Nothing it sees is kept or sent.
-- The icons (`extension/icons`) are drawn by `npm run icons`: the app's icon as the favicon has it, and with the dot.
+  page that loads and fills the hat on the tab's icon with honey. Nothing it sees is kept or sent.
+- The icons (`extension/icons`) are drawn by `npm run icons`: the app's icon as the favicon has it, and the hat's lines
+  alone (`icon-outline`), which the toolbar shows until a recipe is found. The service worker's paths to them start with
+  `/`: without it Chrome looks beside the script and finds nothing.
 - The popup follows the browser's language, not the app's setting. Its texts are under `extension` in `translations.ts`.
 - `e2e/extension-popup.spec.mjs` builds it from the app under test, loads it in Chromium and saves a recipe with it.
   Chrome's own permission dialog and the press on the toolbar icon can't be tested there: try them by hand.

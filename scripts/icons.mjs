@@ -45,10 +45,10 @@ const weights = {
 };
 
 /** The hat, as an SVG of `px` pixels. */
-function hat({ px, color, withHoney, weight }) {
+function hat({ px, color, withHoney, weight, box = withHoney ? opticalBox : outlineBox }) {
   const w = weights[weight];
   const fill = withHoney ? `<path d="${outline}" fill="${honey}" transform="translate(${shift} ${shift})"/>` : '';
-  return `<svg width="${px}" height="${px}" viewBox="${withHoney ? opticalBox : outlineBox}" fill="none"
+  return `<svg width="${px}" height="${px}" viewBox="${box}" fill="none"
     stroke-linecap="round" stroke-linejoin="round">${fill}
     <path d="${outline}${band}" stroke="${color}" stroke-width="${w.line}"/>
     <path d="${w.d}" stroke="${color}" stroke-width="${w.face}"/></svg>`;
@@ -56,26 +56,20 @@ function hat({ px, color, withHoney, weight }) {
 
 /**
  * One icon: a square of `size` with the hat at `share` of it, centered.
- * `background` null leaves it transparent; `radius` rounds the square (a share of the size). `dot` puts a honey dot in
- * its top right corner, cut out of the square; `margin` leaves room around it.
+ * `background` null leaves it transparent; `radius` rounds the square (a share of the size). `box` places the hat
+ * otherwise than `hat` would; `margin` leaves room around the square.
  */
-function icon({ size, share, color = white, background = null, radius = 0, withHoney = false, weight = 'drawing', dot = false, margin = 0 }) {
+function icon({ size, share, color = white, background = null, radius = 0, withHoney = false, weight = 'drawing', box: viewBox, margin = 0 }) {
   const box = size * share;
   const offset = (size - box) / 2;
   const fill = background
     ? `<rect width="${size}" height="${size}" rx="${size * radius}" fill="${background}"/>`
     : '';
-  const glyph = share ? hat({ px: box, color, withHoney, weight }).replace('<svg ', `<svg x="${offset}" y="${offset}" `) : '';
-  // A quarter of the icon, or it is lost at 16px
-  const r = size * 0.22;
-  const at = `cx="${size - r}" cy="${r}"`;
-  const drawn = dot
-    ? `<mask id="cut"><rect width="${size}" height="${size}" fill="#fff"/><circle ${at} r="${r * 1.4}" fill="#000"/></mask><g mask="url(#cut)">${fill}${glyph}</g><circle ${at} r="${r}" fill="${honey}"/>`
-    : `${fill}${glyph}`;
+  const glyph = share ? hat({ px: box, color, withHoney, weight, box: viewBox }).replace('<svg ', `<svg x="${offset}" y="${offset}" `) : '';
   // `margin` pixels on each side, in units of a drawing that is then that much smaller
   const unit = size / (size - 2 * margin);
   const view = `${-margin * unit} ${-margin * unit} ${size * unit} ${size * unit}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${view}">${drawn}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${view}">${fill}${glyph}</svg>`;
 }
 
 const hatShare = 44 / 64;
@@ -95,12 +89,14 @@ const targets = [
   { file: 'assets/favicon.png', size: 48, share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' },
 ];
 
-// The browser extension's icon (extension/icons): the favicon's drawing. With the dot, honey for information from the
-// app, it marks a page with a recipe. The stores want the large one with room around it
+// The browser extension's icon (extension/icons): the favicon's drawing. In the toolbar it is the
+// lines alone, and the hat fills with honey (information from the app) on a page with a recipe. The stores want the
+// large one with room around it
 const extensionIcon = { share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' };
 targets.push(
   ...[16, 32, 48].map((size) => ({ ...extensionIcon, file: `extension/icons/icon-${size}.png`, size })),
-  ...[16, 32].map((size) => ({ ...extensionIcon, file: `extension/icons/icon-dot-${size}.png`, size, dot: true })),
+  // The lines stay exactly where they are when the honey comes
+  ...[16, 32].map((size) => ({ ...extensionIcon, file: `extension/icons/icon-outline-${size}.png`, size, withHoney: false, box: opticalBox })),
   { ...extensionIcon, file: 'extension/icons/icon-128.png', size: 128, margin: 16 },
 );
 

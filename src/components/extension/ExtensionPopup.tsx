@@ -5,7 +5,7 @@ import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { ClockIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { formatMinutes } from '@/lib/format';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
@@ -13,10 +13,9 @@ import { colors, spacing } from '@/theme';
  */
 export type ExtensionPopupState = 'found' | 'reading' | 'none' | 'blocked';
 
-/** The frame's width; the browser makes the popup's window as big as this. */
-export const extensionPopupWidth = 320;
+const sheetWidth = 320;
 /** Flatter than the app's 4:3: Chrome gives a popup at most 600px, and the German one has to fit without scrolling. */
-const photoHeight = 160;
+const photoHeight = 136;
 const cardPadding = 18;
 /** As tall as the title, site and times that take its place. */
 const readingHeight = 2 * cardPadding + 25 + 20 + 24 + 2 * spacing.xs;
@@ -31,83 +30,88 @@ const nothing = () => {};
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
   const { t } = useLanguage();
   return (
-    <View style={styles.popup}>
-      {state === 'found' ? (
-        <Card
-          media={
-            <View testID="popup:photo" style={styles.photo}>
-              <Photo source={null} label="" fill />
+    <View style={styles.frame}>
+      <View style={styles.popup}>
+        {state === 'found' ? (
+          <Card
+            media={
+              <View testID="popup:photo" style={styles.photo}>
+                <Photo source={null} label="" fill />
+              </View>
+            }
+          >
+            <View testID="popup:title">
+              <Text variant="cardTitle">{t('extension.sampleTitle')}</Text>
             </View>
-          }
-        >
-          <View testID="popup:title">
-            <Text variant="cardTitle">{t('extension.sampleTitle')}</Text>
+            <View testID="popup:site">
+              <Text variant="hint">example.com</Text>
+            </View>
+            <View testID="popup:facts">
+              <IconFacts
+                icon={ClockIcon}
+                facts={[
+                  { value: formatMinutes(10, t), label: t('detail.prepLabel') },
+                  { value: formatMinutes(25, t), label: t('detail.cookLabel') },
+                ]}
+              />
+            </View>
+          </Card>
+        ) : null}
+        {state === 'reading' ? (
+          <Card
+            media={
+              <View style={styles.photo}>
+                <Photo source={null} label="" fill />
+              </View>
+            }
+          >
+            <View style={styles.readingLines} testID="popup:lines">
+              <Skeleton lines={3} label={t('extension.reading')} />
+            </View>
+          </Card>
+        ) : null}
+        {state === 'found' || state === 'reading' ? (
+          <View style={styles.action}>
+            <View testID="popup:save">
+              <Button label={t(state === 'found' ? 'extension.save' : 'extension.reading')} busy={state === 'reading'} onPress={nothing} />
+            </View>
+            <Text variant="hint" style={styles.center}>
+              {t('extension.saveHint')}
+            </Text>
           </View>
-          <View testID="popup:site">
-            <Text variant="hint">example.com</Text>
-          </View>
-          <View testID="popup:facts">
-            <IconFacts
-              icon={ClockIcon}
-              facts={[
-                { value: formatMinutes(10, t), label: t('detail.prepLabel') },
-                { value: formatMinutes(25, t), label: t('detail.cookLabel') },
-              ]}
+        ) : null}
+        {state === 'none' ? (
+          <View testID="popup:save">
+            <EmptyState
+              drawing={SearchPlateDrawing}
+              title={t('extension.noneTitle')}
+              text={t('extension.noneText')}
+              action={{ label: t('extension.noneAction'), onPress: nothing }}
             />
           </View>
-        </Card>
-      ) : null}
-      {state === 'reading' ? (
-        <Card
-          media={
-            <View style={styles.photo}>
-              <Photo source={null} label="" fill />
+        ) : null}
+        {state === 'blocked' ? <EmptyState drawing={SpillDrawing} title={t('extension.blockedTitle')} text={t('extension.blockedText')} /> : null}
+        {state !== 'blocked' ? (
+          <>
+            <Divider tight />
+            <View>
+              <View testID="popup:toggle">
+                <Toggle size="small" label={t('extension.mark')} value={marking} onChange={nothing} />
+              </View>
+              <Text variant="hint">{t('extension.markHint')}</Text>
             </View>
-          }
-        >
-          <View style={styles.readingLines} testID="popup:lines">
-            <Skeleton lines={3} label={t('extension.reading')} />
-          </View>
-        </Card>
-      ) : null}
-      {state === 'found' || state === 'reading' ? (
-        <View style={styles.action}>
-          <View testID="popup:save">
-            <Button label={t(state === 'found' ? 'extension.save' : 'extension.reading')} busy={state === 'reading'} onPress={nothing} />
-          </View>
-          <Text variant="hint" style={styles.center}>
-            {t('extension.saveHint')}
-          </Text>
-        </View>
-      ) : null}
-      {state === 'none' ? (
-        <View testID="popup:save">
-          <EmptyState
-            drawing={SearchPlateDrawing}
-            title={t('extension.noneTitle')}
-            text={t('extension.noneText')}
-            action={{ label: t('extension.noneAction'), onPress: nothing }}
-          />
-        </View>
-      ) : null}
-      {state === 'blocked' ? <EmptyState drawing={SpillDrawing} title={t('extension.blockedTitle')} text={t('extension.blockedText')} /> : null}
-      {state !== 'blocked' ? (
-        <>
-          <Divider tight />
-          <View>
-            <View testID="popup:toggle">
-              <Toggle size="small" label={t('extension.mark')} value={marking} onChange={nothing} />
-            </View>
-            <Text variant="hint">{t('extension.markHint')}</Text>
-          </View>
-        </>
-      ) : null}
+          </>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  popup: { width: extensionPopupWidth, padding: spacing.l, gap: spacing.m, backgroundColor: colors.background },
+  // The browser draws the popup's window, corners included. So the popup is a rounded sheet on the app's frame, like
+  // every page of the app
+  frame: { alignSelf: 'flex-start', padding: spacing.s, backgroundColor: colors.frame },
+  popup: { width: sheetWidth, padding: spacing.l, gap: spacing.m, borderRadius: radius.large, backgroundColor: colors.background },
   photo: { height: photoHeight },
   action: { gap: spacing.s },
   center: { textAlign: 'center' },

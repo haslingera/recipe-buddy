@@ -1027,7 +1027,7 @@ const de = {
     blockedTitle: 'RecipeBuddy kann diese Seite nicht lesen',
     blockedText: 'Chrome hält seine eigenen Seiten für Erweiterungen verschlossen. Öffne ein Rezept auf einer Website und drück dort auf das Symbol.',
     mark: 'Rezeptseiten markieren',
-    markHint: 'Ein Punkt auf dem Symbol, wenn eine Seite eins hat. Dafür schaut sich die Erweiterung die Seiten an, die du öffnest; nichts verlässt deinen Browser.',
+    markHint: 'Der Hut im Symbol wird gelb, wenn eine Seite eins hat. Dafür schaut sich die Erweiterung die Seiten an, die du öffnest; nichts verlässt deinen Browser.',
   },
   time: {
     minutes: '%{minutes} Min',
@@ -2076,7 +2076,7 @@ const en: Translations = {
     blockedTitle: 'RecipeBuddy can’t read this page',
     blockedText: 'Chrome keeps its own pages closed to extensions. Open a recipe on a website and press the icon there.',
     mark: 'Mark pages with a recipe',
-    markHint: 'A dot on the icon when a page has one. For that the extension looks at the pages you open; nothing leaves your browser.',
+    markHint: 'The hat on the icon turns yellow when a page has one. For that the extension looks at the pages you open; nothing leaves your browser.',
   },
   time: {
     minutes: '%{minutes} min',

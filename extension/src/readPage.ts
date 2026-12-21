@@ -59,7 +59,7 @@ export function readPage(): ReadPage | null {
   return { url: address.length <= 2048 ? address : location.origin + location.pathname, html };
 }
 
-/** Whether the page has recipe data, for the dot on the icon: nothing of the page is kept or sent. */
+/** Whether the page has recipe data, for the hat on the icon: nothing of the page is kept or sent. */
 export function hasRecipeData(): boolean {
   return Array.from(document.querySelectorAll('script[type*="ld+json" i]')).some((script) =>
     /"@type"\s*:\s*(?:\[[^\]]*"Recipe"|"Recipe")/.test(script.textContent ?? ''),
