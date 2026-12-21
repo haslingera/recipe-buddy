@@ -86,6 +86,15 @@ export function unitLabel(unit: string, language: Language, amount: number | nul
   return (amount !== null && amount > 1 ? definition.plural?.[language] : undefined) ?? definition.label[language];
 }
 
+/**
+ * The language a recipe's units are written in where it shows as written (its form): the recipe's own, so a line isn't
+ * half translated ("1 can chopped tomatoes", never "1 Dose chopped tomatoes"). The app's while the recipe's isn't known,
+ * or isn't one the units have a name in.
+ */
+export function unitLanguageOf(recipeLanguage: string | null | undefined, appLanguage: Language): Language {
+  return recipeLanguage === 'de' || recipeLanguage === 'en' ? recipeLanguage : appLanguage;
+}
+
 export type UnitOption = { key: string; label: string };
 
 /**

@@ -39,7 +39,8 @@ const openPageScene = () =>
   atlasScene('openPageFound') ||
   atlasScene('openPageReading') ||
   atlasScene('openPageNoRecipe') ||
-  atlasScene('openPageLong');
+  atlasScene('openPageLong') ||
+  atlasScene('openPageBlocked');
 // Long, so the atlas shows how a copied address is cut at the cross
 const atlasCopiedLink = 'https://www.example.com/recipes/2024/spring/lemon-pasta-with-ricotta-and-peas.html';
 

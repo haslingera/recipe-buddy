@@ -820,6 +820,15 @@ test('a recipe as groceries', () => {
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
 });
 
+test("a recipe's form writes units in the recipe's language", async () => {
+  const { unitLabel, unitLanguageOf } = await import('../src/lib/units.ts');
+  assert.equal(unitLabel('can', unitLanguageOf('en', 'de'), 1), 'can');
+  assert.equal(unitLabel('tbsp', unitLanguageOf('de', 'en'), 2), 'EL');
+  // Not known yet, or a language the units have no names in: the app's
+  assert.equal(unitLanguageOf(null, 'de'), 'de');
+  assert.equal(unitLanguageOf('fr', 'en'), 'en');
+});
+
 test('a recipe goes on the grocery list in the units shown', () => {
   const recipe = {
     id: 'r1',
@@ -1674,6 +1683,17 @@ test('a bot blocker’s challenge is told from the page', () => {
   assert.equal(isChallenge(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'i','cid':'x','host':'geo.captcha-delivery.com'}</script></body></html>`), true);
   assert.equal(isChallenge('<html><head><title>Just a moment...</title></head></html>'), true);
   assert.equal(isChallenge('<html><head><script type="application/ld+json">{"@type":"Recipe"}</script></head><body>Pasta</body></html>'), false);
+});
+
+const { hardBlocked } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a bot blocker that blocks for good is told from one that checks', () => {
+  // NYT Cooking's answer, December 2026
+  assert.equal(hardBlocked(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'c','cid':'x','hsh':'y','t':'bv','qp':'','s':62434,'host':'geo.captcha-delivery.com'}</script></body></html>`), true);
+  assert.equal(hardBlocked(`<script>var dd={'rt':'c','t':'fe','host':'geo.captcha-delivery.com'}</script>`), false);
+  assert.equal(hardBlocked('<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>'), true);
+  assert.equal(hardBlocked('<html><head><title>Just a moment...</title></head></html>'), false);
+  assert.equal(hardBlocked('<p>Our blog: "t": "bv" is a TV channel</p>'), false);
 });
 
 const { recipeFound } = await import('../src/lib/recipeImport/browserPage.ts');
