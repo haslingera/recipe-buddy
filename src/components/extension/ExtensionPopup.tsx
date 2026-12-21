@@ -14,8 +14,8 @@ export type ExtensionPopupState = (typeof extensionPopupStates)[number];
 export const extensionPopupStates = ['found', 'reading', 'none', 'blocked', 'saving', 'saved', 'local', 'failed', 'offline', 'limit'] as const;
 
 const sheetWidth = 320;
-/** Flatter than the app's 4:3: Chrome gives a popup at most 600px, and the German one has to fit without scrolling. */
-const photoHeight = 136;
+/** 3:2, a little flatter than the app's 4:3 (chosen by the owner): Chrome gives a popup at most 600px before it scrolls. */
+const photoHeight = Math.round((sheetWidth * 2) / 3);
 /** As tall as the title and site that take its place. */
 const readingHeight = popupTitle.lineHeight + textStyles.hint.lineHeight;
 
@@ -100,14 +100,10 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
             </View>
           ) : null}
           {state === 'none' ? (
-            <View testID="popup:save" style={[styles.empty, styles.emptyAction]}>
-              <EmptyState
-                drawing={SearchPlateDrawing}
-                title={t('extension.noneTitle')}
-                titleWeight="medium"
-                text={t('extension.noneText')}
-                action={{ label: t('extension.noneAction'), onPress: nothing }}
-              />
+            <View testID="popup:save" style={[styles.empty, styles.action]}>
+              <EmptyState drawing={SearchPlateDrawing} title={t('extension.noneTitle')} titleWeight="medium" text={t('extension.noneText')} />
+              {/* As wide as the popup's other buttons, where the empty state's own is only as wide as its words */}
+              <Button label={t('extension.noneAction')} onPress={nothing} />
             </View>
           ) : null}
           {state === 'blocked' ? (
@@ -115,18 +111,18 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
               <EmptyState drawing={SpillDrawing} title={t('extension.blockedTitle')} titleWeight="medium" text={t('extension.blockedText')} />
             </View>
           ) : null}
-          {offers && !marking ? (
-            <View testID="popup:offer" style={styles.offer}>
-              <Divider tight />
-              <Text variant="hint">
-                {t('extension.offer')} <TextLink label={t('extension.offerAction')} onPress={nothing} />
-              </Text>
-            </View>
-          ) : null}
         </View>
         {/* Over the photo too, so a bright one doesn't run into the frame */}
         <View style={styles.outline} />
       </View>
+      {/* On the frame: it isn't about this recipe, and in the sheet its last line ran into the corner */}
+      {offers && !marking ? (
+        <View testID="popup:offer" style={styles.offer}>
+          <Text variant="hint">
+            {t('extension.offer')} <TextLink label={t('extension.offerAction')} onPress={nothing} />
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -175,8 +171,6 @@ const styles = StyleSheet.create({
   reading: { height: readingHeight, justifyContent: 'center' },
   action: { gap: spacing.s },
   empty: { marginTop: -emptyLift },
-  // As much room above the divider as under it
-  emptyAction: { marginBottom: -spacing.s },
   center: { textAlign: 'center' },
-  offer: { gap: spacing.m },
+  offer: { width: sheetWidth, paddingTop: spacing.m, paddingHorizontal: spacing.l, paddingBottom: spacing.s },
 });

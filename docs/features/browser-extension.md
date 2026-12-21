@@ -23,7 +23,7 @@ press the reload arrow on its card there. `extension/package.json` has the versi
 - Chrome draws the popup's window, and an extension can't round its corners. So the popup is a rounded sheet 8px inside the
   app's frame grey, like the app's pages, with a 1px line round it that also crosses the photo, so a bright one doesn't
   run into the frame. Its corners are 32: the app's 26 clashed with the button in the corner, and 40, parallel to it, looked too round.
-  Its states change without a transition, and the offer goes at once: folding looked slow in a window that shrinks with it. Chrome gives it at most 600px of height, so its photo is 136px high rather than
+  Its states change without a transition, and the offer goes at once: folding looked slow in a window that shrinks with it. Chrome gives it at most 600px of height, so its photo is 3:2 (213px high) rather than
   4:3, and the popup fits, also with a long title.
 - **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
   readers they import (`jsonLd.ts` for the title and photo, `encodeHandoff`), as a store's reviewer can read them. So a file the
@@ -33,7 +33,7 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   form fields, editors or anything typed into them (a form's other content stays: some sites wrap the whole page in one).
   It goes to the app only when one of the two buttons is pressed. A post on Instagram or TikTok is read like any page then: the server uses
   the page sent along rather than its own way to a caption (`docs/features/import.md`).
-- **Telling which pages have a recipe** is turned on once: the popup's last line offers it ("Yes, please."), and once it is
+- **Telling which pages have a recipe** is turned on once: a line under the sheet, on the frame, offers it ("Yes, please."), and once it is
   on the popup is only the recipe and its buttons. It is Chrome's permission for all sites, with no setting beside it. It is
   turned off with "Stop pointing out recipes" in the icon's own menu (right-click), which is there only while it
   is on (`contextMenus`, no warning at install). The service worker (`background.ts`) then looks for recipe data on each
