@@ -206,6 +206,17 @@ export const atlasGroups: AtlasGroup[] = [
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
       { key: 'grocerySuggestions', route: 'grocery-suggestions', states: [{ key: 'list', label: 'list', path: '/grocery-suggestions' }] },
+      {
+        key: 'tags',
+        route: 'tags',
+        states: [
+          { key: 'list', label: 'list', path: '/tags' },
+          { key: 'empty', label: 'tagsEmpty', path: '/tags', data: 'none' },
+          { key: 'sheet', label: 'tagSheet', path: '/tags', scene: 'tagSheet', needsRecipes: true },
+          { key: 'merge', label: 'tagMerge', path: '/tags', scene: 'tagMerge', needsRecipes: true },
+          { key: 'undo', label: 'tagUndo', path: '/tags', scene: 'tagUndo', needsRecipes: true },
+        ],
+      },
       { key: 'credits', route: 'credits', states: [{ key: 'list', label: 'list', path: '/credits' }] },
       { key: 'components', route: 'dev/components', states: [{ key: 'all', label: 'all', path: '/dev/components' }] },
     ],
