@@ -51,6 +51,7 @@ import {
   FileDrop,
   FlowChart,
   FloatingAction,
+  LineCopy,
   PageSubmit,
   FilledMark,
   FormSection,
@@ -308,6 +309,10 @@ function Catalog() {
         <Specimen name='PageSubmit placement="inline" compact={false} (from 640px: at the top right of the page, on the title&apos;s line, staying while the page scrolls)'>
           <PageSubmit placement="inline" compact={false} label={t('form.saveChanges')} hint="⌘ Enter" onPress={noop} />
           <PageSubmit placement="inline" compact={false} busy label={t('form.saving')} onPress={noop} />
+        </Specimen>
+        <Specimen name='LineCopy (from 640px: a small copy of the button on the title&apos;s line at the end of the back-to line, once the title has gone under it; fades in with the page&apos;s name)'>
+          <LineCopy label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+          <LineCopy label={t('list.add')} icon={PlusIcon} onPress={noop} />
         </Specimen>
       </Section>
 
@@ -952,6 +957,12 @@ function Catalog() {
         <Specimen name="Select (a dropdown for one choice)">
           <View style={styles.row}>
             <SelectSample />
+          </View>
+        </Specimen>
+        <Specimen name="Select small (beside a name, as in the dev panel), as it starts and changed">
+          <View style={styles.row}>
+            <SelectSample size="small" />
+            <SelectSample size="small" start="many" />
           </View>
         </Specimen>
       </Section>
@@ -2385,11 +2396,13 @@ function TabBarPlayground() {
   );
 }
 
-function SelectSample() {
+function SelectSample({ size, start = 'some' }: { size?: 'small'; start?: string }) {
   const { t } = useLanguage();
-  const [selected, setSelected] = useState('some');
+  const [selected, setSelected] = useState(start);
   return (
     <Select
+      size={size}
+      changed={size === 'small' && selected !== 'some'}
       label={t('atlas.recipes')}
       closeLabel={t('common.close')}
       options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}

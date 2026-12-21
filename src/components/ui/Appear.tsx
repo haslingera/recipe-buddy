@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 
 import { motion } from '@/theme';
@@ -27,8 +27,28 @@ export function useLayoutReduceMotion(): boolean {
   return useReduceMotion() || still;
 }
 
+// Reduced motion switched on from the dev panel (src/app/dev/inspect.tsx), whatever the device says
+let forcedReduce = false;
+const forcedListeners = new Set<() => void>();
+
+/** Makes every animation jump to its end as with reduced motion, or stops doing so (the dev panel's switch). */
+export const motionOverride = {
+  get: () => forcedReduce,
+  set(value: boolean) {
+    forcedReduce = value;
+    forcedListeners.forEach((listener) => listener());
+  },
+  subscribe(listener: () => void) {
+    forcedListeners.add(listener);
+    return () => {
+      forcedListeners.delete(listener);
+    };
+  },
+};
+
 export function useReduceMotion(): boolean {
   const unseen = useContext(MotionUnseen);
+  const forced = useSyncExternalStore(motionOverride.subscribe, motionOverride.get, () => false);
   const [reduce, setReduce] = useState(() =>
     Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false,
   );
@@ -43,7 +63,7 @@ export function useReduceMotion(): boolean {
     };
   }, []);
 
-  return reduce || unseen;
+  return reduce || unseen || forced;
 }
 
 type Props = {

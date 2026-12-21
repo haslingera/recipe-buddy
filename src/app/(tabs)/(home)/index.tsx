@@ -28,7 +28,7 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
 import { matchesRecipe, searchWords } from '@/lib/search';
@@ -69,8 +69,9 @@ export default function RecipeListScreen() {
   // Selecting several recipes: only where there is more than one to choose from
   const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
   // The atlas opens the list with two recipes selected
-  const [atlasSelect] = useState(() => atlasScene('select'));
-  const selection = useSelection(ids, atlasSelect);
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
+  const knobs = useKnobs('overview');
+  const selection = useSelection(ids, knobs.selecting === 'several');
   const selected = selection.selected;
   const several = ids.length > 1;
   const actions = useRecipeActions({ list: true, onSelect: several ? selection.start : undefined });
@@ -82,7 +83,8 @@ export default function RecipeListScreen() {
   const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
   // The atlas opens it searching for the curry, or for something that isn't there
-  const [query, setQuery] = useState(() => (atlasScene('search') ? 'cur' : atlasScene('noMatch') ? 'lasagne' : ''));
+  const [query, setQuery] = useState('');
+  useOnKnob(knobs.search, (value) => setQuery(value === 'typing' ? 'cur' : value === 'noMatch' ? 'lasagne' : ''));
   const [chosenTags, setChosenTags] = useState<string[]>([]);
   // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
   const translated = useShownRecipes(recipes);
@@ -98,11 +100,12 @@ export default function RecipeListScreen() {
   }, [translated, recipes, query, filterTags]);
   // Links added without a connection, read once there is one
   // The atlas shows made-up links in each state, and the note that one was put on the list
-  const [atlasQueued] = useState(() => atlasScene('queued'));
+  const atlasQueued = knobs.links === 'waiting';
   const storedQueue = useQueuedLinks();
   const queued = useMemo(() => (atlasQueued ? queuedLinks(language) : storedQueue), [atlasQueued, language, storedQueue]);
   useLinkQueueRunner(!atlasQueued);
-  const [queuedToast, setQueuedToast] = useState(atlasQueued);
+  const [queuedToast, setQueuedToast] = useState(false);
+  useOnKnob(knobs.links, (value) => setQueuedToast(value === 'waiting'));
   useFocusEffect(
     useCallback(() => {
       if (!takeQueuedToast()) return;

@@ -8,7 +8,7 @@ import { Divider, EmptyState, MediaRow, PageHeader, Presence, roomTime, Screen, 
 import { NoteDrawing } from '@/components/ui/drawings';
 import { TagIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { type TagCount } from '@/lib/tags';
 import { useTagChanges, useTagRecipes, type TagOutcome } from '@/lib/useTags';
 import { colors, motion, spacing } from '@/theme';
@@ -29,11 +29,13 @@ export default function TagsScreen() {
   // A renamed tag takes its new place in A to Z at once, under the closing sheet: no room closes where it was and
   // none opens where it goes (`Presence swap`, the new row `still`)
   const [jump, setJump] = useState<string | null>(null);
-  // The atlas opens the sheet of "veggie", with another tag's name typed in, or shows the toast after a change
-  const [open, setOpen] = useState<string | null>(() => (atlasScene('tagSheet') || atlasScene('tagMerge') ? 'veggie' : null));
-  const [outcome, setOutcome] = useState<TagOutcome | null>(() =>
-    atlasScene('tagUndo') ? { kind: 'merged', from: 'veggie', to: 'vegetarian', applied: [] } : null,
-  );
+  const [open, setOpen] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<TagOutcome | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): the sheet of "veggie", also with another
+  // tag's name typed in, or the toast after a change
+  const knobs = useKnobs('tags');
+  useOnKnob(knobs.sheet, (value) => setOpen(value ? 'veggie' : null));
+  useOnKnob(knobs.changed, (value) => setOutcome(value === 'merged' ? { kind: 'merged', from: 'veggie', to: 'vegetarian', applied: [] } : null));
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -120,11 +122,12 @@ export default function TagsScreen() {
       <SheetPresence>
         {opened && tags ? (
           <TagSheet
+            key={knobs.sheet ?? 'real'}
             tag={opened.tag}
             count={opened.count}
             tags={tags}
             others={collection?.others ?? []}
-            initialName={atlasScene('tagMerge') ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
+            initialName={knobs.sheet === 'merge' ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
             onRename={(to) => apply(opened.tag, to)}
             onDelete={() => apply(opened.tag, null)}
             onClose={() => setOpen(null)}

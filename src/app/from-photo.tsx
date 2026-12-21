@@ -10,8 +10,8 @@ import { useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { pagePhotosFromFiles, pickPagePhotos } from '@/lib/pagePhotos';
 import { canTakePhoto } from '@/lib/photoPicker';
 import { allTags } from '@/lib/tags';
@@ -39,14 +39,22 @@ export default function FromPhotoScreen() {
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
   // Opened by images shared to the app (src/app/add.tsx): read at once, as a shared link is, so it starts busy
   const { read: readNow } = useLocalSearchParams<{ read?: string }>();
-  // The screen atlas can open it reading or with nothing found (see src/lib/atlas/frame.web.ts)
-  const [busy, setBusy] = useState(() => atlasScene('photoReading') || readNow === '1');
-  const [problem, setProblem] = useState<PhotoImportProblem | null>(() => (atlasScene('photoNoRecipe') ? 'no_recipe_in_photo' : null));
+  const [busy, setBusy] = useState(readNow === '1');
+  const [problem, setProblem] = useState<PhotoImportProblem | null>(null);
+  // Switched to reading, or to nothing found, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  const knobs = useKnobs('fromPhoto');
+  useOnKnob(knobs.reading, (value) => {
+    setBusy(value === 'busy');
+    setProblem(value === 'noRecipe' ? 'no_recipe_in_photo' : null);
+  });
   const signedIn = useAccount().status === 'signedIn';
-  // The atlas can show a paste that found the page full
-  const [pickError, setPickError] = useState<string | null>(() => (atlasScene('pasteFull') ? t('importPhoto.full', { n: maxPhotos }) : null));
-  // The page opened large (docs/mocks/photo-viewer.html), also while reading; the atlas can show the second one open
-  const [viewing, setViewing] = useState<number | null>(() => (atlasScene('photo') ? Math.min(1, photos.length - 1) : null));
+  const [pickError, setPickError] = useState<string | null>(null);
+  // Switched to a paste that found the page full
+  useOnKnob(knobs.pasted, (value) => setPickError(value === 'full' ? t('importPhoto.full', { n: maxPhotos }) : null));
+  // The page opened large (docs/mocks/photo-viewer.html), also while reading; switched open on the second page from the
+  // dev panel or the screen atlas
+  const [viewing, setViewing] = useState<number | null>(null);
+  useOnKnob(knobs.viewer, (value) => setViewing(value === 'viewing' ? Math.min(1, photos.length - 1) : null));
 
   function add(picked: { uri: string }[]) {
     setProblem(null);
@@ -179,7 +187,7 @@ export default function FromPhotoScreen() {
           closeLabel={t('common.close')}
           previousLabel={t('photoViewer.previous')}
           nextLabel={t('photoViewer.next')}
-          still={atlasScene('photo')}
+          still={knobs.viewer !== undefined}
           onClose={() => setViewing(null)}
         />
       ) : null}

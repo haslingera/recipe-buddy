@@ -26,7 +26,7 @@ import { CheckCircleIcon, MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } fr
 import { BooksDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useCookbooks } from '@/lib/cookbooks';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
@@ -48,15 +48,18 @@ export default function CookbooksScreen() {
   const [deleted, setDeleted] = useState(0);
   // Selecting several cookbooks: only where there is more than one
   const ids = useMemo(() => (cookbooks ?? []).map((cookbook) => cookbook.id), [cookbooks]);
-  // The atlas opens the list with two cookbooks selected, or with the question about deleting them
-  const [atlas] = useState(() => (atlasScene('select') ? 'select' : atlasScene('deleteSeveral') ? 'delete' : null));
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts): two cookbooks selected,
+  // or with the question about deleting them
+  const knobs = useKnobs('cookbooks');
+  const atlas = knobs.selecting === 'several' ? 'select' : knobs.selecting === 'deleting' ? 'delete' : null;
   const selection = useSelection(ids, atlas !== null);
   const selected = selection.selected;
   const several = ids.length > 1;
   // On a phone a search is docked above the tab bar, the add button at its end; from 640px a field under the title, as
   // on the overview. Only while the page is open
-  // The atlas opens it searching, for a word in the description of one (in either language)
-  const [query, setQuery] = useState(() => (atlasScene('search') ? 'menu' : atlasScene('noMatch') ? 'lasagne' : ''));
+  // Switched to searching, for a word in the description of one (in either language), or for one nothing has
+  const [query, setQuery] = useState('');
+  useOnKnob(knobs.search, (value) => setQuery(value === 'typing' ? 'menu' : value === 'noMatch' ? 'lasagne' : ''));
   const shown = useMemo(() => {
     const words = searchWords(query);
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));

@@ -20,7 +20,7 @@ import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
-import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
+import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
@@ -29,6 +29,7 @@ import { SheetCorners } from './SheetCorners';
 import { useReportPageShown } from './TabBackdrop';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
+import { PlusIcon } from './icons';
 import { useCompact, useWindowWidth } from './useCompact';
 
 /**
@@ -89,6 +90,8 @@ type Props = ScrollViewProps & {
     steps: BackStep[];
     trailing?: ReactNode;
     joinedTrailing?: ReactNode;
+    /** Right after the page's name once it has joined the line (from 640px its ⋯). */
+    joinedMenu?: ReactNode;
     photoFirst?: boolean;
     /** Opens scrolled past its title, the name in the line (the screen atlas). */
     startScrolled?: boolean;
@@ -224,8 +227,12 @@ export function Screen({
     if (!startShrunk && !startScrolled) return;
     // Scrolled past the shrinking title's fold, or past what introduces the page (its title) under the back-to line
     const timer = setTimeout(() => collapsing.scrollProps.ref.current?.scrollTo({ y: startShrunk ? size.fold : introHeight.current, animated: false }), 300);
-    return () => clearTimeout(timer);
-    // Only as the page opens
+    // Switched back in the dev panel, it goes back to its top
+    return () => {
+      clearTimeout(timer);
+      collapsing.scrollProps.ref.current?.scrollTo({ y: 0, animated: false });
+    };
+    // Only as the page opens, or as its knob is switched
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startShrunk, startScrolled]);
 
@@ -343,7 +350,11 @@ export function Screen({
               current={collapsing.title ?? ''}
               joined={collapsing.passed}
               trailing={header.trailing}
-              joinedTrailing={header.joinedTrailing}
+              joinedTrailing={
+                // From 640px the add action on the title's line has a small copy at the line's end once it is gone
+                action && !compact && !selection ? <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last /> : header.joinedTrailing
+              }
+              joinedMenu={header.joinedMenu}
               scrollY={scrollY}
               timeline={timeline}
               width={column}
