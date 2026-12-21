@@ -12,6 +12,8 @@ import type { Recipe } from '@/types/recipe';
 import { motion } from '@/theme';
 
 type Options = {
+  /** The page asks for the translations it shows itself (the overview, a recipe page): the sheet uses those it has. */
+  kept?: boolean;
   /** A recipe whose set the tags are of (a recipe page); else the set the overview shows. */
   of?: Pick<Recipe, 'collectionId'>;
   /** After a change and after its undo: what `from` is called now (null: gone), for a page that holds on to a tag. */
@@ -36,9 +38,9 @@ export type TagSheetState = {
   toast: { visible: boolean; title: string; action: { label: string; onPress: () => void } };
 };
 
-export function useTagSheet({ of, onRenamed, initial, initialOutcome }: Options = {}): TagSheetState {
+export function useTagSheet({ kept = false, of, onRenamed, initial, initialOutcome }: Options = {}): TagSheetState {
   const { t } = useLanguage();
-  const { recipes, tags: current, collection, editable, reload } = useTagRecipes({ of });
+  const { recipes, tags: current, collection, editable, reload } = useTagRecipes({ of, shown: kept ? 'kept' : true });
   const { change, undo } = useTagChanges(recipes, current);
   // While a change is written recipe by recipe, what shows the tags stays as it was, then takes the result in one step
   const [held, setHeld] = useState<TagCount[] | null>(null);

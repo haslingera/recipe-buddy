@@ -85,7 +85,7 @@ export default function RecipeDetailScreen() {
   // The screen atlas can open it scrolled, the recipe's name in the line
   const [atlasScrolled] = useState(() => atlasScene('scrolled'));
   // Holding one of its tags changes it on every recipe of the recipe's set (the atlas holds the first)
-  const tagSheet = useTagSheet({ of: recipe ?? undefined, initial: atlasScene('heldTag') ? { tag: language === 'de' ? 'vegetarisch' : 'vegetarian' } : undefined });
+  const tagSheet = useTagSheet({ kept: true, of: recipe ?? undefined, initial: atlasScene('heldTag') ? { tag: language === 'de' ? 'vegetarisch' : 'vegetarian' } : undefined });
 
   // While it loads, and once it is gone, the way back is there all the same
   if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;

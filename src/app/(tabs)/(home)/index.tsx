@@ -115,6 +115,7 @@ export default function RecipeListScreen() {
   // Holding a filter chip opens the tag's sheet; a chosen tag follows its new name (a deleted one stops filtering by
   // itself, and filters again if Undo brings it back). The atlas holds the first.
   const tagSheet = useTagSheet({
+    kept: true,
     onRenamed: (from, to) => {
       if (to !== null) setChosenTags((chosen) => (chosen.includes(from) ? [...new Set(chosen.map((tag) => (tag === from ? to : tag)))] : chosen));
     },
