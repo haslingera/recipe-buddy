@@ -362,5 +362,3 @@ export const motion = {
 
 /** The tallest a recipe's cover photo gets where it spans the page, so it never pushes the recipe out of sight. */
 export const coverMaxHeight = 280;
-/** Beside the title (from 900px) the cover is as tall as the text next to it, but never lower than this. */
-export const coverBesideMin = 160;

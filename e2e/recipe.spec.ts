@@ -38,6 +38,20 @@ test('servings scale the amounts; ticks, servings and rating survive a reload', 
   expect(errors).toEqual([]);
 });
 
+test('the focus ring of an ingredient stays whole while the next one is hovered', async ({ page }) => {
+  await writeRecipe(page);
+  const focused = page.getByRole('checkbox', { name: '2 tbsp olive oil' });
+  const next = page.getByRole('checkbox', { name: '1 onion, sliced' });
+  await focused.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(focused).toBeFocused();
+  await next.hover();
+  // The focused row is painted over the one after it, ring included
+  const layer = (row: typeof next) => row.evaluate((element) => Number(getComputedStyle(element).zIndex) || 0);
+  expect(await layer(focused)).toBeGreaterThan(await layer(next));
+});
+
 test('cooking mode shows what each step uses and starts a timer from a time in the step', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
