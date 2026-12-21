@@ -5,6 +5,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { Button, IconButton, PasteButton, Presence, SheetPresence, Text, TextField, TextLink, useCompact, type TextFieldRef } from '@/components/ui';
 import { XIcon } from '@/components/ui/icons';
+import { keyOf } from '@/components/ui/interaction';
 import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -13,17 +14,18 @@ import { useExtensionOffer } from '@/lib/browserExtension';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { setUsedLink, useCopiedLink } from '@/lib/copiedLink';
 import { finishExtensionHandoff, pendingExtensionHandoff } from '@/lib/extensionHandoff';
-import { firstWebAddress } from '@/lib/copiedLinkRules';
+import { firstWebAddress, linkOrText } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { queueLink, setQueuedToast } from '@/lib/linkQueue';
 import type { ImportedDraft } from '@/lib/recipeImport/jsonLd';
 import { takeSharedLink } from '@/lib/sharedLink';
+import { importFromText } from '@/lib/textImport';
 import { allTags } from '@/lib/tags';
 import { motion, spacing } from '@/theme';
 
-// Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
-type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'blocked' | 'no_caption' | 'no_recipe_in_post';
+// Problems with the link or text itself show beside its label; the others, which no input is to blame for, under the button
+type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'blocked' | 'no_caption' | 'no_recipe_in_post' | 'no_recipe_in_text' | 'too_long';
 type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
 const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'blocked', 'no_caption', 'no_recipe_in_post'];
 
@@ -59,7 +61,9 @@ type Props = {
 
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
- * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
+ * (`/recipe/new?from=import`). The field takes a recipe's text too (`linkOrText`): then its note says so, its button
+ * reads the recipe from the text, and Enter starts a new line. It is one line until it holds more, and grows with its
+ * text up to 8 lines. On a phone the button sits under the field; with more room, beside it.
  */
 export function LinkImportField({ copied: offerCopied = false, shared, onTakePhotos }: Props) {
   const { t } = useLanguage();
@@ -81,11 +85,19 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   // it, a site that blocks apps, no connection, or a copied link offered
   const knobs = useKnobs('add');
   useOnKnob(knobs.link, (value) => {
-    setUrl(value === 'copied' ? atlasCopiedLink : value ? atlasLink : '');
+    const text =
+      value === 'text' || value === 'textBusy' || value === 'textTooLong' || value === 'textUnavailable'
+        ? t('knobs.sample.pastedText')
+        : value === 'textNoRecipe'
+          ? t('knobs.sample.chatText')
+          : null;
+    setUrl(text ?? (value === 'copied' ? atlasCopiedLink : value ? atlasLink : ''));
     setFromClipboard(value === 'copied' ? atlasCopiedLink : null);
-    setBusy(value === 'busy');
-    setFieldProblem(value === 'noRecipe' ? 'no_recipe' : value === 'blocked' ? 'blocked' : null);
-    setProblem(value === 'offline' ? 'offline' : null);
+    setBusy(value === 'busy' || value === 'textBusy');
+    setFieldProblem(
+      value === 'noRecipe' ? 'no_recipe' : value === 'blocked' ? 'blocked' : value === 'textNoRecipe' ? 'no_recipe_in_text' : value === 'textTooLong' ? 'too_long' : null,
+    );
+    setProblem(value === 'offline' ? 'offline' : value === 'textUnavailable' ? 'unavailable' : null);
   });
   const input = useRef<TextFieldRef>(null);
   // The link whose page is open in the app (iOS and Android): a site that turned RecipeBuddy away, to log in to
@@ -114,7 +126,8 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   const [pasteDeclined, setPasteDeclined] = useState(false);
 
   function takePasted(text: string) {
-    const link = firstWebAddress(text);
+    // A link with a caption around it becomes the link; a recipe's text stays as it is
+    const link = linkOrText(text).kind === 'link' ? firstWebAddress(text) : null;
     setUrl(link ?? text.trim());
     setFromClipboard(link);
     setFieldProblem(null);
@@ -131,6 +144,9 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
     setProblem(null);
   }
 
+  const content = linkOrText(url);
+  const isText = content.kind === 'text';
+
   const fieldError: Record<FieldProblem, string> = {
     invalid_url: t('importLink.errorInvalid'),
     not_html: t('importLink.errorNotHtml'),
@@ -138,6 +154,8 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
     blocked: t('importLink.errorBlocked'),
     no_caption: t('importLink.errorNoCaption'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPost'),
+    no_recipe_in_text: t('importText.errorNoRecipe'),
+    too_long: t('importText.errorTooLong'),
   };
   // What to do about it, in place of the usual note under the field
   const fieldHint: Partial<Record<FieldProblem, string>> = {
@@ -145,24 +163,35 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
     blocked: Platform.OS === 'web' ? t('importLink.errorBlockedHint') : t('importLink.errorBlockedHintApp'),
     no_caption: t('importLink.errorNoCaptionHint'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPostHint'),
+    no_recipe_in_text: t('importText.errorNoRecipeHint'),
+    too_long: t('importText.errorTooLongHint'),
   };
   const problemText: Record<Problem, string> = {
     unreachable: t('importLink.errorUnreachable'),
-    unavailable: t('importLink.errorUnavailable'),
+    unavailable: isText ? t('importText.errorUnavailable') : t('importLink.errorUnavailable'),
     offline: t('importLink.errorOffline'),
     limit: signedIn ? t('importLink.errorLimitSignedIn') : t('importLink.errorLimit'),
   };
 
   async function submit() {
-    if (busy || !url.trim()) return;
-    if (blocked.current.has(withScheme(url))) {
-      setOpenPage(withScheme(url));
+    if (busy || content.kind === 'empty') return;
+    if (content.kind === 'text') {
+      setBusy(true);
+      setFieldProblem(null);
+      setProblem(null);
+      await readText(content.text);
+      return;
+    }
+    // The address alone, without a caption typed or pasted around it
+    const address = withScheme(content.url);
+    if (blocked.current.has(address)) {
+      setOpenPage(address);
       return;
     }
     setBusy(true);
     setFieldProblem(null);
     setProblem(null);
-    await read(withScheme(url));
+    await read(address);
   }
 
   /** Imports the link; the field is already busy. `page` is the page as the browser extension handed it over. */
@@ -202,6 +231,23 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
     await openImported(result);
   }
 
+  /** Reads the recipe in a pasted or shared text; the field is already busy. */
+  async function readText(text: string) {
+    const problem = await importFromText(text, allTags(await repository.list()));
+    if (problem === null) {
+      // In place of the Add page, like a link's recipe
+      router.replace('/recipe/new?from=import');
+      return;
+    }
+    setBusy(false);
+    if (problem === 'no_recipe_in_text' || problem === 'too_long') {
+      setFieldProblem(problem);
+      input.current?.focus();
+    } else {
+      setProblem(problem === 'offline' || problem === 'limit' ? problem : 'unavailable');
+    }
+  }
+
   /** Opens an imported recipe in the form. */
   async function openImported(result: { draft: ImportedDraft; sourceUrl: string }) {
     await prepareImported(result);
@@ -211,7 +257,12 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
 
   const holdsCopied = fromClipboard !== null && url === fromClipboard;
   // A shared link is read straight away, once
-  const startShared = useEffectEvent((link: string) => void read(withScheme(link)));
+  // A shared text without a link in it is read as a recipe's text
+  const startShared = useEffectEvent((shared: string) => {
+    const kind = linkOrText(shared);
+    if (kind.kind === 'text') void readText(kind.text);
+    else if (kind.kind === 'link') void read(withScheme(kind.url));
+  });
   useEffect(() => {
     if (sharedLink) startShared(sharedLink);
   }, [sharedLink]);
@@ -224,8 +275,10 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   }, [handoff]);
 
   const noteText = busy
-    ? t('importLink.readingHint')
-    : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
+    ? isText
+      ? t('importText.readingHint')
+      : t('importLink.readingHint')
+    : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : isText ? t('importText.note') : t('add.linkHint')));
   // In a desktop browser that can take the browser extension, a second line says where to get it. It stays while a
   // link is read (closing it would move the button under the pointer), and closes its room only if the extension turns
   // out to be installed after the page has shown. The sentence holds the link where each language puts it
@@ -268,9 +321,9 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   ) : undefined;
   const button = (
     <Button
-      label={busy ? t('importLink.reading') : t('importLink.submit')}
+      label={busy ? t('importLink.reading') : isText ? t('importText.submit') : t('importLink.submit')}
       busy={busy}
-      disabled={!url.trim()}
+      disabled={content.kind === 'empty'}
       onPress={submit}
       fit={!compact}
     />
@@ -291,13 +344,24 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
           setProblem(null);
         }}
         placeholder={t('importLink.placeholder')}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-        inputMode="url"
-        returnKeyType="go"
+        autoCapitalize={isText ? 'sentences' : 'none'}
+        autoCorrect={isText}
+        // A recipe's text gets the usual keyboard, and Enter starts a new line in it; ⌘/Ctrl+Enter reads it (web)
+        keyboardType={isText ? 'default' : 'url'}
+        inputMode={isText ? 'text' : 'url'}
+        returnKeyType={isText ? 'default' : 'go'}
+        multiline
+        minLines={1}
+        maxLines={8}
         editable={!busy}
-        onEnter={submit}
+        onEnter={isText ? undefined : submit}
+        onKeyPress={(event) => {
+          const { key, mod } = keyOf(event);
+          if (isText && key === 'Enter' && mod) {
+            event.preventDefault();
+            void submit();
+          }
+        }}
         trailing={trailing}
         beside={compact ? undefined : button}
       />
