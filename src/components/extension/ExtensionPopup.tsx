@@ -96,7 +96,7 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
         {state !== 'blocked' && !marking ? (
           <View testID="popup:offer" style={styles.offer}>
             <Divider tight />
-            <Text variant="hint" style={styles.center}>
+            <Text variant="hint">
               {t('extension.offer')} <TextLink label={t('extension.offerAction')} onPress={nothing} />
             </Text>
           </View>
