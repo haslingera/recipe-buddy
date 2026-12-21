@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
@@ -154,7 +154,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
   // The cover opened large (docs/mocks/photo-viewer.html); the atlas can show it open, and zoomed in
   const [viewing, setViewing] = useState(() => atlasScene('photo') || atlasScene('photoZoomed'));
-  const coverView = useRef<ComponentRef<typeof View> | null>(null);
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
@@ -482,10 +481,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           source={photo}
           label={t('detail.photoAlt', { title: recipe.title })}
           pressHint={t('photoViewer.openHint')}
-          onPress={(view) => {
-            coverView.current = view;
-            setViewing(true);
-          }}
+          onPress={() => setViewing(true)}
         />
       ) : (
         <View style={styles.drawnCover}>
@@ -643,7 +639,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           index={0}
           caption={() => recipe.title}
           photoLabel={() => t('detail.photoAlt', { title: recipe.title })}
-          origin={() => coverView.current}
           closeLabel={t('common.close')}
           previousLabel={t('photoViewer.previous')}
           nextLabel={t('photoViewer.next')}

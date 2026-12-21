@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -1247,7 +1247,6 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
 function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dragOver?: boolean; still?: boolean; view?: boolean }) {
   const { t } = useLanguage();
   const [viewing, setViewing] = useState<number | null>(null);
-  const tiles = useRef<((index: number) => ComponentRef<typeof View> | null) | null>(null);
   const [photos, setPhotos] = useState<{ key: string; source: string | number }[]>(() =>
     Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
   );
@@ -1266,14 +1265,7 @@ function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dr
       }
       dragOver={dragOver}
       viewHint={view ? t('photoViewer.openHint') : undefined}
-      onView={
-        view
-          ? (index, tile) => {
-              tiles.current = tile;
-              setViewing(index);
-            }
-          : undefined
-      }
+      onView={view ? setViewing : undefined}
     />
   );
   if (viewing === null || !photos[viewing]) return field;
@@ -1285,7 +1277,6 @@ function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dr
         index={viewing}
         caption={(index) => t('photoViewer.page', { n: index + 1, count: photos.length })}
         photoLabel={(index) => t('importPhoto.photoLabel', { n: index + 1 })}
-        origin={(index) => tiles.current?.(index) ?? null}
         closeLabel={t('common.close')}
         previousLabel={t('photoViewer.previous')}
         nextLabel={t('photoViewer.next')}
@@ -1299,7 +1290,6 @@ function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dr
 function PhotoViewerCatalog() {
   const { t } = useLanguage();
   const [viewing, setViewing] = useState(false);
-  const photo = useRef<ComponentRef<typeof View> | null>(null);
   const label = t('detail.photoAlt', { title: t('catalog.sampleTitle') });
   return (
     <>
@@ -1308,10 +1298,7 @@ function PhotoViewerCatalog() {
         source={sampleDish}
         label={label}
         pressHint={t('photoViewer.openHint')}
-        onPress={(view) => {
-          photo.current = view;
-          setViewing(true);
-        }}
+        onPress={() => setViewing(true)}
       />
       {viewing ? (
         <PhotoViewer
@@ -1319,7 +1306,6 @@ function PhotoViewerCatalog() {
           index={0}
           caption={() => t('catalog.sampleTitle')}
           photoLabel={() => label}
-          origin={() => photo.current}
           closeLabel={t('common.close')}
           previousLabel={t('photoViewer.previous')}
           nextLabel={t('photoViewer.next')}

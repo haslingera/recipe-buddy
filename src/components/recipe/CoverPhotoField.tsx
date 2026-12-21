@@ -1,5 +1,5 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 
 import { Field, ListGroup, ListRow, PhotoField, PhotoViewer, Sheet, Text, SheetPresence } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
@@ -30,7 +30,6 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
   const [error, setError] = useState<string | null>(null);
   // The photo opened large; the atlas can show it open (docs/mocks/photo-viewer.html)
   const [viewing, setViewing] = useState(() => atlasScene('photo'));
-  const photoView = useRef<ComponentRef<typeof View> | null>(null);
   const shownTitle = title.trim() || t('form.newTitle');
 
   async function pick(kind: PhotoSource) {
@@ -68,10 +67,7 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
         dropLabel={t('form.photoDrop')}
         onPick={() => setChoosing(true)}
         viewHint={t('photoViewer.openHint')}
-        onView={(view) => {
-          photoView.current = view;
-          setViewing(true);
-        }}
+        onView={() => setViewing(true)}
         onRemove={onRemove}
         onDropFile={dropped}
         fill={fill}
@@ -83,7 +79,6 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
           index={0}
           caption={() => shownTitle}
           photoLabel={() => t('detail.photoAlt', { title: shownTitle })}
-          origin={() => photoView.current}
           closeLabel={t('common.close')}
           previousLabel={t('photoViewer.previous')}
           nextLabel={t('photoViewer.next')}

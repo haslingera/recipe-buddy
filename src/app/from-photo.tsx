@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { PagePhotoSheet } from '@/components/recipe/PagePhotoSheet';
@@ -43,7 +43,6 @@ export default function FromPhotoScreen() {
   const [pickError, setPickError] = useState<string | null>(null);
   // The page opened large (docs/mocks/photo-viewer.html), also while reading; the atlas can show the second one open
   const [viewing, setViewing] = useState<number | null>(() => (atlasScene('photo') ? Math.min(1, photos.length - 1) : null));
-  const tileView = useRef<((index: number) => ComponentRef<typeof View> | null) | null>(null);
 
   function add(picked: { uri: string }[]) {
     setProblem(null);
@@ -124,10 +123,7 @@ export default function FromPhotoScreen() {
             }
             onDropFiles={busy ? undefined : (files) => add(pagePhotosFromFiles(files))}
             viewHint={t('photoViewer.openHint')}
-            onView={(index, view) => {
-              tileView.current = view;
-              setViewing(index);
-            }}
+            onView={setViewing}
           />
           <Text variant="hint">{note}</Text>
         </Field>
@@ -152,7 +148,6 @@ export default function FromPhotoScreen() {
           index={viewing}
           caption={(index) => t('photoViewer.page', { n: index + 1, count: photos.length })}
           photoLabel={(index) => t('importPhoto.photoLabel', { n: index + 1 })}
-          origin={(index) => tileView.current?.(index) ?? null}
           closeLabel={t('common.close')}
           previousLabel={t('photoViewer.previous')}
           nextLabel={t('photoViewer.next')}

@@ -34,8 +34,8 @@ type Props = {
   dragOver?: boolean;
   /** Stretches to the height of its parent (which then needs a height of its own) instead of being a low banner. */
   fill?: boolean;
-  /** Tapping the photo itself (not its buttons) opens it larger (`PhotoViewer`); it is given the photo's view to grow out of. */
-  onView?: (view: ComponentRef<typeof View>) => void;
+  /** Tapping the photo itself (not its buttons) opens it larger (`PhotoViewer`). */
+  onView?: () => void;
   /** With `onView`: what tapping the photo does, for screen readers. */
   viewHint?: string;
 };
