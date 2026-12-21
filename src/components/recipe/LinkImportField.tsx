@@ -1,16 +1,18 @@
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, PasteButton, SheetPresence, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
+import { Button, IconButton, PasteButton, Presence, SheetPresence, Text, TextField, TextLink, useCompact, type TextFieldRef } from '@/components/ui';
 import { XIcon } from '@/components/ui/icons';
 import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
+import { useExtensionOffer } from '@/lib/browserExtension';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { setUsedLink, useCopiedLink } from '@/lib/copiedLink';
+import { finishExtensionHandoff, pendingExtensionHandoff } from '@/lib/extensionHandoff';
 import { firstWebAddress } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
@@ -24,6 +26,9 @@ import { motion, spacing } from '@/theme';
 type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'blocked' | 'no_caption' | 'no_recipe_in_post';
 type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
 const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'blocked', 'no_caption', 'no_recipe_in_post'];
+
+// Stands in for the link in the extension line's sentence, where it is split
+const linkMarker = '\u0000';
 
 const atlasLink = 'https://www.example.com/recipes/lemon-pasta';
 /** The recipe of an import, with its cover photo, waiting for the form. */
@@ -63,10 +68,13 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   const repository = useRecipeRepository();
   // Taken once: the page gives the field a new key for each share
   const [sharedLink] = useState(() => (shared ? takeSharedLink(shared) : null));
-  const [url, setUrl] = useState(() => sharedLink ?? '');
+  // Opened by the browser extension (web): the page it read is imported at once, like a shared link
+  const [handoff] = useState(() => (offerCopied ? pendingExtensionHandoff() : null));
+  const startLink = sharedLink ?? handoff?.url ?? null;
+  const [url, setUrl] = useState(() => startLink ?? '');
   // The link the field holds because it was copied, while it still holds just that
   const [fromClipboard, setFromClipboard] = useState<string | null>(null);
-  const [busy, setBusy] = useState(() => sharedLink !== null);
+  const [busy, setBusy] = useState(() => startLink !== null);
   const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): a link being read, one with no recipe in
@@ -157,9 +165,9 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
     await read(withScheme(url));
   }
 
-  /** Imports the link; the field is already busy. */
-  async function read(address: string) {
-    const result = await requestImport(address, allTags(await repository.list()));
+  /** Imports the link; the field is already busy. `page` is the page as the browser extension handed it over. */
+  async function read(address: string, page?: { html: string; finalUrl: string }) {
+    const result = await requestImport(address, allTags(await repository.list()), page);
     if ('error' in result && result.error === 'offline') {
       // Without a connection the link waits on the overview, and is read once there is one
       queueLink(address, Crypto.randomUUID());
@@ -207,10 +215,51 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   useEffect(() => {
     if (sharedLink) startShared(sharedLink);
   }, [sharedLink]);
+  const startHandoff = useEffectEvent((address: string, html: string) => {
+    finishExtensionHandoff();
+    void read(address, { html, finalUrl: address });
+  });
+  useEffect(() => {
+    if (handoff) startHandoff(handoff.url, handoff.page);
+  }, [handoff]);
 
-  const note = busy
+  const noteText = busy
     ? t('importLink.readingHint')
     : ((fieldProblem && fieldHint[fieldProblem]) ?? (holdsCopied ? t('importLink.copiedHint') : t('add.linkHint')));
+  // In a desktop browser that can take the browser extension, a second line says where to get it. It stays while a
+  // link is read (closing it would move the button under the pointer), and closes its room only if the extension turns
+  // out to be installed after the page has shown. The sentence holds the link where each language puts it
+  const extension = useExtensionOffer(knobs.extension === 'offered');
+  const [beforeLink, afterLink = ''] = t('add.extensionHint', { link: linkMarker }).split(linkMarker);
+  const note = offerCopied ? (
+    <>
+      <Text variant="hint">{noteText}</Text>
+      <Presence
+        items={
+          extension
+            ? [
+                {
+                  key: 'extension',
+                  node: (
+                    <Text variant="hint">
+                      {beforeLink}
+                      <TextLink
+                        role="link"
+                        label={t('add.extensionLink', { browser: extension.browser })}
+                        onPress={() => Linking.openURL(extension.storeUrl)}
+                      />
+                      {afterLink}
+                    </Text>
+                  ),
+                },
+              ]
+            : []
+        }
+      />
+    </>
+  ) : (
+    noteText
+  );
   // The cross stays while reading (pressing it does nothing then), so the text keeps its room and doesn't jump
   const trailing = holdsCopied ? (
     <IconButton size="small" tone="muted" icon={XIcon} label={t('importLink.clear')} onPress={clearCopied} />

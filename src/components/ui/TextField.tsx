@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type Ref, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactElement, type Ref, type ReactNode } from 'react';
 import { FieldTouch } from '../../../modules/field-touch/src';
 import {
   Platform,
@@ -54,8 +54,11 @@ type Props = TextInputProps & {
    */
   marked?: boolean;
   mark?: string | null;
-  /** A quiet message under the field, e.g. what Enter does right now. */
-  note?: string | null;
+  /**
+   * A quiet message under the field, e.g. what Enter does right now. Text is set in the hint style; for a note with
+   * an action in it, pass its lines as `Text variant="hint"`, with a `TextLink` inside (never a `View` inside the text).
+   */
+  note?: string | ReactElement | null;
   containerStyle?: StyleProp<ViewStyle>;
   /** Multiline only: the field is at least this many lines tall (default 1) and grows as you type. */
   minLines?: number;
@@ -482,9 +485,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
                     {
                       key: 'note',
                       node: (
-                        <View style={styles.note}>
-                          <Text variant="hint">{note}</Text>
-                        </View>
+                        <View style={styles.note}>{typeof note === 'string' ? <Text variant="hint">{note}</Text> : note}</View>
                       ),
                     },
                   ]

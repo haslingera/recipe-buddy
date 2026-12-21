@@ -1683,6 +1683,22 @@ function FormCatalog() {
       <Specimen name="TextField note (a message under the field)">
         <TextField label={t('form.stepLabel', { number: 1 })} placeholder={t('form.stepPlaceholder', { number: 1 })} note={t('form.stepsEnterDone', { key: t('form.keyEnter') })} />
       </Specimen>
+      <Specimen name="TextField note with a TextLink (its lines as Text variant=hint; the Add page's line about the browser extension)">
+        <TextField
+          label={t('add.linkLabel')}
+          placeholder={t('importLink.placeholder')}
+          note={
+            <>
+              <Text variant="hint">{t('add.linkHint')}</Text>
+              <Text variant="hint">
+                {t('add.extensionHint', { link: '\u0000' }).split('\u0000')[0]}
+                <TextLink role="link" label={t('add.extensionLink', { browser: 'Chrome' })} onPress={noop} />
+                {t('add.extensionHint', { link: '\u0000' }).split('\u0000')[1]}
+              </Text>
+            </>
+          }
+        />
+      </Specimen>
       <Specimen name="TextField multiline trailing (a small control inside, beside the first line)">
         <TextField
           multiline

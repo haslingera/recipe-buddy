@@ -454,6 +454,8 @@ const de = {
     soon: 'Kommt bald',
     linkLabel: 'Von einem Link',
     linkHint: 'Eine Rezeptseite oder ein Beitrag auf Instagram oder TikTok. Du siehst es, bevor etwas gespeichert wird.',
+    extensionHint: 'Oder direkt von der Seite sichern, mit der %{link}.',
+    extensionLink: 'Erweiterung für\u00a0%{browser}',
     or: 'oder',
   },
   importLink: {
@@ -933,7 +935,7 @@ const de = {
       source: 'Quelle', addedBy: 'Von wem', search: 'Suche', selecting: 'Auswahl', links: 'Links', added: 'Hinzugefügt', line: 'Eingabezeile',
       ticked: 'Abgehakte', row: 'Zeile (ändert die Liste)', link: 'Link', reading: 'Lesen', problem: 'Problem', visitor: 'Wer schaut',
       save: 'Speichern', openPage: 'Geöffnete Seite', pasted: 'Eingefügt', menu: 'Menü', scroll: 'Gescrollt', changed: 'Geändert', cover: 'Titelfoto', viewer: 'Foto groß',
-      tag: 'Tag',
+      tag: 'Tag', extension: 'Browser-Erweiterung',
     },
     options: {
       none: 'Keine', photo: 'Mit Foto', long: 'Lang', rated: 'Bewertet', writing: 'Wird geschrieben', many: 'Viele', working: 'Wird geschätzt',
@@ -947,7 +949,7 @@ const de = {
       regular: 'Kennt die App', saving: 'Wird gespeichert', signIn: 'Anmelden', saved: 'Gespeichert', stopped: 'Gestoppt', unsaved: 'Ungespeichert verlassen',
       shrunk: 'Eingeklappt', blocked: 'Gesperrt', login: 'Mit Anmeldung', found: 'Rezept gefunden', reading: 'Wird gelesen', full: 'Voll',
       copiedPicture: 'Mit kopiertem Bild', replaced: 'Ersetzt, mit Rückgängig', scrolled: 'Name in der Zeile', rename: 'Tag ändern', merge: 'Zusammenführen',
-      merged: 'Zusammengeführt, mit Rückgängig', held: 'Gehalten', viewing: 'Geöffnet', zoomed: 'Vergrößert',
+      merged: 'Zusammengeführt, mit Rückgängig', held: 'Gehalten', viewing: 'Geöffnet', zoomed: 'Vergrößert', offered: 'Angeboten',
     },
     sample: {
       title: 'Omas sonntäglicher Apfel-Zimt-Schichtkuchen mit Nussbutterglasur und gerösteten Haselnüssen',
@@ -1003,7 +1005,7 @@ const de = {
       sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', tags: 'Tags', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
-      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link',
+      list: 'Liste', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link', extensionHint: 'Hinweis auf die Erweiterung', extensionHintNoRecipe: 'Kein Rezept, mit Hinweis auf die Erweiterung', extensionHintBlocked: 'Seite sperrt Apps, mit Hinweis auf die Erweiterung',
       noPhotos: 'Noch keine Fotos', onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', pasteFull: 'Voll, ein Bild eingefügt', pasteSheet: 'Mit kopiertem Bild', coverPasteSheet: 'Titelfoto, mit kopiertem Bild', coverReplaced: 'Titelfoto ersetzt, mit Rückgängig', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
@@ -1584,6 +1586,8 @@ const en: Translations = {
     soon: 'Coming soon',
     linkLabel: 'From a link',
     linkHint: 'A recipe page, or an Instagram or TikTok post. You see it before anything is saved.',
+    extensionHint: 'Or save it straight from the page with the %{link}.',
+    extensionLink: 'extension for\u00a0%{browser}',
     or: 'or',
   },
   importLink: {
@@ -2063,7 +2067,7 @@ const en: Translations = {
       source: 'Source', addedBy: 'Added by', search: 'Search', selecting: 'Selecting', links: 'Links', added: 'Added', line: 'Line to write in',
       ticked: 'Ticked off', row: 'Row (changes the list)', link: 'Link', reading: 'Reading', problem: 'Problem', visitor: 'Visitor',
       save: 'Saving', openPage: 'Opened page', pasted: 'Pasted', menu: 'Menu', scroll: 'Scrolled', changed: 'Changed', cover: 'Cover photo', viewer: 'Photo large',
-      tag: 'Tag',
+      tag: 'Tag', extension: 'Browser extension',
     },
     options: {
       none: 'None', photo: 'With photo', long: 'Long', rated: 'Rated', writing: 'Being written', many: 'Many', working: 'Being worked out',
@@ -2077,7 +2081,7 @@ const en: Translations = {
       regular: 'Knows the app', saving: 'Saving', signIn: 'Signing in', saved: 'Saved', stopped: 'Stopped', unsaved: 'Leaving unsaved',
       shrunk: 'Shrunk', blocked: 'Blocked', login: 'Behind a login', found: 'Recipe found', reading: 'Being read', full: 'Full',
       copiedPicture: 'With a copied picture', replaced: 'Replaced, with Undo', scrolled: 'Name in the line', rename: 'Changing a tag', merge: 'Merging',
-      merged: 'Merged, with Undo', held: 'Held', viewing: 'Open', zoomed: 'Zoomed in',
+      merged: 'Merged, with Undo', held: 'Held', viewing: 'Open', zoomed: 'Zoomed in', offered: 'Offered',
     },
     sample: {
       title: 'Grandma’s Sunday apple and cinnamon layer cake with brown butter glaze and toasted hazelnuts',
@@ -2133,7 +2137,7 @@ const en: Translations = {
       sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', tags: 'Tags', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
-      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link',
+      list: 'List', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link', extensionHint: 'Extension line', extensionHintNoRecipe: 'No recipe, with the extension line', extensionHintBlocked: 'Site blocks apps, with the extension line',
       noPhotos: 'No photos yet', onePhoto: 'One photo', fourPhotos: 'Four photos (full)', pasteFull: 'Full, a picture pasted', pasteSheet: 'With a copied picture', coverPasteSheet: 'Cover photo, with a copied picture', coverReplaced: 'Cover photo replaced, with Undo', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',

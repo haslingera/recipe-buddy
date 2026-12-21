@@ -75,6 +75,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'link', options: ['busy', 'noRecipe', 'blocked', 'offline', 'copied'] },
           { key: 'openPage', options: ['login', 'found', 'reading', 'noRecipe', 'long', 'blocked'] },
           { key: 'sheet', options: ['copiedPicture'] },
+          { key: 'extension', options: ['offered'] },
         ],
         states: [
           { key: 'start', label: 'start', path: '/add' },
@@ -90,6 +91,9 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'linkOffline', label: 'linkOffline', path: '/add', knobs: { link: 'offline' } },
           { key: 'copiedLink', label: 'copiedLink', path: '/add', knobs: { link: 'copied' } },
           { key: 'pasteSheet', label: 'pasteSheet', path: '/add', knobs: { sheet: 'copiedPicture' } },
+          { key: 'extensionHint', label: 'extensionHint', path: '/add', knobs: { extension: 'offered' } },
+          { key: 'extensionHintNoRecipe', label: 'extensionHintNoRecipe', path: '/add', knobs: { extension: 'offered', link: 'noRecipe' } },
+          { key: 'extensionHintBlocked', label: 'extensionHintBlocked', path: '/add', knobs: { extension: 'offered', link: 'blocked' } },
         ],
       },
       {
