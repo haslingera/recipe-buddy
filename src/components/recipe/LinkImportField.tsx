@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, PasteButton, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
+import { Button, IconButton, PasteButton, SheetPresence, Text, TextField, useCompact, type TextFieldRef } from '@/components/ui';
 import { XIcon } from '@/components/ui/icons';
+import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
@@ -14,16 +15,32 @@ import { firstWebAddress } from '@/lib/copiedLinkRules';
 import { importPhoto } from '@/lib/importPhoto';
 import { importedRecipe, requestImport, setPendingImport, withScheme, type LinkImportError } from '@/lib/linkImport';
 import { queueLink, setQueuedToast } from '@/lib/linkQueue';
+import type { ImportedDraft } from '@/lib/recipeImport/jsonLd';
 import { takeSharedLink } from '@/lib/sharedLink';
 import { allTags } from '@/lib/tags';
-import { spacing } from '@/theme';
+import { motion, spacing } from '@/theme';
 
 // Problems with the link itself show beside its label; the others, which no input is to blame for, under the button
-type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'no_caption' | 'no_recipe_in_post';
+type FieldProblem = 'invalid_url' | 'not_html' | 'no_recipe' | 'blocked' | 'no_caption' | 'no_recipe_in_post';
 type Problem = 'unreachable' | 'unavailable' | 'offline' | 'limit';
-const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'no_caption', 'no_recipe_in_post'];
+const fieldProblems: readonly LinkImportError[] = ['invalid_url', 'not_html', 'no_recipe', 'blocked', 'no_caption', 'no_recipe_in_post'];
 
 const atlasLink = 'https://www.example.com/recipes/lemon-pasta';
+/** The recipe of an import, with its cover photo, waiting for the form. */
+async function prepareImported(result: { draft: ImportedDraft; sourceUrl: string }) {
+  const photo = result.draft.imageUrl ? await importPhoto(result.draft.imageUrl) : null;
+  const { recipe, fills } = importedRecipe(result.draft, result.sourceUrl);
+  setPendingImport({ recipe, fills, photo });
+}
+
+const atlasLongLink = 'https://www.thesplendidtableofamericanhomecooking.org/recipes/lemon-pasta';
+const openPageScene = () =>
+  atlasScene('openPage') ||
+  atlasScene('openPageFound') ||
+  atlasScene('openPageReading') ||
+  atlasScene('openPageNoRecipe') ||
+  atlasScene('openPageLong') ||
+  atlasScene('openPageBlocked');
 // Long, so the atlas shows how a copied address is cut at the cross
 const atlasCopiedLink = 'https://www.example.com/recipes/2024/spring/lemon-pasta-with-ricotta-and-peas.html';
 
@@ -38,13 +55,15 @@ type Props = {
    * into the field and is read at once, as if Import was pressed.
    */
   shared?: string;
+  /** "Take photos instead" in the open page of a site that turned RecipeBuddy away: the Add page's photo choice. */
+  onTakePhotos?: () => void;
 };
 
 /**
  * The link import on the Add page: paste a link, press Import, and the recipe opens in the form as a draft
  * (`/recipe/new?from=import`). On a phone the button sits under the field; with more room, beside it.
  */
-export function LinkImportField({ copied: offerCopied = false, shared }: Props) {
+export function LinkImportField({ copied: offerCopied = false, shared, onTakePhotos }: Props) {
   const { t } = useLanguage();
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
@@ -55,7 +74,7 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
   const [url, setUrl] = useState(() =>
     sharedLink !== null
       ? sharedLink
-      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkOffline')
+      : atlasScene('linkBusy') || atlasScene('linkNoRecipe') || atlasScene('linkBlocked') || atlasScene('linkOffline') || openPageScene()
         ? atlasLink
         : atlasScene('copiedLink')
           ? atlasCopiedLink
@@ -64,9 +83,15 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
   // The link the field holds because it was copied, while it still holds just that
   const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
   const [busy, setBusy] = useState(() => sharedLink !== null || atlasScene('linkBusy'));
-  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() => (atlasScene('linkNoRecipe') ? 'no_recipe' : null));
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() =>
+    atlasScene('linkNoRecipe') ? 'no_recipe' : atlasScene('linkBlocked') || openPageScene() ? 'blocked' : null,
+  );
   const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
   const input = useRef<TextFieldRef>(null);
+  // The link whose page is open in the app (iOS and Android): a site that turned RecipeBuddy away, to log in to
+  const [openPage, setOpenPage] = useState<string | null>(() => (atlasScene('openPageLong') ? atlasLongLink : openPageScene() ? atlasLink : null));
+  // Links turned away during this visit: Import recipe opens their page at once instead of trying again
+  const blocked = useRef(new Set<string>());
   // Only into an empty field: what the person typed is never replaced
   const copied = useCopiedLink(
     offerCopied,
@@ -103,12 +128,14 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
     invalid_url: t('importLink.errorInvalid'),
     not_html: t('importLink.errorNotHtml'),
     no_recipe: t('importLink.errorNoRecipe'),
+    blocked: t('importLink.errorBlocked'),
     no_caption: t('importLink.errorNoCaption'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPost'),
   };
   // What to do about it, in place of the usual note under the field
   const fieldHint: Partial<Record<FieldProblem, string>> = {
     no_recipe: t('importLink.errorNoRecipeHint'),
+    blocked: Platform.OS === 'web' ? t('importLink.errorBlockedHint') : t('importLink.errorBlockedHintApp'),
     no_caption: t('importLink.errorNoCaptionHint'),
     no_recipe_in_post: t('importLink.errorNoRecipeInPostHint'),
   };
@@ -121,6 +148,10 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
 
   async function submit() {
     if (busy || !url.trim()) return;
+    if (blocked.current.has(withScheme(url))) {
+      setOpenPage(withScheme(url));
+      return;
+    }
     setBusy(true);
     setFieldProblem(null);
     setProblem(null);
@@ -142,11 +173,18 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
     }
     if ('error' in result) {
       setBusy(false);
+      // A site that turns apps away: on iOS and Android its page opens at once, to log in or show it's a person
+      const opening = result.error === 'blocked' && Platform.OS !== 'web';
+      if (opening) {
+        blocked.current.add(address);
+        setOpenPage(address);
+      }
       if (fieldProblems.includes(result.error)) {
         // Something about the link itself (no recipe there): trying it again on the next visit wouldn't help
         setUsedLink(address);
         setFieldProblem(result.error as FieldProblem);
-        input.current?.focus();
+        // Not under an opening sheet: its keyboard would squeeze the sheet
+        if (!opening) input.current?.focus();
       } else {
         setProblem(result.error as Problem);
       }
@@ -154,9 +192,12 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
     }
 
     setUsedLink(address);
-    const photo = result.draft.imageUrl ? await importPhoto(result.draft.imageUrl) : null;
-    const { recipe, fills } = importedRecipe(result.draft, result.sourceUrl);
-    setPendingImport({ recipe, fills, photo });
+    await openImported(result);
+  }
+
+  /** Opens an imported recipe in the form. */
+  async function openImported(result: { draft: ImportedDraft; sourceUrl: string }) {
+    await prepareImported(result);
     // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
     router.replace('/recipe/new?from=import');
   }
@@ -218,6 +259,28 @@ export function LinkImportField({ copied: offerCopied = false, shared }: Props) 
           {problemText[problem]}
         </Text>
       ) : null}
+      <SheetPresence>
+        {openPage ? (
+          <OpenPageSheet
+            url={openPage}
+            tags={async () => allTags(await repository.list())}
+            onClose={() => setOpenPage(null)}
+            onTakePhotos={() => {
+              setOpenPage(null);
+              // Once this sheet has gone: two sheets never show at once
+              if (onTakePhotos) setTimeout(onTakePhotos, motion.back + 50);
+            }}
+            onImported={async (result) => {
+              setUsedLink(openPage);
+              // The sheet plays its way out first, then the form opens, so it never vanishes over the form
+              const ready = prepareImported(result);
+              setOpenPage(null);
+              await Promise.all([ready, new Promise((done) => setTimeout(done, motion.back))]);
+              router.replace('/recipe/new?from=import');
+            }}
+          />
+        ) : null}
+      </SheetPresence>
     </View>
   );
 }

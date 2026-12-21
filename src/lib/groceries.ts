@@ -249,7 +249,7 @@ export function recipeGroceries(
   return combined(recipe.ingredients.map((ingredient) => ({ ...ingredient, name: shortIngredientName(ingredient.name) })))
     .filter((line) => line.name.trim())
     .map((line, index) => {
-      const converted = line.amount === null ? null : convertAmount(line.amount * factor, line.unit, system);
+      const converted = line.amount === null ? null : convertAmount(line.amount * factor, line.unit, system, line.name);
       return {
         key: `${index}|${nameKey(line.name)}`,
         name: convertNameUnits(line.name.trim(), system, locale),

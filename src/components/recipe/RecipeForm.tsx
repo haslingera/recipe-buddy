@@ -16,7 +16,7 @@ import { parseCount } from '@/lib/format';
 import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/formScaling';
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
-import { normalizeUnit } from '@/lib/units';
+import { normalizeUnit, unitLanguageOf } from '@/lib/units';
 import { controlHeight, labelGap, spacing } from '@/theme';
 import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
@@ -68,7 +68,9 @@ type Props = {
 type Extra = 'description' | 'source';
 
 export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fillNotice, submitLabel, submitHint, draft = false, onSubmit }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // The form shows the recipe as written, so its units are in its language too
+  const unitLanguage = unitLanguageOf(initial?.language, language);
   const hasTouch = useHasTouch();
   const repository = useRecipeRepository();
   const headerHeight = useHeaderHeight();
@@ -589,6 +591,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           ref={ingredientEditor}
           ingredients={ingredients}
           onChange={changeIngredients}
+          unitLanguage={unitLanguage}
           onDone={goToSteps}
           marked={markedIngredients}
         />
@@ -659,6 +662,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                       <StepIngredientsLine
                         ingredients={ingredients}
                         links={step.ingredients}
+                        unitLanguage={unitLanguage}
                         fresh={new Set([...fresh].filter((mark) => mark.startsWith(`${step.key}:`)).map((mark) => mark.slice(step.key.length + 1)))}
                         onOpen={() => setLinkingStep(step.key)} />
                     ) : undefined
@@ -702,6 +706,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             text={steps[linkingIndex].text}
             ingredients={ingredients.filter((item) => item.name.trim())}
             allLinks={steps.map((step) => step.ingredients)}
+            unitLanguage={unitLanguage}
             onChange={(links) =>
               setSteps((list) =>
                 list.map((item, index) => {

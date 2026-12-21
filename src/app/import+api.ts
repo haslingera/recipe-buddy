@@ -1,15 +1,18 @@
 import { withinImportLimit } from '@/lib/recipeImport/importLimit';
-import { importRecipe, tagList } from '@/lib/recipeImport/importRecipe';
+import { importRecipe, sentPage, tagList } from '@/lib/recipeImport/importRecipe';
 
-// POST /import with { "url": "https://…" }. Answers { draft, sourceUrl } or { error }.
+// POST /import with { "url": "https://…", "tags": […], "page"?: { html, finalUrl } | null } (page: read by the phone). Answers { draft, sourceUrl } or { error }.
 // Runs on the server (EAS Hosting) because a browser may not fetch other sites' pages, and the model's key stays here.
 export async function POST(request: Request) {
   let url: unknown;
   let knownTags: string[] = [];
+  // undefined: the app didn't try (the web); null: the phone tried and couldn't read the page
+  let pageFromPhone: { html: string; finalUrl: string } | null | undefined;
   try {
-    const body = (await request.json()) as { url?: unknown; tags?: unknown };
+    const body = (await request.json()) as { url?: unknown; tags?: unknown; page?: unknown };
     url = body.url;
     knownTags = tagList(body.tags);
+    if ('page' in body) pageFromPhone = sentPage(body.page);
   } catch {
     url = undefined;
   }
@@ -20,6 +23,7 @@ export async function POST(request: Request) {
       GEMINI_API_KEY: process.env.GEMINI_API_KEY,
       GEMINI_MODEL: process.env.GEMINI_MODEL,
       knownTags,
+      pageFromPhone,
       withinLimit: () => withinImportLimit(request, { SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY }),
     });
     // Shows in the Expo Hosting logs of the deployment
