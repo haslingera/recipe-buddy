@@ -21,7 +21,7 @@ export { FeatureBand } from './FeatureBand';
 export { Field } from './Field';
 export { FileDrop } from './FileDrop';
 export { FlowChart, type FlowBand, type FlowEdge, type FlowNode } from './FlowChart';
-export { FloatingAction, SelectionControls, selectionBarOptions, type SelectionProps } from './FloatingAction';
+export { FloatingAction, LineCopy, SelectionControls, selectionBarOptions, type SelectionProps } from './FloatingAction';
 export {
   useDockedAtBottom,
   useFloatingAside,

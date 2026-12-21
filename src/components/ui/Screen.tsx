@@ -20,7 +20,7 @@ import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
-import { ActionButton, FloatingAction, SelectionControls, type SelectionProps } from './FloatingAction';
+import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
 import { useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
@@ -29,6 +29,7 @@ import { SheetCorners } from './SheetCorners';
 import { useReportPageShown } from './TabBackdrop';
 import { ShrinkingTitle, useScrollTimeline, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
 import { Animated } from './animated';
+import { PlusIcon } from './icons';
 import { useCompact, useWindowWidth } from './useCompact';
 
 /**
@@ -343,7 +344,17 @@ export function Screen({
               current={collapsing.title ?? ''}
               joined={collapsing.passed}
               trailing={header.trailing}
-              joinedTrailing={header.joinedTrailing}
+              joinedTrailing={
+                // From 640px the add action on the title's line has a small copy at the line's end once it is gone
+                action && !compact && !selection ? (
+                  <View style={styles.lineEnd}>
+                    <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} />
+                    {header.joinedTrailing}
+                  </View>
+                ) : (
+                  header.joinedTrailing
+                )
+              }
               scrollY={scrollY}
               timeline={timeline}
               width={column}
@@ -391,6 +402,7 @@ const emptyDrawingAt = 0.4;
 // Under a shrinking title's band, the room between the sheet's edge and the page's first line
 
 const styles = StyleSheet.create({
+  lineEnd: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   scope: { flex: 1 },
   blocks: { gap: spacing.m },
   phoneSelection: { flexDirection: 'row', alignItems: 'center' },
