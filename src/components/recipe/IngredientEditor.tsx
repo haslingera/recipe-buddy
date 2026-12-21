@@ -2,7 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AddButton, DragHandle, IconButton, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
+import { AddButton, DragHandle, IconButton, Lifted, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
+import { Animated } from '@/components/ui/animated';
 import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { useLanguage, type Language } from '@/i18n';
@@ -315,7 +316,8 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
 
   /** What shows under the field with the cursor: what Enter does, with a keyboard. */
   function underField(key: string) {
-    if (focused !== key) return [];
+    // A held row shows its field alone, so its shadow hugs the field
+    if (focused !== key || reorder.dragging) return [];
     const text = drafts[key] ?? '';
     if (key.startsWith(groupPrefix)) {
       return [{ key: 'hint', node: <View style={styles.hint}><Text variant="hint">{t('form.groupTitleHint')}</Text></View> }];
@@ -335,9 +337,11 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
               ? [
               {
                 key: `${groupPrefix}${item.id}`,
+                raised: reorder.raised(`${groupPrefix}${item.id}`),
                 node: (
-                  <View {...reorder.row(`${groupPrefix}${item.id}`)}>
+                  <Animated.View {...reorder.row(`${groupPrefix}${item.id}`)}>
                   <GroupTitleField
+                    lifted={reorder.lifted(`${groupPrefix}${item.id}`)}
                     handle={handleFor(`${groupPrefix}${item.id}`, item.group ?? '')}
                     inputRef={(node) => {
                       if (node) inputs.current.set(`${groupPrefix}${item.id}`, node);
@@ -354,16 +358,18 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
                     onAdd={() => addToGroup(item.id)}
                     onRemove={() => removeGroup(item.id, false)}
                   />
-                  </View>
+                  </Animated.View>
                 ),
               },
               ]
               : []),
             {
               key: item.id,
+              raised: reorder.raised(item.id),
               node: (
-                <View {...reorder.row(item.id)}>
+                <Animated.View {...reorder.row(item.id)}>
                 <View style={styles.item} {...hoverGroup.row('field')}>
+                  <Lifted on={reorder.lifted(item.id)}>
                   <TextField
                     ref={(node) => {
                       if (node) inputs.current.set(item.id, node);
@@ -403,9 +409,10 @@ export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, 
                       </View>
                     }
                   />
+                  </Lifted>
                   <Presence items={underField(item.id)} />
                 </View>
-                </View>
+                </Animated.View>
               ),
             },
           ]),
@@ -460,6 +467,8 @@ const styles = StyleSheet.create({
 type GroupTitleFieldProps = {
   /** The handle that drags the group, once there is more than one row. */
   handle?: ReactNode;
+  /** Held by its handle (`useReorder`'s `lifted`). */
+  lifted?: boolean;
   inputRef: (node: TextFieldRef | null) => void;
   /** The first thing in the list: no room above it. */
   first: boolean;
@@ -477,11 +486,12 @@ type GroupTitleFieldProps = {
 };
 
 /** The field of a group's title among the ingredients, in the semibold face, with its add and remove buttons. */
-function GroupTitleField({ handle, inputRef, first, pending, value, under, onChangeText, onEnter, onFocus, onBlur, onAdd, onRemove }: GroupTitleFieldProps) {
+function GroupTitleField({ handle, lifted = false, inputRef, first, pending, value, under, onChangeText, onEnter, onFocus, onBlur, onAdd, onRemove }: GroupTitleFieldProps) {
   const { t } = useLanguage();
   const title = value.trim() || t('form.groupTitle');
   return (
     <View style={[styles.item, first ? null : styles.groupApart]} {...hoverGroup.row('field')}>
+      <Lifted on={lifted}>
       <TextField
         ref={inputRef}
         strong
@@ -501,6 +511,7 @@ function GroupTitleField({ handle, inputRef, first, pending, value, under, onCha
           </View>
         }
       />
+      </Lifted>
       <Presence items={under} />
     </View>
   );

@@ -1,14 +1,15 @@
-import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
-import { PanResponder, Platform, StyleSheet, View, type GestureResponderHandlers, type ViewStyle } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderHandlers, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
-import { colors, shadow } from '@/theme';
+import { colors, motion, radius, shadow } from '@/theme';
 
+import { Animated } from './animated';
+import { useReduceMotion } from './Appear';
 import { haptics } from './haptics';
 import { DragHandleIcon } from './icons';
+import { roomCurve } from './Presence';
 import { usePageScroll } from './scrollContext';
 import { controlMetrics } from './size';
-
-type Layout = { y: number; height: number };
 
 type Options = {
   /** The keys of the rows in order. */
@@ -21,29 +22,85 @@ type Options = {
   onMove: (block: string[], insert: number) => void;
 };
 
-type Drag = { block: string[]; dy: number; scroll: number; insert: number; layouts: Record<string, Layout> };
+/** What is being dragged, for rendering: the dragged rows are raised, and lifted until they are let go. */
+type Drag = { block: string[]; settling: boolean };
+
+/** One drag, from grab to the row resting in its place. Kept out of state: it changes on every move. */
+type Session = {
+  block: string[];
+  /** Where the block's top was (from the list's top) when it was grabbed. */
+  startTop: number;
+  /** How far the finger has moved, and how far the page has scrolled since the grab. */
+  dy: number;
+  scroll: number;
+  startOffset: number;
+  moveY: number;
+  insert: number;
+  /** The rows the block lands before (the others from `insert` on): its place, even when rows come and go while it is held. */
+  before: string[];
+  frame: { top: number; height: number } | null;
+  settling: boolean;
+  stop: () => void;
+};
 
 /** How near the edge of the page (px) the finger starts the page scrolling, and the fastest it goes (px per tick). */
 const edge = 80;
 const fastest = 16;
 
-const glide = 250;
+// The others make way in a room's time and curve; the dropped row settles into its place a little quicker
+const glide = motion.base;
+const settle = motion.back;
 const small = controlMetrics('small');
 
 /**
  * Reordering a list of rows by dragging a handle (or with the arrow keys on the handle, or the move actions of a screen
- * reader). The dragged row follows the finger while the others glide out of the way to show where it will land; the list
- * itself only changes when it is dropped, through `onMove`. Rows can be of any height, and several rows can move as one.
- * Spread `row(key)` on a view that wraps each row and give `handle(key)` to its `DragHandle`.
+ * reader). The dragged row lifts and follows the finger while the others glide out of the way to show where it will
+ * land; let go, it glides into that place, and only then does the list change, through `onMove`. Rows can be of any
+ * height (which may change during the drag: a hint closing, a step's ingredients line), and several rows can move as one.
+ * Spread `row(key)` on a kit `Animated.View` that wraps each row, put the row's field inside `Lifted` with
+ * `lifted(key)`, give `handle(key)` to its `DragHandle`, and in a `Presence` give the item `raised: raised(key)`.
  */
 export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const page = usePageScroll();
-  const views = useRef(new Map<string, ComponentRef<typeof View>>());
-  const latest = useRef({ keys, blockOf, canDropAt, onMove });
+  const reduce = useReduceMotion();
+  // Every row's height, kept up to date: where a row is is worked out from the heights of those above it
+  const heights = useRef(new Map<string, number>());
+  const offsets = useRef(new Map<string, Animated.Value>());
+  // Where each of the other rows is gliding to
+  const targets = useRef(new Map<string, number>());
+  const session = useRef<Session | null>(null);
+  const latest = useRef({ keys, blockOf, canDropAt, onMove, reduce });
   useLayoutEffect(() => {
-    latest.current = { keys, blockOf, canDropAt, onMove };
+    latest.current = { keys, blockOf, canDropAt, onMove, reduce };
   });
+
+  // Once the list has its new order (or the drag ended where it began), the rows are plain again
+  useLayoutEffect(() => {
+    if (drag) return;
+    offsets.current.forEach((value) => value.setValue(0));
+    targets.current.clear();
+  }, [drag]);
+  useEffect(() => () => session.current?.stop(), []);
+
+  const offsetOf = (key: string) => {
+    let value = offsets.current.get(key);
+    if (!value) {
+      value = new Animated.Value(0);
+      offsets.current.set(key, value);
+    }
+    return value;
+  };
+  const heightOf = (key: string) => heights.current.get(key) ?? 0;
+  const topOf = (key: string, list = latest.current.keys) => {
+    let top = 0;
+    for (const other of list) {
+      if (other === key) break;
+      top += heightOf(other);
+    }
+    return top;
+  };
+  const sizeOf = (block: string[]) => block.reduce((sum, key) => sum + heightOf(key), 0);
 
   const blockFor = (key: string) => latest.current.blockOf?.(key) ?? [key];
   const allowed = (block: string[], others: string[], insert: number) => latest.current.canDropAt?.(block, others, insert) ?? true;
@@ -58,119 +115,166 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     return wanted;
   }
 
-  function measureAll(): Promise<Record<string, Layout>> {
-    return Promise.all(
-      latest.current.keys.map(
-        (key) =>
-          new Promise<[string, Layout]>((resolve) => {
-            const view = views.current.get(key);
-            if (!view) return resolve([key, { y: 0, height: 0 }]);
-            view.measureInWindow((_x: number, y: number, _width: number, height: number) => resolve([key, { y, height }]));
-          }),
-      ),
-    ).then((entries) => Object.fromEntries(entries));
+  function glideTo(key: string, target: number) {
+    if (targets.current.get(key) === target) return;
+    targets.current.set(key, target);
+    const value = offsetOf(key);
+    if (latest.current.reduce) value.setValue(target);
+    else Animated.timing(value, { toValue: target, duration: glide, easing: roomCurve, useNativeDriver: false }).start();
   }
 
-  function place(block: string[], dy: number, layouts: Record<string, Layout>): number {
-    const others = latest.current.keys.filter((key) => !block.includes(key));
-    const first = layouts[block[0]];
-    const last = layouts[block[block.length - 1]];
-    const center = (first.y + last.y + last.height) / 2 + dy;
-    const wanted = others.filter((key) => layouts[key].y + layouts[key].height / 2 < center).length;
-    return snap(block, others, wanted);
+  /** The block under the finger, and the others out of its way: after a move, a scroll or a row changing height. */
+  function update() {
+    const current = session.current;
+    if (!current || current.settling) return;
+    const { keys: list } = latest.current;
+    // A row can go while another is held (leaving the field being typed in tidies it: an empty line goes)
+    const block = current.block.filter((key) => list.includes(key));
+    if (!block.length) return;
+    current.block = block;
+    const others = list.filter((key) => !block.includes(key));
+    const top = topOf(block[0]);
+    const size = sizeOf(block);
+    const shift = current.dy + current.scroll;
+    // Pinned to the finger even when rows above it changed height since it was grabbed
+    for (const key of block) offsetOf(key).setValue(current.startTop + shift - top);
+    // A row makes way once the held block's leading edge passes its middle: the bottom edge for those below where it was,
+    // the top edge for those above, so a tall row doesn't have to travel further than a short one
+    const above = current.startTop + shift;
+    const below = above + size;
+    const original = list.indexOf(block[0]);
+    const wanted = others.filter((key, at) => {
+      const middle = topOf(key) + heightOf(key) / 2;
+      return at < original ? above >= middle : below > middle;
+    }).length;
+    const insert = snap(block, others, wanted);
+    if (insert !== current.insert) haptics.select();
+    current.insert = insert;
+    current.before = others.slice(insert);
+    others.forEach((key, at) => {
+      if (insert > original && at >= original && at < insert) glideTo(key, -size);
+      else if (insert < original && at >= insert && at < original) glideTo(key, size);
+      else glideTo(key, 0);
+    });
   }
 
-  // One responder per row, kept for good: a render in the middle of a drag must not replace the one that has the touch
-  const responders = useRef(new Map<string, ReturnType<typeof createHandle>>());
-
-  function createHandle(key: string) {
-    const gesture = { dy: 0, moveY: 0, startOffset: 0, frame: null as { top: number; height: number } | null, started: false, ending: false };
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let unsubscribe: (() => void) | undefined;
+  function start(key: string, pageY: number) {
+    if (session.current) return;
+    const block = blockFor(key);
     const stop = () => {
       if (timer) clearInterval(timer);
       timer = undefined;
       unsubscribe?.();
       unsubscribe = undefined;
     };
-    // The page scrolled (by us or by the person): the rows moved under the finger, so where the block lands is worked out again
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let unsubscribe: (() => void) | undefined;
+    const current: Session = {
+      block,
+      startTop: topOf(block[0]),
+      dy: 0,
+      scroll: 0,
+      startOffset: page?.offset() ?? 0,
+      moveY: pageY,
+      insert: latest.current.keys.indexOf(block[0]),
+      before: latest.current.keys.slice(latest.current.keys.indexOf(block[block.length - 1]) + 1),
+      frame: null,
+      settling: false,
+      stop,
+    };
+    session.current = current;
+    targets.current.clear();
+    haptics.select();
+    setDrag({ block, settling: false });
+    if (!page) return;
+    // The page scrolled (by us or by the person): the rows moved under the finger
     const scrolled = () => {
-      if (!page) return;
-      const scroll = page.offset() - gesture.startOffset;
-      setDrag((current) => {
-        if (!current || current.scroll === scroll) return current;
-        const insert = place(current.block, gesture.dy + scroll, current.layouts);
-        if (insert !== current.insert) haptics.select();
-        return { ...current, scroll, insert };
-      });
+      current.scroll = page.offset() - current.startOffset;
+      update();
     };
     // While the finger is near the top or bottom edge the page keeps scrolling that way, faster the nearer it is
     const tick = () => {
-      const frame = gesture.frame;
-      if (!page || !frame) return;
-      const fromTop = gesture.moveY - frame.top;
-      const fromBottom = frame.top + frame.height - gesture.moveY;
+      const frame = current.frame;
+      if (!frame) return;
+      const fromTop = current.moveY - frame.top;
+      const fromBottom = frame.top + frame.height - current.moveY;
       let step = 0;
       if (fromTop < edge) step = -Math.min(1, (edge - fromTop) / edge) * fastest;
       else if (fromBottom < edge) step = Math.min(1, (edge - fromBottom) / edge) * fastest;
       if (step) page.scrollTo(Math.max(0, page.offset() + step));
     };
+    page.frame().then((frame) => {
+      if (session.current !== current || current.settling) return;
+      current.frame = frame;
+      unsubscribe = page.subscribe(scrolled);
+      timer = setInterval(tick, 16);
+    });
+  }
+
+  /** Where the held block lands in the list as it is now: rows may have come or gone since it was worked out. */
+  function landing(current: Session) {
+    const { keys: list } = latest.current;
+    const block = current.block.filter((key) => list.includes(key));
+    const others = list.filter((key) => !block.includes(key));
+    const next = current.before.find((key) => others.includes(key));
+    const insert = snap(block, others, next === undefined ? others.length : others.indexOf(next));
+    return { block, others, insert, moved: block.length > 0 && insert !== list.indexOf(block[0]) };
+  }
+
+  function finish() {
+    const current = session.current;
+    if (!current || current.settling) return;
+    current.settling = true;
+    current.stop();
+    haptics.tap();
+    const done = () => {
+      session.current = null;
+      // Worked out again: leaving the field that was being typed in may have taken a row away while it settled
+      const { block, insert, moved } = landing(current);
+      // In the same update as the new order, so the rows lose their offsets in the very frame they move to their places
+      if (moved) latest.current.onMove(block, insert);
+      setDrag(null);
+    };
+    const { block, others, insert } = landing(current);
+    if (!block.length || latest.current.reduce) {
+      done();
+      return;
+    }
+    // Into the gap the others made for it
+    const to = others.slice(0, insert).reduce((sum, key) => sum + heightOf(key), 0) - topOf(block[0]);
+    setDrag({ block, settling: true });
+    Animated.parallel(
+      block.map((key) => Animated.timing(offsetOf(key), { toValue: to, duration: settle, easing: roomCurve, useNativeDriver: false })),
+    ).start(() => done());
+  }
+
+
+
+  // One responder per row, kept for good: a render in the middle of a drag must not replace the one that has the touch
+  const responders = useRef(new Map<string, ReturnType<typeof createHandle>>());
+
+  function createHandle(key: string) {
     const responder = PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => !session.current,
+      onMoveShouldSetPanResponder: () => !session.current,
       // Once it has the row, a scroll view must not take it away
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (event) => {
-        gesture.dy = 0;
-        gesture.moveY = event.nativeEvent.pageY;
-        gesture.ending = false;
-        gesture.startOffset = page?.offset() ?? 0;
-        const block = blockFor(key);
-        measureAll().then((layouts) => {
-          if (gesture.ending) return;
-          gesture.started = true;
-          haptics.select();
-          setDrag({ block, dy: gesture.dy, scroll: 0, insert: place(block, gesture.dy, layouts), layouts });
-          if (page) {
-            page.frame().then((frame) => {
-              gesture.frame = frame;
-              if (gesture.ending) return;
-              unsubscribe = page.subscribe(scrolled);
-              timer = setInterval(tick, 16);
-            });
-          }
-        });
-      },
+      onPanResponderGrant: (event) => start(key, event.nativeEvent.pageY),
       onPanResponderMove: (_event, state) => {
-        gesture.dy = state.dy;
-        gesture.moveY = state.moveY;
-        setDrag((current) => {
-          if (!current) return current;
-          const insert = place(current.block, state.dy + current.scroll, current.layouts);
-          if (insert !== current.insert) haptics.select();
-          return { ...current, dy: state.dy, insert };
-        });
+        const current = session.current;
+        if (!current || current.settling || !current.block.includes(key)) return;
+        current.dy = state.dy;
+        current.moveY = state.moveY;
+        update();
       },
       onPanResponderRelease: () => finish(),
       onPanResponderTerminate: () => finish(),
     });
-    function finish() {
-      gesture.ending = true;
-      stop();
-      setDrag((current) => {
-        if (current) {
-          const original = latest.current.keys.indexOf(current.block[0]);
-          const moved = current.insert !== original;
-          if (moved) setTimeout(() => latest.current.onMove(current.block, current.insert));
-          haptics.tap();
-        }
-        return null;
-      });
-    }
     return {
       panHandlers: responder.panHandlers,
       /** One place up (-1) or down (1), for the arrow keys and screen readers. */
       moveBy: (direction: -1 | 1) => {
+        if (session.current) return;
         const block = blockFor(key);
         const others = latest.current.keys.filter((other) => !block.includes(other));
         const here = latest.current.keys.indexOf(block[0]);
@@ -193,41 +297,66 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     return { ...cached, active: drag?.block.includes(key) ?? false };
   }
 
+  /** Props for the kit's `Animated.View` around a row: it is measured, and moved while a drag is on. */
   function row(key: string) {
-    let translate = 0;
-    let dragged = false;
-    if (drag) {
-      const { block, dy, scroll, insert, layouts } = drag;
-      dragged = block.includes(key);
-      if (dragged) {
-        translate = dy + scroll;
-      } else {
-        const others = keys.filter((other) => !block.includes(other));
-        const original = keys.indexOf(block[0]);
-        const at = others.indexOf(key);
-        const first = layouts[block[0]];
-        const last = layouts[block[block.length - 1]];
-        const size = last.y + last.height - first.y;
-        if (insert > original && at >= original && at < insert) translate = -size;
-        else if (insert < original && at >= insert && at < original) translate = size;
-      }
-    }
-    const style: ViewStyle & Record<string, unknown> = drag
-      ? dragged
-        ? { transform: [{ translateY: translate }], zIndex: 10, ...shadow.raised }
-        : { transform: [{ translateY: translate }], transitionProperty: 'transform', transitionDuration: glide, transitionTimingFunction: 'ease-in-out' }
-      : {};
+    const dragged = drag?.block.includes(key) ?? false;
+    const style: ViewStyle | null = drag
+      ? { transform: [{ translateY: offsetOf(key) as unknown as number }], ...(dragged ? { zIndex: 1 } : null) }
+      : null;
     return {
-      ref: (view: ComponentRef<typeof View> | null) => {
-        if (view) views.current.set(key, view);
-        else views.current.delete(key);
+      onLayout: (event: LayoutChangeEvent) => {
+        const height = event.nativeEvent.layout.height;
+        if (heights.current.get(key) === height) return;
+        heights.current.set(key, height);
+        update();
       },
       collapsable: false,
       style,
     };
   }
 
-  return { row, handle, dragging: drag !== null };
+  return {
+    row,
+    handle,
+    /** Whether the row is held: its field shows lifted (`Lifted`). */
+    lifted: (key: string) => (drag ? !drag.settling && drag.block.includes(key) : false),
+    /** Whether the row is the one dragged, until it rests: a `Presence` item of it stacks over the others. */
+    raised: (key: string) => drag?.block.includes(key) ?? false,
+    dragging: drag !== null,
+  };
+}
+
+type LiftedProps = {
+  /** From `useReorder`'s `lifted(key)`. */
+  on: boolean;
+  children: ReactNode;
+};
+
+/**
+ * Around the field of a row that can be dragged: while it is held, a shadow fades in under the field's own frame (not
+ * under the space around it), and fades out as it is let go and settles into its place.
+ */
+export function Lifted({ on, children }: LiftedProps) {
+  const reduce = useReduceMotion();
+  const [lift] = useState(() => new Animated.Value(0));
+  const at = useRef(0);
+  useEffect(() => {
+    const target = on ? 1 : 0;
+    // An animation to where it already is isn't started (every row has one)
+    if (at.current === target) return;
+    at.current = target;
+    if (reduce) {
+      lift.setValue(target);
+      return;
+    }
+    Animated.timing(lift, { toValue: target, duration: on ? motion.fast : settle, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  }, [on, reduce, lift]);
+  return (
+    <View>
+      <Animated.View pointerEvents="none" style={[styles.plate, { opacity: lift }]} />
+      <View style={styles.above}>{children}</View>
+    </View>
+  );
 }
 
 type HandleProps = {
@@ -277,6 +406,10 @@ export function DragHandle({ handle, label, moveUpLabel, moveDownLabel }: Handle
 
 const styles = StyleSheet.create({
   handle: { width: small.height, height: small.height, alignItems: 'center', justifyContent: 'center' },
+  // The field's own shape (`TextField`'s frame), so the shadow starts at its edge
+  plate: { ...StyleSheet.absoluteFill, borderRadius: radius.small, backgroundColor: colors.surface, ...shadow.raised },
+  // On Android elevation decides what is drawn on top: the field stays over its plate (without a background, no shadow of its own)
+  above: Platform.OS === 'android' ? { elevation: shadow.raised.elevation } : {},
 });
 
 export type { GestureResponderHandlers };
