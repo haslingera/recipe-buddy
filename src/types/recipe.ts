@@ -7,7 +7,7 @@ export type Ingredient = {
   amount: number | null;
   /** The upper end of a range ("1-2 tsp": amount 1, amountMax 2); missing for a single amount. */
   amountMax?: number;
-  /** A key from `src/lib/units.ts` for a known unit (shown in the active language), otherwise the text as typed. */
+  /** A key from `src/lib/units.ts` for a known unit (shown in the active language; in the form, in the recipe's), otherwise the text as typed. */
   unit: string;
   name: string;
   group?: string;

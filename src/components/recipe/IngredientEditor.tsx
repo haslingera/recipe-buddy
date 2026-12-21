@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AddButton, DragHandle, IconButton, Presence, Text, TextField, useReorder, type TextFieldRef } from '@/components/ui';
 import { PlusIcon, XIcon } from '@/components/ui/icons';
 import { afterClick, focusAtEnd, focusMovesToButton, hoverGroup, useHasTouch } from '@/components/ui/interaction';
-import { useLanguage } from '@/i18n';
+import { useLanguage, type Language } from '@/i18n';
 import { formatIngredientLine, parseIngredientLine } from '@/lib/ingredient';
 import { groupTitleOf, renameGroup, startsGroup } from '@/lib/ingredientGroups';
 import { findUnitKey } from '@/lib/units';
@@ -22,6 +22,8 @@ export type IngredientEditorHandle = {
 type Props = {
   ingredients: Ingredient[];
   onChange: (ingredients: Ingredient[]) => void;
+  /** The language the units are written in: the recipe's, as its names are (`unitLanguageOf`). */
+  unitLanguage: Language;
   /** Enter in an empty ingredient: the ingredients are done, move on. */
   onDone?: () => void;
   /** Ingredients the import filled in (or whose amount it did), by id: their fields get the mustard frame. */
@@ -46,7 +48,7 @@ const emptyIngredient = (group?: string): Ingredient => ({ id: Crypto.randomUUID
  * title, with a button to add to the group and one to remove it; "Add group" starts one at the end, and so does Enter
  * in a line ending in a colon ("Für die Glasur:").
  */
-export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }: Props) {
+export function IngredientEditor({ ingredients, onChange, unitLanguage, onDone, marked, ref }: Props) {
   const { t, language } = useLanguage();
   const hasTouch = useHasTouch();
   // What the fields being typed in hold, by key; the others show the ingredient as it is understood
@@ -139,7 +141,7 @@ export function IngredientEditor({ ingredients, onChange, onDone, marked, ref }:
   function textIn(list: Ingredient[], key: string): string {
     if (key.startsWith(groupPrefix)) return list.find((item) => item.id === key.slice(groupPrefix.length))?.group ?? '';
     const item = list.find((other) => other.id === key);
-    return item ? formatIngredientLine(item, language) : '';
+    return item ? formatIngredientLine(item, language, unitLanguage) : '';
   }
 
   const textOf = (key: string) => textIn(latest.current, key);
