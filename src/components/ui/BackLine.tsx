@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   currentAway: { maxWidth: 0, overflow: 'hidden' },
   // The steps' type (a small text button's label), in the text's colour
   currentText: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.text, paddingStart: stepPad, flexShrink: 1 },
-  // As far after the name as the ⋯ is after the large title (8px to its icon)
-  menu: { marginStart: 8 - trailingPull, flexShrink: 0 },
+  // As far after the name as the ⋯ is after the large title: its button 8px after the text, so its fill never covers it
+  menu: { marginStart: 8, flexShrink: 0 },
   trailing: { marginEnd: -trailingPull, flexDirection: 'row', alignItems: 'center' },
 });
