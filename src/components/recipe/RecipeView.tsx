@@ -93,6 +93,8 @@ type Props = {
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
+  /** Holding one of its tags (as shown) opens that tag's sheet, to change it on every recipe. Left out where it can't. */
+  onHoldTag?: (tag: string) => void;
 };
 
 /**
@@ -100,7 +102,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, onHoldTag }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -221,7 +223,13 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                       {recipe.tags.length ? (
                         <View style={styles.tags} accessibilityLabel={t('form.tags')}>
                           {recipe.tags.map((tag) => (
-                            <Chip key={tag} label={tag} tone="quiet" />
+                            <Chip
+                              key={tag}
+                              label={tag}
+                              tone="quiet"
+                              onLongPress={onHoldTag ? () => onHoldTag(tag) : undefined}
+                              longPressLabel={t('tags.holdAction')}
+                            />
                           ))}
                         </View>
                       ) : null}

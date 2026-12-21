@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
+import { EmptyState, Menu, type MenuAction, Screen, Toast, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -83,6 +84,8 @@ export default function RecipeDetailScreen() {
   const trail = usePageTrail((shown ?? recipe)?.title ?? null);
   // The screen atlas can open it scrolled, the recipe's name in the line
   const [atlasScrolled] = useState(() => atlasScene('scrolled'));
+  // Holding one of its tags changes it on every recipe of the recipe's set (the atlas holds the first)
+  const tagSheet = useTagSheet({ of: recipe ?? undefined, initial: atlasScene('heldTag') ? { tag: language === 'de' ? 'vegetarisch' : 'vegetarian' } : undefined });
 
   // While it loads, and once it is gone, the way back is there all the same
   if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
@@ -152,8 +155,11 @@ export default function RecipeDetailScreen() {
           name: cookbook.name,
           onPress: () => router.push(`/cookbook/${cookbook.id}`),
         }))}
+        onHoldTag={tagSheet.editable ? tagSheet.open : undefined}
       />
       {actions.sheets}
+      {tagSheet.sheet}
+      <Toast {...tagSheet.toast} floating="bar" />
     </>
   );
 }

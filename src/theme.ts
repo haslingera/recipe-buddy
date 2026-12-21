@@ -14,6 +14,8 @@ export const colors = {
   frame: '#E2E5E0',
   surface: '#FFFFFF',
   track: '#ECEFEB',
+  // A quiet chip held (a recipe's tag): its own grey a step darker, as the page's pressed fill is darker than the page
+  trackPressed: '#DEE2DD',
   text: '#1F2322',
   muted: '#5F6664',
   border: '#E3E6E2',

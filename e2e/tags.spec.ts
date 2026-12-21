@@ -60,3 +60,71 @@ test('a tag is renamed, merged and deleted on every recipe from Settings, with U
   await expect(recipeTags.getByText('quick', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/** Holds what `locator` finds the way a finger does on a touch screen, or with a long click where there is a mouse. */
+async function hold(page: Page, locator: ReturnType<Page['locator']>) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = (await locator.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(800);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    return;
+  }
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+}
+
+test('holding a tag on a recipe page opens its sheet, and the change is made on every recipe', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page, { ...curry, tags: ['veggie'] });
+  await writeRecipe(page, { ...pasta, tags: ['veggie', 'quick'] });
+
+  // The recipe written last is open: its tags are at the end of its ingredients
+  const recipeTags = page.getByLabel('Tags', { exact: true });
+  await hold(page, recipeTags.getByRole('button', { name: 'veggie' }));
+  await expect(page.getByText('On 2 recipes. A new name changes it on each.')).toBeVisible();
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('green');
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await expect(page.getByText('Tag renamed')).toBeVisible();
+  await expect(recipeTags.getByText('green', { exact: true })).toBeVisible();
+  await expect(recipeTags.getByText('veggie', { exact: true })).toHaveCount(0);
+
+  // The other recipe has it too
+  await page.goto('/');
+  await page.getByText(curry.title).first().click();
+  await expect(page.getByLabel('Tags', { exact: true }).getByText('green', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('holding a filter chip on the overview opens its sheet, and a chosen filter follows the new name', async ({ page }, testInfo) => {
+  // On a phone the chips ride over the docked search only while it is used: the computer's row is always there
+  test.skip(testInfo.project.name !== 'computer', 'The chips under the search field are the computer layout');
+  const errors = collectErrors(page);
+  await writeRecipe(page, { ...curry, tags: ['veggie'] });
+  await writeRecipe(page, pasta);
+  await page.goto('/');
+
+  const filters = page.getByRole('toolbar', { name: 'Filter by tags' });
+  await filters.getByRole('button', { name: 'veggie' }).click();
+  await expect(page.getByText(pasta.title)).toHaveCount(0);
+
+  await hold(page, filters.getByRole('button', { name: 'veggie' }));
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('vegetarian');
+  await page.getByRole('button', { name: 'Merge tags' }).click();
+  await expect(page.getByText('Tags merged')).toBeVisible();
+
+  // Still filtering, now by the tag it became: both recipes have it
+  await expect(filters.getByRole('button', { name: 'vegetarian' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(filters.getByRole('button', { name: 'veggie' })).toHaveCount(0);
+  await expect(page.getByText(pasta.title).first()).toBeVisible();
+  await expect(page.getByText(curry.title).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

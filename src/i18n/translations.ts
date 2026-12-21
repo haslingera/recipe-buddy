@@ -37,6 +37,7 @@ const de = {
     merged: 'Zusammengeführt',
     deleted: 'Gelöscht',
     undo: 'Rückgängig',
+    holdAction: 'Tag umbenennen oder löschen',
   },
   groceries: {
     title: 'Einkaufsliste',
@@ -947,7 +948,7 @@ const de = {
       onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
-      tagsEmpty: 'Keine Tags', tagSheet: 'Tag ändern', tagMerge: 'Tags zusammenführen', tagUndo: 'Geändert, mit Rückgängig',
+      tagsEmpty: 'Keine Tags', tagSheet: 'Tag ändern', tagMerge: 'Tags zusammenführen', tagUndo: 'Geändert, mit Rückgängig', heldTag: 'Tag gehalten',
       notesSheet: 'Notizen schreiben', cookbooksSheet: 'Zu Kochbüchern', addRecipesSheet: 'Rezepte ins Kochbuch', selecting: 'Mehrere ausgewählt', shrunk: 'Titel geschrumpft', deleteCookbooks: 'Kochbücher löschen', sendSheet: 'Rezept senden', recipeGone: 'Rezept weg',
       cookbookSome: 'Ein paar Rezepte', scrolledName: 'Gescrollt, Name in der Zeile', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
       groceriesList: 'Liste (leer ohne Rezepte)', groceriesTyping: 'Artikel eintippen', groceriesOnList: 'Eintippen, was schon draufsteht', groceriesEditing: 'Artikel ändern', groceriesLongList: 'Lange Liste', groceriesShort: 'Kurze Liste', groceriesShortTickedOpen: 'Kurze Liste, Abgehakte aufgeklappt', groceriesShortUndo: 'Kurze Liste, entfernt, mit Rückgängig', groceriesEmpty: 'Leere Liste', groceriesTickedOpen: 'Abgehakte aufgeklappt', groceriesAllTicked: 'Alles abgehakt', groceriesInserting: 'Neue Zeile unter einem Artikel', groceriesCrossedOff: 'Abgehakt, noch an Ort und Stelle', groceriesSwipe: 'Artikel wegwischen', groceriesSwipeReady: 'Weit genug zum Entfernen', groceriesUndo: 'Entfernt, mit Rückgängig', grocerySheet: 'Auf die Einkaufsliste', recipeMenu: 'Menü geöffnet', deleteSheet: 'Rezept löschen', unsavedSheet: 'Ungespeicherte Änderungen',
@@ -1098,6 +1099,7 @@ const en: Translations = {
     merged: 'Tags merged',
     deleted: 'Tag deleted',
     undo: 'Undo',
+    holdAction: 'Rename or delete tag',
   },
   groceries: {
     title: 'Grocery list',
@@ -2008,7 +2010,7 @@ const en: Translations = {
       onePhoto: 'One photo', fourPhotos: 'Four photos (full)', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
-      tagsEmpty: 'No tags', tagSheet: 'Changing a tag', tagMerge: 'Merging tags', tagUndo: 'Changed, with Undo',
+      tagsEmpty: 'No tags', tagSheet: 'Changing a tag', tagMerge: 'Merging tags', tagUndo: 'Changed, with Undo', heldTag: 'Tag held',
       notesSheet: 'Writing a note', cookbooksSheet: 'Add to cookbooks', addRecipesSheet: 'Recipes into a cookbook', selecting: 'Several selected', shrunk: 'Title shrunk', deleteCookbooks: 'Deleting cookbooks', sendSheet: 'Send recipe', recipeGone: 'Recipe gone',
       cookbookSome: 'A few recipes', scrolledName: 'Scrolled, name in the line', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
       groceriesList: 'List (empty without recipes)', groceriesTyping: 'Typing an item', groceriesOnList: 'Typing what is on it already', groceriesEditing: 'Editing an item', groceriesLongList: 'Long list', groceriesShort: 'Short list', groceriesShortTickedOpen: 'Short list, ticked items unfolded', groceriesShortUndo: 'Short list, removed, with Undo', groceriesEmpty: 'Empty list', groceriesTickedOpen: 'Ticked items unfolded', groceriesAllTicked: 'Everything ticked off', groceriesInserting: 'A new line under an item', groceriesCrossedOff: 'Crossed off, still in place', groceriesSwipe: 'Swiping an item away', groceriesSwipeReady: 'Far enough to remove', groceriesUndo: 'Removed, with Undo', grocerySheet: 'Add to grocery list', recipeMenu: 'Menu open', deleteSheet: 'Delete recipe', unsavedSheet: 'Unsaved changes',

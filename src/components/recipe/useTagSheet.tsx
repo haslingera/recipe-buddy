@@ -1,0 +1,135 @@
+// A tag's sheet and the toast after it, for every place a tag can be changed from: the Tags page in Settings, holding
+// a filter chip on the overview, holding a tag on a recipe page. The page puts `sheet` in and its own `Toast` with
+// `toast` spread in, wherever its toasts go.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { TagSheet } from '@/components/recipe/TagSheet';
+import { roomTime, SheetPresence } from '@/components/ui';
+import { useLanguage } from '@/i18n';
+import type { TagCount } from '@/lib/tags';
+import { useTagChanges, useTagRecipes, type TagOutcome } from '@/lib/useTags';
+import type { Recipe } from '@/types/recipe';
+import { motion } from '@/theme';
+
+type Options = {
+  /** A recipe whose set the tags are of (a recipe page); else the set the overview shows. */
+  of?: Pick<Recipe, 'collectionId'>;
+  /** After a change and after its undo: what `from` is called now (null: gone), for a page that holds on to a tag. */
+  onRenamed?: (from: string, to: string | null) => void;
+  /** The tag whose sheet is open at first (the atlas), and what its field starts with. */
+  initial?: { tag: string; name?: string };
+  /** The toast after a change, made up (the atlas). */
+  initialOutcome?: TagOutcome;
+};
+
+export type TagSheetState = {
+  /** The tags with their counts, held still while a change is written; null while loading. */
+  tags: TagCount[] | null;
+  /** False in a set the person may only view: no tag opens a sheet. */
+  editable: boolean;
+  /** The tag that just took the place of another (a rename, or its undo), for a list that shows it without arriving. */
+  jump: string | null;
+  /** Opens a tag's sheet (as shown); does nothing for a tag that isn't there or in a set only viewed. */
+  open: (tag: string) => void;
+  sheet: ReactNode;
+  /** For the page's `Toast`: whether it shows, its title and its Undo. */
+  toast: { visible: boolean; title: string; action: { label: string; onPress: () => void } };
+};
+
+export function useTagSheet({ of, onRenamed, initial, initialOutcome }: Options = {}): TagSheetState {
+  const { t } = useLanguage();
+  const { recipes, tags: current, collection, editable, reload } = useTagRecipes({ of });
+  const { change, undo } = useTagChanges(recipes, current);
+  // While a change is written recipe by recipe, what shows the tags stays as it was, then takes the result in one step
+  const [held, setHeld] = useState<TagCount[] | null>(null);
+  const tags = held ?? current;
+  const [jump, setJump] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initial?.tag ?? null);
+  const [outcome, setOutcome] = useState<TagOutcome | null>(initialOutcome ?? null);
+  const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      clearTimeout(hide.current ?? undefined);
+      clearTimeout(settle.current ?? undefined);
+    },
+    [],
+  );
+
+  const opened = open && tags ? tags.find((entry) => entry.tag === open) : undefined;
+
+  /** Writes a change (or an undo) with the tags held, then lets them take it in one step. */
+  async function run<T>(work: () => Promise<T>, arriving: (result: T) => string | null): Promise<T> {
+    setHeld(tags);
+    try {
+      const result = await work();
+      await reload();
+      setJump(arriving(result));
+      clearTimeout(settle.current ?? undefined);
+      settle.current = setTimeout(() => setJump(null), roomTime);
+      return result;
+    } finally {
+      setHeld(null);
+    }
+  }
+
+  async function apply(from: string, to: string | null) {
+    const next = await run(
+      () => change(from, to),
+      (result) => (result?.kind === 'renamed' ? result.to : null),
+    );
+    setOpen(null);
+    // Nothing written (each recipe changed meanwhile, by a sync): what shows the tags shows how things are, and no toast
+    // says otherwise
+    if (!next?.applied.length) return;
+    onRenamed?.(next.from, next.to);
+    setOutcome(next);
+    clearTimeout(hide.current ?? undefined);
+    hide.current = setTimeout(() => setOutcome(null), motion.toast);
+  }
+
+  return {
+    tags,
+    editable,
+    jump,
+    open: (tag) => {
+      if (editable && tags?.some((entry) => entry.tag === tag)) setOpen(tag);
+    },
+    sheet: (
+      <SheetPresence>
+        {opened && tags ? (
+          <TagSheet
+            tag={opened.tag}
+            count={opened.count}
+            tags={tags}
+            others={collection?.others ?? []}
+            initialName={initial?.tag === opened.tag ? initial.name : undefined}
+            onRename={(to) => apply(opened.tag, to)}
+            onDelete={() => apply(opened.tag, null)}
+            onClose={() => setOpen(null)}
+          />
+        ) : null}
+      </SheetPresence>
+    ),
+    toast: {
+      visible: outcome !== null,
+      title: outcome ? t(`tags.${outcome.kind}`) : '',
+      action: {
+        label: t('tags.undo'),
+        onPress: () => {
+          const done = outcome;
+          clearTimeout(hide.current ?? undefined);
+          setOutcome(null);
+          if (!done) return;
+          // Undoing a rename brings the old name back in its place the same way
+          run(
+            () => undo(done),
+            () => (done.kind === 'renamed' ? done.from : null),
+          ).then(() => {
+            if (done.to !== null && done.kind === 'renamed') onRenamed?.(done.to, done.from);
+          });
+        },
+      },
+    },
+  };
+}

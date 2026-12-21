@@ -1,17 +1,14 @@
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { TagSheet } from '@/components/recipe/TagSheet';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { Divider, EmptyState, MediaRow, PageHeader, Presence, roomTime, Screen, SheetPresence, Text, Toast } from '@/components/ui';
+import { Divider, EmptyState, MediaRow, PageHeader, Presence, Screen, Text, Toast } from '@/components/ui';
 import { NoteDrawing } from '@/components/ui/drawings';
 import { TagIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { atlasScene } from '@/lib/atlas/frame';
-import { type TagCount } from '@/lib/tags';
-import { useTagChanges, useTagRecipes, type TagOutcome } from '@/lib/useTags';
-import { colors, motion, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 /**
  * Every tag of the recipes shown (the set the overview shows), A to Z with how many recipes have it. A row opens the
@@ -21,58 +18,11 @@ import { colors, motion, spacing } from '@/theme';
 export default function TagsScreen() {
   const { t, language } = useLanguage();
   const trail = usePageTrail(t('tags.title'));
-  const { recipes, tags: current, collection, editable, reload } = useTagRecipes();
-  const { change, undo } = useTagChanges(recipes, current);
-  // While a change is written recipe by recipe, the list stays as it was, then takes the result in one step
-  const [held, setHeld] = useState<TagCount[] | null>(null);
-  const tags = held ?? current;
-  // A renamed tag takes its new place in A to Z at once, under the closing sheet: no room closes where it was and
-  // none opens where it goes (`Presence swap`, the new row `still`)
-  const [jump, setJump] = useState<string | null>(null);
   // The atlas opens the sheet of "veggie", with another tag's name typed in, or shows the toast after a change
-  const [open, setOpen] = useState<string | null>(() => (atlasScene('tagSheet') || atlasScene('tagMerge') ? 'veggie' : null));
-  const [outcome, setOutcome] = useState<TagOutcome | null>(() =>
-    atlasScene('tagUndo') ? { kind: 'merged', from: 'veggie', to: 'vegetarian', applied: [] } : null,
-  );
-  const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      clearTimeout(hide.current ?? undefined);
-      clearTimeout(settle.current ?? undefined);
-    },
-    [],
-  );
-
-  const opened = open && tags ? tags.find((entry) => entry.tag === open) : undefined;
-
-  /** Writes a change (or an undo) with the list held, then lets the list take it in one step. */
-  async function run<T>(work: () => Promise<T>, arriving: (result: T) => string | null): Promise<T> {
-    setHeld(tags);
-    try {
-      const result = await work();
-      await reload();
-      setJump(arriving(result));
-      clearTimeout(settle.current ?? undefined);
-      settle.current = setTimeout(() => setJump(null), roomTime);
-      return result;
-    } finally {
-      setHeld(null);
-    }
-  }
-
-  async function apply(from: string, to: string | null) {
-    const next = await run(
-      () => change(from, to),
-      (result) => (result?.kind === 'renamed' ? result.to : null),
-    );
-    setOpen(null);
-    // Nothing written (each recipe changed meanwhile, by a sync): the list shows how things are, and no toast says otherwise
-    if (!next?.applied.length) return;
-    setOutcome(next);
-    clearTimeout(hide.current ?? undefined);
-    hide.current = setTimeout(() => setOutcome(null), motion.toast);
-  }
+  const { tags, editable, jump, open, sheet, toast } = useTagSheet({
+    initial: atlasScene('tagSheet') || atlasScene('tagMerge') ? { tag: 'veggie', name: atlasScene('tagMerge') ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined } : undefined,
+    initialOutcome: atlasScene('tagUndo') ? { kind: 'merged', from: 'veggie', to: 'vegetarian', applied: [] } : undefined,
+  });
 
   return (
     <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('tags.title')} />}>
@@ -101,7 +51,7 @@ export default function TagsScreen() {
                                     title={entry.tag}
                                     description={entry.count === 1 ? t('tags.countOne') : t('tags.countMany', { count: entry.count })}
                                     media={<TagIcon size={22} color={colors.muted} />}
-                                    onPress={editable ? () => setOpen(entry.tag) : undefined}
+                                    onPress={editable ? () => open(entry.tag) : undefined}
                                   />
                                 </View>
                                 <Divider tight />
@@ -117,35 +67,8 @@ export default function TagsScreen() {
           ]}
         />
       )}
-      <SheetPresence>
-        {opened && tags ? (
-          <TagSheet
-            tag={opened.tag}
-            count={opened.count}
-            tags={tags}
-            others={collection?.others ?? []}
-            initialName={atlasScene('tagMerge') ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
-            onRename={(to) => apply(opened.tag, to)}
-            onDelete={() => apply(opened.tag, null)}
-            onClose={() => setOpen(null)}
-          />
-        ) : null}
-      </SheetPresence>
-      <Toast
-        visible={outcome !== null}
-        title={outcome ? t(`tags.${outcome.kind}`) : ''}
-        action={{
-          label: t('tags.undo'),
-          onPress: () => {
-            const done = outcome;
-            clearTimeout(hide.current ?? undefined);
-            setOutcome(null);
-            // Undoing a rename brings the old name back in its place the same way
-            if (done) run(() => undo(done), () => (done.kind === 'renamed' ? done.from : null));
-          },
-        }}
-        floating="bar"
-      />
+      {sheet}
+      <Toast {...toast} floating="bar" />
     </Screen>
   );
 }

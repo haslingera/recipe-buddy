@@ -6,6 +6,7 @@ import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import {
   ChoiceChips,
   DockedSearch,
@@ -111,6 +112,22 @@ export default function RecipeListScreen() {
       return () => clearTimeout(timer);
     }, []),
   );
+  // Holding a filter chip opens the tag's sheet; a chosen tag follows its new name (a deleted one stops filtering by
+  // itself, and filters again if Undo brings it back). The atlas holds the first.
+  const tagSheet = useTagSheet({
+    onRenamed: (from, to) => {
+      if (to !== null) setChosenTags((chosen) => (chosen.includes(from) ? [...new Set(chosen.map((tag) => (tag === from ? to : tag)))] : chosen));
+    },
+    initial: atlasScene('heldTag') ? { tag: language === 'de' ? 'vegetarisch' : 'vegetarian' } : undefined,
+  });
+  const holdTag = (tag: string) => (tagSheet.editable ? () => tagSheet.open(tag) : undefined);
+  // One toast at a time where the toasts go: a tag's change, or a link put on the list; the one that showed last keeps
+  // its words while it goes
+  const queuedToastProps = { visible: queuedToast, title: t('queue.savedTitle'), text: t('queue.savedText') };
+  const [lastToast, setLastToast] = useState<'tag' | 'queued'>('queued');
+  const showing = tagSheet.toast.visible ? 'tag' : queuedToast ? 'queued' : lastToast;
+  if (showing !== lastToast) setLastToast(showing);
+  const toast = showing === 'tag' ? tagSheet.toast : queuedToastProps;
   // While selecting, the tab bar holds what can be done with the selected recipes
   const shownIds = shown.map((recipe) => recipe.id);
   const rows = useMemo(
@@ -136,7 +153,7 @@ export default function RecipeListScreen() {
   const [dock, setDock] = useState({ line: 0, chips: 0 });
   const tagFilters = tags.length
     ? {
-        options: tags.map((tag) => ({ key: tag, label: tag })),
+        options: tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag) })),
         selectedKeys: filterTags,
         onSelect: (tag: string) =>
           setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
@@ -198,7 +215,7 @@ export default function RecipeListScreen() {
               <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
                 <ChoiceChips
                   scroll={compact}
-                  options={tags.map((tag) => ({ key: tag, label: tag }))}
+                  options={tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag) }))}
                   selectedKeys={filterTags}
                   onSelect={(tag) =>
                     setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
@@ -257,6 +274,7 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
+      {tagSheet.sheet}
       {docked ? (
         <DockedSearch
           value={query}
@@ -267,11 +285,11 @@ export default function RecipeListScreen() {
           action={{ label: t('list.add'), onPress: addRecipe }}
           filters={tagFilters}
           away={Boolean(selected)}
-          above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
+          above={<Toast {...toast} inBar="row" />}
           onHeight={setDock}
         />
       ) : (
-        <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+        <Toast {...toast} floating="action" />
       )}
       <SheetPresence>
         {choosing && choice ? (
