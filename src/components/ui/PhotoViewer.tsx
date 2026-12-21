@@ -365,7 +365,7 @@ function createViewer(start: number, startWidth: number, still: boolean) {
 }
 
 /**
- * A photo the person added, large: it fades in over the page on a dark, see-through layer, with its caption and the close button in a
+ * A photo the person added, large: it fades in on the page's light frame, with its caption and the close button in a
  * row at the top and, for the pages of a photo import, their tiles centred under it to go between them (and previous and
  * next beside it from 640px). Double-tap (a click with a mouse) zooms to 2.5× at that point and back, pinching (Ctrl and
  * the wheel) zooms up to 4×, a drag looks around while zoomed; swiping sideways changes the page; pulling down, a tap
@@ -481,8 +481,8 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={viewer.dismiss}>
-      {/* Light icons over the dark layer while it is open; the app's dark ones come back as it goes */}
-      <StatusBar style="light" />
+      {/* Dark icons over the light frame: a Modal is a window of its own on Android */}
+      <StatusBar style="dark" />
       <Animated.View style={[styles.window, { opacity: open }]} accessibilityViewIsModal>
         <Animated.View style={[styles.backdrop, { opacity: backdrop }]} />
         <Animated.View style={[styles.track, { transform: [{ translateX: pager }] }]} pointerEvents="none">
@@ -520,13 +520,12 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
         <View ref={surface} style={[StyleSheet.absoluteFill, Platform.OS === 'web' && webSurface]} {...viewer.handlers} />
         {/* First, so the keyboard starts on it (the web's dialog focuses its first button) */}
         <Animated.View style={[styles.button, { left: shown.close.x, top: shown.close.y, opacity: closeOpacity }]}>
-          <IconButton ref={close} inverse icon={XIcon} label={closeLabel} onPress={viewer.dismiss} />
+          <IconButton ref={close} icon={XIcon} label={closeLabel} onPress={viewer.dismiss} />
         </Animated.View>
 
         <Animated.View pointerEvents="none" style={[styles.caption, { left: shown.caption.x, top: shown.caption.y, width: shown.caption.width, opacity: chromeOpacity }]}>
           <Text
             variant="subheading"
-            color={colors.onAccent}
             numberOfLines={2}
             onLayout={(event) => setCaptionHeight(Math.round(event.nativeEvent.layout.height))}
           >
@@ -552,12 +551,12 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
         ) : null}
         {pages && !shown.compact && index > 0 ? (
           <Animated.View pointerEvents={zoomed ? 'none' : 'box-none'} style={[styles.button, { left: shown.photo.x - spacing.xl - controlHeight, top: arrowTop, opacity: chromeOpacity }]}>
-            <IconButton inverse icon={CaretLeftIcon} label={previousLabel} onPress={() => viewer.goTo(index - 1)} />
+            <IconButton icon={CaretLeftIcon} label={previousLabel} onPress={() => viewer.goTo(index - 1)} />
           </Animated.View>
         ) : null}
         {pages && !shown.compact && index < photos.length - 1 ? (
           <Animated.View pointerEvents={zoomed ? 'none' : 'box-none'} style={[styles.button, { left: shown.photo.x + shown.photo.width + spacing.xl, top: arrowTop, opacity: chromeOpacity }]}>
-            <IconButton inverse icon={CaretRightIcon} label={nextLabel} onPress={() => viewer.goTo(index + 1)} />
+            <IconButton icon={CaretRightIcon} label={nextLabel} onPress={() => viewer.goTo(index + 1)} />
           </Animated.View>
         ) : null}
       </Animated.View>
@@ -570,17 +569,17 @@ const webSurface = { touchAction: 'none' } as ViewStyle;
 
 const styles = StyleSheet.create({
   window: { flex: 1 },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.viewerScrim },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.frame },
   track: { ...StyleSheet.absoluteFill },
   slide: { position: 'absolute', top: 0 },
   photo: { position: 'absolute', borderRadius: radius.medium, ...shadow.raised },
-  // A photo still loading: a soft light shape on the dark layer (the page's light grey would glare)
-  loading: { backgroundColor: colors.onAccentWash },
+  // A photo still loading: the track's grey in its shape
+  loading: { backgroundColor: colors.track },
   clip: { ...StyleSheet.absoluteFill, borderRadius: radius.medium, overflow: 'hidden' },
   caption: { position: 'absolute' },
   strip: { position: 'absolute', flexDirection: 'row', gap: spacing.s },
   tile: { width: tileWidth, height: tileHeight, borderRadius: radius.small, overflow: 'hidden' },
-  // The page shown: white, as blueberry (the selection's colour) disappears on the dark layer
-  tileShown: { ...StyleSheet.absoluteFill, borderRadius: radius.small, borderWidth: 2, borderColor: colors.onAccent },
+  // The page shown: blueberry, the selection's colour
+  tileShown: { ...StyleSheet.absoluteFill, borderRadius: radius.small, borderWidth: 2, borderColor: colors.green },
   button: { position: 'absolute' },
 });

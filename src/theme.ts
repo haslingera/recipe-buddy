@@ -63,8 +63,6 @@ export const colors = {
   accentWashActive: 'rgba(90, 113, 108, 0.24)',
   // Dims the page behind a sheet
   scrim: 'rgba(31, 35, 34, 0.4)',
-  // Under a photo opened large (`PhotoViewer`): the scrim's colour, darker, the page still faintly there
-  viewerScrim: 'rgba(31, 35, 34, 0.92)',
 };
 
 /** Loaded once in the root layout. The keys are the names used as fontFamily. */
