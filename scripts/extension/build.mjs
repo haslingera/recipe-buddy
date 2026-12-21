@@ -55,6 +55,8 @@ try {
       (names) => Object.fromEntries(names.map((name) => [name, document.querySelector(`[data-testid="extension-popup:${name}"]`).innerHTML])),
       states,
     );
+    // The line in place of the switch once pages are marked, the same in every state
+    popups[language].marked = await page.evaluate(() => document.querySelector('[data-testid="extension-popup:marked"] [data-testid="popup:marked"]').outerHTML);
     const css = await page.evaluate(() => {
       const found = { rules: [], fonts: [] };
       for (const sheet of document.styleSheets) {
@@ -95,7 +97,7 @@ try {
   }
   const faces = fonts.map(([family]) => `@font-face { font-family: ${family}; src: url(fonts/${family}.ttf); }`);
   writeFileSync(join(draft, 'popup.css'), `${[...faces, ...kept, ownCss()].join('\n')}\n`);
-  const templates = languages.flatMap((language) => states.map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
+  const templates = languages.flatMap((language) => [...states, 'marked'].map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
   writeFileSync(
     join(draft, 'popup.html'),
     `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>RecipeBuddy</title>\n<link rel="stylesheet" href="popup.css">\n<script type="module" src="extension/src/popup.js"></script>\n</head>\n<body>\n<div id="root"></div>\n<div id="status" role="status"></div>\n${templates.join('\n')}\n</body>\n</html>\n`,
@@ -173,7 +175,7 @@ function ownCss() {
   return `html, body { margin: 0; background: ${colors.frame}; }
 #root { display: flex; width: 336px; min-height: 60px; }
 #status { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#root button, #root [role="switch"] { user-select: none; }
+#root button, #root [role="switch"], #root [role="button"] { user-select: none; }
 [data-testid="popup:save"] button:enabled:hover { background-color: ${colors.accentHover}; }
 [data-testid="popup:save"] button:enabled:active { background-color: ${colors.accentPressed}; }
 [data-testid="popup:toggle"] [role="switch"] > :first-child { background-color: ${colors.borderStrong} !important; transition: background-color ${motion.snap}ms ease-in-out; }

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Divider, EmptyState, IconFacts, Photo, Skeleton, Text, Toggle } from '@/components/ui';
+import { Button, Card, Divider, EmptyState, IconFacts, Photo, Skeleton, Text, TextLink, Toggle } from '@/components/ui';
 import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { ClockIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
@@ -26,6 +26,8 @@ const nothing = () => {};
  * The browser extension's popup (docs/features/browser-extension.md), out of the kit. The app never shows it: the
  * extension's build opens /dev/extension and copies each state's markup into the extension, whose script fills in the
  * recipe through the `popup:` test ids. The recipe here only stands in for it.
+ `marking`: "Mark pages with a
+ * recipe" is on; it is set once, so the switch then makes room for one quiet line.
  */
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
   const { t, language } = useLanguage();
@@ -94,12 +96,20 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
         {state !== 'blocked' ? (
           <>
             <Divider tight />
-            <View style={styles.option}>
-              <View testID="popup:toggle">
-                <Toggle size="small" label={t('extension.mark')} value={marking} onChange={nothing} />
+            {marking ? (
+              <View testID="popup:marked">
+                <Text variant="hint" style={styles.center}>
+                  {t('extension.marked')} <TextLink label={t('extension.markedOff')} onPress={nothing} />
+                </Text>
               </View>
-              <Text variant="hint">{t('extension.markHint')}</Text>
-            </View>
+            ) : (
+              <View testID="popup:option" style={styles.option}>
+                <View testID="popup:toggle">
+                  <Toggle size="small" label={t('extension.mark')} value={false} onChange={nothing} />
+                </View>
+                <Text variant="hint">{t('extension.markHint')}</Text>
+              </View>
+            )}
           </>
         ) : null}
       </View>

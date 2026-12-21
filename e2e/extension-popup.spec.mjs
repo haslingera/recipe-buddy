@@ -154,6 +154,27 @@ test('the switch keeps what it was turned to when the page has been read', async
   await expect(popup.getByRole('switch')).toBeFocused();
 });
 
+test('once pages are marked, one quiet line stands in for the switch, and can turn it off', async () => {
+  const page = await context.newPage();
+  await page.goto(`${site}/shakshuka`);
+  const popup = await context.newPage();
+  await popup.addInitScript((url) => {
+    const { tabs, permissions } = globalThis.chrome ?? {};
+    if (!tabs) return;
+    const query = tabs.query.bind(tabs);
+    tabs.query = async () => (await query({})).filter((tab) => tab.url === url);
+    permissions.contains = async () => true;
+    permissions.remove = async () => (globalThis.givenBack = true);
+  }, `${site}/shakshuka`);
+  await popup.goto(popupUrl);
+  await expect(popup.getByText('The hat turns yellow on pages with a recipe.')).toBeVisible();
+  await expect(popup.getByRole('switch')).toHaveCount(0);
+  await popup.getByRole('button', { name: 'Turn it off' }).click();
+  await expect(popup.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+  await expect(popup.getByRole('button', { name: 'Turn it off' })).toHaveCount(0);
+  expect(await popup.evaluate(() => globalThis.givenBack)).toBe(true);
+});
+
 test('while pages are marked, the hat fills only on one with a recipe', async () => {
   // The test's copy may read the made-up site, which stands in for the permission the switch asks for
   const worker = context.serviceWorkers()[0];

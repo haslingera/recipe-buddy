@@ -29,7 +29,8 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   It goes to the app only when Save is pressed. A post on Instagram or TikTok is read like any page then: the server uses
   the page sent along rather than its own way to a caption (`docs/features/import.md`).
 - **"Mark pages with a recipe"** is Chrome's permission for all sites, asked for when it is turned on and given back when
-  it is turned off; there is no setting beside it. The service worker (`background.ts`) then looks for recipe data on each
+  it is turned off; there is no setting beside it. It is set once, so while it is on the popup has one quiet line with
+  "Turn it off" in place of the switch (from the next time it opens). The service worker (`background.ts`) then looks for recipe data on each
   page that loads, with the popup's own reader so the two never disagree, and once more two seconds later for sites that
   add it with JavaScript. It fills the hat on the tab's icon with honey. Nothing it sees is kept or sent.
 - The icons (`extension/icons`) are drawn by `npm run icons`: the app's icon as the favicon has it, and the hat's lines

@@ -31,33 +31,74 @@ function write(name: string, text: string) {
 /** Whether pages are marked, as the switch shows it: it can be turned while the page is still being read. */
 let marking = false;
 
+/** Already on when the popup opened: it is set once, so a quiet line that can turn it off stands in for the switch. */
+let quiet = false;
+
 function show(state: State) {
-  const template = document.getElementById(`${language}:${state}`) as HTMLTemplateElement;
-  const inSwitch = Boolean(part('toggle')?.contains(document.activeElement));
-  root.replaceChildren(template.content.cloneNode(true));
+  const focused = ['toggle', 'marked'].find((name) => part(name)?.contains(document.activeElement));
+  root.replaceChildren(copyOf(state));
   root.dataset.state = state;
-  const control = part('toggle')?.firstElementChild as HTMLElement | undefined;
+  const option = part('option');
+  if (!option) return;
+  if (quiet) {
+    option.replaceWith(copyOf('marked'));
+    const link = part('marked')?.querySelector<HTMLElement>('[role="button"]');
+    if (link) onPress(link, () => void turnOff(option));
+    if (focused) link?.focus();
+    return;
+  }
+  readySwitch();
+  if (focused) switchControl()?.focus();
+}
+
+function copyOf(name: State | 'marked') {
+  return (document.getElementById(`${language}:${name}`) as HTMLTemplateElement).content.cloneNode(true);
+}
+
+const switchControl = () => part('toggle')?.firstElementChild as HTMLElement | null | undefined;
+
+function readySwitch() {
+  const control = switchControl();
   if (!control) return;
   setMarking(marking);
-  if (inSwitch) control.focus();
   const hint = part('toggle')?.nextElementSibling;
   if (hint) {
     hint.id = 'mark-hint';
     control.setAttribute('aria-describedby', hint.id);
   }
-  const turn = async () => {
+  onPress(control, async () => {
     const on = !marking;
     setMarking(on);
     // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
     const done = await (on ? chrome.permissions.request(everySite) : chrome.permissions.remove(everySite)).catch(() => false);
     if (!done) setMarking(!on, true);
-  };
-  control.addEventListener('click', () => void turn());
+  });
+}
+
+/** "Turn it off": the switch takes the line's place, its room opening at the bottom of the popup. */
+async function turnOff(option: HTMLElement) {
+  if (!(await chrome.permissions.remove(everySite).catch(() => false))) return;
+  quiet = false;
+  marking = false;
+  const line = part('marked');
+  if (!line) return;
+  const from = line.offsetHeight;
+  line.replaceWith(option);
+  readySwitch();
+  switchControl()?.focus();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  option.style.overflow = 'hidden';
+  const opening = option.animate([{ height: `${from}px` }, { height: `${option.offsetHeight}px` }], { duration: fade, easing: 'ease-in-out' });
+  opening.onfinish = () => option.style.removeProperty('overflow');
+}
+
+/** A click, or Space or Enter; held down, a key presses once. */
+function onPress(control: HTMLElement, press: () => void) {
+  control.addEventListener('click', press);
   control.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    // Held down, it turns once
-    if (!event.repeat) void turn();
+    if (!event.repeat) press();
   });
 }
 
@@ -138,6 +179,7 @@ function saveWith(page: ReadPage) {
 
 async function start() {
   marking = await chrome.permissions.contains(everySite);
+  quiet = marking;
   const reading = setTimeout(() => show('reading'), busyDelay);
   let page: ReadPage | null = null;
   try {
