@@ -48,7 +48,7 @@ test.beforeAll(async ({ baseURL }, info) => {
   const base = baseURL;
   await promisify(execFile)('node', ['--no-warnings', 'scripts/extension/build.mjs', '--base', base, '--app', base, '--out', folder]);
   const manifest = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
-  expect(manifest.permissions).toEqual(['activeTab', 'scripting']);
+  expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'contextMenus']);
   expect(manifest.host_permissions).toBeUndefined();
   writeFileSync(join(folder, 'manifest.json'), JSON.stringify({ ...manifest, host_permissions: [`${site}/*`] }));
 
@@ -93,7 +93,7 @@ test('a page with a recipe: the popup shows it, and Save opens it in the review 
   await expect(popup.getByTestId('popup:facts')).toHaveText('10 min prep, 1 h 25 min cooking');
   // The page has no picture: the card has no room for one
   await expect(popup.getByTestId('popup:photo')).toHaveCount(0);
-  await expect(popup.getByRole('switch', { name: 'Mark pages with a recipe' })).toHaveAttribute('aria-checked', 'false');
+  await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
 
   const opened = context.waitForEvent('page');
   await popup.getByRole('button', { name: 'Save to RecipeBuddy' }).click();
@@ -112,7 +112,7 @@ test('a page without recipe data can still be read', async () => {
 test('what is read: a page inside a form, nothing typed, and the recipe of a heavy page', async () => {
   const read = async (path) => {
     const popup = await openPopup(path);
-    await expect(popup.getByRole('switch')).toBeVisible();
+    await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
     return popup.evaluate(async () => {
       // By a name the linter doesn't look for: it is in the built extension
       const reader = '/extension/src/readPage.js';
@@ -130,7 +130,7 @@ test('what is read: a page inside a form, nothing typed, and the recipe of a hea
   await expect(popup.getByTestId('popup:photo').locator('img')).toHaveAttribute('src', `${site}/dish.svg`);
 });
 
-test('the switch keeps what it was turned to when the page has been read', async () => {
+test('turned on while the page is still read: the offer goes and stays away', async () => {
   const page = await context.newPage();
   await page.goto(`${site}/shakshuka`);
   const popup = await context.newPage();
@@ -147,35 +147,22 @@ test('the switch keeps what it was turned to when the page has been read', async
   }, `${site}/shakshuka`);
   await popup.goto(popupUrl);
   await expect(popup.getByRole('button', { name: 'Reading the page' })).toBeDisabled();
-  await popup.getByRole('switch').press('Space');
+  await popup.getByRole('button', { name: 'Turn it on' }).press('Enter');
+  await expect(popup.getByTestId('popup:offer')).toHaveCount(0);
   await popup.evaluate(() => globalThis.finishReading());
   await expect(popup.getByText('Members-only shakshuka').first()).toBeVisible();
-  await expect(popup.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
-  await expect(popup.getByRole('switch')).toBeFocused();
+  await expect(popup.getByTestId('popup:offer')).toHaveCount(0);
 });
 
-test('once pages are marked, one quiet line stands in for the switch, and can turn it off', async () => {
-  const page = await context.newPage();
-  await page.goto(`${site}/shakshuka`);
-  const popup = await context.newPage();
-  await popup.addInitScript((url) => {
-    const { tabs, permissions } = globalThis.chrome ?? {};
-    if (!tabs) return;
-    const query = tabs.query.bind(tabs);
-    tabs.query = async () => (await query({})).filter((tab) => tab.url === url);
-    permissions.contains = async () => true;
-    permissions.remove = async () => (globalThis.givenBack = true);
-  }, `${site}/shakshuka`);
-  await popup.goto(popupUrl);
-  await expect(popup.getByText('The hat marks recipes until you turn it off.')).toBeVisible();
-  await expect(popup.getByRole('switch')).toHaveCount(0);
-  await popup.getByRole('button', { name: 'turn it off' }).click();
-  await expect(popup.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
-  await expect(popup.getByRole('button', { name: 'turn it off' })).toHaveCount(0);
-  expect(await popup.evaluate(() => globalThis.givenBack)).toBe(true);
+test("Chrome's no leaves the offer where it was", async () => {
+  const popup = await openPopup('/shakshuka');
+  await popup.evaluate(() => (globalThis.chrome.permissions.request = async () => false));
+  await popup.getByRole('button', { name: 'Turn it on' }).click();
+  await popup.waitForTimeout(400);
+  await expect(popup.getByRole('button', { name: 'Turn it on' })).toBeVisible();
 });
 
-test('while pages are marked, the hat fills only on one with a recipe', async () => {
+test('while pages are marked, the hat fills only on one with a recipe, and the popup offers it no more', async () => {
   // The test's copy may read the made-up site, which stands in for the permission the switch asks for
   const worker = context.serviceWorkers()[0];
   await worker.evaluate(() => {
@@ -197,4 +184,11 @@ test('while pages are marked, the hat fills only on one with a recipe', async ()
   await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-outline-16.png');
   await page.goto(`${site}/late`);
   await expect.poll(() => worker.evaluate(() => globalThis.icons.at(-1))).toBe('/icons/icon-16.png');
+  const popup = await context.newPage();
+  await popup.addInitScript(() => {
+    if (globalThis.chrome?.permissions) globalThis.chrome.permissions.contains = async () => true;
+  });
+  await popup.goto(popupUrl);
+  await expect(popup.locator('#root')).toHaveAttribute('data-state', /./);
+  await expect(popup.getByTestId('popup:offer')).toHaveCount(0);
 });

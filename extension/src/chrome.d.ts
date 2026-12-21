@@ -23,8 +23,15 @@ declare namespace chrome {
   const action: {
     setIcon: (options: { tabId?: number; path: Record<string, string> }) => Promise<void>;
   };
-  const i18n: { getUILanguage: () => string };
+  const i18n: { getUILanguage: () => string; getMessage: (name: string) => string };
+  const contextMenus: {
+    create: (entry: { id: string; title: string; contexts: string[]; visible: boolean }) => void;
+    update: (id: string, change: { visible: boolean }) => Promise<void>;
+    removeAll: (done: () => void) => void;
+    onClicked: Event<(info: { menuItemId: string | number }) => void>;
+  };
   const runtime: {
+    onInstalled: Event<() => void>;
     onMessageExternal: Event<(message: unknown, sender: unknown, reply: (answer: unknown) => void) => void>;
   };
 }

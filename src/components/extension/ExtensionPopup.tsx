@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Divider, EmptyState, IconFacts, Photo, Skeleton, Text, TextLink, Toggle } from '@/components/ui';
+import { Button, Card, Divider, EmptyState, IconFacts, Photo, Skeleton, Text, TextLink } from '@/components/ui';
 import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { ClockIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { formatMinutes } from '@/lib/format';
-import { colors, labelGap, radius, spacing, textStyles } from '@/theme';
+import { colors, radius, spacing, textStyles } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
@@ -21,19 +21,16 @@ const readingHeight = (timeLines: number) =>
   textStyles.cardTitle.lineHeight + textStyles.hint.lineHeight + timeLines * textStyles.body.lineHeight + 2 * spacing.xs;
 
 const nothing = () => {};
-// Stands in for the link in the sentence, where it is split
-const linkMarker = '\u0000';
 
 /**
  * The browser extension's popup (docs/features/browser-extension.md), out of the kit. The app never shows it: the
  * extension's build opens /dev/extension and copies each state's markup into the extension, whose script fills in the
  * recipe through the `popup:` test ids. The recipe here only stands in for it.
- `marking`: "Mark pages with a
- * recipe" is on; it is set once, so the switch then makes room for one quiet line.
+ `marking`: the icon already
+ * tells of pages with a recipe; that is turned on once, so the popup then no longer offers it.
  */
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
   const { t, language } = useLanguage();
-  const [beforeLink, afterLink] = t('extension.marked', { link: linkMarker }).split(linkMarker);
   return (
     <View style={styles.frame}>
       <View style={styles.popup}>
@@ -96,26 +93,13 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
           </View>
         ) : null}
         {state === 'blocked' ? <EmptyState drawing={SpillDrawing} title={t('extension.blockedTitle')} text={t('extension.blockedText')} /> : null}
-        {state !== 'blocked' ? (
-          <>
+        {state !== 'blocked' && !marking ? (
+          <View testID="popup:offer" style={styles.offer}>
             <Divider tight />
-            {marking ? (
-              <View testID="popup:marked">
-                <Text variant="hint">
-                  {beforeLink}
-                  <TextLink label={t('extension.markedOff')} onPress={nothing} />
-                  {afterLink}
-                </Text>
-              </View>
-            ) : (
-              <View testID="popup:option" style={styles.option}>
-                <View testID="popup:toggle">
-                  <Toggle size="small" label={t('extension.mark')} value={false} onChange={nothing} />
-                </View>
-                <Text variant="hint">{t('extension.markHint')}</Text>
-              </View>
-            )}
-          </>
+            <Text variant="hint" style={styles.center}>
+              {t('extension.offer')} <TextLink label={t('extension.offerAction')} onPress={nothing} />
+            </Text>
+          </View>
         ) : null}
       </View>
     </View>
@@ -130,6 +114,5 @@ const styles = StyleSheet.create({
   photo: { height: photoHeight },
   action: { gap: spacing.s },
   center: { textAlign: 'center' },
-  // Room for the switch's focus ring above the words under it
-  option: { gap: labelGap },
+  offer: { gap: spacing.m },
 });

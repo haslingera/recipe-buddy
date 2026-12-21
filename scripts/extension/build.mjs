@@ -55,8 +55,6 @@ try {
       (names) => Object.fromEntries(names.map((name) => [name, document.querySelector(`[data-testid="extension-popup:${name}"]`).innerHTML])),
       states,
     );
-    // The line in place of the switch once pages are marked, the same in every state
-    popups[language].marked = await page.evaluate(() => document.querySelector('[data-testid="extension-popup:marked"] [data-testid="popup:marked"]').outerHTML);
     const css = await page.evaluate(() => {
       const found = { rules: [], fonts: [] };
       for (const sheet of document.styleSheets) {
@@ -97,7 +95,7 @@ try {
   }
   const faces = fonts.map(([family]) => `@font-face { font-family: ${family}; src: url(fonts/${family}.ttf); }`);
   writeFileSync(join(draft, 'popup.css'), `${[...faces, ...kept, ownCss()].join('\n')}\n`);
-  const templates = languages.flatMap((language) => [...states, 'marked'].map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
+  const templates = languages.flatMap((language) => states.map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
   writeFileSync(
     join(draft, 'popup.html'),
     `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>RecipeBuddy</title>\n<link rel="stylesheet" href="popup.css">\n<script type="module" src="extension/src/popup.js"></script>\n</head>\n<body>\n<div id="root"></div>\n<div id="status" role="status"></div>\n${templates.join('\n')}\n</body>\n</html>\n`,
@@ -130,8 +128,8 @@ script(join(root, 'extension/src/background.ts'));
 cpSync(join(root, 'extension/icons'), join(draft, 'icons'), { recursive: true });
 for (const language of languages) {
   mkdirSync(join(draft, '_locales', language), { recursive: true });
-  const { description, save } = translations[language].extension;
-  writeFileSync(join(draft, '_locales', language, 'messages.json'), json({ description: { message: description }, action: { message: save } }));
+  const { description, save, stop } = translations[language].extension;
+  writeFileSync(join(draft, '_locales', language, 'messages.json'), json({ description: { message: description }, action: { message: save }, stop: { message: stop } }));
 }
 const icons = Object.fromEntries([16, 32, 48, 128].map((size) => [size, `icons/icon-${size}.png`]));
 writeFileSync(
@@ -146,8 +144,8 @@ writeFileSync(
     icons,
     action: { default_title: '__MSG_action__', default_popup: 'popup.html', default_icon: { 16: 'icons/icon-outline-16.png', 32: 'icons/icon-outline-32.png' } },
     background: { service_worker: 'extension/src/background.js', type: 'module' },
-    // The page in front, and only once the icon is pressed; all pages only if "Mark pages with a recipe" is turned on
-    permissions: ['activeTab', 'scripting'],
+    // The page in front, and only once the icon is pressed; all pages only once the popup's "Turn it on" is pressed
+    permissions: ['activeTab', 'scripting', 'contextMenus'],
     optional_host_permissions: ['<all_urls>'],
     externally_connectable: { matches: [`${app}/*`] },
   }),
@@ -170,23 +168,14 @@ function built() {
   return `export const appUrl = ${JSON.stringify(app)};\nexport const texts = ${JSON.stringify(texts, null, 2)};\n`;
 }
 
-/** What the app does with its own script: hover and pressed, the switch, the photo's fade, the lines' breath. */
+/** What the app does with its own script: hover and pressed, the photo's fade, the lines' breath. */
 function ownCss() {
   return `html, body { margin: 0; background: ${colors.frame}; }
 #root { display: flex; width: 336px; min-height: 60px; }
 #status { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#root button, #root [role="switch"], #root [role="button"] { user-select: none; }
+#root button, #root [role="button"] { user-select: none; }
 [data-testid="popup:save"] button:enabled:hover { background-color: ${colors.accentHover}; }
 [data-testid="popup:save"] button:enabled:active { background-color: ${colors.accentPressed}; }
-[data-testid="popup:toggle"] [role="switch"] > :first-child { background-color: ${colors.borderStrong} !important; transition: background-color ${motion.snap}ms ease-in-out; }
-[data-testid="popup:toggle"] [role="switch"]:hover > :first-child { background-color: ${colors.borderStrongHover} !important; }
-[data-testid="popup:toggle"] [role="switch"]:active > :first-child { background-color: ${colors.borderStrongPressed} !important; }
-[data-testid="popup:toggle"] [aria-checked="true"] > :first-child { background-color: ${colors.green} !important; }
-[data-testid="popup:toggle"] [aria-checked="true"]:hover > :first-child { background-color: ${colors.greenHover} !important; }
-[data-testid="popup:toggle"] [aria-checked="true"]:active > :first-child { background-color: ${colors.greenPressed} !important; }
-[data-testid="popup:toggle"] [role="switch"] > :first-child > :first-child { transition: transform ${motion.snap}ms ease-in-out; }
-[data-testid="popup:toggle"] [aria-checked="true"] > :first-child > :first-child { transform: translateX(18px) !important; }
-[data-testid="popup:toggle"] [data-refused] * { transition-duration: ${motion.back}ms !important; }
 [data-testid="popup:photo"] { overflow: hidden; transition: height ${motion.base}ms ease-in-out; }
 [data-testid="popup:photo"].gone { height: 0; }
 [data-testid="popup:photo"] img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity linear; }

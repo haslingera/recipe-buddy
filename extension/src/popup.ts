@@ -28,87 +28,45 @@ function write(name: string, text: string) {
   if (target) target.textContent = text;
 }
 
-/** Whether pages are marked, as the switch shows it: it can be turned while the page is still being read. */
+/** Whether the icon already tells of pages with a recipe: turned on once, and then the popup no longer offers it. */
 let marking = false;
 
-/** Already on when the popup opened: it is set once, so a quiet line that can turn it off stands in for the switch. */
-let quiet = false;
-
 function show(state: State) {
-  const focused = ['toggle', 'marked'].find((name) => part(name)?.contains(document.activeElement));
-  root.replaceChildren(copyOf(state));
+  const focused = part('offer')?.contains(document.activeElement);
+  root.replaceChildren((document.getElementById(`${language}:${state}`) as HTMLTemplateElement).content.cloneNode(true));
   root.dataset.state = state;
-  const option = part('option');
-  if (!option) return;
-  if (quiet) {
-    option.replaceWith(copyOf('marked'));
-    const link = part('marked')?.querySelector<HTMLElement>('[role="button"]');
-    if (link) onPress(link, () => void turnOff(option));
-    if (focused) link?.focus();
+  const offer = part('offer');
+  if (marking) {
+    offer?.remove();
     return;
   }
-  readySwitch();
-  if (focused) switchControl()?.focus();
-}
-
-function copyOf(name: State | 'marked') {
-  return (document.getElementById(`${language}:${name}`) as HTMLTemplateElement).content.cloneNode(true);
-}
-
-const switchControl = () => part('toggle')?.firstElementChild as HTMLElement | null | undefined;
-
-function readySwitch() {
-  const control = switchControl();
-  if (!control) return;
-  setMarking(marking);
-  const hint = part('toggle')?.nextElementSibling;
-  if (hint) {
-    hint.id = 'mark-hint';
-    control.setAttribute('aria-describedby', hint.id);
-  }
-  onPress(control, async () => {
-    const on = !marking;
-    setMarking(on);
-    // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
-    const done = await (on ? chrome.permissions.request(everySite) : chrome.permissions.remove(everySite)).catch(() => false);
-    if (!done) setMarking(!on, true);
-  });
-}
-
-/** "Turn it off": the switch takes the line's place, its room opening at the bottom of the popup. */
-async function turnOff(option: HTMLElement) {
-  if (!(await chrome.permissions.remove(everySite).catch(() => false))) return;
-  quiet = false;
-  marking = false;
-  const line = part('marked');
-  if (!line) return;
-  const from = line.offsetHeight;
-  line.replaceWith(option);
-  readySwitch();
-  switchControl()?.focus();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  option.style.overflow = 'hidden';
-  const opening = option.animate([{ height: `${from}px` }, { height: `${option.offsetHeight}px` }], { duration: fade, easing: 'ease-in-out' });
-  opening.onfinish = () => option.style.removeProperty('overflow');
-}
-
-/** A click, or Space or Enter; held down, a key presses once. */
-function onPress(control: HTMLElement, press: () => void) {
-  control.addEventListener('click', press);
-  control.addEventListener('keydown', (event) => {
+  const link = offer?.querySelector<HTMLElement>('[role="button"]');
+  link?.addEventListener('click', () => void turnOn());
+  link?.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    if (!event.repeat) press();
+    // Held down, it presses once
+    if (!event.repeat) void turnOn();
   });
+  if (focused) link?.focus();
 }
 
-/** On the switch that is up now: another state may have taken the place of the one it was pressed in. */
-function setMarking(on: boolean, refused = false) {
-  marking = on;
-  const control = part('toggle')?.firstElementChild;
-  // Going back after a refusal is a little slower (`motion.back`)
-  control?.toggleAttribute('data-refused', refused);
-  control?.setAttribute('aria-checked', String(on));
+/** "Turn it on" is Chrome's permission for all sites. Turning it off again is in the icon's own menu (background.ts). */
+async function turnOn() {
+  // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
+  if (!(await chrome.permissions.request(everySite).catch(() => false))) return;
+  marking = true;
+  const offer = part('offer');
+  if (!offer) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    offer.remove();
+    return;
+  }
+  // Its room closes, with the gap above it
+  offer.style.overflow = 'hidden';
+  const gap = getComputedStyle(offer.parentElement as HTMLElement).rowGap;
+  const closing = offer.animate([{ height: `${offer.offsetHeight}px`, marginTop: '0px' }, { height: '0px', marginTop: `-${gap}` }], { duration: fade, easing: 'ease-in-out', fill: 'forwards' });
+  closing.onfinish = () => offer.remove();
 }
 
 /** Read out by screen readers, which don't notice that the popup has changed. */
@@ -179,7 +137,6 @@ function saveWith(page: ReadPage) {
 
 async function start() {
   marking = await chrome.permissions.contains(everySite);
-  quiet = marking;
   const reading = setTimeout(() => show('reading'), busyDelay);
   let page: ReadPage | null = null;
   try {
