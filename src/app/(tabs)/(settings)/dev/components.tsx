@@ -10,6 +10,7 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
+import { TagSheet } from '@/components/recipe/TagSheet';
 import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
@@ -108,7 +109,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -788,6 +789,9 @@ function Catalog() {
         <Specimen name="TagField (tags as chips; Enter or a comma adds one, Backspace takes the last one back; suggestions under it)">
           <TagFieldCatalog />
         </Specimen>
+        <Specimen name="TagSheet (one tag on every recipe: a new name renames it, another tag's name merges them, with a note under the field; Delete takes it off) · MediaRow with TagIcon (a row of the Tags page)">
+          <TagSheetCatalog />
+        </Specimen>
         <Specimen name="TextField marked mark · FilledMark · FormSection mark (filled in by RecipeBuddy, to check)">
           <>
             <TextField label={t('form.description')} multiline marked mark={t('fill.filledIn')} defaultValue={t('catalog.sampleStep')} />
@@ -1170,6 +1174,31 @@ function TagFieldCatalog() {
       removeLabel={(tag) => t('form.removeTag', { tag })}
       note={t('form.tagsNote')}
     />
+  );
+}
+
+/** A row of the Tags page that opens the tag's sheet; try typing "vegetarian" to see the merge. */
+function TagSheetCatalog() {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const counts = [
+    { tag: 'vegetarian', count: 2 },
+    { tag: 'veggie', count: 1 },
+  ];
+  return (
+    <>
+      <MediaRow
+        title="veggie"
+        description={t('tags.countOne')}
+        media={<TagIcon size={22} color={colors.muted} />}
+        onPress={() => setOpen(true)}
+      />
+      <SheetPresence>
+        {open ? (
+          <TagSheet tag="veggie" count={1} tags={counts} others={[]} onRename={() => setOpen(false)} onDelete={() => setOpen(false)} onClose={() => setOpen(false)} />
+        ) : null}
+      </SheetPresence>
+    </>
   );
 }
 

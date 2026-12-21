@@ -1,0 +1,98 @@
+// The tags of the recipes shown, and changing one on all of them (the Tags page, and the sheet a held tag opens).
+// The pure part, which recipe gets which tags, is `changeTag` in `src/lib/tags.ts`.
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { useRecipeRepository } from '@/db';
+import { useLanguage } from '@/i18n';
+import { canEdit, homeCollection, useCollections, type Collection } from '@/lib/collections';
+import { changeTag, cleanTag, revertTagChanges, tagCounts, type AppliedTagChange, type TagChange, type TagCount } from '@/lib/tags';
+import { useShownRecipes } from '@/lib/useTranslations';
+import type { Recipe } from '@/types/recipe';
+
+type TagRecipes = {
+  /** The recipes of the set shown, as stored; null while loading. */
+  recipes: Recipe[] | null;
+  /** Their tags as shown (translated where they are), A to Z, with counts. */
+  tags: TagCount[] | null;
+  /** The set shown, signed in; null signed out (no sets). */
+  collection: Collection | null;
+  /** False for a set the person may only view. */
+  editable: boolean;
+};
+
+/**
+ * The recipes whose tags are managed: those of the set the overview shows (with two sets, the one chosen; signed out,
+ * every recipe), the same set the overview's tag chips come from.
+ */
+export function useTagRecipes(): TagRecipes {
+  const repository = useRecipeRepository();
+  const { language } = useLanguage();
+  const { collections, choice } = useCollections();
+  const [stored, setStored] = useState<Recipe[] | null>(null);
+  const home = homeCollection(collections);
+
+  const load = useCallback(() => {
+    repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next)));
+  }, [repository]);
+  useFocusEffect(load);
+  useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
+
+  const recipes = useMemo(
+    () => (choice && stored ? stored.filter((recipe) => (recipe.collectionId ?? home?.id ?? null) === choice.collection.id) : stored),
+    [stored, choice, home],
+  );
+  const shown = useShownRecipes(recipes);
+  const tags = useMemo(() => (shown ? tagCounts(shown, language) : null), [shown, language]);
+  const collection = choice?.collection ?? null;
+  return { recipes, tags, collection, editable: !collection || canEdit(collection) };
+}
+
+/** What a change did, for its toast and its Undo. */
+export type TagOutcome = { kind: 'renamed' | 'merged' | 'deleted'; applied: AppliedTagChange[] };
+
+/** Renaming, merging and deleting a tag on every one of `recipes` that has it, and undoing that. */
+export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null) {
+  const repository = useRecipeRepository();
+  const { language } = useLanguage();
+
+  const write = useCallback(
+    async (changes: TagChange[], before: Recipe[]) => {
+      const applied: AppliedTagChange[] = [];
+      for (const change of changes) {
+        const recipe = before.find((other) => other.id === change.id);
+        // A recipe changed meanwhile (a sync) is left as it is
+        if (recipe && (await repository.setTags(change.id, change.basedOn, change.tags, change.translations))) {
+          applied.push({ ...change, before: { tags: recipe.tags, translations: recipe.translations } });
+        }
+      }
+      return applied;
+    },
+    [repository],
+  );
+
+  /** `to` null deletes the tag. */
+  const change = useCallback(
+    async (from: string, to: string | null): Promise<TagOutcome | null> => {
+      if (!recipes) return null;
+      const changes = changeTag(recipes, language, from, to);
+      if (!changes.length) return null;
+      const merging = to !== null && !!tags?.some((other) => other.tag === cleanTag(to));
+      const applied = await write(changes, recipes);
+      return { kind: to === null ? 'deleted' : merging ? 'merged' : 'renamed', applied };
+    },
+    [recipes, tags, language, write],
+  );
+
+  const undo = useCallback(
+    async (outcome: TagOutcome) => {
+      const current = await repository.list();
+      for (const change of revertTagChanges(current, outcome.applied)) {
+        await repository.setTags(change.id, change.basedOn, change.tags, change.translations);
+      }
+    },
+    [repository],
+  );
+
+  return { change, undo };
+}

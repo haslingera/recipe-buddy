@@ -12,7 +12,7 @@ export function collectErrors(page: Page) {
   return errors;
 }
 
-export type TestRecipe = { title: string; ingredients: string[]; steps: string[] };
+export type TestRecipe = { title: string; ingredients: string[]; steps: string[]; tags?: string[] };
 
 export const curry: TestRecipe = {
   title: 'Butter bean curry',
@@ -33,6 +33,11 @@ export async function writeRecipe(page: Page, recipe: TestRecipe = curry) {
   for (const [index, text] of recipe.steps.entries()) {
     await page.keyboard.type(text);
     if (index < recipe.steps.length - 1) await page.keyboard.press('Enter');
+  }
+  if (recipe.tags?.length) {
+    // A comma adds each tag as a chip
+    await page.getByRole('textbox', { name: 'Tags' }).click();
+    await page.keyboard.type(`${recipe.tags.join(', ')},`);
   }
   // A long form also has its Save floating at the bottom on a computer: either saves
   await page.getByRole('button', { name: 'Save recipe' }).first().click();
