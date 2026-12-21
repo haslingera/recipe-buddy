@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
@@ -152,6 +152,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
   const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
+  // The cover opened large (docs/mocks/photo-viewer.html); the atlas can show it open, and zoomed in
+  const [viewing, setViewing] = useState(() => atlasScene('photo') || atlasScene('photoZoomed'));
+  const coverView = useRef<ComponentRef<typeof View> | null>(null);
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
@@ -473,7 +476,17 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       {/* Holds the column open at 4:3, so a wide column doesn't flatten the cover into a strip */}
       {sideBySide ? <View style={styles.coverRatio} /> : null}
       {recipe.imagePath ? (
-        <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
+        <Photo
+          rounded
+          fill
+          source={photo}
+          label={t('detail.photoAlt', { title: recipe.title })}
+          pressHint={t('photoViewer.openHint')}
+          onPress={(view) => {
+            coverView.current = view;
+            setViewing(true);
+          }}
+        />
       ) : (
         <View style={styles.drawnCover}>
           <DishDrawing kind={kind} size={sideBySide ? drawnCoverBeside : drawnCoverAcross} />
@@ -624,6 +637,21 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         )}
         {bottom ? arrive(7, bottom) : null}
       </Screen>
+      {viewing && recipe.imagePath ? (
+        <PhotoViewer
+          photos={[{ key: 'cover', source: photo ?? null, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => recipe.title}
+          photoLabel={() => t('detail.photoAlt', { title: recipe.title })}
+          origin={() => coverView.current}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          still={atlasScene('photo') || atlasScene('photoZoomed')}
+          zoom={atlasScene('photoZoomed') ? 2.5 : undefined}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
       <SheetPresence>
         {writingNotes ? (
           <NotesSheet

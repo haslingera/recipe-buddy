@@ -34,11 +34,15 @@ type Props = {
   dragOver?: boolean;
   /** Stretches to the height of its parent (which then needs a height of its own) instead of being a low banner. */
   fill?: boolean;
+  /** Tapping the photo itself (not its buttons) opens it larger (`PhotoViewer`); it is given the photo's view to grow out of. */
+  onView?: (view: ComponentRef<typeof View>) => void;
+  /** With `onView`: what tapping the photo does, for screen readers. */
+  viewHint?: string;
 };
 
 /**
- * The cover photo in a form: a dashed area to tap while empty, the photo with change and remove buttons once set. It is a
- * low full-width banner, or with `fill` as tall as its parent; either way the photo is cropped to fit it. On the web an
+ * The cover photo in a form: a dashed area to tap while empty, the photo with change and remove buttons once set (and,
+ * with `onView`, the photo itself opens larger). It is a low full-width banner, or with `fill` as tall as its parent; either way the photo is cropped to fit it. On the web an
  * image file can be dropped on it, empty or not.
  */
 export function PhotoField({
@@ -53,6 +57,8 @@ export function PhotoField({
   onDropFile,
   dragOver = false,
   fill = false,
+  onView,
+  viewHint,
 }: Props) {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const dragging = useImageDrop(frame, onDropFile) || dragOver;
@@ -73,7 +79,7 @@ export function PhotoField({
         <View style={styles.filled}>
           {/* Comes a little closer while a new file hovers over it */}
           <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale: drag.interpolate(range(1, 1.06)) }] }]}>
-            <Photo fill source={source} label={photoLabel} />
+            <Photo fill source={source} label={photoLabel} onPress={onView} pressHint={viewHint} />
           </Animated.View>
           <View style={styles.actions}>
             <IconButton floating icon={PencilSimpleIcon} label={changeLabel} onPress={onPick} />

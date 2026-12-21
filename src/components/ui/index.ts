@@ -58,6 +58,7 @@ export { Photo } from './Photo';
 export { PhotoCollage } from './PhotoCollage';
 export { PhotoField } from './PhotoField';
 export { PhotoTiles } from './PhotoTiles';
+export { PhotoViewer, type ViewerPhoto } from './PhotoViewer';
 export { Keycap } from './Keycap';
 export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';

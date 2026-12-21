@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { Field, ListGroup, ListRow, PhotoField, Sheet, Text, SheetPresence } from '@/components/ui';
+import { Field, ListGroup, ListRow, PhotoField, PhotoViewer, Sheet, Text, SheetPresence } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
+import { atlasScene } from '@/lib/atlas/frame';
+import { photoAspectRatio } from '@/theme';
 import { canTakePhoto, photoFromFile, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
 
 type Props = {
@@ -18,11 +20,18 @@ type Props = {
   fill?: boolean;
 };
 
-/** The cover photo of the recipe form: tap to choose between camera and library, then the photo shows with its buttons. */
+/**
+ * The cover photo of the recipe form: tap to choose between camera and library, then the photo shows with its buttons
+ * (change, remove), and a tap on the photo itself opens it large.
+ */
 export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false }: Props) {
   const { t } = useLanguage();
   const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The photo opened large; the atlas can show it open (docs/mocks/photo-viewer.html)
+  const [viewing, setViewing] = useState(() => atlasScene('photo'));
+  const photoView = useRef<ComponentRef<typeof View> | null>(null);
+  const shownTitle = title.trim() || t('form.newTitle');
 
   async function pick(kind: PhotoSource) {
     setChoosing(false);
@@ -52,17 +61,36 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
     <Field label={t('form.photo')} hint={t('form.optionalHint')} style={fill && styles.fill}>
       <PhotoField
         source={source}
-        photoLabel={t('detail.photoAlt', { title: title.trim() || t('form.newTitle') })}
+        photoLabel={t('detail.photoAlt', { title: shownTitle })}
         addLabel={t('form.photoAdd')}
         changeLabel={t('form.photoChange')}
         removeLabel={t('form.photoRemove')}
         dropLabel={t('form.photoDrop')}
         onPick={() => setChoosing(true)}
+        viewHint={t('photoViewer.openHint')}
+        onView={(view) => {
+          photoView.current = view;
+          setViewing(true);
+        }}
         onRemove={onRemove}
         onDropFile={dropped}
         fill={fill}
       />
       {error ? <Text variant="error">{error}</Text> : null}
+      {viewing && source ? (
+        <PhotoViewer
+          photos={[{ key: 'cover', source, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => shownTitle}
+          photoLabel={() => t('detail.photoAlt', { title: shownTitle })}
+          origin={() => photoView.current}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          still={atlasScene('photo')}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
       <SheetPresence>
         {choosing ? (
           <Sheet onClose={() => setChoosing(false)} closeLabel={t('common.close')}>

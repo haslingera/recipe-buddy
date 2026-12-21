@@ -24,6 +24,13 @@ type Props = {
   addLabel: string;
   /** Tapping the add tile. Without it (or once `max` photos are there) there is no add tile. */
   onAdd?: () => void;
+  /**
+   * Tapping photo `index` (not its cross) opens it larger (`PhotoViewer`). It is given each tile's view by index, for the
+   * viewer to grow out of and go back into whichever page it shows by then.
+   */
+  onView?: (index: number, viewOf: (index: number) => ComponentRef<typeof View> | null) => void;
+  /** With `onView`: what tapping a photo does, for screen readers. */
+  viewHint?: string;
   /** Removing photo `index`. Without it the photos have no remove buttons (e.g. while they are being read). */
   onRemove?: (index: number) => void;
   /** At most this many photos; the add tile goes once they are there. */
@@ -44,10 +51,13 @@ const tileRatio = 3 / 4;
  * Photos of a recipe's pages in order, as upright tiles with their number and a remove button, then a tile to add
  * another. A third of the row each on a phone, a fixed size with more room. On the web image files can be dropped on them.
  */
-export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, onRemove, max, onDropFiles, dragOver = false }: Props) {
+export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, onView, viewHint, onRemove, max, onDropFiles, dragOver = false }: Props) {
   const compact = useCompact();
   const [rowWidth, setRowWidth] = useState(0);
   const frame = useRef<ComponentRef<typeof View>>(null);
+  // Each photo's view by its key, for the viewer
+  const views = useRef(new Map<string, ComponentRef<typeof View> | null>());
+  const viewOf = (index: number) => (photos[index] ? (views.current.get(photos[index].key) ?? null) : null);
   const dragging = useImageDrop(frame, onDropFiles && ((_first, all) => onDropFiles(all))) || dragOver;
 
   const width = compact ? (rowWidth - spacing.m * (columns - 1)) / columns : wideTileWidth;
@@ -57,8 +67,20 @@ export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, o
   return (
     <View ref={frame} style={styles.row} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {photos.map((photo, index) => (
-        <View key={photo.key} style={[styles.tile, size]}>
-          <Photo fill source={photo.source} label={photoLabel(index + 1)} />
+        <View
+          key={photo.key}
+          ref={(view) => {
+            views.current.set(photo.key, view);
+          }}
+          style={[styles.tile, size]}
+        >
+          <Photo
+            fill
+            source={photo.source}
+            label={photoLabel(index + 1)}
+            onPress={onView && (() => onView(index, viewOf))}
+            pressHint={viewHint}
+          />
           <View style={styles.number}>
             <Text variant="label">{index + 1}</Text>
           </View>
