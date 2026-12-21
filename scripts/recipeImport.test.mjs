@@ -274,7 +274,8 @@ test('cups of dry foods in grams', () => {
 });
 
 const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
-const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
+const { addTags, allTags, changeTag, cleanTag, revertTagChanges, tagCounts, tagSuggestions } = await import('../src/lib/tags.ts');
+const { cardStamp, shownIn } = await import('../src/lib/translation.ts');
 
 test('searching recipes', () => {
   const recipe = {
@@ -310,6 +311,44 @@ test('tags', () => {
   assert.deepEqual(allTags([{ tags: ['soup', 'quick'] }, { tags: ['quick'] }, { tags: ['baking'] }]), ['quick', 'baking', 'soup']);
   assert.deepEqual(tagSuggestions(['quick', 'brunch', 'bread', 'soup'], ['bread'], 'BR'), ['brunch']);
   assert.deepEqual(tagSuggestions(['quick', 'soup'], [], ''), ['quick', 'soup']);
+});
+
+test('changing a tag on every recipe', () => {
+  const recipe = (id, tags, extra = {}) => ({ id, title: id, tags, ingredients: [], description: null, steps: [], language: 'en', translations: {}, updatedAt: `2026-12-0${id.length}T10:00:00.000Z`, ...extra });
+  const recipes = [recipe('a', ['veggie', 'quick']), recipe('bb', ['vegetarian', 'veggie']), recipe('ccc', ['soup'])];
+  assert.deepEqual(tagCounts(recipes, 'en'), [
+    { tag: 'quick', count: 1 },
+    { tag: 'soup', count: 1 },
+    { tag: 'vegetarian', count: 1 },
+    { tag: 'veggie', count: 2 },
+  ]);
+
+  const renamed = changeTag(recipes, 'en', 'veggie', ' Plant  Based ');
+  assert.deepEqual(renamed.map((change) => [change.id, change.tags]), [['a', ['plant based', 'quick']], ['bb', ['vegetarian', 'plant based']]], 'in its place, cleaned');
+  assert.equal(renamed[0].basedOn, recipes[0].updatedAt);
+
+  const merged = changeTag(recipes, 'en', 'veggie', 'vegetarian');
+  assert.deepEqual(merged.map((change) => change.tags), [['vegetarian', 'quick'], ['vegetarian']], 'a recipe with both keeps it once');
+
+  assert.deepEqual(changeTag(recipes, 'en', 'veggie', null).map((change) => change.tags), [['quick'], ['vegetarian']], 'deleted');
+  assert.deepEqual(changeTag(recipes, 'en', 'veggie', 'veggie'), [], 'unchanged');
+  assert.deepEqual(changeTag(recipes, 'en', 'veggie', '  '), [], 'empty');
+  assert.deepEqual(changeTag(recipes, 'en', 'pasta', 'noodles'), [], 'no recipe has it');
+
+  // A German recipe shown in English: matched by its card, the stored tag changed in the same place, the card kept
+  const german = recipe('dddd', ['vegetarisch', 'schnell'], { language: 'de' });
+  german.translations = { en: { card: { stamp: cardStamp(german), title: 'dddd', tags: ['vegetarian', 'quick'], ingredients: {} } } };
+  assert.deepEqual(shownIn(german, 'en').tags, ['vegetarian', 'quick']);
+  const [change] = changeTag([german], 'en', 'vegetarian', 'plant based');
+  assert.deepEqual(change.tags, ['plant based', 'schnell']);
+  const after = { ...german, tags: change.tags, translations: change.translations };
+  assert.deepEqual(shownIn(after, 'en').tags, ['plant based', 'quick'], 'the card is still in use');
+
+  // Undo: back to before, but not for a recipe edited since
+  const applied = merged.map((written) => ({ ...written, before: { tags: recipes.find((r) => r.id === written.id).tags, translations: {} } }));
+  const now = [recipe('a', ['vegetarian', 'quick'], { updatedAt: 'later' }), recipe('bb', ['vegetarian', 'brunch'])];
+  const reverted = revertTagChanges(now, applied);
+  assert.deepEqual(reverted, [{ id: 'a', basedOn: 'later', tags: ['veggie', 'quick'], translations: {} }]);
 });
 
 const { boxInPhoto, maxPieces, photoPieces } = await import('../src/lib/photoPieces.ts');

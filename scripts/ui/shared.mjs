@@ -176,7 +176,6 @@ export function frameUrl(base, { screen, state }, { lang = 'en', data = 'some', 
     state: state.key,
     login: '0',
   });
-  if (state.scene) params.set('atlasScene', state.scene);
   return `${base}/dev/frame?${params}`;
 }
 

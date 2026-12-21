@@ -10,6 +10,7 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
 import { NotesSheet } from '@/components/recipe/NotesSheet';
+import { TagSheet } from '@/components/recipe/TagSheet';
 import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { StepIngredientsSheet } from '@/components/recipe/StepIngredientsSheet';
@@ -50,6 +51,7 @@ import {
   FileDrop,
   FlowChart,
   FloatingAction,
+  LineCopy,
   PageSubmit,
   FilledMark,
   FormSection,
@@ -79,6 +81,7 @@ import {
   PhotoCollage,
   PhotoField,
   PhotoTiles,
+  PhotoViewer,
   ProgressBar,
   TagField,
   RowList,
@@ -108,12 +111,13 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
 import { queuedLinks } from '@/lib/atlas/fixtures';
+import { pastesWithSystemButton } from '@/lib/copiedPicture';
 import { atlasPage } from '@/lib/atlas/webPages';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
@@ -121,7 +125,7 @@ import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
-import { colors, motion, radius, spacing, textStyles, type TextVariant } from '@/theme';
+import { colors, motion, photoAspectRatio, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 import sampleDish from '../../../../../assets/samples/dish.jpg';
 
@@ -306,6 +310,10 @@ function Catalog() {
           <PageSubmit placement="inline" compact={false} label={t('form.saveChanges')} hint="⌘ Enter" onPress={noop} />
           <PageSubmit placement="inline" compact={false} busy label={t('form.saving')} onPress={noop} />
         </Specimen>
+        <Specimen name='LineCopy (from 640px: a small copy of the button on the title&apos;s line at the end of the back-to line, once the title has gone under it; fades in with the page&apos;s name)'>
+          <LineCopy label={t('form.save')} hint="⌘ Enter" onPress={noop} />
+          <LineCopy label={t('list.add')} icon={PlusIcon} onPress={noop} />
+        </Specimen>
       </Section>
 
       <Section title={t('catalog.composer')}>
@@ -483,6 +491,9 @@ function Catalog() {
             ))}
           </View>
         </Specimen>
+        <Specimen name='Chip tone="quiet" onLongPress (a tag held: the pressed shade, a haptic tap, then its sheet)'>
+          <HeldTagsCatalog tags={sampleTags} />
+        </Specimen>
         <Specimen name="ChoiceChips selectedKeys (several to choose, e.g. tag filters)">
           <TagFiltersCatalog />
         </Specimen>
@@ -607,11 +618,17 @@ function Catalog() {
         <Specimen name="Photo rounded">
           <Photo rounded source={sampleDish} label={t('detail.photoAlt', { title: t('catalog.sampleTitle') })} />
         </Specimen>
+        <Specimen name="Photo onPress (opens it large in PhotoViewer: pinch, double-tap or click to zoom, pull down or Esc to close)">
+          <PhotoViewerCatalog />
+        </Specimen>
         <Specimen name={`Photo source={null} (${t('catalog.photoLoading')})`}>
           <Photo rounded source={null} label="" />
         </Specimen>
         <Specimen name="PhotoField (empty, then with photo)">
           <PhotoFieldCatalog />
+        </Specimen>
+        <Specimen name="PhotoField pasteHint shortcut (with a real keyboard: what else it takes, under the circle; it steps aside while a file is over it)">
+          <PhotoFieldCatalog pasteHint={t('form.photoPaste')} shortcut="⌘V" />
         </Specimen>
         <Specimen name="PhotoField dragOver (an image file dragged over it; on the web, drop one on the fields above)">
           <PhotoFieldCatalog dragOver />
@@ -623,6 +640,9 @@ function Catalog() {
         </Specimen>
         <Specimen name="PhotoTiles (the add tile adds the sample photo, up to 4; the cross removes one; on the web, drop photos on them)">
           <PhotoTilesCatalog count={2} />
+        </Specimen>
+        <Specimen name="PhotoTiles onView (a tap on a photo opens the pages in PhotoViewer: swipe, the arrows or ← → between them)">
+          <PhotoTilesCatalog count={3} view />
         </Specimen>
         <Specimen name="PhotoTiles empty">
           <PhotoTilesCatalog count={0} />
@@ -726,6 +746,18 @@ function Catalog() {
             <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} badge={t('add.soon')} disabled />
           </ListGroup>
         </Specimen>
+        <Specimen name="ListRow shortcut (a keycap before the arrow, only with a real keyboard) · trailing (a control at its end: iOS's Paste button in the photo sheets, which on iOS 16 and later alone takes the press and draws nothing here, so the row shows as on Android)">
+          <ListGroup>
+            <ListRow icon={CameraIcon} title={t('add.photoTitle')} description={t('add.photoDescription')} accessory="chevron" shortcut="⌘V" onPress={noop} />
+            <ListRow
+              icon={ClipboardTextIcon}
+              title={t('form.photoPasteRow')}
+              description={t('form.photoPasteRowDescription')}
+              onPress={pastesWithSystemButton ? undefined : noop}
+              trailing={<PasteButton kind="image" onPaste={noop} />}
+            />
+          </ListGroup>
+        </Specimen>
         <Specimen name='ListGroup accessibilityRole="radiogroup" · ListRow accessory="radio"'>
           <ListGroup accessibilityRole="radiogroup">
             <ListRow title={t('settings.system')} description={t('settings.systemHint')} accessory="radio" selected onPress={noop} />
@@ -787,6 +819,9 @@ function Catalog() {
         </Specimen>
         <Specimen name="TagField (tags as chips; Enter or a comma adds one, Backspace takes the last one back; suggestions under it)">
           <TagFieldCatalog />
+        </Specimen>
+        <Specimen name="TagSheet (one tag on every recipe: a new name renames it, another tag's name merges them, with a note under the field; Delete takes it off) · MediaRow with TagIcon (a row of the Tags page)">
+          <TagSheetCatalog />
         </Specimen>
         <Specimen name="TextField marked mark · FilledMark · FormSection mark (filled in by RecipeBuddy, to check)">
           <>
@@ -850,8 +885,9 @@ function Catalog() {
         <Specimen name="LinkImportField (the Add page's import; the button sits under the field on a phone)">
           <LinkImportField />
         </Specimen>
-        <Specimen name="PasteButton (iOS 16 and later only: Apple's own Paste button, in the link field while a link is copied; it draws nothing on Android and the web)">
+        <Specimen name='PasteButton (iOS 16 and later only: Apple&apos;s own Paste button, in the link field while a link is copied, and with kind="image" in the photo sheets while a picture is; it draws nothing on Android and the web)'>
           <PasteButton onPaste={() => {}} />
+          <PasteButton kind="image" onPaste={() => {}} />
         </Specimen>
         <Specimen name="IngredientGroupTitle (a group's title on the recipe page; first: no room above)">
           <IngredientGroupTitle first title={t('catalog.sampleGroup')} />
@@ -924,6 +960,12 @@ function Catalog() {
         <Specimen name="Select (a dropdown for one choice)">
           <View style={styles.row}>
             <SelectSample />
+          </View>
+        </Specimen>
+        <Specimen name="Select small (beside a name, as in the dev panel), as it starts and changed">
+          <View style={styles.row}>
+            <SelectSample size="small" />
+            <SelectSample size="small" start="many" />
           </View>
         </Specimen>
       </Section>
@@ -1173,8 +1215,65 @@ function TagFieldCatalog() {
   );
 }
 
+/** A recipe's tags that open the tag's sheet when held, as on a recipe page. */
+function HeldTagsCatalog({ tags }: { tags: string[] }) {
+  const { t } = useLanguage();
+  const [held, setHeld] = useState<string | null>(null);
+  const close = () => setHeld(null);
+  return (
+    <>
+      <View style={styles.row}>
+        {tags.map((tag) => (
+          <Chip key={tag} label={tag} tone="quiet" onLongPress={() => setHeld(tag)} longPressLabel={t('tags.holdAction')} />
+        ))}
+      </View>
+      <SheetPresence>
+        {held ? (
+          <TagSheet tag={held} count={1} tags={tags.map((tag) => ({ tag, count: 1 }))} others={[]} onRename={close} onDelete={close} onClose={close} />
+        ) : null}
+      </SheetPresence>
+    </>
+  );
+}
+
+/**
+ * Rows of the Tags page that open the tag's sheet: one on a recipe of your own (try typing the other tag's name to see
+ * the merge), one on two recipes shared with Lena.
+ */
+function TagSheetCatalog() {
+  const { t, language } = useLanguage();
+  const [open, setOpen] = useState<'own' | 'shared' | null>(null);
+  const veggie = 'veggie';
+  const vegetarian = language === 'de' ? 'vegetarisch' : 'vegetarian';
+  const counts = [
+    { tag: vegetarian, count: 2 },
+    { tag: veggie, count: 1 },
+  ];
+  const close = () => setOpen(null);
+  return (
+    <>
+      <MediaRow title={veggie} description={t('tags.countOne')} media={<TagIcon size={22} color={colors.muted} />} onPress={() => setOpen('own')} />
+      <MediaRow title={vegetarian} description={t('tags.countMany', { count: 2 })} media={<TagIcon size={22} color={colors.muted} />} onPress={() => setOpen('shared')} />
+      <SheetPresence>
+        {open ? (
+          <TagSheet
+            key={open}
+            tag={open === 'own' ? veggie : vegetarian}
+            count={open === 'own' ? 1 : 2}
+            tags={counts}
+            others={open === 'shared' ? ['Lena'] : []}
+            onRename={close}
+            onDelete={close}
+            onClose={close}
+          />
+        ) : null}
+      </SheetPresence>
+    </>
+  );
+}
+
 /** The cover photo field with live state: tap the empty area to add the sample photo, the cross removes it. */
-function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: boolean }) {
+function PhotoFieldCatalog({ fill, dragOver, pasteHint, shortcut }: { fill?: boolean; dragOver?: boolean; pasteHint?: string; shortcut?: string }) {
   const { t } = useLanguage();
   const [photo, setPhoto] = useState<string | number | null>(null);
 
@@ -1192,18 +1291,21 @@ function PhotoFieldCatalog({ fill, dragOver }: { fill?: boolean; dragOver?: bool
       // Shown as it is, uncropped: the field crops it to fit anyway
       onDropFile={(file) => setPhoto(URL.createObjectURL(file))}
       dragOver={dragOver}
+      pasteHint={pasteHint}
+      shortcut={shortcut}
     />
   );
 }
 
 /** Photos of a recipe's pages with live state: the add tile adds the sample photo, the cross removes one. */
-function PhotoTilesCatalog({ count, dragOver, still }: { count: number; dragOver?: boolean; still?: boolean }) {
+function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dragOver?: boolean; still?: boolean; view?: boolean }) {
   const { t } = useLanguage();
+  const [viewing, setViewing] = useState<number | null>(null);
   const [photos, setPhotos] = useState<{ key: string; source: string | number }[]>(() =>
     Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
   );
 
-  return (
+  const field = (
     <PhotoTiles
       photos={photos}
       photoLabel={(n) => t('importPhoto.photoLabel', { n })}
@@ -1216,7 +1318,55 @@ function PhotoTilesCatalog({ count, dragOver, still }: { count: number; dragOver
         still ? undefined : (files) => setPhotos((current) => [...current, ...files.map((file) => ({ key: `${file.name}${Date.now()}`, source: URL.createObjectURL(file) }))].slice(0, 4))
       }
       dragOver={dragOver}
+      viewHint={view ? t('photoViewer.openHint') : undefined}
+      onView={view ? setViewing : undefined}
     />
+  );
+  if (viewing === null || !photos[viewing]) return field;
+  return (
+    <>
+      {field}
+      <PhotoViewer
+        photos={photos}
+        index={viewing}
+        caption={(index) => t('photoViewer.page', { n: index + 1, count: photos.length })}
+        photoLabel={(index) => t('importPhoto.photoLabel', { n: index + 1 })}
+        closeLabel={t('common.close')}
+        previousLabel={t('photoViewer.previous')}
+        nextLabel={t('photoViewer.next')}
+        onClose={() => setViewing(null)}
+      />
+    </>
+  );
+}
+
+/** A photo that opens large: the cover of the sample recipe. */
+function PhotoViewerCatalog() {
+  const { t } = useLanguage();
+  const [viewing, setViewing] = useState(false);
+  const label = t('detail.photoAlt', { title: t('catalog.sampleTitle') });
+  return (
+    <>
+      <Photo
+        rounded
+        source={sampleDish}
+        label={label}
+        pressHint={t('photoViewer.openHint')}
+        onPress={() => setViewing(true)}
+      />
+      {viewing ? (
+        <PhotoViewer
+          photos={[{ key: 'sample', source: sampleDish, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => t('catalog.sampleTitle')}
+          photoLabel={() => label}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -1569,6 +1719,11 @@ function FormCatalog() {
           <Text variant="hint">{t('form.ingredientsEnterDone', { key: t('form.keyEnter') })}</Text>
         </Field>
       </Specimen>
+      <Specimen name="Field shortcut (a keycap after the hint: the cover photo's label once it has a photo, with a real keyboard)">
+        <Field label={t('form.photo')} hint={t('form.photoPasteReplace')} shortcut="⌘V">
+          <Divider tight />
+        </Field>
+      </Specimen>
       <Specimen name='Stepper size="small"'>
         <View style={styles.row}>
           <Stepper
@@ -1755,8 +1910,9 @@ function IconButtonPlayground() {
   const [size, setSize] = useState<ControlSize | 'row'>('default');
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
+  const [held, setHeld] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', held && 'held']
     .filter(Boolean)
     .join(' ');
 
@@ -1766,7 +1922,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} held={held} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -1781,6 +1937,7 @@ function IconButtonPlayground() {
       <Card style={styles.toggles}>
         <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
         <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
+        <Toggle label={t('catalog.held')} value={held} onChange={setHeld} />
       </Card>
     </Specimen>
   );
@@ -2279,11 +2436,13 @@ function TabBarPlayground() {
   );
 }
 
-function SelectSample() {
+function SelectSample({ size, start = 'some' }: { size?: 'small'; start?: string }) {
   const { t } = useLanguage();
-  const [selected, setSelected] = useState('some');
+  const [selected, setSelected] = useState(start);
   return (
     <Select
+      size={size}
+      changed={size === 'small' && selected !== 'some'}
       label={t('atlas.recipes')}
       closeLabel={t('common.close')}
       options={(['none', 'some', 'many'] as const).map((key) => ({ key, label: t(`atlas.data.${key}`) }))}

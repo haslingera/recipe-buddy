@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type R
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
@@ -17,7 +17,7 @@ import { hasAmounts, scaleAmounts, unscaleAmounts, type Scaling } from '@/lib/fo
 import { clearlyMentioned, startingAmount, usedBefore } from '@/lib/stepIngredients';
 import { addTags, allTags, tagSuggestions } from '@/lib/tags';
 import { normalizeUnit, unitLanguageOf } from '@/lib/units';
-import { controlHeight, labelGap, spacing } from '@/theme';
+import { controlHeight, labelGap, motion, spacing } from '@/theme';
 import type { Fills } from '@/lib/linkImport';
 import type { Ingredient, RecipeInput, StepIngredient } from '@/types/recipe';
 
@@ -97,6 +97,17 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [photoChange, setPhotoChange] = useState<{ uri: string } | 'removed' | null>(initialPhoto ?? null);
   const storedPhoto = usePhotoUri(initial?.imagePath ?? null);
   const photoUri = photoChange === 'removed' ? null : photoChange ? photoChange.uri : storedPhoto;
+  // A cover replaced by a paste on a computer, with what was there before, for the toast's Undo
+  const [replacedCover, setReplacedCover] = useState<{ before: typeof photoChange } | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): that toast, which then stays
+  const knobs = useKnobs('recipeForm');
+  const coverKnob = knobs.cover;
+  useOnKnob(coverKnob, (value) => setReplacedCover(value === 'replaced' ? { before: null } : null));
+  useEffect(() => {
+    if (!replacedCover || coverKnob) return;
+    const timer = setTimeout(() => setReplacedCover(null), motion.toast);
+    return () => clearTimeout(timer);
+  }, [replacedCover, coverKnob]);
   // Description and source stay out of the way until asked for; a recipe that has them shows them
   // In the order they were asked for, so a field never jumps above one the user opened before it
   const [shown, setShown] = useState<Extra[]>([
@@ -326,8 +337,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [opened] = useState(snapshot);
   const dirty = draft || snapshot !== opened;
   // The way out that was held up, taken once the person decides to leave anyway
-  // The screen atlas can open it asking (see src/lib/atlas/frame.web.ts)
-  const [leaving, setLeaving] = useState<(() => void) | null>(() => (atlasScene('unsaved') ? () => {} : null));
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // Switched to asking about leaving unsaved, from the dev panel or the screen atlas (src/lib/knobs.ts)
+  useOnKnob(knobs.sheet, (value) => setLeaving(value === 'unsaved' ? () => () => {} : null));
   // Back, the swipe back, Android's back button and the browser's are held up by the navigator, which on the web also
   // has the browser ask before the tab is closed or reloaded
   const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => setLeaving(() => repeat));
@@ -419,8 +431,16 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
       fill={twoColumns}
       source={photoUri}
       title={title}
-      onPicked={(uri) => setPhotoChange({ uri })}
-      onRemove={() => setPhotoChange('removed')}
+      onPicked={(uri, pasted) => {
+        // Undo only ever undoes the paste just made: any other change of the photo ends its offer
+        setReplacedCover(pasted && photoUri !== null ? { before: photoChange } : null);
+        setPhotoChange({ uri });
+      }}
+      onRemove={() => {
+        setReplacedCover(null);
+        setPhotoChange('removed');
+      }}
+      covered={linkingStep !== null || leaving !== null}
     />
   );
 
@@ -760,7 +780,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
       <View style={styles.flex}>
         <Screen
           // The way back on the line at its top; the title, and from 640px Save at its far end, on the frame under it
-          header={{ steps: trail }}
+          // From 640px a small Save at the line's end once the title (and the Save on its line) has gone under it
+          header={{
+            steps: trail,
+            joinedTrailing: compact ? undefined : (
+              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} last />
+            ),
+            startScrolled: knobs.scroll === 'scrolled',
+          }}
           above={<PageHeader introduced title={heading} action={compact ? undefined : saveButtonNode} />}
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
           // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the
@@ -829,6 +856,20 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
             ) : null}
           </Grid>
         </Screen>
+        {/* Above the docked Save button where there is one */}
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, compact ? { bottom: submitRoom } : null]}>
+          <Toast
+            visible={replacedCover !== null}
+            title={t('form.photoReplaced')}
+            action={{
+              label: t('form.photoUndo'),
+              onPress: () => {
+                if (replacedCover) setPhotoChange(replacedCover.before);
+                setReplacedCover(null);
+              },
+            }}
+          />
+        </View>
       </View>
       <SheetPresence>
         {leaving ? (

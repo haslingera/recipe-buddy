@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme';
 
@@ -7,6 +7,7 @@ import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
 import { DotsThreeIcon, type Icon } from './icons';
 import { menuCard } from './menuCard';
+import { MenuPopup, type MenuPlace } from './MenuPopup';
 import { fillStyle } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
@@ -40,26 +41,42 @@ type Props = {
   size?: ControlSize;
   /** muted: quieter, for a menu on every row of a list. */
   tone?: 'default' | 'muted';
+  /** Opens once it has been laid out, without a press: for the screen atlas (`recipe.menu`). */
+  startOpen?: boolean;
 };
 
 /**
- * Told whether a menu inside is open, so the row it belongs to (`MediaRow`) keeps its hover while it is, and it is
- * clear which row the menu is for.
+ * Told whether a menu inside is on screen (its fade out included), so the row it belongs to (`MediaRow`) keeps its hover
+ * while it is, and it is clear which row the menu is for.
  */
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
 
+/**
+ * How long the trigger and its row stay lit after the card has left the screen: until then its backdrop covered them, and
+ * the browser only finds out a frame or two later that the mouse is over them again. Without it their hover would blink.
+ */
+const hoverReturns = 50;
+
 /** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
-export function Menu({ label, closeLabel, actions, size, tone }: Props) {
+export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
-  const [position, setPosition] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const [position, setPosition] = useState<MenuPlace | null>(null);
   const opened = useContext(MenuOpenContext);
-  const isOpen = position !== null;
-  useEffect(() => {
-    if (!opened || !isOpen) return;
+  // Lit while the card is on screen, as its backdrop takes the mouse's hover from the trigger and its row
+  const [lit, setLit] = useState(false);
+  const unlight = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const onShownChange = useCallback((shown: boolean) => {
+    clearTimeout(unlight.current);
+    if (shown) setLit(true);
+    else unlight.current = setTimeout(() => setLit(false), hoverReturns);
+  }, []);
+  // Before the browser paints, so no frame shows the row without its hover
+  useLayoutEffect(() => {
+    if (!opened || !lit) return;
     opened(true);
     return () => opened(false);
-  }, [opened, isOpen]);
+  }, [opened, lit]);
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {
@@ -71,34 +88,38 @@ export function Menu({ label, closeLabel, actions, size, tone }: Props) {
     });
   }
 
+  // Once the trigger has its place on the page, a moment after it mounts
+  const opensAtStart = useRef(startOpen);
+  useEffect(() => {
+    if (!opensAtStart.current) return;
+    const timer = setTimeout(() => open(), 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as it mounts
+  }, []);
+
   function close() {
     setPosition(null);
   }
 
   function run(action: MenuAction) {
     close();
-    // iOS drops an Alert presented while a Modal is still closing, so wait for the fade-out
+    // iOS drops an Alert presented while a Modal is still closing, so wait until the card has gone
     setTimeout(action.onPress, Platform.OS === 'ios' ? 300 : 0);
   }
 
   return (
     <>
-      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} />
 
-      <Modal visible={position !== null} transparent animationType="fade" onRequestClose={close}>
-        <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={StyleSheet.absoluteFill} />
-        {position ? (
-          <View accessibilityRole="menu" style={[styles.menu, position]}>
-            {actions.map((action, index) => (
-              <View key={action.label}>
-                {/* A line where a new group starts, on its own so it never bends with a row's rounded fill or focus ring */}
-                {index > 0 && groupOf(action) !== groupOf(actions[index - 1]) ? <View style={menuCard.groupLine} /> : null}
-                <MenuItem action={action} onPress={() => run(action)} />
-              </View>
-            ))}
+      <MenuPopup place={position} onClose={close} closeLabel={closeLabel} onShownChange={onShownChange} style={styles.menu}>
+        {actions.map((action, index) => (
+          <View key={action.label}>
+            {/* A line where a new group starts, on its own so it never bends with a row's rounded fill or focus ring */}
+            {index > 0 && groupOf(action) !== groupOf(actions[index - 1]) ? <View style={menuCard.groupLine} /> : null}
+            <MenuItem action={action} onPress={() => run(action)} />
           </View>
-        ) : null}
-      </Modal>
+        ))}
+      </MenuPopup>
     </>
   );
 }
@@ -126,5 +147,5 @@ function MenuItem({ action, onPress }: { action: MenuAction; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  menu: { ...menuCard.card, minWidth: 200 },
+  menu: { minWidth: 200 },
 });

@@ -9,8 +9,8 @@ import { OpenPageSheet } from '@/components/recipe/OpenPageSheet';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
-import { atlasScene } from '@/lib/atlas/frame';
 import { useExtensionOffer } from '@/lib/browserExtension';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { setUsedLink, useCopiedLink } from '@/lib/copiedLink';
 import { finishExtensionHandoff, pendingExtensionHandoff } from '@/lib/extensionHandoff';
 import { firstWebAddress } from '@/lib/copiedLinkRules';
@@ -39,13 +39,6 @@ async function prepareImported(result: { draft: ImportedDraft; sourceUrl: string
 }
 
 const atlasLongLink = 'https://www.thesplendidtableofamericanhomecooking.org/recipes/lemon-pasta';
-const openPageScene = () =>
-  atlasScene('openPage') ||
-  atlasScene('openPageFound') ||
-  atlasScene('openPageReading') ||
-  atlasScene('openPageNoRecipe') ||
-  atlasScene('openPageLong') ||
-  atlasScene('openPageBlocked');
 // Long, so the atlas shows how a copied address is cut at the cross
 const atlasCopiedLink = 'https://www.example.com/recipes/2024/spring/lemon-pasta-with-ricotta-and-peas.html';
 
@@ -73,41 +66,37 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   const compact = useCompact();
   const signedIn = useAccount().status === 'signedIn';
   const repository = useRecipeRepository();
-  // The screen atlas can open it busy or with a problem (see src/lib/atlas/frame.web.ts)
   // Taken once: the page gives the field a new key for each share
   const [sharedLink] = useState(() => (shared ? takeSharedLink(shared) : null));
   // Opened by the browser extension (web): the page it read is imported at once, like a shared link
   const [handoff] = useState(() => (offerCopied ? pendingExtensionHandoff() : null));
   const startLink = sharedLink ?? handoff?.url ?? null;
-  const [url, setUrl] = useState(() =>
-    startLink !== null
-      ? startLink
-      : atlasScene('linkBusy') ||
-          atlasScene('linkNoRecipe') ||
-          atlasScene('linkBlocked') ||
-          atlasScene('linkOffline') ||
-          atlasScene('extensionHintNoRecipe') ||
-          atlasScene('extensionHintBlocked') ||
-          openPageScene()
-        ? atlasLink
-        : atlasScene('copiedLink')
-          ? atlasCopiedLink
-          : '',
-  );
+  const [url, setUrl] = useState(() => startLink ?? '');
   // The link the field holds because it was copied, while it still holds just that
-  const [fromClipboard, setFromClipboard] = useState<string | null>(() => (atlasScene('copiedLink') ? atlasCopiedLink : null));
-  const [busy, setBusy] = useState(() => startLink !== null || atlasScene('linkBusy'));
-  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(() =>
-    atlasScene('linkNoRecipe') || atlasScene('extensionHintNoRecipe') 
-      ? 'no_recipe'
-      : atlasScene('linkBlocked') || atlasScene('extensionHintBlocked') || openPageScene()
-        ? 'blocked'
-        : null,
-  );
-  const [problem, setProblem] = useState<Problem | null>(() => (atlasScene('linkOffline') ? 'offline' : null));
+  const [fromClipboard, setFromClipboard] = useState<string | null>(null);
+  const [busy, setBusy] = useState(() => startLink !== null);
+  const [fieldProblem, setFieldProblem] = useState<FieldProblem | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): a link being read, one with no recipe in
+  // it, a site that blocks apps, no connection, or a copied link offered
+  const knobs = useKnobs('add');
+  useOnKnob(knobs.link, (value) => {
+    setUrl(value === 'copied' ? atlasCopiedLink : value ? atlasLink : '');
+    setFromClipboard(value === 'copied' ? atlasCopiedLink : null);
+    setBusy(value === 'busy');
+    setFieldProblem(value === 'noRecipe' ? 'no_recipe' : value === 'blocked' ? 'blocked' : null);
+    setProblem(value === 'offline' ? 'offline' : null);
+  });
   const input = useRef<TextFieldRef>(null);
   // The link whose page is open in the app (iOS and Android): a site that turned RecipeBuddy away, to log in to
-  const [openPage, setOpenPage] = useState<string | null>(() => (atlasScene('openPageLong') ? atlasLongLink : openPageScene() ? atlasLink : null));
+  const [openPage, setOpenPage] = useState<string | null>(null);
+  // Switched open, over the link that was turned away; what the page shows is the sheet's own (`OpenPageSheet`)
+  useOnKnob(knobs.openPage, (value) => {
+    const link = value === 'long' ? atlasLongLink : value ? atlasLink : null;
+    setOpenPage(link);
+    setUrl(link ? atlasLink : '');
+    setFieldProblem(link ? 'blocked' : null);
+  });
   // Links turned away during this visit: Import recipe opens their page at once instead of trying again
   const blocked = useRef(new Set<string>());
   // Only into an empty field: what the person typed is never replaced
@@ -240,7 +229,7 @@ export function LinkImportField({ copied: offerCopied = false, shared, onTakePho
   // In a desktop browser that can take the browser extension, a second line says where to get it. It stays while a
   // link is read (closing it would move the button under the pointer), and closes its room only if the extension turns
   // out to be installed after the page has shown. The sentence holds the link where each language puts it
-  const extension = useExtensionOffer();
+  const extension = useExtensionOffer(knobs.extension === 'offered');
   const [beforeLink, afterLink = ''] = t('add.extensionHint', { link: linkMarker }).split(linkMarker);
   const note = offerCopied ? (
     <>

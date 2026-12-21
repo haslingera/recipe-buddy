@@ -1,11 +1,12 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import {
   ChoiceChips,
   DockedSearch,
@@ -28,7 +29,7 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
 import { matchesRecipe, searchWords } from '@/lib/search';
@@ -69,8 +70,9 @@ export default function RecipeListScreen() {
   // Selecting several recipes: only where there is more than one to choose from
   const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
   // The atlas opens the list with two recipes selected
-  const [atlasSelect] = useState(() => atlasScene('select'));
-  const selection = useSelection(ids, atlasSelect);
+  // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
+  const knobs = useKnobs('overview');
+  const selection = useSelection(ids, knobs.selecting === 'several');
   const selected = selection.selected;
   const several = ids.length > 1;
   const actions = useRecipeActions({ list: true, onSelect: several ? selection.start : undefined });
@@ -82,7 +84,8 @@ export default function RecipeListScreen() {
   const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
   // Only while the list is open: nothing about a search is stored
   // The atlas opens it searching for the curry, or for something that isn't there
-  const [query, setQuery] = useState(() => (atlasScene('search') ? 'cur' : atlasScene('noMatch') ? 'lasagne' : ''));
+  const [query, setQuery] = useState('');
+  useOnKnob(knobs.search, (value) => setQuery(value === 'typing' ? 'cur' : value === 'noMatch' ? 'lasagne' : ''));
   const [chosenTags, setChosenTags] = useState<string[]>([]);
   // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
   const translated = useShownRecipes(recipes);
@@ -98,11 +101,12 @@ export default function RecipeListScreen() {
   }, [translated, recipes, query, filterTags]);
   // Links added without a connection, read once there is one
   // The atlas shows made-up links in each state, and the note that one was put on the list
-  const [atlasQueued] = useState(() => atlasScene('queued'));
+  const atlasQueued = knobs.links === 'waiting';
   const storedQueue = useQueuedLinks();
   const queued = useMemo(() => (atlasQueued ? queuedLinks(language) : storedQueue), [atlasQueued, language, storedQueue]);
   useLinkQueueRunner(!atlasQueued);
-  const [queuedToast, setQueuedToast] = useState(atlasQueued);
+  const [queuedToast, setQueuedToast] = useState(false);
+  useOnKnob(knobs.links, (value) => setQueuedToast(value === 'waiting'));
   useFocusEffect(
     useCallback(() => {
       if (!takeQueuedToast()) return;
@@ -111,6 +115,29 @@ export default function RecipeListScreen() {
       return () => clearTimeout(timer);
     }, []),
   );
+  // Holding a filter chip opens the tag's sheet; a chosen tag follows its new name (a deleted one stops filtering by
+  // itself, and filters again if Undo brings it back). The atlas holds the first.
+  const chosenBefore = useRef<string[]>([]);
+  const tagSheet = useTagSheet({
+    kept: true,
+    onRenamed: (from, to) => {
+      chosenBefore.current = chosenTags;
+      if (to !== null) setChosenTags((chosen) => (chosen.includes(from) ? [...new Set(chosen.map((tag) => (tag === from ? to : tag)))] : chosen));
+    },
+    // Undo brings back the filters as they were chosen, a merged one apart again
+    onUndone: () => setChosenTags(chosenBefore.current),
+    // The `tag` knob holds the first chip
+    knobs: { sheet: knobs.tag },
+    knobTag: language === 'de' ? 'vegetarisch' : 'vegetarian',
+  });
+  const holdTag = (tag: string) => (tagSheet.editable ? () => tagSheet.open(tag) : undefined);
+  // One toast at a time where the toasts go: a tag's change, or a link put on the list; the one that showed last keeps
+  // its words while it goes
+  const queuedToastProps = { visible: queuedToast, title: t('queue.savedTitle'), text: t('queue.savedText') };
+  const [lastToast, setLastToast] = useState<'tag' | 'queued'>('queued');
+  const showing = tagSheet.toast.visible ? 'tag' : queuedToast ? 'queued' : lastToast;
+  if (showing !== lastToast) setLastToast(showing);
+  const toast = showing === 'tag' ? tagSheet.toast : queuedToastProps;
   // While selecting, the tab bar holds what can be done with the selected recipes
   const shownIds = shown.map((recipe) => recipe.id);
   const rows = useMemo(
@@ -136,7 +163,7 @@ export default function RecipeListScreen() {
   const [dock, setDock] = useState({ line: 0, chips: 0 });
   const tagFilters = tags.length
     ? {
-        options: tags.map((tag) => ({ key: tag, label: tag })),
+        options: tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') })),
         selectedKeys: filterTags,
         onSelect: (tag: string) =>
           setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
@@ -198,7 +225,7 @@ export default function RecipeListScreen() {
               <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
                 <ChoiceChips
                   scroll={compact}
-                  options={tags.map((tag) => ({ key: tag, label: tag }))}
+                  options={tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') }))}
                   selectedKeys={filterTags}
                   onSelect={(tag) =>
                     setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
@@ -257,6 +284,7 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
+      {tagSheet.sheet}
       {docked ? (
         <DockedSearch
           value={query}
@@ -267,11 +295,11 @@ export default function RecipeListScreen() {
           action={{ label: t('list.add'), onPress: addRecipe }}
           filters={tagFilters}
           away={Boolean(selected)}
-          above={<Toast visible={queuedToast} inBar="row" title={t('queue.savedTitle')} text={t('queue.savedText')} />}
+          above={<Toast {...toast} inBar="row" />}
           onHeight={setDock}
         />
       ) : (
-        <Toast visible={queuedToast} title={t('queue.savedTitle')} text={t('queue.savedText')} floating="action" />
+        <Toast {...toast} floating="action" />
       )}
       <SheetPresence>
         {choosing && choice ? (

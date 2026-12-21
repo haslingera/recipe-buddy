@@ -153,3 +153,12 @@ export function resetTestProfile() {
   if (!profile) return;
   window.location.assign(`/?${parameter}=${profile}&testReset=1`);
 }
+
+/** The browser's own storage, whichever profile the tab has: for what belongs to the tab, not the profile (the dev panerlay). */
+export function browserStorage(): Storage | null {
+  try {
+    return realStorage ?? window.localStorage;
+  } catch {
+    return null;
+  }
+}

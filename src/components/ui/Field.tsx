@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, labelGap, textStyles } from '@/theme';
 
 import { FilledMark } from './FilledMark';
+import { Keycap } from './Keycap';
 import { Text } from './Text';
 
 type Props = {
@@ -15,13 +16,15 @@ type Props = {
   error?: string | null;
   /** Says the content was filled in for the person (`FilledMark`), after the label, in place of the hint (it has a value now). */
   mark?: string | null;
+  /** A keyboard shortcut after the hint, as a quiet keycap ("paste to replace ⌘V"). Only where there is a real keyboard. */
+  shortcut?: string;
   style?: StyleProp<ViewStyle>;
   /** The control, and any message under it; they are all `labelGap` apart. */
   children: ReactNode;
 };
 
 /** A control with its label above. Every labelled control uses this, so labels sit the same way everywhere. */
-export function Field({ label, hint, error, mark, style, children }: Props) {
+export function Field({ label, hint, error, mark, shortcut, style, children }: Props) {
   return (
     <View style={[styles.field, style]}>
       {label ? (
@@ -34,6 +37,12 @@ export function Field({ label, hint, error, mark, style, children }: Props) {
             </Text>
           ) : hint && !mark ? (
             <Text variant="hint">{hint}</Text>
+          ) : null}
+          {shortcut && !error && !mark ? (
+            // In a room as tall as the label, so the line keeps its height with it
+            <View style={styles.keycap}>
+              <Keycap label={shortcut} />
+            </View>
           ) : null}
           {mark && !error ? <FilledMark label={mark} /> : null}
         </View>
@@ -49,4 +58,5 @@ Field.labelOffset = textStyles.label.lineHeight + labelGap;
 const styles = StyleSheet.create({
   field: { gap: labelGap },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: labelGap },
+  keycap: { height: textStyles.label.lineHeight, alignSelf: 'flex-start', justifyContent: 'center' },
 });

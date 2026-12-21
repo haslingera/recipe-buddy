@@ -223,13 +223,14 @@ type Props = {
 /** A title that opens a choice: `label` is its accessible name, e.g. "Choose a collection". */
 export type TitleMenu = { label: string; onPress: () => void };
 
-/** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
-export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
-  const register = useContext(TitleContext);
-  const ref = useRef<ViewHandle>(null);
+/**
+ * Under a back-to line: fades the view out along the scroll, ending where the point `ink` under its top meets the line's
+ * band, over at most `backLine.titleFade` of scroll, so the band never cuts it. Call `measure` from its `onLayout`.
+ */
+function useFadeUnderBand(ref: RefObject<ViewHandle | null>, ink: number) {
   const fade = useContext(TitleFadeContext);
   const pageScroll = useContext(PageScrollContext);
-  // Where the title starts in the page's content, so its fade can be tied to the scroll
+  // Where the view starts in the page's content, so its fade can be tied to the scroll
   const [top, setTop] = useState<number | null>(null);
   const measure = () => {
     const node = ref.current;
@@ -240,13 +241,39 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
     });
   };
   // At least a pixel of scroll, so the fade has a range
-  const fadeTo = top === null || !fade ? null : Math.max(1, meetsBand(top + backLine.titleInk, fade.rest, fade.grow));
+  const fadeTo = top === null || !fade ? null : Math.max(1, meetsBand(top + ink, fade.rest, fade.grow));
   const fadeFrom = fadeTo === null ? null : Math.max(0, fadeTo - backLine.titleFade);
   useAlongScroll(ref, fade && fadeTo !== null ? fade.timeline : null, `title-fade`, 'from { opacity: 1; } to { opacity: 0; }', fadeFrom ?? 0, fadeTo ?? 0);
-  const opacity =
+  const value =
     fade && !fade.timeline && fadeFrom !== null && fadeTo !== null
       ? fade.scrollY.interpolate({ inputRange: [fadeFrom, fadeTo], outputRange: [1, 0], extrapolate: 'clamp' })
       : undefined;
+  return { measure, value };
+}
+
+/**
+ * What sits on the large title's line under a back-to line (the form's Save, a cookbook's Add recipe): it fades out
+ * along the scroll like the title, ending where its top meets the line's band, so the band never cuts it. Its small
+ * copy joins the line instead (`LineCopy`). Elsewhere it is just its children.
+ */
+export function FadeUnderLine({ children }: { children: ReactNode }) {
+  const ref = useRef<ViewHandle>(null);
+  const fade = useContext(TitleFadeContext);
+  const opacity = useFadeUnderBand(ref, 0);
+  return (
+    <Animated.View ref={ref} collapsable={false} pointerEvents="box-none" onLayout={fade ? opacity.measure : undefined} style={opacity.value !== undefined && { opacity: opacity.value }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** The large title of a page, in the content. The navigation bar takes it over once it has scrolled out of view. */
+export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style }: Props) {
+  const register = useContext(TitleContext);
+  const ref = useRef<ViewHandle>(null);
+  const fade = useContext(TitleFadeContext);
+  // The letters meet the band `titleInk` under the title's box
+  const opacity = useFadeUnderBand(ref, backLine.titleInk);
 
   useEffect(() => {
     if (!watch || !register) return;
@@ -279,8 +306,8 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
     <Animated.View
       ref={ref}
       collapsable={false}
-      onLayout={fade ? measure : undefined}
-      style={[oneLine && menu && !trailing && styles.oneLineRow, style, opacity !== undefined && { opacity }]}
+      onLayout={fade ? opacity.measure : undefined}
+      style={[oneLine && menu && !trailing && styles.oneLineRow, style, opacity.value !== undefined && { opacity: opacity.value }]}
     >
       {trailing ? (
         <View style={[styles.withTrailing, !menu && styles.firstLine]}>

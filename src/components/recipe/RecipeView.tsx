@@ -5,14 +5,14 @@ import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
-import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useAtlasTimer } from './CookingTimers';
+import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { atlasScene } from '@/lib/atlas/frame';
+import { useOnKnob } from '@/lib/knobs';
 import { useCookingProgress } from '@/lib/cookingProgress';
 import { dishKind } from '@/lib/dishDrawing';
 import { formatAmount, formatMinutes } from '@/lib/format';
@@ -28,7 +28,7 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { colors, contentEdge, coverBesideMin, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
+import { colors, contentEdge, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 /** The dish drawing on a recipe without a photo: across the page, and beside the text (from 900px). */
@@ -47,8 +47,8 @@ export type RecipeMine = {
 
 type Props = {
   recipe: Recipe;
-  /** Where the cover photo loads from, once it is known. */
-  photo: string | null;
+  /** Where the cover photo loads from, once it is known (or a bundled one, the photo knob's sample). */
+  photo: string | number | null;
   /** The person's own rating and notes; without it (a recipe someone sent) there are none. */
   mine?: RecipeMine;
   /** A block above everything else, like the note on a recipe someone sent. */
@@ -71,7 +71,7 @@ type Props = {
    * The back-to line at the page's top instead of a navigation bar (`Screen header`): the way back, what sits at the
    * line's end (a phone's ⋯), and what joins it once the title has scrolled under it (the ⋯ from 640px).
    */
-  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; startScrolled?: boolean };
+  header?: { steps: BackStep[]; trailing?: ReactNode; joinedTrailing?: ReactNode; joinedMenu?: ReactNode; startScrolled?: boolean };
   /**
    * The recipe is shown in the app's language but written in another (`from`, a language code): being translated
    * (lines stand in for its description and steps), translated, or as written for want of a connection.
@@ -93,6 +93,12 @@ type Props = {
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
+  /** Holding one of its tags (as shown) opens that tag's sheet, to change it on every recipe. Left out where it can't. */
+  onHoldTag?: (tag: string) => void;
+  /** Another toast of the page's (a tag changed, with Undo), in the same place as the page's own: the newer shows. */
+  otherToast?: { visible: boolean; title: string; action?: { label: string; onPress: () => void } };
+  /** The recipe page's knobs (src/lib/knobs.ts): cooking mode, a timer, writing a note, the grocery sheet. */
+  knobs?: Readonly<Record<string, string | undefined>>;
 };
 
 /**
@@ -100,7 +106,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, knobs = noKnobs, onHoldTag, otherToast }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -114,8 +120,14 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [toast, setToast] = useState(false);
   // What the toast says: what was copied, or what went on the grocery list
   const [toastText, setToastText] = useState<{ title: string; text: string }>({ title: '', text: '' });
-  // The screen atlas can open it with the grocery sheet open (see src/lib/atlas/frame.web.ts)
-  const [shopping, setShopping] = useState(() => atlasScene('groceries'));
+  // One toast at a time in the toast's place: the one that came last, which keeps its words while it goes
+  const otherVisible = otherToast?.visible ?? false;
+  const [toasts, setToasts] = useState({ own: toast, other: otherVisible, last: 'own' as 'own' | 'other' });
+  if (toasts.own !== toast || toasts.other !== otherVisible) {
+    setToasts({ own: toast, other: otherVisible, last: otherVisible && !toasts.other ? 'other' : toast && !toasts.own ? 'own' : toasts.last });
+  }
+  const [shopping, setShopping] = useState(false);
+  useOnKnob(knobs.sheet, (value) => setShopping(value === 'groceries'));
   useEffect(() => {
     if (!copies) return;
     const button = setTimeout(() => setCopied(false), 2000);
@@ -131,13 +143,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     version ?? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null });
   // Cooking mode, the ticked ingredients and the servings: kept for a while on the recipe page, and started over once
   // the recipe has been edited (they were made for what it was)
-  // The screen atlas can open it cooking, or with a timer
-  const atlasTimer = useAtlasTimer(recipe, Boolean(progressKey));
-  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, {
-    cooking: atlasScene('cooking') || atlasScene('cookingTicked') || atlasTimer,
-    // The atlas: the first ingredients ticked off, as halfway through cooking
-    ticks: atlasScene('cookingTicked') ? { 0: true, 1: true, 3: true } : undefined,
-  });
+  // Switched to cooking, some ingredients ticked off (as halfway through) or with a timer, from the knobs
+  const knobTimer = useKnobTimer(recipe, progressKey ? knobs.timer : undefined);
+  const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: knobTimer });
   const { ticks, servings, cooking } = progress;
   const setCooking = (value: boolean) => change({ cooking: value });
   // This recipe's timers, one per step at most
@@ -151,7 +159,19 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
-  const [writingNotes, setWritingNotes] = useState(() => atlasScene('notes'));
+  const [writingNotes, setWritingNotes] = useState(false);
+  useOnKnob(knobs.notes, (value) => setWritingNotes(value === 'writing'));
+  // Cooking mode switched from the knobs, after which the switch is the person's again; a timer needs it on
+  const cookingKnob = knobs.cooking ?? (knobs.timer ? 'on' : undefined);
+  useEffect(() => {
+    if (!cookingKnob) return;
+    change({ cooking: cookingKnob !== 'off', ticks: cookingKnob === 'ticked' ? { 0: true, 1: true, 3: true } : {} });
+    // Only when the knob is switched
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cookingKnob]);
+  // The cover opened large (docs/mocks/photo-viewer.html); switched open, or zoomed in, from the dev panel or the atlas
+  const [viewing, setViewing] = useState(false);
+  useOnKnob(knobs.viewer, (value) => setViewing(value !== undefined));
   useStayAwake(cooking);
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
@@ -170,7 +190,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
   const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
 
-  // Each ingredient's calories for the servings shown, and what they come to, while the menu has them shown
+  // Each ingredient's calories for the servings shown, while the menu has them shown
   const estimate = nutrition?.shown?.source === 'estimate' ? nutrition.shown : null;
   const perIngredient = Boolean(nutrition?.perIngredient && estimate);
   const kcalText = (kcal: number) => t('nutrition.kcal', { kcal: formatAmount(Math.round(kcal * factor), language) });
@@ -179,28 +199,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     const values = estimate?.byIngredient[id];
     return values && Math.round(values.kcal * factor) > 0 ? kcalText(values.kcal) : null;
   };
-  const totalText =
-    perIngredient && estimate
-      ? recipe.servings && shownServings
-        ? t(shownServings === 1 ? 'nutrition.totalOne' : 'nutrition.total', { kcal: formatAmount(Math.round(estimate.total.kcal * factor), language), count: shownServings })
-        : t('nutrition.totalWhole', { kcal: formatAmount(Math.round(estimate.total.kcal), language) })
-      : null;
 
   // Not while cooking. What is in it and the tags, a block of its own set apart by a hairline: quiet, and only where there is something to
-  // say (the total while the calories are shown per ingredient, the sentence or it being worked out, the tags). It comes
+  // say (the sentence or it being worked out, the tags). It comes
   // after the notes: beside the preparation last in its column, one below the other last on the page
   const aboutFood = (
       <Presence
         items={
-          !cooking && (totalText || nutrition?.shown || nutrition?.working || recipe.tags.length)
+          !cooking && (nutrition?.shown || nutrition?.working || recipe.tags.length)
             ? [
                 {
                   key: 'nutritionBlock',
                   node: (
                     <View style={styles.nutritionBlock}>
                       <Divider />
-                      {/* What the ingredients come to, for the servings shown, while the calories are shown per ingredient */}
-                      <Presence items={totalText ? [{ key: 'total', node: <Text variant="hint">{totalText}</Text> }] : []} />
                       <Presence
                         swap
                         items={
@@ -208,7 +220,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                             ? [
                                 {
                                   key: 'nutrition',
-                                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} afterTotal={Boolean(totalText)} />,
+                                  node: <NutritionSentence {...nutritionSentence(nutrition.shown, recipe, language, t, (value) => formatAmount(value, language))} />,
                                 },
                               ]
                             : nutrition?.working
@@ -217,11 +229,17 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                         }
                       />
                       {/* A hairline between what is in it and the tags, when there are both */}
-                      {recipe.tags.length && (totalText || nutrition?.shown || nutrition?.working) ? <Divider /> : null}
+                      {recipe.tags.length && (nutrition?.shown || nutrition?.working) ? <Divider /> : null}
                       {recipe.tags.length ? (
                         <View style={styles.tags} accessibilityLabel={t('form.tags')}>
                           {recipe.tags.map((tag) => (
-                            <Chip key={tag} label={tag} tone="quiet" />
+                            <Chip
+                              key={tag}
+                              label={tag}
+                              tone="quiet"
+                              onLongPress={onHoldTag ? () => onHoldTag(tag) : undefined}
+                              longPressLabel={t('tags.holdAction')}
+                            />
                           ))}
                         </View>
                       ) : null}
@@ -462,18 +480,25 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
-  // Beside the text the photo is at least 4:3 in its column, the whole photo (taller only where the text beside it is
-  // taller, then cropped from its center). Across the page it is 4:3 only while that stays low enough (a phone); wider,
-  // it keeps this height and is cropped to a banner
+  // Beside the text the cover is at least 4:3 in its column, the whole photo or the drawing's frame (taller only where the
+  // text beside it is taller, a photo then cropped from its center). Across the page it is 4:3 only while that stays low
+  // enough (a phone); wider, it keeps this height and is cropped to a banner
   const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
   // Without a photo, a drawing of the dish takes its place, in the same frame (docs/mocks/dish-drawings.html)
   const cover = (
     <View style={sideBySide ? styles.coverColumn : { height: coverHeight }}>
-      {/* Holds the column open at 4:3, so a wide column doesn't flatten the photo into a strip */}
-      {sideBySide && recipe.imagePath ? <View style={styles.coverRatio} /> : null}
+      {/* Holds the column open at 4:3, so a wide column doesn't flatten the cover into a strip */}
+      {sideBySide ? <View style={styles.coverRatio} /> : null}
       {recipe.imagePath ? (
-        <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
+        <Photo
+          rounded
+          fill
+          source={photo}
+          label={t('detail.photoAlt', { title: recipe.title })}
+          pressHint={t('photoViewer.openHint')}
+          onPress={() => setViewing(true)}
+        />
       ) : (
         <View style={styles.drawnCover}>
           <DishDrawing kind={kind} size={sideBySide ? drawnCoverBeside : drawnCoverAcross} />
@@ -624,6 +649,20 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         )}
         {bottom ? arrive(7, bottom) : null}
       </Screen>
+      {viewing && recipe.imagePath ? (
+        <PhotoViewer
+          photos={[{ key: 'cover', source: photo ?? null, ratio: photoAspectRatio }]}
+          index={0}
+          caption={() => recipe.title}
+          photoLabel={() => t('detail.photoAlt', { title: recipe.title })}
+          closeLabel={t('common.close')}
+          previousLabel={t('photoViewer.previous')}
+          nextLabel={t('photoViewer.next')}
+          still={knobs.viewer !== undefined}
+          zoom={knobs.viewer === 'zoomed' ? 2.5 : undefined}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
       <SheetPresence>
         {writingNotes ? (
           <NotesSheet
@@ -658,20 +697,19 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           />
         ) : null}
       </SheetPresence>
-      <Toast
-        visible={toast}
-        title={toastText.title}
-        text={toastText.text}
-        floating={tabBar ? 'bar' : undefined}
-      />
+      {toasts.last === 'other' && otherToast ? (
+        <Toast {...otherToast} floating={tabBar ? 'bar' : undefined} />
+      ) : (
+        <Toast visible={toast} title={toastText.title} text={toastText.text} floating={tabBar ? 'bar' : undefined} />
+      )}
     </>
   );
 }
 
 /** What is in it, closing the ingredient list; a website's own figures say where they are from on a line of their own. */
-function NutritionSentence({ sentence, from, afterTotal }: { sentence: string; from: string | null; afterTotal: boolean }) {
+function NutritionSentence({ sentence, from }: { sentence: string; from: string | null }) {
   return (
-    <View style={afterTotal ? styles.nutritionAfterTotal : styles.nutrition}>
+    <View>
       <Text variant="hint">{sentence}</Text>
       {from ? (
         <Text variant="hint" style={styles.nutritionFrom}>
@@ -693,12 +731,11 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.s },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
-  // Beside the text: as tall as it, at least `coverBesideMin` (a drawing) or 4:3 (a photo, `coverRatio`), the photo
-  // cropped to fill
-  coverColumn: { width: '100%', flex: 1, minHeight: coverBesideMin },
+  // Beside the text: at least 4:3 (`coverRatio`), taller where the text is, the photo cropped to fill
+  coverColumn: { width: '100%', flex: 1 },
   coverRatio: { width: '100%', aspectRatio: photoAspectRatio },
   // The frame a photo would fill, in the grey of a photo still loading, the drawing in its middle
-  drawnCover: { flex: 1, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
+  drawnCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
   // The title, description and source belong together
   // Under the description and under the stars a line's gap; the source close under the times
   // The blocks of what the recipe is, a gap between those that are there: the title with its description, the rating,
@@ -718,8 +755,6 @@ const styles = StyleSheet.create({
   controls: { marginBottom: spacing.l },
   // A hairline and what is in it, as far from the buttons above as the notes' hairline is from them (24 each side)
   nutritionBlock: { gap: spacing.l },
-  nutrition: {},
-  nutritionAfterTotal: { marginTop: spacing.s },
   nutritionFrom: { marginTop: spacing.xs },
   // Sharing them and putting them on the grocery list, side by side while there is room
   // The notes' button, as far under them as the ingredients' buttons are under the list
@@ -730,3 +765,5 @@ const styles = StyleSheet.create({
   // Under the switch, in line with its label
   cookingHint: { marginTop: spacing.s },
 });
+
+const noKnobs: Readonly<Record<string, string | undefined>> = {};
