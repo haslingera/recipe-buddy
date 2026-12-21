@@ -245,6 +245,34 @@ test('converting units', () => {
   assert.equal(roundAmount(473.2, 'ml'), 475);
 });
 
+const { gramsPerCup } = await import('../src/lib/cupWeights.ts');
+
+test('cups of dry foods in grams', () => {
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'lentils, washed and picked over'), { amount: 190, unit: 'g' });
+  assert.deepEqual(convertAmount(0.5, 'cup', 'metric', 'packed brown sugar'), { amount: 110, unit: 'g' });
+  assert.deepEqual(convertAmount(2, 'cup', 'metric', 'all-purpose flour (spooned)'), { amount: 250, unit: 'g' });
+  assert.deepEqual(convertAmount(10, 'cup', 'metric', 'flour'), { amount: 1.25, unit: 'kg' });
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'rice milk'), { amount: 235, unit: 'ml' }, 'a liquid stays a volume');
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'water'), { amount: 235, unit: 'ml' });
+  assert.deepEqual(convertAmount(1, 'cup', 'metric'), { amount: 235, unit: 'ml' }, 'no name, as before');
+  assert.equal(convertAmount(1, 'cup', 'us', 'flour'), null, 'already US');
+  assert.equal(convertAmount(2, 'tbsp', 'metric', 'flour'), null, 'spoons stay');
+  assert.equal(gramsPerCup('sugar snap peas'), null);
+  assert.equal(gramsPerCup('peanut oil'), null);
+  assert.equal(gramsPerCup('cooked rice'), null, 'cooked weighs differently');
+  assert.equal(gramsPerCup('chopped onion'), null);
+  assert.equal(gramsPerCup('powdered sugar'), 120);
+  assert.equal(gramsPerCup('peanut butter'), 260);
+  assert.equal(gramsPerCup('unsalted butter, softened'), 225);
+  assert.equal(gramsPerCup('Weizenmehl Type 405'), 125);
+  assert.equal(gramsPerCup('lentils and rice'), 185, 'the last word is the thing');
+  assert.equal(gramsPerCup('Weizenmehl'), 125);
+  assert.equal(gramsPerCup('Rote Linsen'), 190);
+  assert.equal(gramsPerCup('Basmatireis'), 185);
+  assert.equal(gramsPerCup('Puderzucker'), 120);
+  assert.equal(gramsPerCup('Reismilch'), null);
+});
+
 const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
 

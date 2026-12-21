@@ -380,7 +380,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                           if (!ingredient) return [];
                           const amount =
                             link.amount != null && ingredient.amount !== null
-                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem, ingredient.name)
                               : formatShownQuantity(ingredient, language, factor, unitSystem).text;
                           const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
                           return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
