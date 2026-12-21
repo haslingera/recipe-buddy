@@ -38,6 +38,10 @@ test('an imported recipe shown in German keeps its units, pinches, ranges and ca
   await page.goto('/add');
   await page.getByRole('textbox').first().fill('https://example.com/pasta-e-fagioli');
   await page.getByRole('button', { name: 'Rezept übernehmen' }).click();
+  // The form shows the recipe as written: its units are in English like its names, though the app is in German
+  for (const line of ['1 can (28 oz) chopped tomatoes', '1 pinch sugar', '6 oz elbow macaroni', '2–3 tbsp chopped parsley']) {
+    await expect.poll(() => page.locator('textarea, input').evaluateAll((all) => all.map((field) => (field as HTMLInputElement).value))).toContain(line);
+  }
   await page.getByRole('button', { name: 'Rezept speichern' }).click();
   await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
 

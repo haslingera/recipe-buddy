@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Sheet, Stepper, Text } from '@/components/ui';
-import { useLanguage } from '@/i18n';
+import { useLanguage, type Language } from '@/i18n';
 import { formatPartQuantity, formatQuantity } from '@/lib/ingredient';
 import { amountStep, mentions, startingAmount, type StepLinks } from '@/lib/stepIngredients';
 import { labelGap, spacing } from '@/theme';
@@ -15,6 +15,8 @@ type Props = {
   ingredients: Ingredient[];
   /** The links of every step, to say what the others use and to start a shared ingredient at what is left. */
   allLinks: StepLinks;
+  /** The language the units are written in: the recipe's, as its names are (`unitLanguageOf`). */
+  unitLanguage: Language;
   onChange: (links: StepIngredient[]) => void;
   onClose: () => void;
 };
@@ -23,7 +25,7 @@ type Props = {
  * Picks what a step uses: every ingredient to tick, those its text mentions first. A ticked one gets a stepper for how
  * much of it the step takes (all of it to begin with, or what the other steps leave of it).
  */
-export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, onChange, onClose }: Props) {
+export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, unitLanguage, onChange, onClose }: Props) {
   const { t, language } = useLanguage();
   const links = allLinks[stepIndex] ?? [];
   const mentioned = ingredients.filter((item) => mentions(text, item));
@@ -56,7 +58,7 @@ export function StepIngredientsSheet({ stepIndex, text, ingredients, allLinks, o
         size="small"
         // Ticked here means used in this step, not done
         done={false}
-        value={formatQuantity(ingredient, language)}
+        value={formatQuantity(ingredient, language, unitLanguage)}
         label={ingredient.name}
         // An ingredient listed twice (sugar for the dough and for the glaze) says which one it is
         hint={ingredient.group && ingredients.some((other) => other.id !== ingredient.id && other.name.trim().toLowerCase() === ingredient.name.trim().toLowerCase()) ? ingredient.group : undefined}

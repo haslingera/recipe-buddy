@@ -76,7 +76,7 @@ Any change to the data model must be made in both implementations, through new m
 2. **Cooking mode** (done): a switch on the recipe page that shows the preparation in large type and keeps the screen on, ingredients to tick off, scaling the servings, and linking ingredients to steps (shown under each step while cooking)
 3. Import from a link (done): schema.org/Recipe (JSON-LD), LLM as fallback, always a draft to review first
 4. Import from a photo (done): camera or gallery, vision model, the same review screen
-5. Comfort (done): search, tags, sharing the ingredients to any app (the system's share sheet, e.g. to a shopping list app like Bring!), optional metric/US view of units (only what converts exactly: volume to ml, oz/lb to g; never cups of solids to grams)
+5. Comfort (done): search, tags, sharing the ingredients to any app (the system's share sheet, e.g. to a shopping list app like Bring!), optional metric/US view of units (volume to ml, oz/lb to g, and in the metric view cups of dry foods with a dependable weight to grams: flour, sugar, lentils; liquids stay ml)
 6. Account and sync (done): optional sign-in with an email code, recipes and photos synced between devices, sign-out and account deletion that keep the recipes on the device, limits on storage and on model imports
 7. Sharing with partner and friends (done): sharing all your recipes with the people you cook with (invite link, everyone edits, whoever leaves keeps a copy), cookbooks to organize recipes, and sending a single recipe as a link that anyone can open and save a copy of
 

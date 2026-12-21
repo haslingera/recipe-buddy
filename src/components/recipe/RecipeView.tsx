@@ -28,7 +28,7 @@ import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
 import { useTimers } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
-import { colors, contentEdge, coverBesideMin, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
+import { colors, contentEdge, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
 import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
 
 /** The dish drawing on a recipe without a photo: across the page, and beside the text (from 900px). */
@@ -380,7 +380,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                           if (!ingredient) return [];
                           const amount =
                             link.amount != null && ingredient.amount !== null
-                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem)
+                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem, ingredient.name)
                               : formatShownQuantity(ingredient, language, factor, unitSystem).text;
                           const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
                           return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
@@ -462,13 +462,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
-  // Beside the text the photo is 4:3 in its column. Across the page it is 4:3 only while that stays low enough (a
-  // phone); wider, it keeps this height and is cropped to a banner
+  // Beside the text the cover is at least 4:3 in its column, the whole photo or the drawing's frame (taller only where the
+  // text beside it is taller, a photo then cropped from its center). Across the page it is 4:3 only while that stays low
+  // enough (a phone); wider, it keeps this height and is cropped to a banner
   const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
   const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
   // Without a photo, a drawing of the dish takes its place, in the same frame (docs/mocks/dish-drawings.html)
   const cover = (
     <View style={sideBySide ? styles.coverColumn : { height: coverHeight }}>
+      {/* Holds the column open at 4:3, so a wide column doesn't flatten the cover into a strip */}
+      {sideBySide ? <View style={styles.coverRatio} /> : null}
       {recipe.imagePath ? (
         <Photo rounded fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
       ) : (
@@ -690,10 +693,11 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.s },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   besideCover: { flex: 1, justifyContent: 'flex-end' },
-  // Beside the text: as tall as it, at least `coverBesideMin`, the photo cropped to fill
-  coverColumn: { width: '100%', flex: 1, minHeight: coverBesideMin },
+  // Beside the text: at least 4:3 (`coverRatio`), taller where the text is, the photo cropped to fill
+  coverColumn: { width: '100%', flex: 1 },
+  coverRatio: { width: '100%', aspectRatio: photoAspectRatio },
   // The frame a photo would fill, in the grey of a photo still loading, the drawing in its middle
-  drawnCover: { flex: 1, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
+  drawnCover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.medium, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
   // The title, description and source belong together
   // Under the description and under the stars a line's gap; the source close under the times
   // The blocks of what the recipe is, a gap between those that are there: the title with its description, the rating,

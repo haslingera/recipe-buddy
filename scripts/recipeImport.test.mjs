@@ -245,6 +245,34 @@ test('converting units', () => {
   assert.equal(roundAmount(473.2, 'ml'), 475);
 });
 
+const { gramsPerCup } = await import('../src/lib/cupWeights.ts');
+
+test('cups of dry foods in grams', () => {
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'lentils, washed and picked over'), { amount: 190, unit: 'g' });
+  assert.deepEqual(convertAmount(0.5, 'cup', 'metric', 'packed brown sugar'), { amount: 110, unit: 'g' });
+  assert.deepEqual(convertAmount(2, 'cup', 'metric', 'all-purpose flour (spooned)'), { amount: 250, unit: 'g' });
+  assert.deepEqual(convertAmount(10, 'cup', 'metric', 'flour'), { amount: 1.25, unit: 'kg' });
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'rice milk'), { amount: 235, unit: 'ml' }, 'a liquid stays a volume');
+  assert.deepEqual(convertAmount(1, 'cup', 'metric', 'water'), { amount: 235, unit: 'ml' });
+  assert.deepEqual(convertAmount(1, 'cup', 'metric'), { amount: 235, unit: 'ml' }, 'no name, as before');
+  assert.equal(convertAmount(1, 'cup', 'us', 'flour'), null, 'already US');
+  assert.equal(convertAmount(2, 'tbsp', 'metric', 'flour'), null, 'spoons stay');
+  assert.equal(gramsPerCup('sugar snap peas'), null);
+  assert.equal(gramsPerCup('peanut oil'), null);
+  assert.equal(gramsPerCup('cooked rice'), null, 'cooked weighs differently');
+  assert.equal(gramsPerCup('chopped onion'), null);
+  assert.equal(gramsPerCup('powdered sugar'), 120);
+  assert.equal(gramsPerCup('peanut butter'), 260);
+  assert.equal(gramsPerCup('unsalted butter, softened'), 225);
+  assert.equal(gramsPerCup('Weizenmehl Type 405'), 125);
+  assert.equal(gramsPerCup('lentils and rice'), 185, 'the last word is the thing');
+  assert.equal(gramsPerCup('Weizenmehl'), 125);
+  assert.equal(gramsPerCup('Rote Linsen'), 190);
+  assert.equal(gramsPerCup('Basmatireis'), 185);
+  assert.equal(gramsPerCup('Puderzucker'), 120);
+  assert.equal(gramsPerCup('Reismilch'), null);
+});
+
 const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, cleanTag, tagSuggestions } = await import('../src/lib/tags.ts');
 
@@ -818,6 +846,15 @@ test('a recipe as groceries', () => {
   ]);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg')]), true);
   assert.equal(onList('sugar', [grocery('Sugar', 1, 'kg', { tickedAt: '2026-12-02T10:00:00.000Z' })]), false);
+});
+
+test("a recipe's form writes units in the recipe's language", async () => {
+  const { unitLabel, unitLanguageOf } = await import('../src/lib/units.ts');
+  assert.equal(unitLabel('can', unitLanguageOf('en', 'de'), 1), 'can');
+  assert.equal(unitLabel('tbsp', unitLanguageOf('de', 'en'), 2), 'EL');
+  // Not known yet, or a language the units have no names in: the app's
+  assert.equal(unitLanguageOf(null, 'de'), 'de');
+  assert.equal(unitLanguageOf('fr', 'en'), 'en');
 });
 
 test('a recipe goes on the grocery list in the units shown', () => {
@@ -1674,6 +1711,17 @@ test('a bot blocker’s challenge is told from the page', () => {
   assert.equal(isChallenge(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'i','cid':'x','host':'geo.captcha-delivery.com'}</script></body></html>`), true);
   assert.equal(isChallenge('<html><head><title>Just a moment...</title></head></html>'), true);
   assert.equal(isChallenge('<html><head><script type="application/ld+json">{"@type":"Recipe"}</script></head><body>Pasta</body></html>'), false);
+});
+
+const { hardBlocked } = await import('../src/lib/recipeImport/browserPage.ts');
+
+test('a bot blocker that blocks for good is told from one that checks', () => {
+  // NYT Cooking's answer, December 2026
+  assert.equal(hardBlocked(`<html><body><p id="cmsg">Please enable JS and disable any ad blocker</p><script data-cfasync="false">var dd={'rt':'c','cid':'x','hsh':'y','t':'bv','qp':'','s':62434,'host':'geo.captcha-delivery.com'}</script></body></html>`), true);
+  assert.equal(hardBlocked(`<script>var dd={'rt':'c','t':'fe','host':'geo.captcha-delivery.com'}</script>`), false);
+  assert.equal(hardBlocked('<title>Attention Required! | Cloudflare</title><h1>Sorry, you have been blocked</h1>'), true);
+  assert.equal(hardBlocked('<html><head><title>Just a moment...</title></head></html>'), false);
+  assert.equal(hardBlocked('<p>Our blog: "t": "bv" is a TV channel</p>'), false);
 });
 
 const { recipeFound } = await import('../src/lib/recipeImport/browserPage.ts');

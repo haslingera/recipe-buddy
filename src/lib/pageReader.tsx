@@ -6,7 +6,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import { isChallenge, readerScript } from './recipeImport/browserPage';
+import { hardBlocked, isChallenge, readerScript } from './recipeImport/browserPage';
 import { maxPageBytes, trimPage } from './recipeImport/trimPage';
 
 type Read = { html: string; finalUrl: string } | null;
@@ -72,7 +72,11 @@ function Reader({ request }: { request: Request }) {
     } catch {
       return;
     }
-    if (typeof sent.html !== 'string' || typeof sent.url !== 'string' || isChallenge(sent.html)) return;
+    if (typeof sent.html !== 'string' || typeof sent.url !== 'string' || isChallenge(sent.html)) {
+      // Blocked for good, not a check that solves itself: no use waiting for the timeout
+      if (typeof sent.html === 'string' && hardBlocked(sent.html)) done(null);
+      return;
+    }
     const html = trimPage(sent.html);
     if (!html || html.length > maxPageBytes) return;
     best.current = { html, finalUrl: sent.url };
