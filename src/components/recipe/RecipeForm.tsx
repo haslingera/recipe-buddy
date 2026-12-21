@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type R
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
@@ -746,6 +746,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const compact = useCompact();
   const submitRoom = usePageSubmitRoom();
   const trail = usePageTrail(heading);
+  const [atlasScrolled] = useState(() => atlasScene('scrolled'));
   const saveButtonNode = (
     <PageSubmit
       ref={saveButton}
@@ -775,7 +776,14 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
       <View style={styles.flex}>
         <Screen
           // The way back on the line at its top; the title, and from 640px Save at its far end, on the frame under it
-          header={{ steps: trail }}
+          // From 640px a small Save at the line's end once the title (and the Save on its line) has gone under it
+          header={{
+            steps: trail,
+            joinedTrailing: compact ? undefined : (
+              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} last />
+            ),
+            startScrolled: atlasScrolled,
+          }}
           above={<PageHeader introduced title={heading} action={compact ? undefined : saveButtonNode} />}
           contentContainerStyle={compact ? { paddingBottom: submitRoom } : null}
           // The one Save button: docked at the bottom on a phone, always in reach; from 640px part of the page, on the

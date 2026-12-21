@@ -135,6 +135,7 @@ export const atlasGroups: AtlasGroup[] = [
         states: [
           { key: 'full', label: 'recipeFull', path: '/recipe/edit/{recipe:full}', needsRecipes: true },
           { key: 'long', label: 'recipeLong', path: '/recipe/edit/{recipe:long}', needsRecipes: true },
+          { key: 'scrolled', label: 'scrolledName', path: '/recipe/edit/{recipe:long}', scene: 'scrolled', needsRecipes: true },
           { key: 'unsaved', label: 'unsavedSheet', path: '/recipe/edit/{recipe:full}', scene: 'unsaved', needsRecipes: true },
           { key: 'coverReplaced', label: 'coverReplaced', path: '/recipe/edit/{recipe:full}', scene: 'coverReplaced', needsRecipes: true },
         ],

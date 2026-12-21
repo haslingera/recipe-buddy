@@ -121,8 +121,10 @@ export default function CookbookScreen() {
   const title = selected ? t('select.count', { count: selected.size }) : cookbook.name;
   const elsewhere = inIt.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
-  const menu = (
+  // Small on the back-to line, like everything there; the default size beside the large title
+  const menuOf = (size?: 'small') => (
     <Menu
+      size={size}
       label={t('detail.more')}
       closeLabel={t('common.close')}
       actions={[
@@ -140,6 +142,8 @@ export default function CookbookScreen() {
       ]}
     />
   );
+  const menu = menuOf();
+  const lineMenu = menuOf('small');
 
   return (
     // While it is empty, the button in the empty state takes over
@@ -152,8 +156,8 @@ export default function CookbookScreen() {
       // once the title is under it); while selecting on a phone, Select all and Cancel there instead
       header={{
         steps: trail,
-        trailing: compact ? (selected ? <SelectionControls {...selectAll} placement="line" /> : menu) : undefined,
-        joinedTrailing: compact || selected ? undefined : menu,
+        trailing: compact ? (selected ? <SelectionControls {...selectAll} placement="line" /> : lineMenu) : undefined,
+        joinedMenu: compact || selected ? undefined : lineMenu,
         startScrolled: atlasScrolled,
       }}
       // Its title and description on the frame, its recipes on the sheet
