@@ -28,36 +28,58 @@ function write(name: string, text: string) {
   if (target) target.textContent = text;
 }
 
-function show(state: State, marking: boolean) {
+/** Whether pages are marked, as the switch shows it: it can be turned while the page is still being read. */
+let marking = false;
+
+function show(state: State) {
   const template = document.getElementById(`${language}:${state}`) as HTMLTemplateElement;
+  const inSwitch = Boolean(part('toggle')?.contains(document.activeElement));
   root.replaceChildren(template.content.cloneNode(true));
   root.dataset.state = state;
   const control = part('toggle')?.firstElementChild as HTMLElement | undefined;
   if (!control) return;
-  setSwitch(control, marking);
+  setMarking(marking);
+  if (inSwitch) control.focus();
+  const hint = part('toggle')?.nextElementSibling;
+  if (hint) {
+    hint.id = 'mark-hint';
+    control.setAttribute('aria-describedby', hint.id);
+  }
   const turn = async () => {
-    const on = control.getAttribute('aria-checked') !== 'true';
-    setSwitch(control, on);
+    const on = !marking;
+    setMarking(on);
     // Chrome asks the person itself, and may close the popup for it: the service worker marks the pages either way
     const done = await (on ? chrome.permissions.request(everySite) : chrome.permissions.remove(everySite)).catch(() => false);
-    if (!done) setSwitch(control, !on);
+    if (!done) setMarking(!on, true);
   };
   control.addEventListener('click', () => void turn());
   control.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    void turn();
+    // Held down, it turns once
+    if (!event.repeat) void turn();
   });
 }
 
-function setSwitch(control: HTMLElement, on: boolean) {
-  control.setAttribute('aria-checked', String(on));
+/** On the switch that is up now: another state may have taken the place of the one it was pressed in. */
+function setMarking(on: boolean, refused = false) {
+  marking = on;
+  const control = part('toggle')?.firstElementChild;
+  // Going back after a refusal is a little slower (`motion.back`)
+  control?.toggleAttribute('data-refused', refused);
+  control?.setAttribute('aria-checked', String(on));
+}
+
+/** Read out by screen readers, which don't notice that the popup has changed. */
+function announce(text: string) {
+  (document.getElementById('status') as HTMLElement).textContent = text;
 }
 
 /** As `formatMinutes` in src/lib/format.ts. */
 function duration(minutes: number): string {
   const fill = (text: string) => text.replace('%{hours}', String(Math.floor(minutes / 60))).replace('%{minutes}', String(minutes % 60));
-  return fill(minutes < 60 ? words.minutes : minutes % 60 ? words.hoursMinutes : words.hours);
+  // One figure never breaks between its words
+  return fill(minutes < 60 ? words.minutes : minutes % 60 ? words.hoursMinutes : words.hours).replace(/ /g, '\u00a0');
 }
 
 function fillFacts({ prepTime, cookTime }: ImportedDraft) {
@@ -94,10 +116,18 @@ function fillPhoto(address: string | null, title: string) {
   image.alt = title;
   image.style.transitionDuration = `${fade}ms`;
   image.addEventListener('load', () => image.classList.add('shown'));
-  image.addEventListener('error', () => frame.remove());
+  image.addEventListener('error', () => {
+    // Its room closes, so Save doesn't jump
+    frame.addEventListener('transitionend', () => frame.remove());
+    frame.classList.add('gone');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) frame.remove();
+  });
   image.src = address;
   frame.firstElementChild?.append(image);
 }
+
+/** The title of a state without a recipe. */
+const heading = () => root.querySelector('[dir="auto"]')?.textContent ?? '';
 
 function saveWith(page: ReadPage) {
   part('save')?.querySelector('button')?.addEventListener('click', async () => {
@@ -107,8 +137,8 @@ function saveWith(page: ReadPage) {
 }
 
 async function start() {
-  const marking = await chrome.permissions.contains(everySite);
-  const reading = setTimeout(() => show('reading', marking), busyDelay);
+  marking = await chrome.permissions.contains(everySite);
+  const reading = setTimeout(() => show('reading'), busyDelay);
   let page: ReadPage | null = null;
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -122,17 +152,20 @@ async function start() {
   clearTimeout(reading);
   // The app itself has nothing to save from
   if (!page || new URL(page.url).origin === appUrl || !/^https?:/.test(page.url)) {
-    show('blocked', marking);
+    show('blocked');
+    announce(heading());
     return;
   }
   const draft = recipeFromJsonLd(page.html, page.url);
   if (!draft) {
-    show('none', marking);
+    show('none');
+    announce(heading());
     saveWith(page);
     return;
   }
-  show('found', marking);
+  show('found');
   write('title', draft.title);
+  announce(draft.title);
   write('site', new URL(page.url).hostname.replace(/^www\./, ''));
   fillFacts(draft);
   fillPhoto(draft.imageUrl ?? pagePicture(page), draft.title);
@@ -141,13 +174,19 @@ async function start() {
 
 /** The picture the page names for sharing, where its recipe data has none. */
 function pagePicture({ html, url }: ReadPage): string | null {
-  const meta = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[property^="og:image"], meta[property^="twitter:image"]');
-  try {
-    const address = new URL(meta?.getAttribute('content') ?? '', url);
-    return meta && /^https?:$/.test(address.protocol) ? address.href : null;
-  } catch {
-    return null;
+  for (const meta of new DOMParser().parseFromString(html, 'text/html').querySelectorAll('meta[property]')) {
+    // Not og:image:width and the like. The import takes the same ones (`pageImage` in src/lib/recipeImport/page.ts)
+    if (!/^(og:image(:secure_url|:url)?|twitter:image(:src)?)$/.test(meta.getAttribute('property') ?? '')) continue;
+    const content = meta.getAttribute('content')?.trim();
+    if (!content) continue;
+    try {
+      const address = new URL(content, url);
+      if (/^https?:$/.test(address.protocol)) return address.href;
+    } catch {
+      // Not an address: the next one may be
+    }
   }
+  return null;
 }
 
 void start();

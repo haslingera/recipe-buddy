@@ -5,7 +5,7 @@ import { SearchPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { ClockIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { formatMinutes } from '@/lib/format';
-import { colors, radius, spacing } from '@/theme';
+import { colors, labelGap, radius, spacing, textStyles } from '@/theme';
 
 /**
  * found: the page has a recipe. reading: it is still being read (after `motion.busyDelay`). none: no recipe data on it,
@@ -16,9 +16,9 @@ export type ExtensionPopupState = 'found' | 'reading' | 'none' | 'blocked';
 const sheetWidth = 320;
 /** Flatter than the app's 4:3: Chrome gives a popup at most 600px, and the German one has to fit without scrolling. */
 const photoHeight = 136;
-const cardPadding = 18;
-/** As tall as the title, site and times that take its place. */
-const readingHeight = 2 * cardPadding + 25 + 20 + 24 + 2 * spacing.xs;
+/** As tall as the title, site and times that take its place. The times usually take two lines in German. */
+const readingHeight = (timeLines: number) =>
+  textStyles.cardTitle.lineHeight + textStyles.hint.lineHeight + timeLines * textStyles.body.lineHeight + 2 * spacing.xs;
 
 const nothing = () => {};
 
@@ -28,7 +28,7 @@ const nothing = () => {};
  * recipe through the `popup:` test ids. The recipe here only stands in for it.
  */
 export function ExtensionPopup({ state, marking = false }: { state: ExtensionPopupState; marking?: boolean }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   return (
     <View style={styles.frame}>
       <View style={styles.popup}>
@@ -65,7 +65,7 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
               </View>
             }
           >
-            <View style={styles.readingLines} testID="popup:lines">
+            <View style={{ minHeight: readingHeight(language === 'de' ? 2 : 1) }} testID="popup:lines" aria-hidden>
               <Skeleton lines={3} label={t('extension.reading')} />
             </View>
           </Card>
@@ -94,7 +94,7 @@ export function ExtensionPopup({ state, marking = false }: { state: ExtensionPop
         {state !== 'blocked' ? (
           <>
             <Divider tight />
-            <View>
+            <View style={styles.option}>
               <View testID="popup:toggle">
                 <Toggle size="small" label={t('extension.mark')} value={marking} onChange={nothing} />
               </View>
@@ -115,5 +115,6 @@ const styles = StyleSheet.create({
   photo: { height: photoHeight },
   action: { gap: spacing.s },
   center: { textAlign: 'center' },
-  readingLines: { minHeight: readingHeight - 2 * cardPadding },
+  // Room for the switch's focus ring above the words under it
+  option: { gap: labelGap },
 });

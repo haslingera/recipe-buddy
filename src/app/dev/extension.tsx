@@ -21,6 +21,10 @@ export default function ExtensionPopupsScreen() {
           </View>
         </View>
       ))}
+      <View style={styles.state}>
+        <Text variant="label">found, pages marked</Text>
+        <ExtensionPopup state="found" marking />
+      </View>
     </ScrollView>
   );
 }

@@ -5,7 +5,7 @@ export type ReadPage = { url: string; html: string };
 
 /**
  * The page as the import needs it: its recipe data (schema.org JSON-LD), its title, the pictures it names for sharing
- * and its text, without scripts, menus, forms or anything typed into them. At most 200,000 characters, which is what
+ * and its text, without scripts, menus, form fields, editors or anything typed into them. At most 200,000 characters, which is what
  * the app takes (`src/lib/extensionHandoff.ts`). Null for what isn't a web page, like a PDF.
  */
 export function readPage(): ReadPage | null {
@@ -36,12 +36,16 @@ export function readPage(): ReadPage | null {
       // Not quite JSON, which some sites' data isn't: the import has its own ways to read it
       copy.textContent = source;
     }
-    if (copy.textContent.length < limit) page.head.append(copy);
+    // Together they have to fit: one block too many must not cost the recipe
+    if (page.head.outerHTML.length + copy.outerHTML.length < limit) page.head.append(copy);
   }
 
   // Copied into a document of its own, where nothing of it runs and the person's page stays as it is
   const body = page.importNode(document.body, true);
-  for (const element of body.querySelectorAll('script, style, noscript, svg, nav, footer, header, form, iframe, aside, template, dialog, button, input, select, textarea, video, audio, canvas')) element.remove();
+  const typedInto = 'input, select, textarea, [contenteditable]:not([contenteditable="false" i]), [role="textbox"]';
+  for (const element of body.querySelectorAll(`script, style, noscript, svg, nav, footer, header, iframe, aside, template, dialog, button, video, audio, canvas, ${typedInto}`)) element.remove();
+  // Some sites wrap their whole page in one form: its fields are gone, what is around them stays
+  for (const form of body.querySelectorAll('form')) form.replaceWith(...form.childNodes);
   const kept = ['src', 'srcset', 'data-src', 'data-srcset', 'data-lazy-src', 'data-lazy-srcset', 'data-orig-file', 'width', 'height', 'class'];
   for (const element of [body, ...body.querySelectorAll('*')]) {
     for (const name of element.getAttributeNames()) {
@@ -59,9 +63,10 @@ export function readPage(): ReadPage | null {
   return { url: address.length <= 2048 ? address : location.origin + location.pathname, html };
 }
 
-/** Whether the page has recipe data, for the hat on the icon: nothing of the page is kept or sent. */
-export function hasRecipeData(): boolean {
-  return Array.from(document.querySelectorAll('script[type*="ld+json" i]')).some((script) =>
-    /"@type"\s*:\s*(?:\[[^\]]*"Recipe"|"Recipe")/.test(script.textContent ?? ''),
-  );
+/** The page's recipe data alone, for the hat on the icon: nothing of it is kept or sent. */
+export function readRecipeData(): string {
+  return Array.from(document.querySelectorAll('script[type*="ld+json" i]'), (script) => script.textContent ?? '')
+    .filter((source) => source.includes('Recipe'))
+    .map((source) => `<script type="application/ld+json">${source}</script>`)
+    .join('');
 }

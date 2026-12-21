@@ -10,8 +10,9 @@
 // extension/src with their types taken out, and the app's own readers they import; nothing is bundled or minified, so
 // the stores can read what they review.
 import { Buffer } from 'node:buffer';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { register } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
@@ -29,6 +30,11 @@ const languages = ['en', 'de'];
 const args = parseArgs();
 const app = new URL(typeof args.app === 'string' ? args.app : productionApp).origin;
 const out = resolve(typeof args.out === 'string' ? args.out : join(root, 'extension/dist'));
+// Only a folder this build wrote is replaced: --out may point anywhere
+if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, 'extension/src/built.js'))) throw new Error(`${out} holds something else; choose an empty folder`);
+// Written here first, so a build that fails leaves the last one as it was
+const draft = mkdtempSync(join(tmpdir(), 'recipe-buddy-extension-build-'));
+process.on('exit', () => rmSync(draft, { recursive: true, force: true }));
 const { version } = JSON.parse(readFileSync(join(root, 'extension/package.json'), 'utf8'));
 
 // ---------- the popup, out of the running app ----------
@@ -80,22 +86,19 @@ try {
   if (!fonts.length || !kept.length) throw new Error('The popup came without its styles or fonts');
 
   // ---------- the files ----------
-  // Only a folder this build wrote is replaced: --out may point anywhere
-  if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, 'manifest.json'))) throw new Error(`${out} holds something else; choose an empty folder`);
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(join(out, 'fonts'), { recursive: true });
+  mkdirSync(join(draft, 'fonts'), { recursive: true });
 
   for (const [family, url] of fonts) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${family}: ${response.status}`);
-    writeFileSync(join(out, 'fonts', `${family}.ttf`), Buffer.from(await response.arrayBuffer()));
+    writeFileSync(join(draft, 'fonts', `${family}.ttf`), Buffer.from(await response.arrayBuffer()));
   }
   const faces = fonts.map(([family]) => `@font-face { font-family: ${family}; src: url(fonts/${family}.ttf); }`);
-  writeFileSync(join(out, 'popup.css'), `${[...faces, ...kept, ownCss()].join('\n')}\n`);
+  writeFileSync(join(draft, 'popup.css'), `${[...faces, ...kept, ownCss()].join('\n')}\n`);
   const templates = languages.flatMap((language) => states.map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
   writeFileSync(
-    join(out, 'popup.html'),
-    `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>RecipeBuddy</title>\n<link rel="stylesheet" href="popup.css">\n<script type="module" src="extension/src/popup.js"></script>\n</head>\n<body>\n<div id="root"></div>\n${templates.join('\n')}\n</body>\n</html>\n`,
+    join(draft, 'popup.html'),
+    `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>RecipeBuddy</title>\n<link rel="stylesheet" href="popup.css">\n<script type="module" src="extension/src/popup.js"></script>\n</head>\n<body>\n<div id="root"></div>\n<div id="status" role="status"></div>\n${templates.join('\n')}\n</body>\n</html>\n`,
   );
 } finally {
   await browser.close();
@@ -109,7 +112,7 @@ function script(file) {
   done.add(file);
   const source = file.endsWith('extension/src/built.ts') ? built() : readFileSync(file, 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, verbatimModuleSyntax: true } });
-  const target = join(out, relative(root, file).replace(/\.ts$/, '.js'));
+  const target = join(draft, relative(root, file).replace(/\.ts$/, '.js'));
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(
     target,
@@ -122,15 +125,15 @@ function script(file) {
 script(join(root, 'extension/src/popup.ts'));
 script(join(root, 'extension/src/background.ts'));
 
-cpSync(join(root, 'extension/icons'), join(out, 'icons'), { recursive: true });
+cpSync(join(root, 'extension/icons'), join(draft, 'icons'), { recursive: true });
 for (const language of languages) {
-  mkdirSync(join(out, '_locales', language), { recursive: true });
+  mkdirSync(join(draft, '_locales', language), { recursive: true });
   const { description, save } = translations[language].extension;
-  writeFileSync(join(out, '_locales', language, 'messages.json'), json({ description: { message: description }, action: { message: save } }));
+  writeFileSync(join(draft, '_locales', language, 'messages.json'), json({ description: { message: description }, action: { message: save } }));
 }
 const icons = Object.fromEntries([16, 32, 48, 128].map((size) => [size, `icons/icon-${size}.png`]));
 writeFileSync(
-  join(out, 'manifest.json'),
+  join(draft, 'manifest.json'),
   json({
     manifest_version: 3,
     name: 'RecipeBuddy',
@@ -147,6 +150,8 @@ writeFileSync(
     externally_connectable: { matches: [`${app}/*`] },
   }),
 );
+rmSync(out, { recursive: true, force: true });
+cpSync(draft, out, { recursive: true });
 console.log(`The extension, opening ${app}: ${out}`);
 
 function json(value) {
@@ -167,8 +172,10 @@ function built() {
 function ownCss() {
   return `html, body { margin: 0; background: ${colors.frame}; }
 #root { display: flex; width: 336px; min-height: 60px; }
-[data-testid="popup:save"] button:hover { background-color: ${colors.accentHover}; }
-[data-testid="popup:save"] button:active { background-color: ${colors.accentPressed}; }
+#status { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#root button, #root [role="switch"] { user-select: none; }
+[data-testid="popup:save"] button:enabled:hover { background-color: ${colors.accentHover}; }
+[data-testid="popup:save"] button:enabled:active { background-color: ${colors.accentPressed}; }
 [data-testid="popup:toggle"] [role="switch"] > :first-child { background-color: ${colors.borderStrong} !important; transition: background-color ${motion.snap}ms ease-in-out; }
 [data-testid="popup:toggle"] [role="switch"]:hover > :first-child { background-color: ${colors.borderStrongHover} !important; }
 [data-testid="popup:toggle"] [role="switch"]:active > :first-child { background-color: ${colors.borderStrongPressed} !important; }
@@ -177,9 +184,12 @@ function ownCss() {
 [data-testid="popup:toggle"] [aria-checked="true"]:active > :first-child { background-color: ${colors.greenPressed} !important; }
 [data-testid="popup:toggle"] [role="switch"] > :first-child > :first-child { transition: transform ${motion.snap}ms ease-in-out; }
 [data-testid="popup:toggle"] [aria-checked="true"] > :first-child > :first-child { transform: translateX(18px) !important; }
+[data-testid="popup:toggle"] [data-refused] * { transition-duration: ${motion.back}ms !important; }
+[data-testid="popup:photo"] { overflow: hidden; transition: height ${motion.base}ms ease-in-out; }
+[data-testid="popup:photo"].gone { height: 0; }
 [data-testid="popup:photo"] img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity linear; }
 [data-testid="popup:photo"] img.shown { opacity: 1; }
 [data-testid="popup:lines"] > * { animation: breath 1400ms ease-in-out infinite; }
 @keyframes breath { 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { [data-testid] * { transition: none !important; } [data-testid="popup:lines"] > * { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { [data-testid], [data-testid] * { transition: none !important; } [data-testid="popup:lines"] > * { animation: none; } }`;
 }

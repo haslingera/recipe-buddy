@@ -33,7 +33,9 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
   const url = publicUrl(address);
   if (!url) return { error: 'invalid_url' };
 
-  const platform = socialPlatform(url);
+  const fromPhone = env.pageFromPhone ? phonePage(env.pageFromPhone, url) : null;
+  // A post the browser extension read is taken like any page: the person may be logged in, the server isn't
+  const platform = fromPhone ? null : socialPlatform(url);
   if (platform) {
     const post = await readPost(platform, url);
     if (!post) return { error: 'no_caption', reason: `${platform} showed no caption for this post` };
@@ -48,7 +50,6 @@ export async function importRecipe(address: string, env: Env): Promise<ImportRes
   }
 
   let page: { html: string; finalUrl: string };
-  const fromPhone = env.pageFromPhone ? phonePage(env.pageFromPhone, url) : null;
   if (fromPhone) page = fromPhone;
   else {
     try {

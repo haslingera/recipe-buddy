@@ -1,7 +1,8 @@
 // The extension's service worker: the hat on the icon, which fills with honey on a page with a recipe
 // while "Mark pages with a recipe" is on, and the answer to the
 // app when it asks whether the extension is installed (src/lib/browserExtension.web.ts).
-import { hasRecipeData } from './readPage';
+import { recipeFromJsonLd } from '../../src/lib/recipeImport/jsonLd';
+import { readRecipeData } from './readPage';
 
 const everySite = { origins: ['<all_urls>'] };
 // From the extension's root: a path without the slash would be looked for beside this script
@@ -11,10 +12,17 @@ const filled = { 16: '/icons/icon-16.png', 32: '/icons/icon-32.png' };
 // The switch is the permission itself: on while Chrome lets the extension look at every page, off without
 const marking = () => chrome.permissions.contains(everySite);
 
-async function mark(tabId: number) {
+/** Some sites put their recipe data in with JavaScript, after the page has loaded: a second look this much later. */
+const secondLook = 2000;
+
+/** The same reading as the popup's, so the hat never fills where the popup then finds no recipe. */
+async function mark(tabId: number, again = true) {
   try {
-    const [read] = await chrome.scripting.executeScript({ target: { tabId }, func: hasRecipeData });
-    await chrome.action.setIcon({ tabId, path: read?.result ? filled : outline });
+    const [read] = await chrome.scripting.executeScript({ target: { tabId }, func: readRecipeData });
+    const found = Boolean(read?.result && recipeFromJsonLd(read.result, 'https://example.com/'));
+    await chrome.action.setIcon({ tabId, path: found ? filled : outline });
+    // The switch may have been turned off by then, which the empty hats already show
+    if (!found && again) setTimeout(async () => (await marking()) && mark(tabId, false), secondLook);
   } catch {
     // Chrome's own pages can't be looked at, and the tab may be gone by now: the outline is right for both
   }

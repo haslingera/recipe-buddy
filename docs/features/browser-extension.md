@@ -19,16 +19,19 @@ press the reload arrow on its card there. `extension/package.json` has the versi
   ids. What the app does with its own script is CSS at the end of the build: hover and pressed, the switch, the photo's fade.
 - Chrome draws the popup's window, and an extension can't round its corners. So the popup is a rounded sheet 8px inside the
   app's frame grey, like the app's pages. Chrome gives it at most 600px of height, so its photo is 136px high rather than
-  4:3, and the German popup fits.
+  4:3, and the popup fits with a title of up to two lines; a longer one scrolls a little.
 - **Nothing is bundled.** The scripts are the TypeScript files with their types taken out, next to the app's own
   readers they import (`jsonLd.ts` for the card, `encodeHandoff`), as a store's reviewer can read them. So a file the
   extension imports must import by relative path, without `@/`, and nothing from npm.
 - **What it reads** (`readPage` in `extension/src/readPage.ts`, run inside the page once the icon is pressed): recipe
   data without its reviews, the title, the pictures named for sharing, and the page's text without scripts, menus,
-  forms or anything typed into them. It goes to the app only when Save is pressed.
+  form fields, editors or anything typed into them (a form's other content stays: some sites wrap the whole page in one).
+  It goes to the app only when Save is pressed. A post on Instagram or TikTok is read like any page then: the server uses
+  the page sent along rather than its own way to a caption (`docs/features/import.md`).
 - **"Mark pages with a recipe"** is Chrome's permission for all sites, asked for when it is turned on and given back when
   it is turned off; there is no setting beside it. The service worker (`background.ts`) then looks for recipe data on each
-  page that loads and fills the hat on the tab's icon with honey. Nothing it sees is kept or sent.
+  page that loads, with the popup's own reader so the two never disagree, and once more two seconds later for sites that
+  add it with JavaScript. It fills the hat on the tab's icon with honey. Nothing it sees is kept or sent.
 - The icons (`extension/icons`) are drawn by `npm run icons`: the app's icon as the favicon has it, and the hat's lines
   alone (`icon-outline`), which the toolbar shows until a recipe is found. The service worker's paths to them start with
   `/`: without it Chrome looks beside the script and finds nothing.

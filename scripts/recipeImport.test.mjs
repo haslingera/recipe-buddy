@@ -1502,6 +1502,9 @@ test('a page the browser extension handed over is read instead of fetched', asyn
     const result = await importRecipe(url, { pageFromPhone: { html: sent, finalUrl: url } });
     assert.equal(result.draft?.title, 'Members-only lemon pasta');
     assert.equal(result.sourceUrl, 'https://paywalled.example.com/recipes/lemon-pasta');
+    // A post too: the server would only get the login page of Instagram
+    const post = 'https://www.instagram.com/p/C8abc123/';
+    assert.equal((await importRecipe(post, { pageFromPhone: { html: sent, finalUrl: post } })).draft?.title, 'Members-only lemon pasta');
     // The address is still checked: a sent page doesn't open the import to addresses inside a network
     assert.deepEqual(await importRecipe('http://localhost/recipe', { pageFromPhone: { html: sent, finalUrl: 'http://localhost/recipe' } }), { error: 'invalid_url' });
   } finally {
