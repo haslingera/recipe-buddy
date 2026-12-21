@@ -3,13 +3,32 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { collectErrors } from './helpers';
 
 /**
+ * Brings the handle to the middle of the window and waits until it stands still: the page's title shrinks into its bar
+ * as the page scrolls, which moves everything for a moment, and a press then would land on the next row's handle.
+ */
+async function steadyBox(page: Page, handle: Locator) {
+  await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  let box = (await handle.boundingBox())!;
+  for (let tries = 0; tries < 40; tries += 1) {
+    await page.waitForTimeout(50);
+    const now = (await handle.boundingBox())!;
+    if (now.y === box.y && now.x === box.x) break;
+    box = now;
+  }
+  // The press lands on this handle, not on what is over it or next to it
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  expect(await handle.evaluate((element, [left, top]) => element.contains(document.elementFromPoint(left, top)), [x, y])).toBe(true);
+  return box;
+}
+
+/**
  * Holds a row by its handle and moves it `by` pixels down (up when negative) in small steps with a beat between them,
  * the way a hand does, then lets go. The handle is brought to the middle of the window first: at its edge the floating
  * Save could be over it.
  */
 async function drag(page: Page, handle: Locator, by: number) {
-  await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  const box = (await handle.boundingBox())!;
+  const box = await steadyBox(page, handle);
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -95,8 +114,7 @@ test('dragging the first ingredient out of a group keeps its title in place, and
   await page.getByRole('textbox', { name: 'Group title' }).evaluate((element) => element.setAttribute('data-was-here', 'yes'));
 
   const handle = page.getByRole('button', { name: 'Move sugar', exact: true });
-  await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-  const box = (await handle.boundingBox())!;
+  const box = await steadyBox(page, handle);
   const salt = (await fields.nth(0).boundingBox())!;
   const x = box.x + box.width / 2;
   await page.mouse.move(x, box.y + box.height / 2);
