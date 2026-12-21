@@ -88,7 +88,7 @@ h3{font:20px/1.25 DMSans_600SemiBold,sans-serif;margin:0 0 4px}
 h3 code{font:13px IBMPlexSans_400Regular;color:var(--color-muted);background:var(--color-background);padding:2px 6px;border-radius:6px}
 p{max-width:75ch;margin:0 0 10px}
 .muted,.note{color:var(--color-muted)}
-.controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px;position:sticky;top:0;z-index:5;padding:8px 0;background:var(--color-frame)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
 .controls label,.tools button{display:inline-flex;align-items:center;gap:8px;background:var(--color-surface);border:0;border-radius:999px;padding:8px 16px;min-height:44px;font:15px IBMPlexSans_500Medium;color:var(--color-text);cursor:pointer}
 .tools button{color:var(--color-accent)}
 .tools button:hover,.controls label:hover{background:var(--color-hover-fill)}
@@ -182,9 +182,9 @@ li{margin:4px 0}
     <tr><td>The motion</td><td>One Reanimated shared value (0 → 1, <code>withTiming</code>) on the UI thread, read by three animated styles: card height, card opacity, rows. Height is a layout prop, which React Native’s own <code>Animated</code> can only animate on the JS thread; Reanimated animates it on the UI thread together with the rest, so it stays in step on a mid-range phone. Reduced motion: <code>useReduceMotion</code>, the value is set, not animated.</td><td>Changed</td><td>–</td><td>Try on the phone: open and close quickly in a row, open on a long list while it scrolls.</td></tr>
     <tr><td>The card’s look</td><td><code>menuCard.card</code> split in two layers of the same size: behind, the white rounded shape with the hairline and <code>shadow.raised</code>; in front, a clip of the same radius with <code>overflow: hidden</code> holding the rows. Both take the animated height.</td><td>Changed (same look)</td><td>–</td><td>iOS clips a view’s own shadow when it hides its overflow, so shadow and clip can’t be one view. Android draws <code>elevation</code> from the shape behind.</td></tr>
     <tr><td>Its full height</td><td>Measured on its first layout (<code>onLayout</code>), with the card at opacity 0 until then; the animation starts from there.</td><td>New</td><td>–</td><td>No frame at full height before it starts: check the first frame on the phone.</td></tr>
-    <tr><td>Rows and group lines</td><td>The existing children of the card (<code>MenuItem</code>, <code>menuCard.groupLine</code>; a <code>Select</code>’s options), each wrapped in one animated view for opacity and the 4px.</td><td>–</td><td>–</td><td>Labels stay one line (<code>numberOfLines={1}</code>); German fits (frame <code>#page-390-de</code>).</td></tr>
+    <tr><td>Rows and group lines</td><td>The existing children of the card (<code>MenuItem</code>, <code>menuCard.groupLine</code>; a <code>Select</code>’s options), together in one animated view for opacity and the 4px (they all move alike, so one view is enough).</td><td>–</td><td>–</td><td>Labels stay one line (<code>numberOfLines={1}</code>); German fits (frame <code>#page-390-de</code>).</td></tr>
     <tr><td>A <code>Select</code> opening above its field</td><td>Same <code>MenuPopup</code>; anchored by its bottom, so it grows upwards and its rows come 4px from below.</td><td>–</td><td>–</td><td>Only in the dev screens today.</td></tr>
-    <tr><td>Screen atlas</td><td><code>recipe.menu</code>: the recipe page with its ⋯ open (through <code>atlasScene</code>), so <code>ui:compare</code> can check the card against <code>#page-390</code>.</td><td><span class="new">new</span></td><td><code>recipe.menu</code></td><td>–</td></tr>
+    <tr><td>Screen atlas</td><td><code>recipe.menu</code>: the recipe page with its ⋯ open (<code>Menu startOpen</code>, through <code>atlasScene</code>), so <code>ui:compare</code> can check the card against <code>#page-390</code>.</td><td><span class="new">new</span></td><td><code>recipe.menu</code></td><td>–</td></tr>
     <tr><td>Docs</td><td><code>docs/design/motion.md</code> and <code>docs/design/kit-catalog-atlas.md</code> describe the unfold instead of the grow.</td><td>–</td><td>–</td><td>–</td></tr>
   </table></div>
 

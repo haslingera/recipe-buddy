@@ -17,15 +17,23 @@ export function menuCardHeight(rows: number) {
  * hairline edge, its rows inset in it with their own rounded fill, a hairline only between groups.
  */
 export const menuCard = StyleSheet.create({
-  card: {
+  // The card is two layers (see `MenuPopup`): its white shape with the hairline and the shadow behind
+  shape: {
     position: 'absolute',
-    padding: menuInset,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     borderRadius: radius.medium,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     ...shadow.raised,
   },
+  // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds
+  clip: { borderRadius: radius.medium, overflow: 'hidden' },
+  // The rows, inset from the card's edge (and its hairline)
+  content: { padding: menuInset + StyleSheet.hairlineWidth },
   // A rounded row inside the card's corners: the card's radius less its inset
   row: {
     minHeight: menuRowHeight,

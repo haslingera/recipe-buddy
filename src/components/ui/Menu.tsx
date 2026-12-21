@@ -41,6 +41,8 @@ type Props = {
   size?: ControlSize;
   /** muted: quieter, for a menu on every row of a list. */
   tone?: 'default' | 'muted';
+  /** Opens once it has been laid out, without a press: for the screen atlas (`recipe.menu`). */
+  startOpen?: boolean;
 };
 
 /**
@@ -50,7 +52,7 @@ type Props = {
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
 
 /** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
-export function Menu({ label, closeLabel, actions, size, tone }: Props) {
+export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
   const [position, setPosition] = useState<MenuPlace | null>(null);
@@ -71,6 +73,15 @@ export function Menu({ label, closeLabel, actions, size, tone }: Props) {
       );
     });
   }
+
+  // Once the trigger has its place on the page, a moment after it mounts
+  const opensAtStart = useRef(startOpen);
+  useEffect(() => {
+    if (!opensAtStart.current) return;
+    const timer = setTimeout(() => open(), 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as it mounts
+  }, []);
 
   function close() {
     setPosition(null);
