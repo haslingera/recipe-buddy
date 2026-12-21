@@ -765,7 +765,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           header={{
             steps: trail,
             joinedTrailing: compact ? undefined : (
-              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} />
+              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} last />
             ),
             startScrolled: atlasScrolled,
           }}

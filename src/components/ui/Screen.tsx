@@ -348,7 +348,7 @@ export function Screen({
                 // From 640px the add action on the title's line has a small copy at the line's end once it is gone
                 action && !compact && !selection ? (
                   <View style={styles.lineEnd}>
-                    <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} />
+                    <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last={!header.joinedTrailing} />
                     {header.joinedTrailing}
                   </View>
                 ) : (

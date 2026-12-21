@@ -85,9 +85,10 @@ function TopPlace({ children }: { children: ReactNode }) {
  * the large title, and the button on its line with it, has scrolled under the line, so it stays in reach. The page puts
  * it in its `Screen header`'s `joinedTrailing` (`Screen action` does this itself), which fades it in with the page's name.
  */
-export function LineCopy({ label, onPress, icon, hint, busy }: { label: string; onPress: () => void; icon?: Icon; hint?: string; busy?: boolean }) {
-  // Centred on the line, also beside the taller ⋯ (a fitted button aligns itself to the start)
-  return <Button fit size="small" icon={icon} label={label} hint={hint} onPress={onPress} busy={busy} disabled={busy} style={styles.lineCopy} />;
+export function LineCopy({ label, onPress, icon, hint, busy, last }: { label: string; onPress: () => void; icon?: Icon; hint?: string; busy?: boolean; last?: boolean }) {
+  // Centred on the line, also beside the taller ⋯ (a fitted button aligns itself to the start). `last`: nothing after it,
+  // so it takes back the room the line pulls its end out by for a ⋯'s icon, and ends on the content's edge
+  return <Button fit size="small" icon={icon} label={label} hint={hint} onPress={onPress} busy={busy} disabled={busy} style={[styles.lineCopy, last && styles.lineCopyLast]} />;
 }
 
 export type SelectionProps = {
@@ -199,6 +200,7 @@ export function selectionBarOptions<Restore extends { headerLeft?: BarSlot; head
 
 const styles = StyleSheet.create({
   lineCopy: { alignSelf: 'center' },
+  lineCopyLast: { marginEnd: (IconButton.size - IconButton.iconSize) / 2 },
   top: { position: 'absolute' },
   selection: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
 });
