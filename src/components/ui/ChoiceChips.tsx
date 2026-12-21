@@ -22,6 +22,8 @@ export type ChoiceOption = {
   match?: [number, number] | null;
   /** Holding the chip (touch, or a long click): e.g. forgetting a suggestion. */
   onLongPress?: () => void;
+  /** What holding does, offered to screen readers as an action (e.g. "Rename or delete tag"). */
+  longPressLabel?: string;
 };
 
 type Props = {
@@ -67,7 +69,12 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
               }
             : undefined
         }
-        style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? styles.selected : fillStyle(interaction(state))]}
+        accessibilityActions={option.onLongPress && option.longPressLabel ? [{ name: 'longpress', label: option.longPressLabel }] : undefined}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'longpress') option.onLongPress?.();
+        }}
+        // A chosen chip held (a filter whose sheet opens) darkens like the blueberry does everywhere
+        style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? [styles.selected, state.pressed && styles.selectedPressed] : fillStyle(interaction(state))]}
       >
         {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.muted} /> : null}
         <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, option.match !== undefined && styles.regular]}>
@@ -119,6 +126,7 @@ const styles = StyleSheet.create({
   },
   withIcon: { paddingStart: 10 },
   selected: { backgroundColor: colors.green, borderColor: colors.green },
+  selectedPressed: { backgroundColor: colors.greenPressed, borderColor: colors.greenPressed },
   label: { fontSize: 14 },
   // A suggestion while typing: only the part that matches is bold
   regular: { fontFamily: fonts.body },

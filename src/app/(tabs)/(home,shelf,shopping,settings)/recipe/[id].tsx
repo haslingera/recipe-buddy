@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
@@ -88,6 +89,8 @@ export default function RecipeDetailScreen() {
   const timers = useTimers();
   // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
   const trail = usePageTrail((shown ?? recipe)?.title ?? null);
+  // Holding one of its tags changes it on every recipe of the recipe's set (the `tag` knob holds the first)
+  const tagSheet = useTagSheet({ kept: true, of: recipe ?? undefined, knobs: { sheet: knobs.tag }, knobTag: language === 'de' ? 'vegetarisch' : 'vegetarian' });
 
   // While it loads, and once it is gone, the way back is there all the same
   if (recipe === undefined) return <Screen floating="bar" header={{ steps: trail }} />;
@@ -159,8 +162,11 @@ export default function RecipeDetailScreen() {
           name: cookbook.name,
           onPress: () => router.push(`/cookbook/${cookbook.id}`),
         }))}
+        onHoldTag={tagSheet.editable ? tagSheet.open : undefined}
+        otherToast={tagSheet.toast}
       />
       {actions.sheets}
+      {tagSheet.sheet}
     </>
   );
 }

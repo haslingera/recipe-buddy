@@ -490,6 +490,9 @@ function Catalog() {
             ))}
           </View>
         </Specimen>
+        <Specimen name='Chip tone="quiet" onLongPress (a tag held: the pressed shade, a haptic tap, then its sheet)'>
+          <HeldTagsCatalog tags={sampleTags} />
+        </Specimen>
         <Specimen name="ChoiceChips selectedKeys (several to choose, e.g. tag filters)">
           <TagFiltersCatalog />
         </Specimen>
@@ -1202,6 +1205,27 @@ function TagFieldCatalog() {
       removeLabel={(tag) => t('form.removeTag', { tag })}
       note={t('form.tagsNote')}
     />
+  );
+}
+
+/** A recipe's tags that open the tag's sheet when held, as on a recipe page. */
+function HeldTagsCatalog({ tags }: { tags: string[] }) {
+  const { t } = useLanguage();
+  const [held, setHeld] = useState<string | null>(null);
+  const close = () => setHeld(null);
+  return (
+    <>
+      <View style={styles.row}>
+        {tags.map((tag) => (
+          <Chip key={tag} label={tag} tone="quiet" onLongPress={() => setHeld(tag)} longPressLabel={t('tags.holdAction')} />
+        ))}
+      </View>
+      <SheetPresence>
+        {held ? (
+          <TagSheet tag={held} count={1} tags={tags.map((tag) => ({ tag, count: 1 }))} others={[]} onRename={close} onDelete={close} onClose={close} />
+        ) : null}
+      </SheetPresence>
+    </>
   );
 }
 
