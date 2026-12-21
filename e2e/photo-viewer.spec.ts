@@ -12,9 +12,12 @@ test('a cover photo opens large, with its name under it, and closes again', asyn
   // Give the recipe a cover in the form
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('menuitem', { name: 'Edit' }).click();
-  await page.getByRole('button', { name: 'Add a photo' }).click();
+  // With a mouse the file picker opens straight away; with a finger a sheet offers it first
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Choose a photo' }).click();
+  await page.getByRole('button', { name: 'Add a photo' }).click();
+  const fromSheet = page.getByRole('button', { name: 'Choose a photo' });
+  const first = await Promise.race([chooser.then(() => 'picker'), fromSheet.waitFor().then(() => 'sheet')]);
+  if (first === 'sheet') await fromSheet.click();
   await (await chooser).setFiles(photo);
 
   // In the form, the photo itself opens it

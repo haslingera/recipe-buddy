@@ -92,7 +92,7 @@ function layout(width: number, height: number, top: number, bottom: number, rati
   const edge = compact ? spacing.l : contentEdge(width);
   // The row is as tall as the close button, or the caption with its room above and below
   const rowTop = top + (compact ? spacing.s : spacing.xl);
-  const captionInset = (controlHeight - textStyles.subheading.lineHeight) / 2;
+  const captionInset = (controlHeight - textStyles.barTitle.lineHeight) / 2;
   const rowHeight = Math.max(controlHeight, captionHeight + 2 * captionInset);
   const sheetTop = rowTop + rowHeight + (compact ? spacing.s : spacing.l);
   // The sheet's room for the photo: 16 (24 from 640px) inside its top edge, and above the tiles or the window's bottom
@@ -415,7 +415,7 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
   const frames = useMemo(
     () =>
       photos.map((photo) =>
-        layout(width, height, insets.top, insets.bottom, ratios[photo.key] || photo.ratio || 4 / 3, captionHeight ?? textStyles.subheading.lineHeight, photos.length),
+        layout(width, height, insets.top, insets.bottom, ratios[photo.key] || photo.ratio || 4 / 3, captionHeight ?? textStyles.barTitle.lineHeight, photos.length),
       ),
     [photos, ratios, width, height, insets.top, insets.bottom, captionHeight],
   );
@@ -539,7 +539,7 @@ export function PhotoViewer({ photos, index: start, caption, photoLabel, closeLa
 
         <Animated.View pointerEvents="none" style={[styles.caption, { left: shown.caption.x, top: shown.caption.y, width: shown.caption.width, opacity: chromeOpacity }]}>
           <Text
-            variant="subheading"
+            variant="barTitle"
             numberOfLines={2}
             onLayout={(event) => setCaptionHeight(Math.round(event.nativeEvent.layout.height))}
           >

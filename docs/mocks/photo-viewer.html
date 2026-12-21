@@ -1344,7 +1344,7 @@ body{margin:0;background:var(--color-frame);color:var(--color-text);font-family:
 .pv .ph.zoomed{cursor:grab}
 .pv .ph img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .pv .cap{position:absolute;display:flex;flex-direction:column;gap:2px}
-.pv .cap .text-subheading{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pv .cap .text-bar-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pv .strip{position:absolute;display:flex;gap:var(--space-m)}
 .pv .strip button{width:48px;height:64px;border-radius:var(--radius-small);overflow:hidden;padding:0;border:0;cursor:pointer;position:relative;background:var(--color-track)}
 .pv .strip button img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1395,7 +1395,7 @@ td code,p code,li code{font-size:13px;background:var(--color-track);padding:1px 
 <div class="cols">
 <div class="card"><h3>Phone (under 640px)</h3><ul>
 <li>Like every page: the frame (<code>frame</code>) over the whole window, the status bar included, the tab bar covered; on it, under the top row, a sheet (<code>background</code>, <code>radius.large</code> top corners, no shadow, as <code>Screen</code>'s) down to the window's bottom.</li>
-<li>The top row, 8 from the top: the title (<code>subheading</code>, at most two lines; "Page 2 of 4" for pages) on the left at 16, the close button on the right: <code>IconButton</code> (48, no shadow), its icon on the 16 edge, on the title's first line. The sheet starts 8 under the row.</li>
+<li>The top row, 8 from the top: the title (<code>barTitle</code>, DM Sans as the app&#39;s other titles, at most two lines; "Page 2 of 4" for pages) on the left at 16, the close button on the right: <code>IconButton</code> (48, no shadow), its icon on the 16 edge, on the title's first line. The sheet starts 8 under the row.</li>
 <li>The photo: as wide as the window less 16 a side, at its own ratio (the cover 4:3, a page as it was taken), never taller than the sheet's room: 16 under its top edge to 24 from the window's bottom (16 above the tiles for pages); centred in that room. <code>radius.medium</code>, <code>shadow.raised</code>.</li>
 
 <li>Page tiles (2 or more pages): 48 × 64, <code>radius.small</code>, 12 apart, at the sheet's bottom (24 from the window's bottom, above Android's navigation bar), centred. The one shown has a 2px blueberry (<code>green</code>) ring 3px outside it, on the sheet's grey: it reads on any photo (a ring on the photo itself got lost in a busy one).</li>
@@ -1456,7 +1456,7 @@ td code,p code,li code{font-size:13px;background:var(--color-track);padding:1px 
 <tr><td>The photo, zoom and pan</td><td>Inside <code>PhotoViewer</code>: <code>Photo fill</code> in an <code>Animated</code> view; pinch, double-tap, pan, swipe and pull-down through <code>PanResponder</code>, as <code>SwipeAway</code> does (no new native library, no new Android build).</td><td>New (part of <code>PhotoViewer</code>)</td><td>as above</td><td>Pinch and pan on a mid-range phone: smooth with the native driver? Check on the phone. Two fingers through <code>PanResponder</code>'s touches.</td></tr>
 <tr><td>Close</td><td><code>IconButton icon={XIcon}</code> (48, no shadow), in the top row</td><td>—</td><td>all viewer states</td><td>—</td></tr>
 <tr><td>Previous / next</td><td><code>IconButton</code> (no shadow) with <code>CaretLeftIcon</code> / <code>CaretRightIcon</code>, from 640px only</td><td><code>CaretLeftIcon</code> new (Solar Alt Arrow Left, linear, as <code>CaretRightIcon</code>)</td><td><code>fromPhoto.photo</code> at 1280</td><td>Tablet: shown from 640dp; swipe works too.</td></tr>
-<tr><td>Title (top row)</td><td><code>Text variant="subheading"</code> with <code>numberOfLines={2}</code>, beside the close button</td><td>—</td><td><code>recipe.photoLong</code> (German, two lines)</td><td>A two-line title wraps by words; nothing else on its line.</td></tr>
+<tr><td>Title (top row)</td><td><code>Text variant="barTitle"</code> with <code>numberOfLines={2}</code>, beside the close button</td><td>—</td><td><code>recipe.photoLong</code> (German, two lines)</td><td>A two-line title wraps by words; nothing else on its line.</td></tr>
 <tr><td>Page tiles</td><td>Inside <code>PhotoViewer</code>: 48 × 64 <code>Photo fill</code> in a pressable, <code>radius.small</code>, the shown one framed in <code>green</code></td><td>New (part of <code>PhotoViewer</code>)</td><td><code>fromPhoto.photo</code></td><td>Targets 48 × 64, over the minimum.</td></tr>
 <tr><td>The cover opens it</td><td><code>Photo</code> gets <code>onPress</code> and <code>pressHint</code>: a pressable with the zoom-in cursor on the web; <code>RecipeView</code> passes it only for a real photo</td><td>New props on <code>Photo</code></td><td><code>recipe.full</code> (unchanged look)</td><td>No ripple: the viewer opening is the feedback; a light tap haptic as other presses.</td></tr>
 <tr><td>The form's photo opens it</td><td><code>PhotoField</code> gets <code>onView</code>: the photo behind its pencil and cross is pressable</td><td>New prop</td><td><code>editRecipe.photo</code></td><td>The pencil and cross stay their own targets on top.</td></tr>
@@ -1489,10 +1489,10 @@ function items(screen,o={}){
 // Where the photo, caption, tiles and buttons go, for a window of w × h
 function layout(w,h,it,count){
   const compact=w<640,pages=count>1;
-  const capH=it.lines===2?52:26;
+  const capH=it.lines===2?54:27;
   const edge=compact?16:Math.max(32,(w-1080)/2);
   // On the frame: the top row, the title on the left, the close button on the right (its icon on the edge)
-  const rowTop=compact?8:24,rowH=Math.max(48,capH+22);
+  const rowTop=compact?8:24,rowH=Math.max(48,capH+21);
   // The sheet: from under the row to the window's bottom, round top corners, like every page
   const sheetTop=rowTop+rowH+(compact?8:16);
   const pad=compact?16:24,bottom=compact?24:32;
@@ -1504,7 +1504,7 @@ function layout(w,h,it,count){
   let pw=Math.min(roomW,roomH*it.ratio),ph=pw/it.ratio;
   const left=(w-pw)/2,ptop=top+(roomH-ph)/2;
   const stripW=count*48+(count-1)*12;
-  return {compact,pages,sheetTop,photo:[left,ptop,pw,ph],cap:[edge,rowTop+11],capW:w-2*edge-36-8,strip:[(w-stripW)/2,stripTop],
+  return {compact,pages,sheetTop,photo:[left,ptop,pw,ph],cap:[edge,rowTop+10.5],capW:w-2*edge-36-8,strip:[(w-stripW)/2,stripTop],
     close:[w-edge-36,rowTop],prev:[left-24-48,ptop+ph/2-24],next:[left+pw+24,ptop+ph/2-24]};
 }
 
@@ -1538,7 +1538,7 @@ function frame(el,o){
   }
   function label(){
     const it=its[idx];
-    cap.innerHTML=L.pages?`<div class="text-subheading">${t.page(idx+1,its.length)}</div>`:`<div class="text-subheading">${it.title}</div>`;
+    cap.innerHTML=L.pages?`<div class="text-bar-title">${t.page(idx+1,its.length)}</div>`:`<div class="text-bar-title">${it.title}</div>`;
     strip.innerHTML=L.pages?its.map((s,i)=>`<button aria-label="${t.page(i+1,its.length)}" aria-current="${i===idx}"><img src="${s.src}" alt=""></button>`).join(''):'';
     strip.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>go(i));
     const wide=!L.compact&&L.pages;
