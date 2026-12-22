@@ -42,10 +42,44 @@ async function drag(page: Page, handle: Locator, by: number) {
   await page.mouse.up();
 }
 
+/**
+ * For a failure seen only in CI: records when a drag starts and ends, presses, clicks, focus, and every change of the
+ * fields' order, frame by frame, so `explained` can print what happened around the drop.
+ */
+async function watch(page: Page) {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { reorderLog: string[] }).reorderLog = []);
+    const at = () => Math.round(performance.now());
+    new MutationObserver(() => log.push(`${at()} reordering=${document.documentElement.hasAttribute('data-reordering')}`)).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-reordering'] });
+    for (const type of ['mousedown', 'mouseup', 'click', 'focusin']) {
+      window.addEventListener(type, (event) => log.push(`${at()} ${type} ${(event.target as Element)?.getAttribute?.('aria-label') ?? (event.target as Element)?.tagName}`), true);
+    }
+    let order = '';
+    const frame = () => {
+      const now = [...document.querySelectorAll('textarea')].map((field) => field.value).join(' | ');
+      if (now !== order) log.push(`${at()} order ${(order = now)}`);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+/** Runs the check, and when it fails prints `facts` and what `watch` recorded before failing as before. */
+async function explained(page: Page, facts: object, check: () => Promise<unknown>) {
+  try {
+    await check();
+  } catch (error) {
+    const log = await page.evaluate(() => (window as unknown as { reorderLog?: string[] }).reorderLog ?? []);
+    console.log('reorder diagnostics', JSON.stringify({ ...facts, log }, null, 1));
+    throw error;
+  }
+}
+
 const valuesOf = (fields: Locator) => fields.evaluateAll((elements) => elements.map((element) => (element as HTMLTextAreaElement).value));
 
 test('steps and ingredients are reordered by dragging, also while a step links its ingredients', async ({ page }) => {
   const errors = collectErrors(page);
+  await watch(page);
   await page.goto('/recipe/new');
   await page.getByRole('button', { name: 'Add ingredient' }).click();
   for (const line of ['flour', 'sugar', 'eggs']) {
@@ -69,7 +103,7 @@ test('steps and ingredients are reordered by dragging, also while a step links i
   const first = (await steps.nth(0).boundingBox())!;
   const third = (await steps.nth(2).boundingBox())!;
   await drag(page, page.getByRole('button', { name: 'Move Step 1', exact: true }), third.y + third.height - first.y + 24);
-  await expect.poll(() => valuesOf(steps)).toEqual(['Beat the eggs', 'Fold in the sugar', 'Sift the flour and the sugar']);
+  await explained(page, { first, third }, () => expect.poll(() => valuesOf(steps)).toEqual(['Beat the eggs', 'Fold in the sugar', 'Sift the flour and the sugar']));
 
   // The last ingredient to the top
   const ingredients = page.getByRole('textbox', { name: 'Ingredient' });
@@ -82,15 +116,7 @@ test('steps and ingredients are reordered by dragging, also while a step links i
 
 test('a group is dragged with its ingredients, also when leaving the line being typed in takes it away', async ({ page }) => {
   const errors = collectErrors(page);
-  // When it fails (only ever in CI, at computer width), the report says whether a drag started and ended, and where focus went
-  await page.addInitScript(() => {
-    const log: string[] = ((window as unknown as { reorderLog: string[] }).reorderLog = []);
-    const at = () => Math.round(performance.now());
-    new MutationObserver(() => log.push(`${at()} reordering=${document.documentElement.hasAttribute('data-reordering')}`)).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-reordering'] });
-    for (const type of ['mousedown', 'mouseup', 'click', 'focusin']) {
-      window.addEventListener(type, (event) => log.push(`${at()} ${type} ${(event.target as Element)?.getAttribute?.('aria-label') ?? (event.target as Element)?.tagName}`), true);
-    }
-  });
+  await watch(page);
   await page.goto('/recipe/new');
   await page.getByRole('button', { name: 'Add ingredient' }).click();
   // A line ending in a colon starts a group; the last Enter leaves an empty line waiting, which goes once it is left
@@ -104,12 +130,7 @@ test('a group is dragged with its ingredients, also when leaving the line being 
   const dough = (await page.getByRole('textbox', { name: 'Group title' }).nth(0).boundingBox())!;
   const glaze = (await page.getByRole('textbox', { name: 'Group title' }).nth(1).boundingBox())!;
   await drag(page, page.getByRole('button', { name: 'Move Glaze', exact: true }), dough.y - glaze.y - 30);
-  try {
-    await expect.poll(() => valuesOf(fields)).toEqual(['Glaze', 'sugar', 'Dough', 'flour', 'water']);
-  } catch (error) {
-    console.log('reorder diagnostics', JSON.stringify({ dough, glaze, log: await page.evaluate(() => (window as unknown as { reorderLog: string[] }).reorderLog) }, null, 1));
-    throw error;
-  }
+  await explained(page, { dough, glaze }, () => expect.poll(() => valuesOf(fields)).toEqual(['Glaze', 'sugar', 'Dough', 'flour', 'water']));
   expect(errors).toEqual([]);
 });
 
