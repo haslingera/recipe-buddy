@@ -192,6 +192,7 @@ export default function CookbookScreen() {
       ) : null}
       {shown.length ? (
         <RowList
+          columns
           // Its first picture the sheet's room under its edge, when nothing comes before it
           flushTop={inIt.length <= 5}
           items={shown}

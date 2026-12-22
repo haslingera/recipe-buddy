@@ -157,6 +157,44 @@ test('the cookbooks can be searched by name, at every width', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+// Two side by side on a computer, the last of an odd number across both; one below the other on a phone
+test('the lists fill the width: one row, then two side by side, then a third across both', async ({ page }) => {
+  const errors = collectErrors(page);
+  const wide = page.viewportSize()!.width >= 900;
+  await page.goto('/cookbooks');
+  const box = async (name: string) =>
+    (await page.locator('[data-hover-row="pill"]').filter({ has: page.getByText(name, { exact: true }) }).boundingBox())!;
+  const add = async (name: string) => {
+    await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+    await page.getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page).toHaveURL(/\/cookbook\//);
+    await page.getByRole('tab', { name: 'Cookbooks' }).click();
+    await expect(page.getByRole('link').filter({ has: page.getByText(name, { exact: true }) })).toBeVisible();
+  };
+  // Alphabetical, so each new one comes last
+  await add('Autumn');
+  const full = (await box('Autumn')).width;
+
+  await add('Baking');
+  let [first, second] = [await box('Autumn'), await box('Baking')];
+  if (wide) {
+    expect(second.y).toBeCloseTo(first.y, 0);
+    expect(second.x).toBeGreaterThan(first.x + first.width);
+    expect(second.width).toBeCloseTo(first.width, 0);
+  } else {
+    expect(second.y).toBeGreaterThan(first.y);
+    expect(first.width).toBeCloseTo(full, 0);
+  }
+
+  await add('Christmas');
+  [first, second] = [await box('Autumn'), await box('Christmas')];
+  expect(second.y).toBeGreaterThan(first.y);
+  expect(second.x).toBeCloseTo(first.x, 0);
+  expect(second.width).toBeCloseTo(full, 0);
+  expect(errors).toEqual([]);
+});
+
 test('Tab goes from one text field straight into the next', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/cookbooks');
