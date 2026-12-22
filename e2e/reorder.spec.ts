@@ -158,3 +158,42 @@ test('dragging the first ingredient out of a group keeps its title in place, and
   expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).not.toBe('grabbing');
   expect(errors).toEqual([]);
 });
+
+test('a row pulled past the end of the list gives only a little, on a rubber band', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/recipe/new');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  for (const line of ['flour', 'sugar', 'eggs']) {
+    await page.keyboard.type(line);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Enter');
+  const ingredients = page.getByRole('textbox', { name: /^Ingredient/ });
+  await expect.poll(() => valuesOf(ingredients)).toEqual(['flour', 'sugar', 'eggs']);
+
+  const handle = page.getByRole('button', { name: 'Move sugar', exact: true });
+  const box = await steadyBox(page, handle);
+  const add = page.getByRole('button', { name: 'Add ingredient' });
+  const flour = (await ingredients.nth(0).boundingBox())!;
+  // From the list's top to the line under it, measured together so the page may scroll while the row is held
+  const list = (await add.boundingBox())!.y - flour.y;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Far above the list: 300px past its top
+  const to = flour.y - 300;
+  for (let step = 1; step <= 12; step += 1) {
+    await page.mouse.move(x, y + ((to - y) * step) / 12);
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(300);
+  // It stays near the list: a little above its first row, nowhere near the finger
+  const held = (await ingredients.nth(1).boundingBox())!;
+  const past = (await add.boundingBox())!.y - held.y - list;
+  expect(past).toBeGreaterThan(0);
+  expect(past).toBeLessThan(100);
+  await page.mouse.up();
+  await expect.poll(() => valuesOf(ingredients)).toEqual(['sugar', 'flour', 'eggs']);
+  expect(errors).toEqual([]);
+});

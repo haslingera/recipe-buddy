@@ -52,6 +52,20 @@ const glide = motion.base;
 const settle = motion.back;
 const small = controlMetrics('small');
 
+/** How far a row can be pulled past the list's end at most (px): it gives less the further it goes, never more. */
+const stretch = 100;
+
+/**
+ * `value` kept between `min` and `max` on a rubber band: what goes past them is cut down to a part of `stretch` that
+ * grows ever more slowly (the overscroll curve of iOS, coefficient 0.55), so a pull past the end gives a little and stops.
+ */
+export function band(value: number, min: number, max: number) {
+  const give = (past: number) => (1 - 1 / ((past * 0.55) / stretch + 1)) * stretch;
+  if (value < min) return min - give(min - value);
+  if (value > max) return max + give(value - max);
+  return value;
+}
+
 /**
  * On the web, while a row is held and until it rests, the whole page shows the grabbing cursor (`WebStyles`): the
  * pointer passes over fields, buttons and text on the way, and none of them may change it.
@@ -151,11 +165,13 @@ export function useReorder({ keys, blockOf, canDropAt, onMove }: Options) {
     const top = topOf(block[0]);
     const size = sizeOf(block);
     const shift = current.dy + current.scroll;
-    // Pinned to the finger even when rows above it changed height since it was grabbed
-    for (const key of block) offsetOf(key).setValue(current.startTop + shift - top);
+    // Within the list it is pinned to the finger, even when rows above it changed height since it was grabbed; past the
+    // first or last row it follows on a rubber band, giving less the further it is pulled
+    const total = list.reduce((sum, key) => sum + heightOf(key), 0);
+    const above = band(current.startTop + shift, 0, Math.max(0, total - size));
+    for (const key of block) offsetOf(key).setValue(above - top);
     // A row makes way once the held block's leading edge passes its middle: the bottom edge for those below where it was,
     // the top edge for those above, so a tall row doesn't have to travel further than a short one
-    const above = current.startTop + shift;
     const below = above + size;
     const original = list.indexOf(block[0]);
     const wanted = others.filter((key, at) => {
