@@ -12,9 +12,9 @@ const stars = [1, 2, 3, 4, 5];
 
 const starSize = 24;
 /** The box of a pressable star, which its hover fills. The boxes stand side by side, so two never overlap. */
-const starBox = 30;
+const starBox = 34;
 /** Up to 44px to touch above and below; none at the sides, where the next star is. */
-const starHitSlop = { top: 7, bottom: 7 };
+const starHitSlop = { top: 5, bottom: 5 };
 
 type Props = {
   /** 1 to 5, or null when not rated. */
