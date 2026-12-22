@@ -23,6 +23,7 @@ import {
   useFloatingLayout,
   useRegisterBarActions,
 } from '@/components/ui';
+import { useTabsHeldAway } from '@/components/ui/floating';
 import { MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
@@ -73,6 +74,7 @@ export default function RecipeListScreen() {
   // The atlas opens the list with two recipes selected
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
   const knobs = useKnobs('overview');
+  useTabsHeldAway(knobs.tabs === 'away');
   const selection = useSelection(ids, knobs.selecting === 'several');
   const selected = selection.selected;
   const several = ids.length > 1;

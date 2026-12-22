@@ -216,10 +216,17 @@ export function WebStyles() {
       document.head.appendChild(theme);
     }
     theme.setAttribute('content', colors.text);
+    // The body never scrolls, but a browser scrolls it anyway to show something focused outside the window (the tabs,
+    // reached with the keyboard while they are away): take that back, as they come back into the window themselves
+    const body = document.body;
+    const stay = () => {
+      if (body.scrollTop || body.scrollLeft) body.scrollTo(0, 0);
+    };
+    body.addEventListener('scroll', stay);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport) return () => body.removeEventListener('scroll', stay);
     const root = document.documentElement;
     const follow = () => {
       root.style.setProperty('--visible-height', `${viewport.height}px`);
@@ -230,6 +237,7 @@ export function WebStyles() {
     viewport.addEventListener('resize', follow);
     viewport.addEventListener('scroll', follow);
     return () => {
+      body.removeEventListener('scroll', stay);
       viewport.removeEventListener('resize', follow);
       viewport.removeEventListener('scroll', follow);
     };

@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import {
   createContext,
   type ComponentRef,
@@ -28,7 +28,7 @@ import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
-import { floatingContentResized, trackFloatingScroll } from './floating';
+import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
@@ -72,8 +72,8 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
- * and render `bar` beside the scroll view. `Screen` does all of this itself. The scroll also condenses the floating tab
- * bar and add button (`trackFloatingScroll`).
+ * and render `bar` beside the scroll view. `Screen` does all of this itself. On a phone the tabs also step
+ * away as it scrolls down (`trackFloatingScroll`).
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
  */
@@ -101,11 +101,22 @@ export function useCollapsingTitle({
   const content = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const covered = useRef(0);
+  // The pages behind (other tabs, the stack) stay mounted: only the one in front moves the tabs
+  const inFront = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = true;
+      return () => {
+        inFront.current = false;
+      };
+    }, []),
+  );
   const pageScroll = useRef<PageScroll>({
     offset: () => offset.current,
     scrollTo: (y, animated = false) => {
       // Known at once, before the scroll event says so, so a page anchored at its end doesn't pull back to its end
       offset.current = y;
+      floatingPageGlides();
       scroll.current?.scrollTo({ y, animated });
     },
     frame: () =>
@@ -165,6 +176,7 @@ export function useCollapsingTitle({
     if (glideSeen.current === glideKey) return;
     glideSeen.current = glideKey;
     offset.current = 0;
+    floatingPageGlides();
     scroll.current?.scrollTo({ y: 0, animated: !reduce });
   }, [glideKey, reduce]);
 
@@ -178,15 +190,16 @@ export function useCollapsingTitle({
         offset.current = event.nativeEvent.contentOffset.y;
         listeners.current.forEach((listener) => listener());
         check();
-        // The floating tab bar and add button condense while the page scrolls down
-        trackFloatingScroll(event.nativeEvent.contentOffset.y);
+        // On a phone the tabs step away while the page scrolls down
+        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {
         viewport.current = event.nativeEvent.layout.height;
       },
       onContentSizeChange: (_width: number, height: number) => {
-        floatingContentResized(height > viewport.current + 1);
+        if (inFront.current) floatingContentResized(height > viewport.current + 1);
         content.current = height;
       },
     },

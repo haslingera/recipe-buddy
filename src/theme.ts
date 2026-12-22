@@ -348,7 +348,7 @@ export const photoBannerHeight = 128;
 
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
-  /** The tab bar and the add button condensing, and leaving a page that has none: quick, they follow the scrolling thumb. */
+  /** A docked line or its add action stepping aside, and coming back: quick. */
   dock: 140,
   /** Something going away, which nobody should wait for. */
   quick: 90,

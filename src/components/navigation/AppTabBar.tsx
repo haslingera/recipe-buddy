@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
 import { TabBar, TimerChips, useCompact, type Tab } from '@/components/ui';
-import { resetFloatingScroll, setFloatingChips, setFloatingPage, useBarActions } from '@/components/ui/floating';
+import { setFloatingChips, setFloatingPage, showTabs, useBarActions } from '@/components/ui/floating';
 import {
   BasketFilledIcon,
   BasketIcon,
@@ -65,14 +65,14 @@ export function AppTabBar() {
   const place = placeOf(useRootNavigationState());
   const top = place.page;
   const visible = Boolean(place.tab && top && pagesWithTabBar.has(top.name));
-  // A page that comes in front starts at its top, so the bar and the add button are expanded again. When the bar is
+  // A page that comes in front has the tabs, wherever it is scrolled to. When the bar is
   // not there (adding a recipe) it slides away; it keeps the tabs it had so they slide with it.
   const compact = useCompact();
   useEffect(() => {
     setFloatingPage({ bar: visible, add: Boolean(top && hasFloatingAdd(top.name, compact)) });
   }, [visible, top, compact]);
   useEffect(() => {
-    if (visible) resetFloatingScroll();
+    if (visible) showTabs();
   }, [top?.key, visible]);
   // Timers: ringing while the app is open, a notification tapped opening its step, and the timers not in view as chips
   useTimerAlarm((timer) => t('cook.webTitle', { title: timer.recipeTitle }));
@@ -122,6 +122,7 @@ export function AppTabBar() {
       page={place.page?.key}
       onSelect={choose}
       visible={visible}
+      hideOnScroll
       actions={visible ? actions : null}
       // Always there, so the last chip can sink away instead of vanishing with the row
       above={

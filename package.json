@@ -57,7 +57,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "test": "node --test scripts/recipeImport.test.mjs scripts/dishDrawing.test.mjs",
+    "test": "node --test scripts/recipeImport.test.mjs scripts/dishDrawing.test.mjs scripts/tabsAway.test.mjs",
     "e2e": "playwright test",
     "icons": "node scripts/icons.mjs",
     "extension:build": "node --no-warnings scripts/extension/build.mjs",

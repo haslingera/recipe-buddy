@@ -22,6 +22,7 @@ import {
   useRegisterBarActions,
   SheetPresence,
 } from '@/components/ui';
+import { useTabsHeldAway } from '@/components/ui/floating';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
@@ -55,6 +56,7 @@ export default function CookbookScreen() {
   const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts)
   const knobs = useKnobs('cookbook');
+  useTabsHeldAway(knobs.tabs === 'away');
   const [adding, setAdding] = useState(false);
   useOnKnob(knobs.sheet, (value) => setAdding(value === 'addRecipes'));
   // Switched to the toast after adding, which then stays

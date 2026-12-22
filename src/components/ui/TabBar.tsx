@@ -10,7 +10,11 @@ import {
   useRowToast,
   useFloatingAside,
   useSheetIsUp,
-  setFloatingCondensing,
+  setTabsHiding,
+  showTabs,
+  tabsAwayMotion,
+  useScreenReader,
+  windowShrinksForKeyboard,
   useFloatingChipsShown,
   useFloatingLayout,
   useFloatingStill,
@@ -54,10 +58,11 @@ type Props = {
   /** The phone's look wherever it is shown, as in the catalog: the selection's actions span the row, each icon above its label. */
   compact?: boolean;
   /**
-   * Floating only: scrolling a page down condenses the page's add button to its plus, scrolling back up expands it
-   * (`trackFloatingScroll`). Off by default: it stays as it is while one scrolls.
+   * Floating only, on a phone: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
+   * is at its top or end (`trackFloatingScroll`). What floats over them drops into their place, the fade goes with them.
+   * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
-  condenseOnScroll?: boolean;
+  hideOnScroll?: boolean;
   /** Floating only: whether the current page has the bar. Without, the bar and its add button slide down and fade out. */
   visible?: boolean;
   /**
@@ -94,7 +99,7 @@ const rowBottom = floating.barHeight + floating.gap;
  * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
  * (adding a recipe) has them slide down and fade out. A page without an add button (Settings) has the button slide out
- * of sight off the right edge. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
+ * of sight off the right edge. With `hideOnScroll` the tabs step away on a phone while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({
   tabs,
@@ -103,7 +108,7 @@ export function TabBar({
   onSelect,
   placement = 'floating',
   compact: forceCompact,
-  condenseOnScroll = false,
+  hideOnScroll = false,
   visible: onPage = true,
   actions,
   above,
@@ -133,9 +138,6 @@ export function TabBar({
   const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base, undefined, false, still);
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
-  useEffect(() => {
-    if (placed) setFloatingCondensing(condenseOnScroll);
-  }, [placed, condenseOnScroll]);
   // Changing tab or page moves nothing: for a moment after it the fade takes its new shape at once rather than gliding
   // or washing in (the new page's line or button arrive with it, a frame later)
   const shownPage = `${selected}/${page ?? ''}`;
@@ -173,6 +175,17 @@ export function TabBar({
   }, [visible]);
   const gone = instantAside || (!visible && slidAway);
 
+  // Stepping away while a page scrolls down. Not while it is aside: the line above it is on the keyboard then, and the
+  // tabs are back once that closes. Another tab or page has them there at once
+  const screenReader = useScreenReader();
+  const reduceMotion = useReduceMotion();
+  const mayHide = hideOnScroll && compact && !actions && !aside && !screenReader;
+  const jumps = reduceMotion || switching;
+  useEffect(() => {
+    // A browser that shrinks its window for the keyboard puts the line on it in one jump: the tabs' place goes with it
+    if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && windowShrinksForKeyboard()) });
+  }, [placed, mayHide, jumps, instantAside]);
+
   // How far up the fade is whole: just over the tabs, or over what floats above them: up to the add button's top, so no row
   // shows beside it, or just over the timers' chips, as the page would show between them. A docked line brings
   // its own, also over the chips above it (`DockedLine`): the bar's is drawn
@@ -206,44 +219,12 @@ export function TabBar({
   );
   if (!placed) return bar;
 
-  const content = (
-    <>
-      <View style={[styles.barLayer, compact && actions && styles.barLayerStretch]}>{bar}</View>
-      {compact && add.spec ? (
-        <AddSlot spec={add.spec} present={add.present && !actions && !toasting} condensed={add.condensed} instant={add.instant} />
-      ) : null}
-      {above ? (
-        <Animated.View
-          pointerEvents="box-none"
-          style={[
-            styles.aboveRow,
-            {
-              bottom: addShown
-                ? rowBottom + controlHeight + floating.gap
-                : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
-            },
-          ]}
-        >
-          {above}
-        </Animated.View>
-      ) : null}
-      {keptToast ? (
-        // `floating.toastGap` above the bar
-        <Animated.View
-          pointerEvents="box-none"
-          onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-          style={[styles.toastRow, { bottom: floating.barHeight + floating.toastGap + dockRoom }]}
-        >
-          <Toast
-            visible={rowToast !== null}
-            title={keptToast.title}
-            text={keptToast.text}
-            action={keptToast.action}
-            inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
-          />
-        </Animated.View>
-      ) : null}
-    </>
+  const barLayer = (
+      <Animated.View
+        style={[styles.barLayer, compact && actions && styles.barLayerStretch, { opacity: tabsAwayMotion.fade, transform: [{ translateY: tabsAwayMotion.sink }] }]}
+      >
+        {bar}
+      </Animated.View>
   );
 
   return (
@@ -253,7 +234,7 @@ export function TabBar({
         pointerEvents="none"
         style={[
           styles.scrim,
-          { opacity: Animated.multiply(shown, ownFade), transform: [{ translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
+          { opacity: Animated.multiply(Animated.multiply(shown, ownFade), tabsAwayMotion.fade), transform: [{ translateY: tabsAwayMotion.drop }, { translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
           gone && styles.hidden,
         ]}
       >
@@ -280,8 +261,46 @@ export function TabBar({
         ]}
       >
         <View style={compact ? styles.rowCompact : styles.rowWide} pointerEvents="box-none">
-          {content}
+          {barLayer}
         </View>
+        {/* What floats over the tabs drops into their place as they step away. As tall as the dock, so it all stays inside its
+              parent, for TalkBack */}
+        <Animated.View pointerEvents="box-none" style={[styles.overTabs, !compact && styles.overTabsWide, { transform: [{ translateY: tabsAwayMotion.drop }] }]}>
+          {compact && add.spec ? (
+            <AddSlot spec={add.spec} present={add.present && !actions && !toasting} instant={add.instant} />
+          ) : null}
+          {above ? (
+            <Animated.View
+              pointerEvents="box-none"
+              style={[
+                styles.aboveRow,
+                {
+                  bottom: addShown
+                    ? rowBottom + controlHeight + floating.gap
+                    : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
+                },
+              ]}
+            >
+              {above}
+            </Animated.View>
+          ) : null}
+          {keptToast ? (
+            // `floating.toastGap` above the bar
+            <Animated.View
+              pointerEvents="box-none"
+              onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
+              style={[styles.toastRow, { bottom: floating.barHeight + floating.toastGap + dockRoom }]}
+            >
+              <Toast
+                visible={rowToast !== null}
+                title={keptToast.title}
+                text={keptToast.text}
+                action={keptToast.action}
+                inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
+              />
+            </Animated.View>
+          ) : null}
+        </Animated.View>
       </Animated.View>
     </>
   );
@@ -326,7 +345,11 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
         haptics.select();
         onSelect(tab.key);
       }}
-      onFocus={(event) => setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')))}
+      onFocus={(event) => {
+        setKeyFocus(Platform.OS === 'web' && Boolean((event.target as unknown as Element).matches?.(':focus-visible')));
+        // Reached with the keyboard while they are away: they are back
+        showTabs();
+      }}
       onBlur={() => setKeyFocus(false)}
       style={(state) => {
         const current = interaction(state);
@@ -393,18 +416,15 @@ function ActionItem({ action, compact }: { action: BarAction; compact: boolean }
 
 /**
  * The page's add button above the bar on a phone (a cookbook's, or Recipes and Cookbooks while empty), across the row and
- * floating. It doesn't move: it is there or not (a page without one, a toast in its row, the keyboard up). Condensed
- * (only while condensing on scroll is on) it is a round plus at the row's end.
+ * floating. It doesn't move by itself: it is there or not (a page without one, a toast in its row, the keyboard up).
  */
 function AddSlot({
   spec,
   present,
-  condensed,
   instant,
 }: {
   spec: FloatingActionSpec;
   present: boolean;
-  condensed: boolean;
   instant: boolean;
 }) {
   // It doesn't move: it is there or not, as a page comes, a toast takes its row or the keyboard comes up
@@ -423,8 +443,8 @@ function AddSlot({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.addAbove, { bottom: rowBottom }]}
     >
-      <Animated.View style={[{ opacity, transform: slide }, condensed ? styles.addEnd : styles.addAcross]}>
-        <ActionButton fullSize condensed={condensed} label={spec.label} onPress={spec.onPress} icon={spec.icon} />
+      <Animated.View style={[{ opacity, transform: slide }, styles.addAcross]}>
+        <ActionButton fullSize label={spec.label} onPress={spec.onPress} icon={spec.icon} />
       </Animated.View>
     </View>
   );
@@ -462,9 +482,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowCompact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  overTabs: { ...StyleSheet.absoluteFill, zIndex: 3 },
+  // As wide as the row of tabs from 640px, centered like it
+  overTabsWide: { left: undefined, right: undefined, width: '100%', maxWidth: pageWidth, alignSelf: 'center' },
   addAbove: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
   addAcross: { alignSelf: 'stretch' },
-  addEnd: { alignSelf: 'flex-end' },
   // The row above the bar, as wide as the page's edges on a phone and as the page's content from 640px
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it

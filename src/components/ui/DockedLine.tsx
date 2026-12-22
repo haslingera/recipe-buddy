@@ -7,7 +7,7 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, s
 
 import { Appear, useLayoutReduceMotion } from './Appear';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
-import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, tabsAwayMotion, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
 import { IconButton } from './IconButton';
@@ -64,6 +64,8 @@ type Props = {
    * the page to keep that room at its end.
    */
   onHeight?: (height: { line: number; chips: number; bar: number }) => void;
+  /** Off, it stays where it is while the tabs step away as the page scrolls (the catalog shows it in a page that scrolls). */
+  followsTabs?: boolean;
 };
 
 /**
@@ -77,7 +79,7 @@ type Props = {
  */
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight }: Props) {
+export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -125,24 +127,25 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
         width: lineWidth,
         alignSelf: 'center',
         opacity: aside.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-        transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
+        // As the tabs step away while the page scrolls down, the line drops into their place
+        transform: [{ translateY: followsTabs ? tabsAwayMotion.drop : 0 }, { translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
       }}
     >
       {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard. At rest the
           fade behind the tabs is the line's, from under the window's bottom up behind it: whole to the line's top and
           easing out above it. The tab bar leaves its own out while a line is docked (it is drawn over the page, so it
-          would cover the line), and the line's shadow falls on this one */}
+          would cover the line), and the line's shadow falls on this one. While the tabs are away it is gone with them */}
       {onKeyboard ? (
         <View style={[styles.scrim, beside]} pointerEvents="none">
           <Scrim id={`dockedLineScrim${id}`} />
         </View>
       ) : (
-        <View style={[styles.restScrim, beside, { height: restReach + floating.fade }]} pointerEvents="none">
+        <Animated.View style={[styles.restScrim, beside, { height: restReach + floating.fade, opacity: followsTabs ? tabsAwayMotion.fade : 1 }]} pointerEvents="none">
           <View style={styles.restFade}>
             <Scrim id={`dockedLineRest${id}`} fade={1} />
           </View>
           <View style={styles.restWhole} />
-        </View>
+        </Animated.View>
       )}
       {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
       <View pointerEvents="box-none">
