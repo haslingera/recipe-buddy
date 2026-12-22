@@ -8,11 +8,12 @@ import { collectErrors } from './helpers';
  */
 async function steadyBox(page: Page, handle: Locator) {
   await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  // Still for three looks in a row (150ms): one slow frame in the middle of a room opening isn't standing still
   let box = (await handle.boundingBox())!;
-  for (let tries = 0; tries < 40; tries += 1) {
+  for (let tries = 0, still = 0; tries < 60 && still < 3; tries += 1) {
     await page.waitForTimeout(50);
     const now = (await handle.boundingBox())!;
-    if (now.y === box.y && now.x === box.x) break;
+    still = now.y === box.y && now.x === box.x ? still + 1 : 0;
     box = now;
   }
   // The press lands on this handle, not on what is over it or next to it
@@ -100,6 +101,8 @@ test('steps and ingredients are reordered by dragging, also while a step links i
   await page.keyboard.type(' and the sugar');
   // Held past the last step, it lands after it, though the rows changed height as it was grabbed (the focused step's hint
   // closes, its ingredients line changes)
+  // Measured once the handle stands still: rows that just came in may still be opening
+  await steadyBox(page, page.getByRole('button', { name: 'Move Step 1', exact: true }));
   const first = (await steps.nth(0).boundingBox())!;
   const third = (await steps.nth(2).boundingBox())!;
   await drag(page, page.getByRole('button', { name: 'Move Step 1', exact: true }), third.y + third.height - first.y + 24);
@@ -107,6 +110,7 @@ test('steps and ingredients are reordered by dragging, also while a step links i
 
   // The last ingredient to the top
   const ingredients = page.getByRole('textbox', { name: 'Ingredient' });
+  await steadyBox(page, page.getByRole('button', { name: 'Move eggs', exact: true }));
   const top = await ingredients.nth(0).boundingBox();
   const last = await ingredients.nth(2).boundingBox();
   await drag(page, page.getByRole('button', { name: 'Move eggs', exact: true }), top!.y - last!.y - 30);
@@ -127,6 +131,9 @@ test('a group is dragged with its ingredients, also when leaving the line being 
   const fields = page.getByRole('textbox', { name: /^(Group title|Ingredient)/ });
   await expect.poll(() => valuesOf(fields)).toEqual(['Dough', 'flour', 'water', 'Glaze', 'sugar', '']);
 
+  // Measured once the handle stands still: the rows typed last may still be opening, and on a slow machine the drag was
+  // then too short to pass Dough, so the group went back where it was
+  await steadyBox(page, page.getByRole('button', { name: 'Move Glaze', exact: true }));
   const dough = (await page.getByRole('textbox', { name: 'Group title' }).nth(0).boundingBox())!;
   const glaze = (await page.getByRole('textbox', { name: 'Group title' }).nth(1).boundingBox())!;
   await drag(page, page.getByRole('button', { name: 'Move Glaze', exact: true }), dough.y - glaze.y - 30);
