@@ -98,15 +98,15 @@ const dishes: Record<DishKind, Dish> = {
   },
   // Pizza
   pizza: {
-    fills: [['M14 25C25 19 39 19 50 25L32 55z', HO]],
-    lines: 'M14 25C25 19 39 19 50 25L32 55zM14 25a4.5 4.5 0 0 1-2-8.5C24 9 40 9 52 16.5a4.5 4.5 0 0 1-2 8.5',
+    fills: [['M12 19C24 12 40 12 52 19L32 55z', HO]],
+    lines: 'M12 19C24 12 40 12 52 19L32 55z',
     dots: [
-      [26, 29, 3.2, PA],
-      [38, 30, 3.2, PA],
-      [32, 41, 3.2, PA],
+      [24, 24, 3.4, PA],
+      [38, 25, 3.4, PA],
+      [31, 38, 3.4, PA],
     ],
-    center: [32, 33.56],
-    fit: 1.159,
+    center: [32.63, 35],
+    fit: 1.261,
   },
   // Pasta
   pasta: {
@@ -197,11 +197,12 @@ const dishes: Record<DishKind, Dish> = {
   },
   // Sandwich and toast
   sandwich: {
-    fills: [
-      ['M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z', HO],
-      ['M26 27h12v11H26z', PA],
+    fills: [['M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z', HO]],
+    lines: 'M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z',
+    dots: [
+      [29, 30, 1.4, INK],
+      [35, 37, 1.4, INK],
     ],
-    lines: 'M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22zM26 27h12v11H26z',
     center: [32.63, 32.13],
     fit: 1.268,
   },
