@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '@/theme';
 
 import { withTap } from './haptics';
-import { StarFilledIcon, StarIcon } from './icons';
+import { StarFilledIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { insetFocusRing } from './focusRing';
 import { controlMetrics } from './size';
@@ -22,12 +22,12 @@ type Props = {
   starLabel?: (count: number) => string;
 };
 
-/** A rating of five stars: mustard and filled up to the value, an outline after it. */
+/** A rating of five stars: mustard and up to the value, light grey after it, all of them filled. */
 export function StarRating({ value, onChange, label, starLabel }: Props) {
   const fills = useFills();
   const metrics = controlMetrics('small');
 
-  // Shown only: small and quiet, the stars given and no outlines for the ones missing
+  // Shown only: small and quiet, the stars given and no grey ones for those missing
   if (!onChange) {
     return (
       <View style={styles.row} accessibilityRole="image" accessibilityLabel={label}>
@@ -42,7 +42,6 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {stars.map((star) => {
         const on = star <= (value ?? 0);
-        const Star = on ? StarFilledIcon : StarIcon;
         return (
           <Pressable
             {...instantPress}
@@ -56,7 +55,7 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
             hitSlop={metrics.hitSlop}
             style={(state) => [styles.star, { width: metrics.height, height: metrics.height }, insetFocusRing, fillStyle(interaction(state), fills)]}
           >
-            <Star size={24} color={on ? colors.mustard : colors.borderStrong} />
+            <StarFilledIcon size={24} color={on ? colors.mustard : colors.borderStrong} />
           </Pressable>
         );
       })}
