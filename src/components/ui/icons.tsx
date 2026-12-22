@@ -61,7 +61,11 @@ export const checkLine = {
   /** Its length, a little over, so none of it is left out at the end. */
   length: 14.5,
   width: line,
-  viewBox: '0 0 16 16',
+  /**
+   * The 16-unit box moved so the line is in its middle: Gravity draws the check a little high and to the right (its
+   * middle at 8.25, 7.5), which shows in a checkbox or a disc.
+   */
+  viewBox: '0.25 -0.5 16 16',
 };
 
 /**

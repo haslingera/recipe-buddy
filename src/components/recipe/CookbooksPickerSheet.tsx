@@ -62,6 +62,7 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
         </ScrollView>
       ) : null}
       <AddButton
+        underChecks
         label={t('cookbooks.new')}
         onPress={() => {
           onClose();
