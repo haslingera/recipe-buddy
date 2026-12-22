@@ -129,6 +129,14 @@ test('dragging the first ingredient out of a group keeps its title in place, and
   // Over another field on the way, the cursor is still the grabbing hand
   const cursor = await page.evaluate(([left, top]) => getComputedStyle(document.elementFromPoint(left, top)!).cursor, [salt.x + 20, salt.y + salt.height / 2]);
   expect(cursor).toBe('grabbing');
+  // Over another row's remove button, nothing lights up: the page itself is the only thing hovered
+  const remove = (await page.getByRole('button', { name: 'Remove ingredient salt' }).boundingBox())!;
+  await page.mouse.move(remove.x + remove.width / 2, remove.y + remove.height / 2);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => [...document.querySelectorAll(':hover')].map((element) => element.tagName))).toEqual(['HTML']);
+  // Back above the list, and let go there
+  await page.mouse.move(x, to);
+  await page.waitForTimeout(300);
   await page.mouse.up();
 
   await expect.poll(() => valuesOf(fields)).toEqual(['sugar', 'salt', 'Glaze', 'lemon']);
