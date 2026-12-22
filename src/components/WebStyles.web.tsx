@@ -71,6 +71,10 @@ html[data-reordering] {
 html[data-reordering] body, html[data-reordering] body * {
   pointer-events: none !important;
 }
+/* …so no row is hovered, and the held row keeps its buttons shown (Lifted) */
+[data-lifted="true"] [data-hover-reveal="true"] {
+  opacity: 1 !important;
+}
 /* A ring reaches into the items above and below. React Native Web makes every view its own layer (z-index 0), so the
    items after it would be painted over it: the item with the keyboard's focus goes on top (Presence) */
 [data-presence-item="true"]:has(:focus-visible) {

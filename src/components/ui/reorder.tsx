@@ -369,7 +369,8 @@ export function Lifted({ on, children }: LiftedProps) {
     Animated.timing(lift, { toValue: target, duration: on ? motion.fast : settle, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   }, [on, reduce, lift]);
   return (
-    <View>
+    // While held its buttons (remove, the handle) stay shown on the web, where they otherwise show only on hover (`WebStyles`)
+    <View {...(Platform.OS === 'web' && on ? ({ dataSet: { lifted: 'true' } } as object) : {})}>
       <Animated.View pointerEvents="none" style={[styles.plate, { opacity: lift }]} />
       <View style={styles.above}>{children}</View>
     </View>
