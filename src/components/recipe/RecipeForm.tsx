@@ -5,8 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type R
 import { Platform, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { AddButton, DragHandle, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, Lifted, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
+import { Animated } from '@/components/ui/animated';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
@@ -642,9 +643,11 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
         <Presence
           items={steps.map((step, index) => ({
             key: step.key,
+            raised: stepOrder.raised(step.key),
             node: (
-              <View {...stepOrder.row(step.key)}>
+              <Animated.View {...stepOrder.row(step.key)}>
               <View style={styles.step}>
+                <Lifted on={stepOrder.lifted(step.key)}>
                 <StepField
                   handle={
                     steps.length > 1 ? (
@@ -676,7 +679,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                   label={t('form.stepLabel', { number: index + 1 })}
                   removeLabel={t('form.removeStep', { number: index + 1 })}
                   autoFocus={step.key === newStepKey}
-                  note={step.key === focusedStep ? stepHint : null}
+                  // A held step shows its field alone, so its shadow hugs the field
+                  note={step.key === focusedStep && !stepOrder.dragging ? stepHint : null}
                   // What the step uses, once there are ingredients to choose from and the step has something in it
                   footer={
                     ingredients.length && (step.text.trim() || step.ingredients?.length) ? (
@@ -704,8 +708,9 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                     else leave();
                   }}
                 />
+                </Lifted>
               </View>
-              </View>
+              </Animated.View>
             ),
           }))}
         />

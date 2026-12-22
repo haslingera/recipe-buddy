@@ -94,6 +94,7 @@ import {
   type SideNavGroup,
   StarRating,
   DragHandle,
+  Lifted,
   useReorder,
   Stepper,
   TabBar,
@@ -2479,12 +2480,16 @@ function ReorderDemo() {
   return (
     <View>
       {items.map((item) => (
-        <View key={item} {...reorder.row(item)}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing.s }}>
-            <Text>{item}</Text>
-            <DragHandle handle={reorder.handle(item)} label={t('form.moveItem', { name: item })} moveUpLabel={t('form.moveUp')} moveDownLabel={t('form.moveDown')} />
+        <Animated.View key={item} {...reorder.row(item)}>
+          <View style={{ paddingBottom: spacing.s }}>
+            <Lifted on={reorder.lifted(item)}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.m }}>
+                <Text>{item}</Text>
+                <DragHandle handle={reorder.handle(item)} label={t('form.moveItem', { name: item })} moveUpLabel={t('form.moveUp')} moveDownLabel={t('form.moveDown')} />
+              </View>
+            </Lifted>
           </View>
-        </View>
+        </Animated.View>
       ))}
     </View>
   );

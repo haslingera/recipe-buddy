@@ -489,6 +489,22 @@ test('ingredient groups', async () => {
   assert.equal('group' in renameGroup(list, 'b', null)[1], false);
 });
 
+test('a group keeps its title key while its first ingredient changes', async () => {
+  const { groupTitleKeys } = await import('../src/lib/ingredientGroups.ts');
+  const list = [{ id: 'a' }, { id: 'e', group: 'G' }, { id: 'f', group: 'G' }, { id: 'x', group: 'H' }];
+  const first = groupTitleKeys(list, new Map());
+  assert.deepEqual([...first.keys], [['e', 'title-e'], ['x', 'title-x']]);
+  // e dragged out of the top of G: G now starts at f and keeps its key
+  const out = groupTitleKeys([{ id: 'a' }, { id: 'e' }, { id: 'f', group: 'G' }, { id: 'x', group: 'H' }], first.byIngredient);
+  assert.deepEqual([...out.keys], [['f', 'title-e'], ['x', 'title-x']]);
+  // a dragged in at G's top: still the same key
+  const into = groupTitleKeys([{ id: 'e' }, { id: 'a', group: 'G' }, { id: 'f', group: 'G' }, { id: 'x', group: 'H' }], out.byIngredient);
+  assert.deepEqual([...into.keys], [['a', 'title-e'], ['x', 'title-x']]);
+  // A group split in two: the second half gets a key of its own
+  const split = groupTitleKeys([{ id: 'e', group: 'G' }, { id: 'a' }, { id: 'f', group: 'G' }], first.byIngredient);
+  assert.deepEqual([...split.keys], [['e', 'title-e'], ['f', 'title-f']]);
+});
+
 test('an ingredient listed twice in one group is one line, each step keeping its part', async () => {
   const { mergeDuplicates } = await import('../src/lib/ingredientGroups.ts');
   const ingredients = [

@@ -35,6 +35,33 @@ export function renameGroup(ingredients: Ingredient[], firstId: string, title: s
   });
 }
 
+/**
+ * A lasting key for each group's title, by the id of the ingredient it starts at. A group keeps its key while its first
+ * ingredient changes (one dragged out of it or in at its top): it takes the key one of its ingredients had before
+ * (`previous`, by ingredient id, from the last call), so the title stays the same row instead of one going as another
+ * comes. A new group takes a key of its own. Returns the keys and the next `previous`.
+ */
+export function groupTitleKeys(
+  ingredients: Pick<Ingredient, 'id' | 'group'>[],
+  previous: ReadonlyMap<string, string>,
+): { keys: Map<string, string>; byIngredient: Map<string, string> } {
+  const keys = new Map<string, string>();
+  const byIngredient = new Map<string, string>();
+  const taken = new Set<string>();
+  ingredients.forEach((item, index) => {
+    if (!startsGroup(ingredients, index)) return;
+    let end = index;
+    while (end < ingredients.length && ingredients[end].group === item.group) end += 1;
+    const run = ingredients.slice(index, end);
+    const kept = run.map((member) => previous.get(member.id)).find((key) => key !== undefined && !taken.has(key));
+    const key = kept ?? `title-${item.id}`;
+    taken.add(key);
+    keys.set(item.id, key);
+    for (const member of run) byIngredient.set(member.id, key);
+  });
+  return { keys, byIngredient };
+}
+
 const sameKey = (item: Ingredient) => `${item.group ?? ''}\n${item.name.trim().toLocaleLowerCase()}\n${item.unit}\n${item.amount === null ? 'none' : 'some'}`;
 
 /**
