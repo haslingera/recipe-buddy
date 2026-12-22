@@ -96,6 +96,7 @@ function AppStack() {
       <Stack.Screen name="extension-save" options={{ title: t('extension.pageTitle'), headerShown: false }} />
       <Stack.Screen name="from-photo" options={{ title: t('importPhoto.title'), headerShown: false }} />
       <Stack.Screen name="import-recipes" options={{ title: t('recipeFiles.title'), headerShown: false }} />
+      <Stack.Screen name="tidy-tags" options={{ title: t('tagTidy.title'), headerShown: false }} />
       <Stack.Screen name="sign-in" options={{ title: t('signIn.title'), headerShown: false }} />
       {/* Its title is the collection's name, set by the page */}
       <Stack.Screen name="invite/[token]" options={{ title: t('invite.title'), headerShown: false }} />

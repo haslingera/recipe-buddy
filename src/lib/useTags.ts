@@ -79,8 +79,15 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
       for (const change of changes) {
         const recipe = before.find((other) => other.id === change.id);
         // A recipe changed meanwhile (a sync) is left as it is
-        if (recipe && (await repository.setTags(change.id, change.basedOn, change.tags, change.translations))) {
-          applied.push({ ...change, before: { tags: recipe.tags, translations: recipe.translations } });
+        try {
+          if (recipe && (await repository.setTags(change.id, change.basedOn, change.tags, change.translations))) {
+            applied.push({ ...change, before: { tags: recipe.tags, translations: recipe.translations } });
+          }
+        } catch (error) {
+          // Stopped half way: what was changed is handed back, so it can be undone
+          if (!applied.length) throw error;
+          console.warn('Changing the tags stopped half way', error);
+          break;
         }
       }
       return applied;
@@ -102,7 +109,7 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
   );
 
   const undo = useCallback(
-    async (outcome: TagOutcome) => {
+    async (outcome: Pick<TagOutcome, 'applied'>) => {
       const current = await repository.list();
       for (const change of revertTagChanges(current, outcome.applied)) {
         await repository.setTags(change.id, change.basedOn, change.tags, change.translations);
@@ -111,5 +118,5 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
     [repository],
   );
 
-  return { change, undo };
+  return { change, write, undo };
 }

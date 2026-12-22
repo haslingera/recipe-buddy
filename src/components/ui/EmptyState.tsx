@@ -17,8 +17,8 @@ type Props = {
   /** medium: a step lighter, where it stands beside other light titles (the browser extension's popup). */
   titleWeight?: 'semibold' | 'medium';
   text?: string;
-  /** A button that leads straight to filling the gap. */
-  action?: { label: string; icon?: Icon; onPress: () => void; busy?: boolean };
+  /** A button that leads straight to filling the gap. quiet: a secondary one, for a way back rather than on ("Undo everything"). */
+  action?: { label: string; icon?: Icon; onPress: () => void; busy?: boolean; quiet?: boolean };
   /**
    * One quiet line instead of the centred block: the icon where a list's tick boxes are and the title where their words
    * start, as tall as a small row (`CheckRow size="small"`). For a list that isn't empty but has nothing left to do,
@@ -72,6 +72,7 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
       {action ? (
         <Button
           label={action.label}
+          variant={action.quiet ? 'secondary' : 'primary'}
           icon={action.icon}
           onPress={action.onPress}
           busy={action.busy}

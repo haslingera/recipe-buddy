@@ -1948,3 +1948,86 @@ test('files for the photo page', () => {
   assert.equal(pagesFromChosen([photo, photo, pdf], 2).kept.length, 2, 'no more than fit');
   assert.deepEqual(toPages([{ ...pdf, uri: 'file:///a.pdf' }], 4, 0, (file) => file.uri).pages, [{ uri: 'file:///a.pdf', pdf: { name: 'Pancakes.pdf', size: 500_000 } }]);
 });
+
+const { addTag, maxQuestions, openRecipes, questionKeys, questionsFor, tidyChanges, tidyRecipe, tidyRecipes } = await import('../src/lib/tagTidy.ts');
+const { tidyAnswers, tidyBody } = await import('../src/lib/recipeImport/tidyTags.ts');
+
+const tidied = (id, tags, extra = {}) => ({ id, title: id, tags, ingredients: [], description: 'a note', notes: 'private', steps: [{ id: 's', text: 'Stir.' }], language: 'en', translations: {}, createdAt: `2026-01-0${id.length}`, updatedAt: `2026-12-0${id.length}T10:00:00.000Z`, ...extra });
+function germanRecipe(id, tags, english) {
+  const recipe = tidied(id, tags, { language: 'de' });
+  return { ...recipe, translations: { en: { card: { stamp: cardStamp(recipe), title: id, tags: english, ingredients: {} } } } };
+}
+
+test('tidying tags: what is sent, and what the server takes', () => {
+  const recipe = tidied('a', ['quick'], { ingredients: [{ id: '1', amount: 1, unit: '', name: 'onion' }] });
+  assert.deepEqual(tidyRecipe(recipe, 'en'), { title: 'a', tags: ['quick'], ingredients: ['onion'] }, 'no notes, steps or description');
+  const waiting = tidied('bb', ['schnell'], { language: 'de' });
+  assert.deepEqual(tidyRecipes([recipe, waiting, germanRecipe('ccc', ['schnell'], ['quick'])], 'en').map((each) => each.id), ['ccc', 'a'], 'newest first, none still waiting for its translation');
+
+  const recipes = [{ title: 'a', tags: ['quick'], ingredients: ['onion'] }];
+  assert.deepEqual(tidyBody({ language: 'en', recipes }), { language: 'en', recipes, keep: [] });
+  assert.equal(tidyBody({ language: 'fr', recipes }), null);
+  assert.equal(tidyBody({ language: 'en', recipes: [] }), null);
+  assert.equal(tidyBody({ language: 'en', recipes: [{ title: 'a', tags: [1], ingredients: [] }] }), null);
+  assert.equal(tidyBody({ language: 'en', recipes, keep: 'dinner' }), null);
+  assert.equal(tidyBody(undefined), null);
+});
+
+test('tidying tags: only suggestions that fit the recipes are taken from the model', () => {
+  const recipes = [['dinner', 'veggie'], ['dinner'], ['vegetarian'], []].map((tags, index) => ({ title: `r${index}`, tags, ingredients: [] }));
+  const answer = {
+    remove: [{ tag: 'Dinner', why: ' It fits all. ' }, { tag: 'nowhere', why: '' }, { tag: 'dinner' }],
+    merge: [{ from: 'veggie', to: 'vegetarian' }, { from: 'vegetarian', to: 'veggie' }, { from: 'dinner', to: 'vegetarian' }, { from: 'veggie', to: 'plant' }],
+    add: [
+      { tag: 'vegetarian', other: 'vegetarisch', why: 'No meat.', recipes: [2, 3, 4, 99, 'x', 2] },
+      { tag: 'dinner', recipes: [3] },
+      { tag: 'one pot', recipes: [1, 2] },
+      { tag: 'a, b', recipes: [1, 2, 3] },
+      { tag: '#Soup', recipes: ['1', 2, 3] },
+    ],
+  };
+  assert.deepEqual(tidyAnswers('```json\n' + JSON.stringify(answer) + '\n```', recipes), [
+    { kind: 'remove', tag: 'dinner', why: 'It fits all.' },
+    { kind: 'merge', from: 'veggie', to: 'vegetarian' },
+    { kind: 'add', tag: 'vegetarian', other: 'vegetarisch', why: 'No meat.', recipes: [1, 3] },
+    { kind: 'add', tag: 'soup', other: 'soup', why: '', recipes: [0, 1, 2] },
+  ]);
+  assert.deepEqual(tidyAnswers('{}', recipes), []);
+  assert.equal(tidyAnswers('Sorry', recipes), null);
+  assert.equal(tidyAnswers('[]', recipes), null);
+});
+
+test('tidying tags: the round’s questions, and what a yes writes', () => {
+  const recipes = [tidied('a', ['dinner', 'veggie']), tidied('bb', ['dinner']), tidied('ccc', ['vegetarian'])];
+  const remove = { kind: 'remove', tag: 'dinner', why: '' };
+  const merge = { kind: 'merge', from: 'veggie', to: 'vegetarian' };
+  const add = { kind: 'add', tag: 'vegetarian', other: 'vegetarisch', why: '', recipes: [1] };
+  assert.deepEqual(questionsFor([merge, remove, add], recipes, 'en', new Set()).map((each) => each.kind), ['remove', 'merge', 'add'], 'what changes the most first');
+  assert.deepEqual(questionsFor([merge, remove, add], recipes, 'en', new Set(['remove:dinner', 'add:vegetarian:bb', ...questionKeys({ ...merge, from: 'vegetarian', to: 'veggie' })])), [], 'a no is remembered, a merge either way round');
+  const fresh = { kind: 'add', tag: 'one pot', other: 'ein topf', why: '', recipes: [0, 1, 2] };
+  assert.equal(questionsFor([fresh], recipes, 'en', new Set()).length, 1);
+  assert.equal(questionsFor([fresh], recipes, 'en', new Set(['add:one pot:a'])).length, 0, 'a new tag needs three recipes');
+  const many = Array.from({ length: 14 }, (_, index) => tidied('x', [`tag ${index}`], { id: String(index) }));
+  assert.equal(questionsFor(many.map((each) => ({ kind: 'remove', tag: each.tags[0], why: '' })), many, 'en', new Set()).length, maxQuestions);
+
+  assert.deepEqual(tidyChanges(remove, recipes, 'en').map((change) => [change.id, change.tags]), [['a', ['veggie']], ['bb', []]]);
+  const question = { ...add, recipes: ['a', 'bb'] };
+  assert.deepEqual(tidyChanges(question, recipes, 'en', new Set(['a'])).map((change) => [change.id, change.tags]), [['bb', ['dinner', 'vegetarian']]], 'not the one left out');
+  const [joined] = tidyChanges(merge, [germanRecipe('dddd', ['vegi'], ['veggie']), germanRecipe('eeeee', ['vegetarisch'], ['vegetarian'])], 'en');
+  assert.deepEqual([joined.tags, joined.translations.en.card.tags], [['vegetarisch'], ['vegetarian']], 'a German recipe gets the German word');
+  assert.deepEqual(openRecipes(merge, recipes.slice(0, 2), 'en'), [], 'nothing to join once the other tag is gone');
+  assert.deepEqual(openRecipes(question, [tidied('a', ['vegetarian'])], 'en'), [], 'settled meanwhile');
+});
+
+test('tidying tags: a tag is added in the language each recipe is written in, and its translation stays', () => {
+  const german = germanRecipe('dddd', ['suppe'], ['soup']);
+  const other = germanRecipe('eeeee', ['vegetarisch'], ['vegetarian']);
+  const english = tidied('a', ['quick']);
+  const [first, second] = addTag([german, english], [german, other, english], 'en', 'vegetarian', 'veggie-de');
+  assert.deepEqual(first.tags, ['suppe', 'vegetarisch'], 'the word the recipes already use for it');
+  const after = { ...german, tags: first.tags, translations: first.translations };
+  assert.deepEqual(shownIn(after, 'en').tags, ['soup', 'vegetarian']);
+  assert.deepEqual(second.tags, ['quick', 'vegetarian']);
+  assert.deepEqual(addTag([german], [german], 'en', 'one pot', 'Ein Topf')[0].tags, ['suppe', 'ein topf'], 'the model’s word otherwise');
+  assert.deepEqual(revertTagChanges([after], [{ ...first, before: { tags: german.tags, translations: german.translations } }])[0].tags, ['suppe']);
+});

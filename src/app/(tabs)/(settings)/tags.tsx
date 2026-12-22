@@ -1,26 +1,27 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { Divider, EmptyState, MediaRow, PageHeader, Presence, Screen, Text, Toast } from '@/components/ui';
+import { Button, Divider, EmptyState, MediaRow, PageHeader, Presence, Screen, Text, Toast } from '@/components/ui';
 import { NoteDrawing } from '@/components/ui/drawings';
 import { TagIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useKnobs } from '@/lib/knobs';
+import { minRecipes } from '@/lib/tagTidy';
 import { colors, spacing } from '@/theme';
 
 /**
  * Every tag of the recipes shown (the set the overview shows), A to Z with how many recipes have it. A row opens the
  * tag's sheet: rename it, merge it into another by giving it that one's name, or delete it, on every recipe at once,
- * with Undo after.
+ * with Undo after. "Tidy up" goes through them one question at a time (/tidy-tags).
  */
 export default function TagsScreen() {
   const { t } = useLanguage();
   const trail = usePageTrail(t('tags.title'));
   // Switched from the dev panel or the screen atlas (src/lib/knobs.ts): the sheet of "veggie", also with another
   // tag's name typed in, or the toast after a change
-  const { tags, editable, jump, open, sheet, toast } = useTagSheet({ knobs: useKnobs('tags') });
+  const { tags, recipeCount, editable, jump, open, sheet, toast } = useTagSheet({ knobs: useKnobs('tags') });
 
   return (
     <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('tags.title')} />}>
@@ -35,6 +36,9 @@ export default function TagsScreen() {
                   node: (
                     <View style={styles.blocks}>
                       <Text variant="hint">{editable ? t('tags.lead') : t('tags.leadViewOnly')}</Text>
+                      {editable && recipeCount !== null && recipeCount >= minRecipes ? (
+                        <Button variant="secondary" size="small" icon={TagIcon} label={t('tagTidy.start')} onPress={() => router.push('/tidy-tags')} />
+                      ) : null}
                       <View>
                         <Presence
                           swap={jump !== null}
