@@ -742,7 +742,7 @@ test('the test login key', async () => {
   assert.equal(keyAccepted('correct-horse-and-more', env), false);
 });
 
-const { placeOf } = await import('../src/lib/tabs.ts');
+const { cookbookPlace, placeOf } = await import('../src/lib/tabs.ts');
 
 test('where the app is', () => {
   const stack = (key, ...names) => ({ key, index: names.length - 1, routes: names.map((name) => ({ name, key: name })) });
@@ -766,6 +766,17 @@ test('where the app is', () => {
   // A page over the tabs is in no tab
   assert.deepEqual(page(placeOf(root({ name: '(tabs)', state: tabsAt(0) }, { name: 'add' }))), [null, 'add', 0]);
   assert.deepEqual(page(placeOf(undefined)), [null, undefined, 0]);
+
+  // Where a cookbook named on a recipe opens: over the list of cookbooks, with nothing else left above that
+  const shelf = (...pages) => root({ name: '(tabs)', state: tabsAt(0, { '(shelf)': { key: 'c', index: pages.length - 1, routes: pages } }) });
+  const list = { name: 'cookbooks' };
+  const book = (id) => ({ name: 'cookbook/[id]', params: { id } });
+  const recipe = { name: 'recipe/[id]', params: { id: 'r' } };
+  assert.deepEqual(cookbookPlace(shelf(list), 'a'), { stackKey: 'c', above: 0, open: false });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a'), recipe), 'a'), { stackKey: 'c', above: 1, open: true });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a')), 'a'), { stackKey: 'c', above: 0, open: true });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a'), recipe), 'b'), { stackKey: 'c', above: 2, open: false });
+  assert.deepEqual(cookbookPlace(root({ name: '(tabs)', state: tabsAt(0) }), 'a'), { stackKey: undefined, above: 0, open: false });
 });
 
 const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions, positionBetween, addedTimes, rowPosition } = await import('../src/lib/groceries.ts');
@@ -1717,6 +1728,19 @@ test('nutrition: adding up, per serving, and what most of it comes from', async 
   // An ingredient listed twice counts as one
   const twice = [...ingredients, { id: 'eggs2', amount: 2, unit: '', name: 'Eggs' }];
   assert.deepEqual(mostlyFrom(twice, { eggs: v(200), feta: v(150), oil: v(150), salt: v(0), eggs2: v(150) }, 650), ['eggs']);
+});
+
+test('a time written out for the lists, one and many, in both languages', async () => {
+  const { formatMinutesLong } = await import('../src/lib/writtenTime.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  const said = (minutes, language) =>
+    formatMinutesLong(minutes, (key, options = {}) =>
+      key.split('.').reduce((node, part) => node[part], translations[language]).replace(/%\{(\w+)\}/g, (_, name) => String(options[name])),
+    );
+  assert.deepEqual([1, 35, 60, 61, 65, 120, 165].map((minutes) => said(minutes, 'en')), [
+    '1 minute', '35 minutes', '1 hour', '1 hour 1 minute', '1 hour 5 minutes', '2 hours', '2 hours 45 minutes',
+  ]);
+  assert.deepEqual([1, 60, 65, 150].map((minutes) => said(minutes, 'de')), ['1 Minute', '1 Stunde', '1 Stunde 5 Minuten', '2 Stunden 30 Minuten']);
 });
 
 test('nutrition: the sentence under the ingredients', async () => {

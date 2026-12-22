@@ -52,7 +52,7 @@ export default function SettingsScreen() {
       <AccountSection />
       <SharingSection />
 
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('settings.language')}
       </Text>
       <ListGroup accessibilityRole="radiogroup">
@@ -68,7 +68,7 @@ export default function SettingsScreen() {
         ))}
       </ListGroup>
 
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('settings.units')}
       </Text>
       <ListGroup accessibilityRole="radiogroup">
@@ -85,7 +85,7 @@ export default function SettingsScreen() {
       </ListGroup>
       <Text variant="hint">{t('settings.unitsNote')}</Text>
 
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('settings.grocerySection')}
       </Text>
       <ListGroup>
@@ -106,7 +106,7 @@ export default function SettingsScreen() {
 
       {showDevTools && (
         <>
-          <Text variant="eyebrow" style={styles.section}>
+          <Text variant="groupTitle" style={styles.section}>
             {t('settings.developer')}
           </Text>
           <ListGroup>
@@ -161,7 +161,7 @@ export default function SettingsScreen() {
         </>
       )}
 
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('settings.about')}
       </Text>
       <ListGroup>
@@ -212,7 +212,7 @@ function RecipesSection() {
 
   return (
     <>
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('settings.recipes')}
       </Text>
       <ListGroup>
@@ -259,7 +259,7 @@ function SharingSection() {
   const shared = sharedCollection(collections);
   return (
     <>
-      <Text variant="eyebrow" style={styles.section}>
+      <Text variant="groupTitle" style={styles.section}>
         {t('spaces.section')}
       </Text>
       <ListGroup>
@@ -285,12 +285,12 @@ function AccountSection() {
   const [naming, setNaming] = useState(false);
 
   // While the stored session is read at start, the section keeps its place without guessing
-  if (account.status === 'unknown') return <Text variant="eyebrow">{t('account.section')}</Text>;
+  if (account.status === 'unknown') return <Text variant="groupTitle">{t('account.section')}</Text>;
 
   if (account.status === 'signedOut') {
     return (
       <>
-        <Text variant="eyebrow">{t('account.section')}</Text>
+        <Text variant="groupTitle">{t('account.section')}</Text>
         <ListGroup>
           <ListRow
             icon={CloudUploadIcon}
@@ -320,7 +320,7 @@ function AccountSection() {
 
   return (
     <>
-      <Text variant="eyebrow">{t('account.section')}</Text>
+      <Text variant="groupTitle">{t('account.section')}</Text>
       <ListGroup>
         <ListRow
           icon={problem ? DangerCircleIcon : CheckCircleIcon}

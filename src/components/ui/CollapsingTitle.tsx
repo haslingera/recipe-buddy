@@ -297,7 +297,7 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
     <>
       {menu ? (
         // The fill's room sits outside the text, so the title stays on the content's left edge
-        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={[styles.menu, oneLine && styles.menuOneLine]}>
+        <Tappable label={`${title}, ${menu.label}`} onPress={menu.onPress} style={[styles.menu, oneLine ? styles.menuOneLine : styles.menuInContent]}>
           <View style={styles.menuRow}>
             <Text variant="title" accessibilityRole="header" style={styles.menuText} numberOfLines={1}>
               {title}
@@ -340,12 +340,13 @@ const styles = StyleSheet.create({
   oneLine: { paddingBottom: spacing.s, marginBottom: -spacing.s },
   menu: {
     alignSelf: 'flex-start',
-    maxWidth: '100%',
     marginHorizontal: -Tappable.inset,
   },
+  menuInContent: { maxWidth: '100%' },
   // On one line (a tab page's shrinking title) it gives way in its row instead: a width in percent there was taken from
-  // a box sized by its own content, and cut the title to a few letters on the web
-  menuOneLine: { maxWidth: undefined, flexShrink: 1, minWidth: 0 },
+  // a box sized by its own content, less the fill's room, and cut the title on the web (where a `maxWidth: undefined`
+  // doesn't take back an earlier one, so it must not be set at all)
+  menuOneLine: { flexShrink: 1, minWidth: 0 },
   oneLineRow: { flexDirection: 'row' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuText: { flexShrink: 1 },

@@ -33,7 +33,7 @@ export default function CreditsScreen() {
   return (
     <Screen floating="bar" header={{ steps: trail }} above={<PageHeader introduced title={t('credits.title')} />}>
       {sections.map((section, index) => [
-        <Text key={`${section.title}-title`} variant="eyebrow" style={index > 0 ? styles.section : undefined}>
+        <Text key={`${section.title}-title`} variant="groupTitle" style={index > 0 ? styles.section : undefined}>
           {section.title}
         </Text>,
         <ListGroup key={section.title}>

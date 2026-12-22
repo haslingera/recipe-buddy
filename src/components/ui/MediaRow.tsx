@@ -17,10 +17,12 @@ import { Animated } from './animated';
 type Props = {
   title: string;
   description?: string;
-  /** Small, after the description on its line, e.g. a rating. */
+  /** Small, after the description on its line, e.g. a `FilledMark`. */
   descriptionEnd?: ReactNode;
   /** A small 4:3 picture at the start of the row. Without one a placeholder takes its place, so the titles stay in line. */
   media?: ReactNode;
+  /** Small, over the picture's bottom right corner, e.g. a rating (`StarRating` without `onChange`). */
+  mediaBadge?: ReactNode;
   /** Without it the row is only shown (a stopped link in the list of sent recipes). */
   onPress?: () => void;
   /** A long press on touch, e.g. to start selecting several rows. */
@@ -55,6 +57,7 @@ export function MediaRow({
   description,
   descriptionEnd,
   media,
+  mediaBadge,
   onPress,
   onLongPress,
   dimmed = false,
@@ -71,9 +74,12 @@ export function MediaRow({
 
   const inner = (
     <>
-      <View style={styles.media}>{media ?? <ChefHatIcon size={22} color={colors.muted} />}</View>
+      <View style={styles.media}>
+        {media ?? <ChefHatIcon size={22} color={colors.muted} />}
+        {mediaBadge ? <View style={styles.mediaBadge}>{mediaBadge}</View> : null}
+      </View>
       <View style={styles.text}>
-        <Text variant="cardTitle" numberOfLines={1}>
+        <Text variant="bodyStrong" numberOfLines={1}>
           {title}
         </Text>
         {description || descriptionEnd ? (
@@ -230,8 +236,10 @@ const styles = StyleSheet.create({
   end: { width: endWidth, height: endWidth, alignItems: 'center', justifyContent: 'center' },
   mark: { position: 'absolute' },
   text: { flex: 1, minWidth: 0 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  // A little closer to the title than their line heights leave it, so the two read as one block
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginTop: -1 },
   description: { flexShrink: 1 },
+  mediaBadge: { position: 'absolute', right: 3, bottom: 3 },
   media: {
     width: 64,
     aspectRatio: photoAspectRatio,

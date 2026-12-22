@@ -92,18 +92,14 @@ export const textStyles = {
   // The title in the navigation bar, as the stack's own bar sets it (src/app/_layout.tsx)
   barTitle: { fontFamily: fonts.display, fontSize: 19, lineHeight: 27, color: colors.text },
   cardTitle: { fontFamily: fonts.display, fontSize: 18, lineHeight: 25, color: colors.text },
-  eyebrow: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 12,
-    lineHeight: 17,
-    letterSpacing: 1.7,
-    textTransform: 'uppercase',
-    color: colors.muted,
-  },
+  /** The quiet title over a group of rows (the settings, the credits). In normal case, like every other heading. */
+  groupTitle: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.muted },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text },
   bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 24, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.text },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  /** A small number in a pill, e.g. the rating on a row's picture. Without Android's font padding, so it sits in the middle. */
+  badge: { fontFamily: fonts.bodySemiBold, fontSize: 12, lineHeight: 18, color: colors.muted, includeFontPadding: false },
   // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
   cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 35, color: colors.text },
   cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 41, color: colors.text },

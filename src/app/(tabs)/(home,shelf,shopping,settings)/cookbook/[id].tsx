@@ -29,7 +29,7 @@ import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/compon
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
-import { addedByName, addedByYou, homeCollection, useCollections } from '@/lib/collections';
+import { homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
@@ -47,7 +47,7 @@ export default function CookbookScreen() {
   const repository = useRecipeRepository();
   const unchecked = useUncheckedRecipes();
   const { all } = useCookbooks();
-  const { collections, userId } = useCollections();
+  const { collections } = useCollections();
   const cookbook = all?.find((other) => other.id === id);
   // Every recipe, for choosing which to add, in the app's language
   const [stored, setStored] = useState<Recipe[] | null>(null);
@@ -202,8 +202,6 @@ export default function CookbookScreen() {
             <RecipeRow
               recipe={recipe}
               unchecked={unchecked.includes(recipe.id)}
-              addedBy={addedByName(recipe, collections, userId)}
-              addedByYou={addedByYou(recipe, collections, userId)}
               onPress={() => (selected ? selection.toggle(recipe.id) : router.push(`/recipe/${recipe.id}`))}
               selected={selected ? selected.has(recipe.id) : undefined}
               onLongPress={several ? () => selection.start(recipe.id) : undefined}

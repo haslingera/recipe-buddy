@@ -28,7 +28,7 @@ import { MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
-import { addedByName, addedByYou, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
+import { homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { queuedLinks } from '@/lib/atlas/fixtures';
@@ -49,7 +49,7 @@ export default function RecipeListScreen() {
   const { t, language } = useLanguage();
   const [stored, setStored] = useState<Recipe[] | null>(null);
   // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
-  const { userId, collections, choice, choose } = useCollections();
+  const { collections, choice, choose } = useCollections();
   const [choosing, setChoosing] = useState(false);
   const home = homeCollection(collections);
   // A recipe in no collection yet (made while signed out, not synced yet) is on its way into the default one
@@ -253,8 +253,6 @@ export default function RecipeListScreen() {
                 <RecipeRow
                   recipe={row.recipe}
                   unchecked={unchecked.includes(row.recipe.id)}
-                  addedBy={addedByName(row.recipe, collections, userId)}
-                  addedByYou={addedByYou(row.recipe, collections, userId)}
                   onPress={() => (selected ? selection.toggle(row.recipe.id) : router.push(`/recipe/${row.recipe.id}`))}
                   selected={selected ? selected.has(row.recipe.id) : undefined}
                   onLongPress={several ? () => selection.start(row.recipe.id) : undefined}
