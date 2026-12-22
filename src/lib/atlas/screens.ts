@@ -60,6 +60,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'list', label: 'list', path: '/' },
           { key: 'queued', label: 'queuedLinks', path: '/', knobs: { links: 'waiting' } },
           { key: 'unchecked', label: 'unchecked', path: '/', knobs: { 'recipeRow.unchecked': 'show' }, needsRecipes: true },
+          { key: 'long', label: 'longRows', path: '/', knobs: { 'recipeRow.title': 'long', 'recipeRow.time': 'long', 'recipeRow.source': 'show', 'recipeRow.rating': 'show' }, needsRecipes: true },
           { key: 'search', label: 'search', path: '/', knobs: { search: 'typing' }, needsRecipes: true },
           { key: 'noMatch', label: 'noMatch', path: '/', knobs: { search: 'noMatch' }, needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/', knobs: { selecting: 'several' }, needsRecipes: true },

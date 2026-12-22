@@ -104,6 +104,8 @@ export const textStyles = {
   bodyStrong: { fontFamily: fonts.bodySemiBold, fontSize: 16, lineHeight: 24, color: colors.text },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.text },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  /** A small number in a pill, e.g. the rating on a row's picture. Without Android's font padding, so it sits in the middle. */
+  badge: { fontFamily: fonts.bodySemiBold, fontSize: 12, lineHeight: 18, color: colors.muted, includeFontPadding: false },
   // Cooking mode: a step and its label are read from a distance; the large ones are for windows from 900px
   cookStep: { fontFamily: fonts.body, fontSize: 24, lineHeight: 35, color: colors.text },
   cookStepLarge: { fontFamily: fonts.body, fontSize: 28, lineHeight: 41, color: colors.text },

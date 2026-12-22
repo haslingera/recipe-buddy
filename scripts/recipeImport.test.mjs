@@ -1719,6 +1719,19 @@ test('nutrition: adding up, per serving, and what most of it comes from', async 
   assert.deepEqual(mostlyFrom(twice, { eggs: v(200), feta: v(150), oil: v(150), salt: v(0), eggs2: v(150) }, 650), ['eggs']);
 });
 
+test('a time written out for the lists, one and many, in both languages', async () => {
+  const { formatMinutesLong } = await import('../src/lib/writtenTime.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  const said = (minutes, language) =>
+    formatMinutesLong(minutes, (key, options = {}) =>
+      key.split('.').reduce((node, part) => node[part], translations[language]).replace(/%\{(\w+)\}/g, (_, name) => String(options[name])),
+    );
+  assert.deepEqual([1, 35, 60, 61, 65, 120, 165].map((minutes) => said(minutes, 'en')), [
+    '1 minute', '35 minutes', '1 hour', '1 hour 1 minute', '1 hour 5 minutes', '2 hours', '2 hours 45 minutes',
+  ]);
+  assert.deepEqual([1, 60, 65, 150].map((minutes) => said(minutes, 'de')), ['1 Minute', '1 Stunde', '1 Stunde 5 Minuten', '2 Stunden 30 Minuten']);
+});
+
 test('nutrition: the sentence under the ingredients', async () => {
   const { nutritionSentence } = await import('../src/lib/nutrition/sentence.ts');
   const { shownNutrition, lineStamp, pageStamp } = await import('../src/lib/nutrition/nutrition.ts');

@@ -83,8 +83,7 @@ const de = {
     suggestions: 'Vorschläge',
   },
   list: {
-    addedBy: 'hinzugefügt von %{name}',
-    addedByYou: 'hinzugefügt von dir',
+    noDetails: 'Noch keine Details',
     unchecked: 'Noch nicht geprüft',
     source: 'Quelle: %{source}',
     title: 'Meine Rezepte',
@@ -952,7 +951,7 @@ const de = {
     names: {
       photo: 'Foto', title: 'Titel', description: 'Beschreibung', rating: 'Sterne', notes: 'Notizen', ingredients: 'Zutaten', steps: 'Schritte',
       nutrition: 'Nährwerte', translation: 'Übersetzung', cooking: 'Kochmodus', timer: 'Timer', sheet: 'Blatt', page: 'Seite', time: 'Zeit',
-      source: 'Quelle', addedBy: 'Von wem', search: 'Suche', selecting: 'Auswahl', links: 'Links', added: 'Hinzugefügt', line: 'Eingabezeile',
+      source: 'Quelle', search: 'Suche', selecting: 'Auswahl', links: 'Links', added: 'Hinzugefügt', line: 'Eingabezeile',
       ticked: 'Abgehakte', row: 'Zeile (ändert die Liste)', link: 'Link', reading: 'Lesen', problem: 'Problem', visitor: 'Wer schaut',
       save: 'Speichern', openPage: 'Geöffnete Seite', pasted: 'Eingefügt', menu: 'Menü', scroll: 'Gescrollt', changed: 'Geändert', cover: 'Titelfoto', viewer: 'Foto groß',
       tag: 'Tag', extension: 'Browser-Erweiterung', unchecked: 'Noch nicht geprüft',
@@ -1027,7 +1026,7 @@ const de = {
       sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', tags: 'Tags', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
-      list: 'Liste', unchecked: 'Noch nicht geprüfte Rezepte', extensionSaving: 'Wird gespeichert', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link', text: 'Rezepttext eingefügt', textReading: 'Text wird gelesen', textNoRecipe: 'Kein Rezept im Text', textTooLong: 'Text zu lang', textUnavailable: 'Text nicht lesbar', extensionHint: 'Hinweis auf die Erweiterung', extensionHintNoRecipe: 'Kein Rezept, mit Hinweis auf die Erweiterung', extensionHintBlocked: 'Seite sperrt Apps, mit Hinweis auf die Erweiterung',
+      list: 'Liste', unchecked: 'Noch nicht geprüfte Rezepte', longRows: 'Lange Namen und Angaben', extensionSaving: 'Wird gespeichert', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link', text: 'Rezepttext eingefügt', textReading: 'Text wird gelesen', textNoRecipe: 'Kein Rezept im Text', textTooLong: 'Text zu lang', textUnavailable: 'Text nicht lesbar', extensionHint: 'Hinweis auf die Erweiterung', extensionHintNoRecipe: 'Kein Rezept, mit Hinweis auf die Erweiterung', extensionHintBlocked: 'Seite sperrt Apps, mit Hinweis auf die Erweiterung',
       noPhotos: 'Noch keine Fotos', onePhoto: 'Ein Foto', fourPhotos: 'Vier Fotos (voll)', pasteFull: 'Voll, ein Bild eingefügt', pdfPage: 'Ein Foto und ein PDF', pdfTooBig: 'PDF zu groß, nicht hinzugefügt', pasteSheet: 'Mit kopiertem Bild', coverPasteSheet: 'Titelfoto, mit kopiertem Bild', coverReplaced: 'Titelfoto ersetzt, mit Rückgängig', reading: 'Wird gelesen', photoNoRecipe: 'Kein Rezept auf den Fotos',
       blank: 'Leer', fromLink: 'Aus einem Link', fromLinkFilled: 'Aus einem Link, ergänzt', fromPhotos: 'Aus Fotos', fromText: 'Aus einem Text', fromPdf: 'Aus einem PDF', queuedLinks: 'Links warten aufs Netz', search: 'Suche', noMatch: 'Nichts gefunden', translating: 'Wird übersetzt', translated: 'Übersetzt', nutritionFromPage: 'Nährwerte von der Webseite', nutritionWorking: 'Nährwerte werden geschätzt', nutritionPerIngredient: 'Kalorien je Zutat',
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
@@ -1162,6 +1161,10 @@ const de = {
     minutes: '%{minutes} Min',
     hours: '%{hours} Std',
     hoursMinutes: '%{hours} Std %{minutes} Min',
+    longMinute: '1 Minute',
+    longMinutes: '%{minutes} Minuten',
+    longHour: '1 Stunde',
+    longHours: '%{hours} Stunden',
   },
   photoViewer: {
     /** The hint of a photo that opens larger when tapped */
@@ -1270,8 +1273,7 @@ const en: Translations = {
     suggestions: 'Suggestions',
   },
   list: {
-    addedBy: 'added by %{name}',
-    addedByYou: 'added by you',
+    noDetails: 'No details yet',
     unchecked: 'Not checked yet',
     source: 'Source: %{source}',
     title: 'My recipes',
@@ -2139,7 +2141,7 @@ const en: Translations = {
     names: {
       photo: 'Photo', title: 'Title', description: 'Description', rating: 'Stars', notes: 'Notes', ingredients: 'Ingredients', steps: 'Steps',
       nutrition: 'Nutrition', translation: 'Translation', cooking: 'Cooking mode', timer: 'Timer', sheet: 'Sheet', page: 'Page', time: 'Time',
-      source: 'Source', addedBy: 'Added by', search: 'Search', selecting: 'Selecting', links: 'Links', added: 'Added', line: 'Line to write in',
+      source: 'Source', search: 'Search', selecting: 'Selecting', links: 'Links', added: 'Added', line: 'Line to write in',
       ticked: 'Ticked off', row: 'Row (changes the list)', link: 'Link', reading: 'Reading', problem: 'Problem', visitor: 'Visitor',
       save: 'Saving', openPage: 'Opened page', pasted: 'Pasted', menu: 'Menu', scroll: 'Scrolled', changed: 'Changed', cover: 'Cover photo', viewer: 'Photo large',
       tag: 'Tag', extension: 'Browser extension', unchecked: 'Not checked yet',
@@ -2214,7 +2216,7 @@ const en: Translations = {
       sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', tags: 'Tags', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
-      list: 'List', unchecked: 'Recipes not checked yet', extensionSaving: 'Saving', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link', text: 'Recipe text pasted', textReading: 'Reading the text', textNoRecipe: 'No recipe in the text', textTooLong: 'Text too long', textUnavailable: 'Text could not be read', extensionHint: 'Extension line', extensionHintNoRecipe: 'No recipe, with the extension line', extensionHintBlocked: 'Site blocks apps, with the extension line',
+      list: 'List', unchecked: 'Recipes not checked yet', longRows: 'Long names and details', extensionSaving: 'Saving', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link', text: 'Recipe text pasted', textReading: 'Reading the text', textNoRecipe: 'No recipe in the text', textTooLong: 'Text too long', textUnavailable: 'Text could not be read', extensionHint: 'Extension line', extensionHintNoRecipe: 'No recipe, with the extension line', extensionHintBlocked: 'Site blocks apps, with the extension line',
       noPhotos: 'No photos yet', onePhoto: 'One photo', fourPhotos: 'Four photos (full)', pasteFull: 'Full, a picture pasted', pdfPage: 'A photo and a PDF', pdfTooBig: 'PDF too big, not added', pasteSheet: 'With a copied picture', coverPasteSheet: 'Cover photo, with a copied picture', coverReplaced: 'Cover photo replaced, with Undo', reading: 'Reading', photoNoRecipe: 'No recipe on the photos',
       blank: 'Blank', fromLink: 'From a link', fromLinkFilled: 'From a link, filled in', queuedLinks: 'Links waiting for a connection', search: 'Searching', noMatch: 'Nothing found', translating: 'Being translated', translated: 'Translated', nutritionFromPage: 'Nutrition from the website', nutritionWorking: 'Nutrition being worked out', nutritionPerIngredient: 'Calories per ingredient', fromPhotos: 'From photos', fromText: 'From a text', fromPdf: 'From a PDF',
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
@@ -2348,6 +2350,10 @@ const en: Translations = {
     minutes: '%{minutes} min',
     hours: '%{hours} h',
     hoursMinutes: '%{hours} h %{minutes} min',
+    longMinute: '1 minute',
+    longMinutes: '%{minutes} minutes',
+    longHour: '1 hour',
+    longHours: '%{hours} hours',
   },
   photoViewer: {
     /** The hint of a photo that opens larger when tapped */
