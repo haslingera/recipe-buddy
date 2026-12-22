@@ -33,6 +33,12 @@ type Props = {
    * (the top 96px), so what scrolls inside keeps its own swipes.
    */
   tall?: boolean;
+  /**
+   * For a sheet with a field under or in a `ScrollView`: with too little room over the keyboard the sheet gets shorter,
+   * so what scrolls gives way while the heading and buttons stay in view. Without a `ScrollView` its end would go
+   * behind the keyboard instead.
+   */
+  shrinks?: boolean;
 };
 
 /** Set by `SheetPresence` while its sheet is going: the sheet plays its way out, then calls it. */
@@ -94,7 +100,7 @@ export function useSwipeDown(onClose: () => void) {
  * little quicker. Put it inside `SheetPresence` (where the page decides whether it shows), so it can still play its
  * way out once the page has closed it.
  */
-export function Sheet({ children, onClose, closeLabel, tall = false }: Props) {
+export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false }: Props) {
   const { width, height } = useWindowDimensions();
   const sheet = width < 600;
   const reduce = useReduceMotion();
@@ -146,6 +152,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false }: Props) {
           <Animated.View
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
+              shrinks && [styles.shrinks, sheet && { marginTop: insets.top }],
               tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),
               {
                 // Visible over the first part of the way, so it is there while it still moves
@@ -158,7 +165,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false }: Props) {
             ]}
           >
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
-            <View style={[styles.panel, sheet ? styles.sheet : styles.card, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard]}>
+            <View style={[styles.panel, shrinks && styles.shrinks, sheet ? styles.sheet : styles.card, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard]}>
               {children}
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
@@ -199,6 +206,7 @@ const styles = StyleSheet.create({
   bottom: { justifyContent: 'flex-end' },
   center: { justifyContent: 'center', alignItems: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  shrinks: { flexShrink: 1 },
   sheetWrap: { width: '100%' },
   // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop
   cardWrap: { width: '100%', alignItems: 'center', pointerEvents: 'box-none' },

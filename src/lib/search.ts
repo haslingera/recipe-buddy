@@ -1,4 +1,5 @@
-// Finding recipes on the overview: a search over titles, ingredients, tags and descriptions, and a filter by tags.
+// Finding recipes on the overview: a search over titles, ingredients, tags and descriptions (the filters are in
+// recipeFilters.ts).
 // Pure, so it is tested with `npm test`.
 import type { Recipe } from '@/types/recipe';
 
@@ -18,10 +19,9 @@ export function searchWords(query: string): string[] {
 
 /**
  * Whether a recipe matches: every word of the search is found somewhere in it (title, ingredient names, tags,
- * description), anywhere in a word, so "zitrone" also finds "Zitronensaft"; and it has every one of the chosen tags.
+ * description), anywhere in a word, so "zitrone" also finds "Zitronensaft".
  */
-export function matchesRecipe(recipe: Pick<Recipe, 'title' | 'description' | 'ingredients' | 'tags'>, words: string[], tags: string[] = []): boolean {
-  if (tags.some((tag) => !recipe.tags.includes(tag))) return false;
+export function matchesRecipe(recipe: Pick<Recipe, 'title' | 'description' | 'ingredients' | 'tags'>, words: string[]): boolean {
   if (words.length === 0) return true;
   const text = fold([recipe.title, recipe.description ?? '', ...recipe.ingredients.map((ingredient) => ingredient.name), ...recipe.tags].join('\n'));
   return words.every((word) => text.includes(word));

@@ -24,6 +24,10 @@ type Props = {
   onShownChange?: (shown: boolean) => void;
   /** For the card's content, e.g. its least width. */
   style?: StyleProp<ViewStyle>;
+  /** What the card is to a screen reader: a list of actions (default), or a panel with controls of its own. */
+  role?: 'menu' | 'dialog';
+  /** Accessible name of a `dialog`. */
+  label?: string;
   children: ReactNode;
 };
 
@@ -39,7 +43,7 @@ const openCurve = Easing.bezier(0.2, 0.8, 0.2, 1);
 const closeCurve = Easing.bezier(0.4, 0, 1, 1);
 
 /**
- * The card a `Menu` and a `Select` open over the page (`docs/mocks/menu-unfold.html`). It unfolds: it grows from 80%
+ * The card a `Menu`, a `Select` and the overview's filters open over the page (`docs/mocks/menu-unfold.html`). It unfolds: it grows from 80%
  * of its height to all of it, away from its trigger, while it fades in, and its rows fade from 40% and move 4px, all
  * in one move (170ms, easing out). It goes by fading where it is (`motion.quick`, easing in). With reduced motion it
  * simply shows and goes.
@@ -49,7 +53,7 @@ const closeCurve = Easing.bezier(0.4, 0, 1, 1);
  * The card is two layers: its white shape with the hairline and the shadow behind, and a clip of the same shape in
  * front holding the rows (iOS doesn't draw the shadow of a view that clips its content).
  */
-export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, children }: Props) {
+export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, role = 'menu', label, children }: Props) {
   const reduce = useReduceMotion();
   // The last place stays while the card plays its way out, so it fades where it was
   const [kept, setKept] = useState<MenuPlace | null>(place);
@@ -142,7 +146,8 @@ export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, ch
         style={StyleSheet.absoluteFill}
       />
       <Reanimated.View
-        accessibilityRole="menu"
+        role={role}
+        accessibilityLabel={label}
         pointerEvents={open ? 'auto' : 'none'}
         style={[styles.card, position, cardStyle]}
       >

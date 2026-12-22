@@ -64,7 +64,7 @@ export default function CookbooksScreen() {
     const words = searchWords(query);
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
   }, [cookbooks, query]);
-  const [dock, setDock] = useState({ line: 0, chips: 0 });
+  const [dock, setDock] = useState(0);
   // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place
   const docked = compact && !(cookbooks && !cookbooks.length);
   const layout = useFloatingLayout();
@@ -151,7 +151,7 @@ export default function CookbooksScreen() {
         // button above the tab bar while there are no cookbooks
         action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
         selection={selected ? selectAll : null}
-        contentContainerStyle={docked ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: layout.room('bar') + dock + floatingSizes.lineGap } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count
         shrinkingTitle={{ title }}
       >

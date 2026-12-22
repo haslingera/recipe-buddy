@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors, fonts, pagePadding, radius, spacing } from '@/theme';
 
@@ -39,12 +39,17 @@ type Props = {
   noneLabel?: string;
   /** Called as soon as a chip is touched, before the press completes. Lets a text field keep its focus. */
   onTouchStart?: () => void;
-  /** With `scroll`: a tap on a chip leaves the keyboard up (chips over a text field being typed in). */
+  /**
+   * Smaller and calmer, for several sets on one white surface (the recipe filters): light grey without an outline, 32
+   * tall and 6 apart, the label a little lighter than a heading. A chosen one is blueberry as always.
+   */
+  quiet?: boolean;
+  /** A tap on a chip leaves the keyboard up (chips over or under a text field being typed in). */
   keepKeyboard?: boolean;
 };
 
 /** Options to pick from, as a row of pills that wraps. */
-export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, keepKeyboard = false }: Props) {
+export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false }: Props) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
   const choosing = selected !== undefined || selectedKeys !== undefined;
 
@@ -56,6 +61,8 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
         {...instantPress}
         accessibilityRole="button"
         aria-pressed={choosing ? isSelected : undefined}
+        // Up to 38px to touch, half the gap to the next chip on each side
+        hitSlop={quiet ? 3 : undefined}
         onPressIn={onTouchStart}
         onPress={() => {
           haptics.select();
@@ -74,10 +81,15 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
           if (event.nativeEvent.actionName === 'longpress') option.onLongPress?.();
         }}
         // A chosen chip held (a filter whose sheet opens) darkens like the blueberry does everywhere
-        style={(state) => [styles.chip, option.icon && styles.withIcon, isSelected ? [styles.selected, state.pressed && styles.selectedPressed] : fillStyle(interaction(state))]}
+        style={(state) => [
+          styles.chip,
+          quiet && styles.quiet,
+          option.icon && styles.withIcon,
+          isSelected ? [styles.selected, state.pressed && styles.selectedPressed] : quiet ? interaction(state) && styles.quietActive : fillStyle(interaction(state)),
+        ]}
       >
         {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.muted} /> : null}
-        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, option.match !== undefined && styles.regular]}>
+        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, quiet && styles.quietLabel, option.match !== undefined && styles.regular]}>
           {option.match
             ? [
                 option.label.slice(0, option.match[0]),
@@ -103,7 +115,13 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
       {chips}
     </ScrollView>
   ) : (
-    <View style={styles.row}>{chips}</View>
+    <View
+      style={[styles.row, quiet && styles.quietRow]}
+      // On the web a press would take the focus from the field, and the keyboard with it
+      {...(keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+    >
+      {chips}
+    </View>
   );
 }
 
@@ -124,6 +142,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
+  quietRow: { gap: 6 },
+  quiet: { minHeight: 32, paddingHorizontal: 12, borderWidth: 0, backgroundColor: colors.track },
+  quietActive: { backgroundColor: colors.trackPressed },
+  quietLabel: { fontFamily: fonts.bodyMedium },
   withIcon: { paddingStart: 10 },
   selected: { backgroundColor: colors.green, borderColor: colors.green },
   selectedPressed: { backgroundColor: colors.greenPressed, borderColor: colors.greenPressed },

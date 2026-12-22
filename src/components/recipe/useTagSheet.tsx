@@ -1,5 +1,5 @@
 // A tag's sheet and the toast after it, for every place a tag can be changed from: the Tags page in Settings, holding
-// a filter chip on the overview, holding a tag on a recipe page. The page puts `sheet` in and its own `Toast` with
+// a tag in the overview's filters, holding a tag on a recipe page. The page puts `sheet` in and its own `Toast` with
 // `toast` spread in, wherever its toasts go.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
