@@ -1,7 +1,8 @@
 // The dish drawings: a recipe without a photo shows what it is (approved in docs/mocks/dish-drawings.html). Drawn in
 // the style of the empty-state drawings (drawings.tsx): round lines, flat shapes of paprika or honey printed a little down
 // and right. Each has its optical centre measured once (its lines' middle, half way towards lines and colour together), so
-// every drawing sits in the middle of its box by eye. Which drawing a recipe gets: dishKind in src/lib/dishDrawing.ts.
+// every drawing sits in the middle of its box by eye. An outline is never drawn a second time just inside itself (a crust, a
+// rim): in a row the two run together as a double line. Which drawing a recipe gets: dishKind in src/lib/dishDrawing.ts.
 import { memo } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
@@ -97,19 +98,15 @@ const dishes: Record<DishKind, Dish> = {
   },
   // Pizza
   pizza: {
-    fills: [
-      ['M28 36L44 36A16 16 0 1 1 36 22.14z', HO],
-      ['M33 32L49 32A16 16 0 0 0 41 18.14z', HO],
-    ],
-    lines: 'M28 36L44 36A16 16 0 1 1 36 22.14zM33 32L49 32A16 16 0 0 0 41 18.14zM40 36A12 12 0 1 1 34 25.61M45 32A12 12 0 0 0 39 21.61',
+    fills: [['M14 25C25 19 39 19 50 25L32 55z', HO]],
+    lines: 'M14 25C25 19 39 19 50 25L32 55zM14 25a4.5 4.5 0 0 1-2-8.5C24 9 40 9 52 16.5a4.5 4.5 0 0 1-2 8.5',
     dots: [
-      [23.5, 43.8, 2.6, PA],
-      [19.5, 32.9, 2.6, PA],
-      [31.1, 44.5, 2.2, PA],
-      [40.8, 27.5, 2.4, PA],
+      [26, 29, 3.2, PA],
+      [38, 30, 3.2, PA],
+      [32, 41, 3.2, PA],
     ],
-    center: [31.13, 35.69],
-    fit: 1.405,
+    center: [32, 33.56],
+    fit: 1.159,
   },
   // Pasta
   pasta: {
@@ -200,12 +197,11 @@ const dishes: Record<DishKind, Dish> = {
   },
   // Sandwich and toast
   sandwich: {
-    fills: [['M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z', HO]],
-    lines: 'M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22zM23 47V28a6 6 0 0 1 0-12h18a6 6 0 0 1 0 12v19z',
-    dots: [
-      [29, 34, 1.4, INK],
-      [35, 40, 1.4, INK],
+    fills: [
+      ['M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22z', HO],
+      ['M26 27h12v11H26z', PA],
     ],
+    lines: 'M18 52V30a10 10 0 0 1 2-19h24a10 10 0 0 1 2 19v22zM26 27h12v11H26z',
     center: [32.63, 32.13],
     fit: 1.268,
   },
