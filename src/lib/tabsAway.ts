@@ -8,18 +8,17 @@ export type TabsScroll = { away: boolean; turn: number | null };
 export const awayAfter = 24;
 /** Up this far, they are back: quicker than they went, as whoever scrolls up may be after them. */
 export const backAfter = 12;
-/** This near the page's top or end they are there whatever the direction. */
+/** This near the page's top they are there whatever the direction. Its end is no reason to come back: the owner asked. */
 export const nearTop = 24;
-export const nearEnd = 8;
-/** A page with less than this to scroll keeps them: they would be back at its end as soon as they had gone. */
-export const shortPage = 120;
 
 /**
- * The tabs after the page has scrolled to `offset` of at most `end`. `settling`: the page moved by itself (it glides
+ * The tabs after the page has scrolled to `at` of at most `end`. `settling`: the page moved by itself (it glides
  * somewhere, its content changed size), which sends them neither away nor back.
  */
-export function followScroll(tabs: TabsScroll, offset: number, end: number, settling = false): TabsScroll {
-  if (end < shortPage || offset < nearTop || offset > end - nearEnd) return { away: false, turn: offset };
+export function followScroll(tabs: TabsScroll, at: number, end: number, settling = false): TabsScroll {
+  // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
+  const offset = Math.min(at, Math.max(0, end));
+  if (offset < nearTop) return { away: false, turn: offset };
   if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };
   if (tabs.away) {
     const turn = Math.max(tabs.turn, offset);

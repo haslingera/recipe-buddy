@@ -20,9 +20,11 @@ test('counted from where the scroll last turned, so small steps add up and a res
   assert.deepEqual(scroll([300, 400, 395, 400, 395, 400]), [false, true, true, true, true, true]);
 });
 
-test('back near the top and at the end, also bounced past them', () => {
+test('back near the top, but not at the end, also bounced past them', () => {
   assert.deepEqual(scroll([300, 400, 23]), [false, true, false]);
-  assert.deepEqual(scroll([300, 400, 995, 1030, 1000]), [false, true, false, false, false]);
+  assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, true]);
+  assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, true, true, true, true]);
+  assert.deepEqual(scroll([300, 400, 1000, 988]), [false, true, true, false]);
   assert.deepEqual(scroll([0, -60, 0]), [false, false, false]);
 });
 
@@ -30,8 +32,9 @@ test('a page left scrolled down shows them until it is scrolled down again', () 
   assert.deepEqual(scroll([800, 790, 780]), [false, false, false]);
 });
 
-test('a page with little to scroll keeps them', () => {
-  assert.deepEqual(scroll([0, 30, 60], undefined, 80), [false, false, false]);
+test('a page with hardly anything to scroll keeps them', () => {
+  assert.deepEqual(scroll([0, 10, 20], undefined, 20), [false, false, false]);
+  assert.deepEqual(scroll([0, 30, 60], undefined, 60), [false, true, true]);
 });
 
 test('a page moving by itself changes nothing, but its top still brings them back', () => {

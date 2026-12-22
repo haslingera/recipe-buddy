@@ -58,7 +58,7 @@ const titleAlign = 0;
 function TopAction({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
   return (
     <TopPlace>
-      {/* Under a back-to line it fades out with the title, so the band never cuts it */}
+      {/* Under a back-to line it fades out with the title, so the bar never cuts it */}
       <FadeUnderLine>
         <ActionButton label={label} onPress={onPress} icon={icon} />
       </FadeUnderLine>

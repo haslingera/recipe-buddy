@@ -59,7 +59,7 @@ type Props = {
   compact?: boolean;
   /**
    * Floating only, on a phone: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
-   * is at its top or end (`trackFloatingScroll`). What floats over them drops into their place, the fade goes with them.
+   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, the fade goes with them.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;

@@ -45,10 +45,12 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await scrollBy(page, -30);
   await expect(tab).toBeInViewport();
 
-  // Back at the end of the page too
+  // Still away at the end of the page, and back with a little up from there
   await scrollBy(page, 100);
   await expect(tab).not.toBeInViewport();
   await scrollBy(page, 9000);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, -30);
   await expect(tab).toBeInViewport();
 
   // Reached with the keyboard while they are away, they are back

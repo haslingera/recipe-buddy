@@ -1338,11 +1338,11 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <div class="rules"><h2>The rules</h2><ul>
 <li><b>Phones only.</b> From 640px wide there is room enough, so nothing changes there.</li>
 <li><b>Away:</b> after 24px of scrolling down, counted from where the scroll last turned.</li>
-<li><b>Back:</b> after 12px of scrolling up, within 24px of the top, within 8px of the end, and at once on another page or tab.</li>
+<li><b>Back:</b> after 12px of scrolling up, within 24px of the top, and at once on another page or tab. At the end of the page they stay away.</li>
 <li><b>What floats over the tabs comes along</b> into their place: the search line, the grocery line with its Undo, the timer chips, a cookbook’s add button. None of it ever hides.</li>
 <li><b>The fade goes with the tabs.</b> While they are away nothing washes out the page.</li>
 <li><b>Selecting several keeps the bar.</b> It holds Delete and Add to cookbook then. If the tabs were away, the bar comes back as selecting starts.</li>
-<li><b>Only your own scrolling counts.</b> A page that glides by itself (a timer chip pressed, cooking mode switched) or has less than 120px to scroll leaves the tabs as they are.</li>
+<li><b>Only your own scrolling counts.</b> A page that glides by itself (a timer chip pressed, cooking mode switched) leaves the tabs as they are.</li>
 <li><b>With a screen reader on, the tabs never hide.</b> In a browser, moving to them with the keyboard brings them back.</li></ul>
 <p>Follows Safari on iPhone: quick to leave, quicker to return. There is no new text, so German looks the same.</p></div>
 </section>
@@ -1405,7 +1405,7 @@ const phones=$$('.v').map(sec=>{
    const y=sc.scrollTop,end=sc.scrollHeight-sc.clientHeight;chip();
    if(mode!=='scroll')return;
    if(performance.now()<quiet){turn=y;return}
-   if(y<24||y>end-8){turn=y;away(false);return}
+   if(y<24){turn=y;away(false);return}
    if(box.classList.contains('away')){turn=Math.max(turn,y);if(turn-y>12){turn=y;away(false)}}
    else{turn=Math.min(turn,y);if(y-turn>24){turn=y;away(true)}}
   },{passive:true});
@@ -1455,7 +1455,7 @@ const frames=[
 ['undo-away-390','Undo','A toast over the line moves with it.','undo',240,1],
 ['cookbook-away-390','Cookbook','The add button moves down at its full size.','book',700,1],
 ['selecting-390','Selecting several','The bar with the actions stays, however far you scroll.','select',500,0],
-['end-390','End of the page','The tabs are back. The last line clears them, as today.','plain',99999,0],
+['end-390','End of the page','The tabs stay away. A little up brings them back.','plain',99999,1],
 ['recipe-768','From 640px wide','Nothing changes: the tabs stay while the page scrolls.','wide',500,0,1]];
 for(const [id,title,words,n,y,away,wide] of frames){
  const f=document.createElement('figure');if(wide)f.className='wide';
