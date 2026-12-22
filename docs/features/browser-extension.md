@@ -67,7 +67,8 @@ page (an `iframe` in the extension would get a storage of its own, without the p
    page is in front.
 
 Nobody has looked over what the import filled in, so the recipe says **"Not checked yet"** in the lists until it is opened
-or edited (`src/lib/uncheckedRecipes.ts`, `RecipeRow unchecked`). It is kept in this browser's `localStorage`, not with the
+or edited (`src/lib/uncheckedRecipes.ts`, `RecipeRow unchecked`). The honey dot and the words stand alone
+under its title, in place of the time, the source and the rating. It is kept in this browser's `localStorage`, not with the
 recipe: it is a reminder for the person who saved it, and other devices and people never see it.
 
 **Edit before saving**, and **Take a closer look** on a page without recipe data, open the form instead, as follows.
