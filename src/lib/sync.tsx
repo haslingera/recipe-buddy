@@ -485,8 +485,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         } finally {
           applying.current = false;
         }
+        // Inside the loop: asked to sync while counting, it still runs again
+        await countWaiting();
       } while (again.current);
-      await countWaiting();
       setStatus({ syncing: false });
       // A change made while this ran (its notice was taken for the download's) goes up next
       if (status.waiting > 0 && !status.problem) setTimeout(() => followUp.current(), changeDelayMs);

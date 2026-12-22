@@ -32,6 +32,7 @@ export const componentKnobs: Record<string, Knob[]> = {
     { key: 'source', options: ['show', 'hide'] },
     { key: 'rating', options: ['show', 'hide'] },
     { key: 'addedBy', options: ['show', 'hide'] },
+    { key: 'unchecked', options: ['show', 'hide'] },
     { key: 'title', options: ['long'] },
   ],
 };

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { MediaRow, Photo, StarRating } from '@/components/ui';
+import { FilledMark, MediaRow, Photo, StarRating } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -20,6 +20,8 @@ type Props = {
   addedBy?: string | null;
   /** Added by the account itself, in a collection shared with others. */
   addedByYou?: boolean;
+  /** Saved from the browser extension without the review form, and not opened since. In place of its rating. */
+  unchecked?: boolean;
   onPress: () => void;
   /** Its "⋯" menu at the end of the row, shown on hover with a mouse. */
   menu?: ReactNode;
@@ -42,6 +44,7 @@ export function RecipeRow(props: Props) {
     place,
     addedBy,
     addedByYou = false,
+    unchecked = false,
     onPress,
     menu,
     selected,
@@ -64,7 +67,7 @@ export function RecipeRow(props: Props) {
     <MediaRow
       title={recipe.title}
       description={meta}
-      descriptionEnd={recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
+      descriptionEnd={unchecked ? <FilledMark label={t('list.unchecked')} /> : recipe.rating ? <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} /> : undefined}
       media={
         recipe.imagePath || givenPhoto !== undefined ? (
           <Photo fill source={photo} label={t('detail.photoAlt', { title: recipe.title })} />
@@ -88,7 +91,7 @@ export function RecipeRow(props: Props) {
 function withKnobs(props: Props, knobs: Readonly<Record<string, string | undefined>>, t: ReturnType<typeof useLanguage>['t']): Props {
   if (!Object.keys(knobs).length) return props;
   const recipe = { ...props.recipe };
-  let { photo, addedBy, addedByYou } = props;
+  let { photo, addedBy, addedByYou, unchecked } = props;
   const pick = (key: string) => knobs[key];
   if (pick('photo') === 'show' && !recipe.imagePath && photo === undefined) photo = sampleDish;
   if (pick('photo') === 'hide') {
@@ -106,6 +109,7 @@ function withKnobs(props: Props, knobs: Readonly<Record<string, string | undefin
     addedBy = null;
     addedByYou = false;
   }
+  if (pick('unchecked')) unchecked = pick('unchecked') === 'show';
   if (pick('title') === 'long') recipe.title = t('catalog.longTitle');
-  return { ...props, recipe, photo, addedBy, addedByYou };
+  return { ...props, recipe, photo, addedBy, addedByYou, unchecked };
 }

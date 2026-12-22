@@ -20,6 +20,7 @@ import { useTimers } from '@/lib/timers';
 import { useGroceries } from '@/lib/useGroceries';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
+import { markChecked } from '@/lib/uncheckedRecipes';
 import { useShownRecipe } from '@/lib/useTranslations';
 import type { Recipe } from '@/types/recipe';
 
@@ -48,6 +49,8 @@ export default function RecipeDetailScreen() {
   }, [repository, id]);
 
   useFocusEffect(load);
+  // Opened: the list no longer says "Not checked yet"
+  useEffect(() => markChecked(id), [id]);
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
   const knobs = useKnobs('recipe');
