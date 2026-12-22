@@ -37,9 +37,7 @@ test('a row says its rating on the picture, its time written out, and that it ha
   await page.goto(page.url().replace('/recipe/', '/recipe/edit/'));
   await page.getByRole('textbox', { name: /Cook/ }).fill('65');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page).toHaveURL(/\/recipe\/(?!edit)/);
-
-  await page.goto('/');
+  // Opened by its address, the form goes to the overview once saved
   await expect(page.getByText('1 hour 5 minutes')).toBeVisible();
   await expect(page.getByRole('img', { name: /4 of 5 stars/ })).toHaveText('4');
   await expect(page.getByText('No details yet')).toHaveCount(0);
