@@ -82,6 +82,15 @@ test('steps and ingredients are reordered by dragging, also while a step links i
 
 test('a group is dragged with its ingredients, also when leaving the line being typed in takes it away', async ({ page }) => {
   const errors = collectErrors(page);
+  // When it fails (only ever in CI, at computer width), the report says whether a drag started and ended, and where focus went
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { reorderLog: string[] }).reorderLog = []);
+    const at = () => Math.round(performance.now());
+    new MutationObserver(() => log.push(`${at()} reordering=${document.documentElement.hasAttribute('data-reordering')}`)).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-reordering'] });
+    for (const type of ['mousedown', 'mouseup', 'click', 'focusin']) {
+      window.addEventListener(type, (event) => log.push(`${at()} ${type} ${(event.target as Element)?.getAttribute?.('aria-label') ?? (event.target as Element)?.tagName}`), true);
+    }
+  });
   await page.goto('/recipe/new');
   await page.getByRole('button', { name: 'Add ingredient' }).click();
   // A line ending in a colon starts a group; the last Enter leaves an empty line waiting, which goes once it is left
@@ -95,7 +104,12 @@ test('a group is dragged with its ingredients, also when leaving the line being 
   const dough = (await page.getByRole('textbox', { name: 'Group title' }).nth(0).boundingBox())!;
   const glaze = (await page.getByRole('textbox', { name: 'Group title' }).nth(1).boundingBox())!;
   await drag(page, page.getByRole('button', { name: 'Move Glaze', exact: true }), dough.y - glaze.y - 30);
-  await expect.poll(() => valuesOf(fields)).toEqual(['Glaze', 'sugar', 'Dough', 'flour', 'water']);
+  try {
+    await expect.poll(() => valuesOf(fields)).toEqual(['Glaze', 'sugar', 'Dough', 'flour', 'water']);
+  } catch (error) {
+    console.log('reorder diagnostics', JSON.stringify({ dough, glaze, log: await page.evaluate(() => (window as unknown as { reorderLog: string[] }).reorderLog) }, null, 1));
+    throw error;
+  }
   expect(errors).toEqual([]);
 });
 
