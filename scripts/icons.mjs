@@ -6,8 +6,8 @@
 // Two weights, by size:
 // - Where the icon is big (iOS, Android's launcher and themed icons), it is the drawing itself: its lines (1.6 of the
 //   64-unit box, the face as heavy as the hat) and its small face.
-// - Where it is icon-sized (the notification icon, the favicon, the browser extension's), it has the weight of the icon set (1.5 of 24) and the
-//   bigger face of `ChefHatFaceIcon`, since the drawing's lines and face vanish there.
+// - Where it is icon-sized (the notification icon, the favicon, the browser extension's), its lines are 1.5 of 24 and it
+//   has the bigger face of `ChefHatFaceIcon` (whose lines are heavier, 2 of 24, to sit with the app's icon set), since the drawing's lines and face vanish there.
 // The honey is left out where the system draws one shape in its own color (Android's themed and notification icons).
 //
 // The hat takes 44/64 of the icon's square. On Android the launcher shows only the middle 72 of the adaptive icon's
@@ -40,7 +40,7 @@ const opticalBox = '8.15 2.35 49.2 49.2';
 const weights = {
   /** The drawing's: 1.6 units, the face as heavy. */
   drawing: { line: 1.6, face: 1.6, d: drawingFace },
-  /** The icon set's: 1.5 of 24 for the hat, 1.0 for the face, in units of the 49.2-unit glyph. */
+  /** At icon size: 1.5 of 24 for the hat, 1.0 for the face, in units of the 49.2-unit glyph. */
   icon: { line: 1.5 * (49.2 / 24), face: 1.0 * (49.2 / 24), d: iconFace },
 };
 

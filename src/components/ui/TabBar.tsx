@@ -35,7 +35,7 @@ export type Tab = {
   key: string;
   label: string;
   icon: Icon;
-  /** The same icon filled, shown while the tab is selected (Solar's Bold style). Without, the line icon stays. */
+  /** The same icon filled, shown while the tab is selected (`…FilledIcon`). Without, the line icon stays. */
   selectedIcon?: Icon;
   /** A small count on the icon, e.g. what is left on the grocery list. Nothing is shown for 0. */
   badge?: number;
