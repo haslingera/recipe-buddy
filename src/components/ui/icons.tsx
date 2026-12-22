@@ -207,10 +207,10 @@ export const ImageIcon = icon(
   <Path fill="currentColor" fillRule="evenodd" d="M11.5 3h-7A1.5 1.5 0 0 0 3 4.5v5.027l.962-.7a1.75 1.75 0 0 1 2.079.016l.928.696l2.368-2.03a1.75 1.75 0 0 1 2.325.043L13 8.787V4.5A1.5 1.5 0 0 0 11.5 3m3 7.498V4.5a3 3 0 0 0-3-3h-7a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3zm-1.5.33l-2.355-2.174a.25.25 0 0 0-.332-.006L7.488 11.07l-.457.392l-.481-.361l-1.41-1.057a.25.25 0 0 0-.296-.002L3 11.381v.119A1.5 1.5 0 0 0 4.5 13h7a1.5 1.5 0 0 0 1.5-1.5zM7.5 6a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0" clipRule="evenodd" />,
 );
 
-/** Adding a photo. Ours: Gravity has no picture with a plus. */
+/** Adding a photo. Ours: Gravity has no picture with a plus. The plus stands in for the corner: its arms continue the frame's top and right lines. */
 export const ImageSquareIcon = icon(
   <>
-    <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M8 2.75H5A2.25 2.25 0 0 0 2.75 5v6A2.25 2.25 0 0 0 5 13.25h6A2.25 2.25 0 0 0 13.25 11V8M12.25 1.75v4M10.25 3.75h4M2.75 10.75l2-2a1 1 0 0 1 1.4 0l1.35 1.35l1.35-1.35a1 1 0 0 1 1.4 0l2.75 2.75" />
+    <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M8 2.75H5A2.25 2.25 0 0 0 2.75 5v6A2.25 2.25 0 0 0 5 13.25h6A2.25 2.25 0 0 0 13.25 11V8M13.25 .75v4M11.25 2.75h4M2.75 10.75l2-2a1 1 0 0 1 1.4 0l1.35 1.35l1.35-1.35a1 1 0 0 1 1.4 0l2.75 2.75" />
     <Circle cx="5.75" cy="5.75" r="1" fill="currentColor" />
   </>,
 );
