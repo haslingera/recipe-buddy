@@ -92,15 +92,15 @@ test('a whole round is undone at its end', async ({ page }) => {
   await expect(question(page, 'Does “soup” fit these too?')).toBeVisible();
   // In a low window the card is scrolled to its end; the next question starts at the page's top again
   await page.setViewportSize({ width: 390, height: 420 });
-  await page.getByRole('checkbox', { name: 'Tomato soup' }).scrollIntoViewIfNeeded();
+  const line = async (text: string) => (await page.getByText(text, { exact: true }).boundingBox())!.y;
+  const top = await line('1 more after this');
   await page.mouse.move(200, 250);
   await page.mouse.wheel(0, 600);
-  const title = page.getByRole('heading', { name: 'Tidy up tags', level: 1 });
-  await expect(title).not.toBeInViewport();
+  await expect.poll(() => line('1 more after this')).toBeLessThan(top - 20);
   // The arrow keys answer on the buttons' sides
   await page.keyboard.press('ArrowRight');
   await expect(question(page, 'Are “veggie” and “vegetarian” the same?')).toBeInViewport();
-  await expect(title).toBeInViewport();
+  await expect.poll(() => line('The last one')).toBeGreaterThan(top - 2);
   await page.keyboard.press('ArrowRight');
   await answer(page, 'Undo everything');
   await expect(page.getByText('Your tags are as they were before.')).toBeVisible();
