@@ -29,7 +29,7 @@ type Props = {
 
 /**
  * The one Save button of a form page, always in reach, like a page's add button: on a phone docked at the bottom of the
- * window, full width, floating over the page like the tab bar, with the same translucent fade behind it (`Scrim`, from
+ * window, full width, floating over the page, with a translucent fade behind it (`Scrim`, from
  * the window's bottom edge to the button's top) so the page scrolls on behind it, and above the keyboard while it is up;
  * from 640px part of the page, on the title's line at the content's right edge, scrolling away with the title (the page
  * puts it in its `PageHeader`'s `action`; ⌘/Ctrl+Enter saves from anywhere), and once the title has gone under the

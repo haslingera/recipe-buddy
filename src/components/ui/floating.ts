@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding } from '@/theme';
+import { controlHeight, floating, pagePadding, spacing } from '@/theme';
 
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
@@ -31,13 +31,13 @@ export function useFloatingLayout() {
     left: compact ? pagePadding + insets.left : 0,
     right: compact ? pagePadding + insets.right : 0,
     /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the page's
-     * fade above it (`floating.fade`), and on a phone of the add button above it (`action`), whose row is the bar's width.
+     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the band's
+     * edge above it (`floating.edge`) with some air, and on a phone of the add button above it (`action`), whose row is the bar's width.
      */
     room: (kind: FloatingKind = 'bar') =>
       bottom +
       barHeight +
-      floating.fade +
+      spacing.xl +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
@@ -58,7 +58,7 @@ export function setFloatingChips(shown: boolean) {
   chipListeners.forEach((listener) => listener());
 }
 
-/** Whether timer chips sit above the bar now (the fade behind the bar reaches up behind them). */
+/** Whether timer chips sit above the bar now (the band behind the bar reaches up behind them). */
 export function useFloatingChipsShown(): boolean {
   return useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
 }
@@ -429,7 +429,7 @@ export function useFloatingAside(): boolean {
   return keyboard || isDocked;
 }
 
-// A toast over the floating controls (`Toast floating`). The tab bar draws it, above the fade behind the bar that covers
+// A toast over the floating controls (`Toast floating`). The tab bar draws it, above the band behind the bar that covers
 // the page: centered above the bar, or on a phone with an add button (`action`) in the button's row, which steps aside
 export type RowToast = { title: string; text?: string; kind: FloatingKind; action?: ToastAction };
 /** Something to press at the toast's end, e.g. Undo. */

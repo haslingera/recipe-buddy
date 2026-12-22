@@ -2294,7 +2294,7 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it and filter chips over it while it is used; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the fade behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it and filter chips over it while it is used; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (

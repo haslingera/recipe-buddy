@@ -186,7 +186,7 @@ export function contentEdge(windowWidth: number): number {
 
 /**
  * The tab bar and what floats above it. The bar is a flat row of icon tabs centered at the bottom of the window, on the
- * page itself (no paper of its own), with a fade in the page's color behind it. On a phone the add button (a cookbook's)
+ * page itself (no paper of its own), on a solid band in the page's color. On a phone the add button (a cookbook's)
  * spans the window above it, `pagePadding` in from its edges; from 640px the add button sits at the top of the page.
  */
 export const floating = {
@@ -198,10 +198,10 @@ export const floating = {
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
   gap: 16,
   /**
-   * How far the fade behind the tabs runs from clear to whole, over the page scrolling on behind them: short, so it
-   * only softens the edge just above the tabs and stays out of the way (it was 64, which read as a haze over the page).
+   * How far the band behind the tabs reaches above them, and above what floats over them (a docked line, the add button,
+   * the timer chips). It ends there in a hard edge, which cuts off the page scrolling on behind it.
    */
-  fade: 24,
+  edge: 12,
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
