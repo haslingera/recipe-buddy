@@ -240,7 +240,7 @@ function AddMark() {
   return (
     <Svg width={mark} height={mark} viewBox="0 0 24 24">
       <Rect x={1} y={1} width={22} height={22} rx={8} fill="none" stroke={colors.borderStrong} strokeWidth={2} strokeDasharray={dashes} strokeDashoffset={dashOffset} />
-      <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={1.5} strokeLinecap="round" />
+      <Path d="M12 7.5V16.5M7.5 12H16.5" stroke={colors.muted} strokeWidth={2.25} strokeLinecap="round" />
     </Svg>
   );
 }

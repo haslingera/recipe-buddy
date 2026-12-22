@@ -1,4 +1,4 @@
-// The app's own drawings, for its empty states: drawn for RecipeBuddy in the style of the Solar icons (round lines),
+// The app's own drawings, for its empty states: drawn for RecipeBuddy with round lines,
 // with one or two flat shapes of paprika or honey set a little down and right of the line, like a two-color print.
 // Approved in docs/mocks/empty-states.html. Import drawings from here only.
 import type { ReactNode } from 'react';
