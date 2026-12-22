@@ -74,11 +74,27 @@ let hiding = false;
 let hidingStill = false;
 // Kept away by a knob, for the screen atlas
 let heldAway = false;
+/** Starts and lands gently: at 250ms with a sudden start it looked rushed (the owner). */
+export const tabsAwayCurve = [0.4, 0, 0.2, 1] as const;
 const tabsAway = new Animated.Value(0);
 let tabsAwayTarget = 0;
 
+// On the web `WebStyles` moves them, by these two marks on the document (`TabsAwayView`)
+function markTabs(away: boolean) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  // Still first, so a jump is never begun as a glide
+  root.toggleAttribute('data-tabs-still', hidingStill);
+  root.toggleAttribute('data-tabs-away', away);
+}
+
 function moveTabs() {
   const next = heldAway || (hiding && tabsScroll.away) ? 1 : 0;
+  if (Platform.OS === 'web') {
+    tabsAwayTarget = next;
+    markTabs(next === 1);
+    return;
+  }
   if (next === tabsAwayTarget) {
     // Asked to be still while on its way: it is there
     if (hidingStill) tabsAway.setValue(next);
@@ -90,7 +106,7 @@ function moveTabs() {
     tabsAway.setValue(next);
     return;
   }
-  Animated.timing(tabsAway, { toValue: next, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+  Animated.timing(tabsAway, { toValue: next, duration: motion.slow, easing: Easing.bezier(...tabsAwayCurve), useNativeDriver: true }).start();
 }
 
 /** What the tab bar allows: whether it may step away while a page scrolls (`on`), and whether it jumps (`still`). */
@@ -154,10 +170,10 @@ export function useTabsHeldAway(on: boolean) {
 }
 
 // How far the tabs sink, and how far what floats over them follows: into their place
-const tabsSink = 96;
-const overTabsDrop = floating.barHeight + floating.gap;
+export const tabsSink = 96;
+export const overTabsDrop = floating.barHeight + floating.gap;
 
-/** The styles' values while the tabs step away: how far they sink, how far what floats over them drops, and what fades with them. */
+/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink, how far what floats over them drops, and what fades with them. */
 export const tabsAwayMotion = {
   sink: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsSink] }),
   drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, overTabsDrop] }),

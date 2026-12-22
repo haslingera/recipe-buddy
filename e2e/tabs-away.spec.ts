@@ -15,7 +15,7 @@ async function scrollBy(page: Page, by: number) {
     }
   }, by);
   // The tabs' way out or back
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
 }
 
 const long = {

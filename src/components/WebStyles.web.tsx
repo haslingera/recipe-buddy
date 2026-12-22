@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { colors, radius } from '@/theme';
+import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
+import { colors, motion, radius } from '@/theme';
 
 /** The styled scrollbar's width where there is a mouse. */
 const scrollbarWidth = 12;
@@ -193,6 +194,29 @@ textarea[data-list-line="true"]:hover {
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):focus-visible {
   border-color: transparent !important;
   box-shadow: none !important;
+}
+/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform and opacity alone, each on a
+   layer of its own, so the browser plays them beside the page's scripts */
+[data-tabs-move] {
+  will-change: transform, opacity;
+  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')}), opacity ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
+}
+[data-tabs-still] [data-tabs-move] {
+  transition: none;
+}
+[data-tabs-away] [data-tabs-move="sink"] {
+  transform: translateY(${tabsSink}px);
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="drop"] {
+  transform: translateY(${overTabsDrop}px);
+}
+[data-tabs-away] [data-tabs-move="fade"] {
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="dropFade"] {
+  transform: translateY(${overTabsDrop}px);
+  opacity: 0;
 }
 `;
 

@@ -12,7 +12,6 @@ import {
   useSheetIsUp,
   setTabsHiding,
   showTabs,
-  tabsAwayMotion,
   useScreenReader,
   windowShrinksForKeyboard,
   useFloatingChipsShown,
@@ -31,6 +30,7 @@ import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
+import { TabsAwayView } from './TabsAwayView';
 import { useToggleValue } from './useToggleValue';
 import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
@@ -220,26 +220,26 @@ export function TabBar({
   if (!placed) return bar;
 
   const barLayer = (
-      <Animated.View
-        style={[styles.barLayer, compact && actions && styles.barLayerStretch, { opacity: tabsAwayMotion.fade, transform: [{ translateY: tabsAwayMotion.sink }] }]}
-      >
-        {bar}
-      </Animated.View>
+    <TabsAwayView moves="sink" style={[styles.barLayer, compact && actions && styles.barLayerStretch]}>
+      {bar}
+    </TabsAwayView>
   );
 
   return (
     <>
       {/* The fade: moved down so it is whole up to `reach` (natively), and faded with the bar (natively too) */}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.scrim,
-          { opacity: Animated.multiply(Animated.multiply(shown, ownFade), tabsAwayMotion.fade), transform: [{ translateY: tabsAwayMotion.drop }, { translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
-          gone && styles.hidden,
-        ]}
-      >
-        <Scrim id="floatingScrim" fade={floating.fade / scrimHeight} />
-      </Animated.View>
+      <TabsAwayView moves="dropFade" pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.scrim,
+            { opacity: Animated.multiply(shown, ownFade), transform: [{ translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
+            gone && styles.hidden,
+          ]}
+        >
+          <Scrim id="floatingScrim" fade={floating.fade / scrimHeight} />
+        </Animated.View>
+      </TabsAwayView>
       <Animated.View
         pointerEvents={visible ? 'box-none' : 'none'}
         style={[
@@ -265,7 +265,7 @@ export function TabBar({
         </View>
         {/* What floats over the tabs drops into their place as they step away. As tall as the dock, so it all stays inside its
               parent, for TalkBack */}
-        <Animated.View pointerEvents="box-none" style={[styles.overTabs, { transform: [{ translateY: tabsAwayMotion.drop }] }]}>
+        <TabsAwayView moves="drop" pointerEvents="box-none" style={styles.overTabs}>
           <View pointerEvents="box-none" style={styles.overTabsColumn}>
             {compact && add.spec ? (
               <AddSlot spec={add.spec} present={add.present && !actions && !toasting} instant={add.instant} />
@@ -302,7 +302,7 @@ export function TabBar({
               </Animated.View>
             ) : null}
           </View>
-        </Animated.View>
+        </TabsAwayView>
       </Animated.View>
     </>
   );
