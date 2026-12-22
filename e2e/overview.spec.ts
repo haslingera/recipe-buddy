@@ -212,6 +212,8 @@ test('a row and its ⋯ stay lit while its menu opens and closes, without a blin
 
   // Left with the mouse elsewhere, the row lets go
   await page.mouse.click(x + width / 2, y + height / 2);
+  // The menu opens a moment after the click (its place is measured first): until then a click elsewhere lands on the page
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
   await page.mouse.move(x - 300, y + 300);
   await page.mouse.click(x - 300, y + 300);
   await expect(page.getByRole('menu')).toHaveCount(0);
