@@ -116,7 +116,7 @@ export function useCollapsingTitle({
     scrollTo: (y, animated = false) => {
       // Known at once, before the scroll event says so, so a page anchored at its end doesn't pull back to its end
       offset.current = y;
-      floatingPageGlides();
+      floatingPageGlides(animated);
       scroll.current?.scrollTo({ y, animated });
     },
     frame: () =>
@@ -176,7 +176,7 @@ export function useCollapsingTitle({
     if (glideSeen.current === glideKey) return;
     glideSeen.current = glideKey;
     offset.current = 0;
-    floatingPageGlides();
+    floatingPageGlides(!reduce);
     scroll.current?.scrollTo({ y: 0, animated: !reduce });
   }, [glideKey, reduce]);
 

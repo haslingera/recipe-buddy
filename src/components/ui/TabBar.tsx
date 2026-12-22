@@ -265,41 +265,43 @@ export function TabBar({
         </View>
         {/* What floats over the tabs drops into their place as they step away. As tall as the dock, so it all stays inside its
               parent, for TalkBack */}
-        <Animated.View pointerEvents="box-none" style={[styles.overTabs, !compact && styles.overTabsWide, { transform: [{ translateY: tabsAwayMotion.drop }] }]}>
-          {compact && add.spec ? (
-            <AddSlot spec={add.spec} present={add.present && !actions && !toasting} instant={add.instant} />
-          ) : null}
-          {above ? (
-            <Animated.View
-              pointerEvents="box-none"
-              style={[
-                styles.aboveRow,
-                {
-                  bottom: addShown
-                    ? rowBottom + controlHeight + floating.gap
-                    : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
-                },
-              ]}
-            >
-              {above}
-            </Animated.View>
-          ) : null}
-          {keptToast ? (
-            // `floating.toastGap` above the bar
-            <Animated.View
-              pointerEvents="box-none"
-              onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-              style={[styles.toastRow, { bottom: floating.barHeight + floating.toastGap + dockRoom }]}
-            >
-              <Toast
-                visible={rowToast !== null}
-                title={keptToast.title}
-                text={keptToast.text}
-                action={keptToast.action}
-                inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
-              />
-            </Animated.View>
-          ) : null}
+        <Animated.View pointerEvents="box-none" style={[styles.overTabs, { transform: [{ translateY: tabsAwayMotion.drop }] }]}>
+          <View pointerEvents="box-none" style={styles.overTabsColumn}>
+            {compact && add.spec ? (
+              <AddSlot spec={add.spec} present={add.present && !actions && !toasting} instant={add.instant} />
+            ) : null}
+            {above ? (
+              <Animated.View
+                pointerEvents="box-none"
+                style={[
+                  styles.aboveRow,
+                  {
+                    bottom: addShown
+                      ? rowBottom + controlHeight + floating.gap
+                      : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
+                  },
+                ]}
+              >
+                {above}
+              </Animated.View>
+            ) : null}
+            {keptToast ? (
+              // `floating.toastGap` above the bar
+              <Animated.View
+                pointerEvents="box-none"
+                onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
+                style={[styles.toastRow, { bottom: floating.barHeight + floating.toastGap + dockRoom }]}
+              >
+                <Toast
+                  visible={rowToast !== null}
+                  title={keptToast.title}
+                  text={keptToast.text}
+                  action={keptToast.action}
+                  inBar={!compact ? 'above' : keptToast.kind === 'action' ? 'replace' : 'row'}
+                />
+              </Animated.View>
+            ) : null}
+          </View>
         </Animated.View>
       </Animated.View>
     </>
@@ -482,9 +484,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rowCompact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  overTabs: { ...StyleSheet.absoluteFill, zIndex: 3 },
-  // As wide as the row of tabs from 640px, centered like it
-  overTabsWide: { left: undefined, right: undefined, width: '100%', maxWidth: pageWidth, alignSelf: 'center' },
+  overTabs: { ...StyleSheet.absoluteFill, zIndex: 3, alignItems: 'center' },
+  // As wide as the row of tabs from 640px, centered like it. A column of its own: a browser takes `alignSelf` on the
+  // layer itself as centering it in height too, which put the chips in the middle of the page
+  overTabsColumn: { flex: 1, width: '100%', maxWidth: pageWidth },
   addAbove: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
   addAcross: { alignSelf: 'stretch' },
   // The row above the bar, as wide as the page's edges on a phone and as the page's content from 640px

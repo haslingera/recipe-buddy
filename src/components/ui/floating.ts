@@ -107,7 +107,8 @@ export function trackFloatingScroll(offset: number, end: number) {
   if (!hiding) return;
   const now = Date.now();
   // A long glide takes as long as it takes: it lasts until the scroll has been quiet for a moment
-  if (now < glidingUntil) glidingUntil = Math.max(glidingUntil, now + 120);
+  // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
+  if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
   tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
   moveTabs();
 }
@@ -115,6 +116,8 @@ export function trackFloatingScroll(offset: number, end: number) {
 // Until then the scroll is the page moving by itself, not the person
 let settlingUntil = 0;
 let glidingUntil = 0;
+let glideStarted = 0;
+const longestGlide = 1200;
 
 /**
  * A page's content changed size (and `scrollable` says whether it can scroll at all now): what the scroll position
@@ -125,9 +128,10 @@ export function floatingContentResized(scrollable: boolean) {
   if (!scrollable) showTabs();
 }
 
-/** The page is about to scroll somewhere by itself (to a step, to its top): the tabs stay as they are meanwhile. */
-export function floatingPageGlides() {
-  glidingUntil = Date.now() + 600;
+/** The page is about to scroll somewhere by itself (to a step, to its top), or jumps there: the tabs stay as they are meanwhile. */
+export function floatingPageGlides(animated: boolean) {
+  glideStarted = Date.now();
+  glidingUntil = glideStarted + (animated ? 600 : 100);
 }
 
 /** The tabs are back: another page or tab is in front, or the keyboard's focus has come to them. */
