@@ -742,7 +742,7 @@ test('the test login key', async () => {
   assert.equal(keyAccepted('correct-horse-and-more', env), false);
 });
 
-const { placeOf } = await import('../src/lib/tabs.ts');
+const { cookbookPlace, placeOf } = await import('../src/lib/tabs.ts');
 
 test('where the app is', () => {
   const stack = (key, ...names) => ({ key, index: names.length - 1, routes: names.map((name) => ({ name, key: name })) });
@@ -766,6 +766,17 @@ test('where the app is', () => {
   // A page over the tabs is in no tab
   assert.deepEqual(page(placeOf(root({ name: '(tabs)', state: tabsAt(0) }, { name: 'add' }))), [null, 'add', 0]);
   assert.deepEqual(page(placeOf(undefined)), [null, undefined, 0]);
+
+  // Where a cookbook named on a recipe opens: over the list of cookbooks, with nothing else left above that
+  const shelf = (...pages) => root({ name: '(tabs)', state: tabsAt(0, { '(shelf)': { key: 'c', index: pages.length - 1, routes: pages } }) });
+  const list = { name: 'cookbooks' };
+  const book = (id) => ({ name: 'cookbook/[id]', params: { id } });
+  const recipe = { name: 'recipe/[id]', params: { id: 'r' } };
+  assert.deepEqual(cookbookPlace(shelf(list), 'a'), { stackKey: 'c', above: 0, open: false });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a'), recipe), 'a'), { stackKey: 'c', above: 1, open: true });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a')), 'a'), { stackKey: 'c', above: 0, open: true });
+  assert.deepEqual(cookbookPlace(shelf(list, book('a'), recipe), 'b'), { stackKey: 'c', above: 2, open: false });
+  assert.deepEqual(cookbookPlace(root({ name: '(tabs)', state: tabsAt(0) }), 'a'), { stackKey: undefined, above: 0, open: false });
 });
 
 const { groceryRows, newestLast, recipeGroceries, onList, rememberBought, boughtBeforeFor, grocerySuggestions, positionBetween, addedTimes, rowPosition } = await import('../src/lib/groceries.ts');

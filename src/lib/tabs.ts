@@ -2,7 +2,7 @@
  * The places the floating tab bar leads to. Each tab is a group in `src/app/(tabs)/` with its own stack of pages,
  * starting on its own page (`route`). A tab once opened stays mounted while another is shown, so it opens again where
  * it was left (the recipe being cooked), like the tab bars of iOS; choosing the tab already shown goes back to its
- * start. A recipe or a cookbook opens in the tab it is opened from.
+ * start. A recipe opens in the tab it is opened from; a cookbook a recipe names opens in Cookbooks (`useOpenCookbook`).
  */
 export const tabs = [
   { key: 'recipes', group: '(home)', route: 'index' },
@@ -71,11 +71,28 @@ function focused(state: NavState | undefined): NavRoute | null {
   return state.routes[state.index ?? state.routes.length - 1] ?? null;
 }
 
-/** Reads the place from the navigation state of the whole app (Expo Router's root slot holds the root stack). */
+/** The root stack: Expo Router's root slot holds it. */
+function rootStack(root: NavState | undefined): NavState | undefined {
+  const only = root?.routes?.length === 1 ? root.routes[0] : null;
+  return only?.name === '__root' && only.state ? only.state : root;
+}
+
+/**
+ * What is in the way of a cookbook in the Cookbooks tab, which keeps the pages it was left with: how many pages are
+ * `above` it (or, while it isn't `open` there, above the tab's own page), and the key of the tab's stack to take them
+ * from (absent until the tab has a stack).
+ */
+export function cookbookPlace(root: NavState | undefined, id: string): { stackKey?: string; above: number; open: boolean } {
+  const navigator = rootStack(root)?.routes?.find((route) => route.name === '(tabs)')?.state;
+  const pages = navigator?.routes?.find((route) => route.name === '(shelf)')?.state;
+  const routes = pages?.routes ?? [];
+  const at = routes.findIndex((route) => route.name === 'cookbook/[id]' && (route.params as { id?: string } | undefined)?.id === id);
+  return { stackKey: pages?.key, above: Math.max(0, routes.length - 1 - Math.max(at, 0)), open: at >= 0 };
+}
+
+/** Reads the place from the navigation state of the whole app. */
 export function placeOf(root: NavState | undefined): Place {
-  let stack = root;
-  const only = stack?.routes?.length === 1 ? stack.routes[0] : null;
-  if (only?.name === '__root' && only.state) stack = only.state;
+  const stack = rootStack(root);
   const top = focused(stack);
   if (!top) return { tab: null, page: null, depth: 0 };
   if (top.name !== '(tabs)') return { tab: null, page: top, depth: 0 };
