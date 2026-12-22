@@ -653,6 +653,9 @@ function Catalog() {
         <Specimen name="PhotoTiles onView (a tap on a photo opens the pages in PhotoViewer: swipe, the arrows or ← → between them)">
           <PhotoTilesCatalog count={3} view />
         </Specimen>
+        <Specimen name="PhotoTiles with a document (a PDF: its name in two lines at most, its kind; it doesn't open larger)">
+          <PhotoTilesCatalog count={1} documents={[t('catalog.sampleDocument'), t('catalog.sampleDocumentLong')]} />
+        </Specimen>
         <Specimen name="PhotoTiles empty">
           <PhotoTilesCatalog count={0} />
         </Specimen>
@@ -1310,17 +1313,19 @@ function PhotoFieldCatalog({ fill, dragOver, pasteHint, shortcut }: { fill?: boo
 }
 
 /** Photos of a recipe's pages with live state: the add tile adds the sample photo, the cross removes one. */
-function PhotoTilesCatalog({ count, dragOver, still, view }: { count: number; dragOver?: boolean; still?: boolean; view?: boolean }) {
+function PhotoTilesCatalog({ count, dragOver, still, view, documents = [] }: { count: number; dragOver?: boolean; still?: boolean; view?: boolean; documents?: string[] }) {
   const { t } = useLanguage();
   const [viewing, setViewing] = useState<number | null>(null);
-  const [photos, setPhotos] = useState<{ key: string; source: string | number }[]>(() =>
-    Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
-  );
+  const [photos, setPhotos] = useState<{ key: string; source: string | number; document?: { name: string; kind: string } }[]>(() => [
+    ...Array.from({ length: count }, (_, index) => ({ key: String(index), source: sampleDish })),
+    ...documents.map((name, index) => ({ key: `document${index}`, source: '', document: { name, kind: t('importPhoto.pdfKind') } })),
+  ]);
 
   const field = (
     <PhotoTiles
       photos={photos}
       photoLabel={(n) => t('importPhoto.photoLabel', { n })}
+      documentLabel={(n, name) => t('importPhoto.pdfLabel', { n, name })}
       removeLabel={(n) => t('importPhoto.remove', { n })}
       addLabel={t('importPhoto.add')}
       max={4}

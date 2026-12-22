@@ -22,10 +22,12 @@ export type AtlasState = {
   scroll?: 'end' | 'start';
   /** Shown with this much made-up data, whatever is chosen (a long grocery list, a short one, an empty one). */
   data?: 'many' | 'few' | 'none';
-  /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), a pasted text, or read from this many photos. */
-  draft?: 'link' | 'filled' | 'text' | number;
+  /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), a pasted text, a PDF, or read from this many photos. */
+  draft?: 'link' | 'filled' | 'text' | 'pdf' | number;
   /** Photos waiting on the photo import page. */
   photos?: number;
+  /** PDFs waiting on the photo import page, after the photos. */
+  pdfs?: number;
   /** Shown with some recipes even when "None" is chosen, as it is about one of them. */
   needsRecipes?: boolean;
   /** Only means something signed in. */
@@ -107,7 +109,7 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'fromPhoto',
         route: 'from-photo',
-        knobs: [{ key: 'reading', options: ['busy', 'noRecipe'] }, { key: 'pasted', options: ['full'] }, { key: 'viewer', options: ['viewing'] }],
+        knobs: [{ key: 'reading', options: ['busy', 'noRecipe'] }, { key: 'pasted', options: ['full', 'pdfTooBig'] }, { key: 'viewer', options: ['viewing'] }],
         states: [
           { key: 'empty', label: 'noPhotos', path: '/from-photo' },
           { key: 'onePhoto', label: 'onePhoto', path: '/from-photo', photos: 1 },
@@ -116,6 +118,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'reading', label: 'reading', path: '/from-photo', photos: 2, knobs: { reading: 'busy' } },
           { key: 'noRecipe', label: 'photoNoRecipe', path: '/from-photo', photos: 2, knobs: { reading: 'noRecipe' } },
           { key: 'photo', label: 'photoOpen', path: '/from-photo', photos: 4, knobs: { viewer: 'viewing' } },
+          { key: 'pdf', label: 'pdfPage', path: '/from-photo', photos: 1, pdfs: 1 },
+          { key: 'pdfTooBig', label: 'pdfTooBig', path: '/from-photo', photos: 1, knobs: { pasted: 'pdfTooBig' } },
         ],
       },
       {
@@ -127,6 +131,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'fromLinkFilled', label: 'fromLinkFilled', path: '/recipe/new?from=import', draft: 'filled' },
           { key: 'fromPhotos', label: 'fromPhotos', path: '/recipe/new?from=photo', draft: 2 },
           { key: 'fromText', label: 'fromText', path: '/recipe/new?from=import', draft: 'text' },
+          { key: 'fromPdf', label: 'fromPdf', path: '/recipe/new?from=photo', draft: 'pdf' },
           { key: 'pasteSheet', label: 'coverPasteSheet', path: '/recipe/new', knobs: { 'recipeForm.sheet': 'copiedPicture' } },
         ],
       },

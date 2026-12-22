@@ -86,12 +86,20 @@ export default function AtlasFrameScreen() {
         setPendingImport(
           state.draft === 'link' || state.draft === 'filled'
             ? { recipe, photo: await samplePhoto(), fills: state.draft === 'filled' ? sampleFills(recipe) : null }
-            : state.draft === 'text'
-              ? { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: null, text: true }
+            : state.draft === 'text' || state.draft === 'pdf'
+              ? { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: null, [state.draft]: true }
               : { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: await samplePhoto(), photos: state.draft },
         );
       }
-      if (state?.photos) setPendingPhotos(await Promise.all(Array.from({ length: state.photos }, () => samplePhoto())));
+      if (state?.photos || state?.pdfs)
+        setPendingPhotos([
+          ...(await Promise.all(Array.from({ length: state.photos ?? 0 }, () => samplePhoto()))),
+          // A PDF shows only its name, so it needs no file; a long one, as most are, to show its two lines
+          ...Array.from({ length: state.pdfs ?? 0 }, () => ({
+            uri: '',
+            pdf: { name: language === 'de' ? 'Omas Linsensuppe mit Speck und Essig.pdf' : "Grandma's lentil soup with bacon and vinegar.pdf", size: 0 },
+          })),
+        ]);
 
       // A server route (the test invite) is not a screen the router knows
       if (path.startsWith('/test-invite')) window.location.replace(testLoginKey() ? `${path}&key=${encodeURIComponent(testLoginKey() as string)}` : path);

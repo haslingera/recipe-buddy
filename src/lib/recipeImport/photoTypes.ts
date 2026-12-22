@@ -4,6 +4,9 @@
 /** At most this many photos of one recipe (a spread over two pages, both sides of a card). */
 export const maxPhotos = 4;
 
+/** A PDF on the photo page is sent whole, up to this size. */
+export const maxPdfBytes = 10 * 1024 * 1024;
+
 /** A long screenshot is sent in up to 4 pieces (src/lib/photoPieces.ts), so the server takes this many images. */
 export const maxImages = maxPhotos * 4;
 

@@ -39,20 +39,20 @@ test('on a computer Photo opens the photo page, where pasted pictures become the
   // Photo leads straight to the photo page, empty
   await page.getByRole('button', { name: /Photo/ }).first().click();
   await expect(page).toHaveURL(/\/from-photo$/);
-  await expect(page.getByText('You can also paste (Ctrl+V) or drop photos here.', { exact: false })).toBeVisible();
+  await expect(page.getByText('You can also paste (Ctrl+V) or drop photos and PDFs here.', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Read recipe' })).toBeDisabled();
 
   await paste(page);
-  await expect(page.getByRole('button', { name: 'Remove photo 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove page 1' })).toBeVisible();
 
   // Each paste is the next page; what doesn't fit is left out, and the page says why
   await paste(page);
-  await expect(page.getByRole('button', { name: 'Remove photo 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove page 2' })).toBeVisible();
   await paste(page, { pictures: 3 });
-  await expect(page.getByRole('button', { name: 'Remove photo 4' })).toBeVisible();
-  await expect(page.getByText("That's 4 photos already. Remove one to add another.")).toBeVisible();
-  await page.getByRole('button', { name: 'Remove photo 4' }).click();
-  await expect(page.getByText("That's 4 photos already.", { exact: false })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove page 4' })).toBeVisible();
+  await expect(page.getByText("That's 4 pages already. Remove one to add another.")).toBeVisible();
+  await page.getByRole('button', { name: 'Remove page 4' }).click();
+  await expect(page.getByText("That's 4 pages already.", { exact: false })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

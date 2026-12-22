@@ -11,7 +11,7 @@ import { useHasTouch } from '@/components/ui/interaction';
 import { useLanguage } from '@/i18n';
 import { hasCopiedPicture } from '@/lib/copiedPicture';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
-import { maxPhotos, setPendingPhotos } from '@/lib/photoImport';
+import { maxPhotos, setPendingPhotos, type ImportPage, type PdfTooBig } from '@/lib/photoImport';
 import { sharedPhotos, takeSharedPhotos } from '@/lib/sharedLink';
 import { spacing } from '@/theme';
 
@@ -47,8 +47,8 @@ export default function AddRecipeScreen() {
     setChoosing({ copied: await hasCopiedPicture() });
   }
 
-  function takePhotos(photos: { uri: string }[]) {
-    setPendingPhotos(photos);
+  function takePhotos(photos: ImportPage[], tooBig: PdfTooBig = null) {
+    setPendingPhotos(photos, tooBig);
     // In place of the Add page, like "Write it yourself", so the saved recipe's back button leads to the list
     router.replace('/from-photo');
   }
