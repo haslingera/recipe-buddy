@@ -111,7 +111,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -590,6 +590,9 @@ function Catalog() {
       <Section title={t('catalog.cards')}>
         <Specimen name="Notice">
           <Notice icon={LinkIcon} title={t('importLink.importedFrom', { site: 'example.com' })} text={t('importLink.importedHint')} />
+        </Specimen>
+        <Specimen name="Notice (FileTextIcon: read from a pasted text)">
+          <Notice icon={FileTextIcon} title={t('importText.imported')} text={t('importText.importedHint')} />
         </Specimen>
         <Specimen name="Notice avatar action">
           <Notice

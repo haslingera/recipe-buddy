@@ -86,7 +86,9 @@ export default function AtlasFrameScreen() {
         setPendingImport(
           state.draft === 'link' || state.draft === 'filled'
             ? { recipe, photo: await samplePhoto(), fills: state.draft === 'filled' ? sampleFills(recipe) : null }
-            : { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: await samplePhoto(), photos: state.draft },
+            : state.draft === 'text'
+              ? { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: null, text: true }
+              : { recipe: { ...recipe, sourceNote: null, sourceUrl: null }, photo: await samplePhoto(), photos: state.draft },
         );
       }
       if (state?.photos) setPendingPhotos(await Promise.all(Array.from({ length: state.photos }, () => samplePhoto())));

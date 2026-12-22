@@ -14,6 +14,10 @@ const intro = {
   post: `You read the caption of a social media post with a cooking video and copy out the recipe written in it. Leave
 out hashtags, mentions and calls to follow, like or comment. The title is the dish's name, not the post's first line.
 A caption often names only some of the ingredients and no steps: copy out what it has.`,
+  // A recipe's text the person pasted or shared from another app (a note, a message, an email)
+  pasted: `You read a recipe's text that a person pasted or shared from another app (a note, a message, an email) and copy
+out the recipe in it. Leave out greetings and chat around it. The text may hold only part of a recipe: copy out what is
+there.`,
   // The page's own recipe data (schema.org), already read: only tidied and completed
   data: `You get a recipe as the web page's own recipe data gives it, as JSON. It is usually right: keep it as it is
 wherever it is fine, word for word, and only tidy and complete it by the rules below.`,
@@ -91,7 +95,7 @@ function lines(value: unknown): string[] {
 
 /**
  * Turns the model's answer into a draft, or null if it is not a usable recipe. Never trusts its shape. With `partial`
- * (photos, which may show only a page of a recipe) a draft without a title is kept: the form asks for one.
+ * (photos or a pasted text, which may hold only part of a recipe) a draft without a title is kept: the form asks for one.
  */
 export function draftFromModelAnswer(answer: string, imageUrl: string | null, partial = false): ImportedDraft | null {
   let data: unknown;
@@ -235,9 +239,9 @@ function stepLinks(record: Record<string, unknown>, stepCount: number): { stepIn
   return { stepIngredients: result };
 }
 
-/** Asks the model to read the recipe from a page's text or a post's caption. Throws if the service cannot be reached. */
+/** Asks the model to read the recipe from a page's text, a post's caption or a pasted text. Throws if the service cannot be reached. */
 export async function recipeFromText(text: string, imageUrl: string | null, options: Options, source: Source = 'page', knownTags: string[] = []): Promise<ImportedDraft | null> {
-  const label = source === 'post' ? 'CAPTION' : source === 'data' ? 'RECIPE DATA' : 'PAGE TEXT';
+  const label = source === 'post' ? 'CAPTION' : source === 'data' ? 'RECIPE DATA' : source === 'pasted' ? 'RECIPE TEXT' : 'PAGE TEXT';
   const ask = (prompt: string) => askModel([{ text: `${prompt}\n\n${label}:\n${text}` }], options, 40_000);
   const prompt = `${intro[source]}\n${rulesWith(knownTags)}`;
   let answer: string;
@@ -247,7 +251,8 @@ export async function recipeFromText(text: string, imageUrl: string | null, opti
     if (!(error instanceof RecitationError)) throw error;
     answer = await ask(`${prompt}\n${inOwnWords}`);
   }
-  return draftFromModelAnswer(answer, imageUrl);
+  // A pasted text may hold only part of a recipe, like a photo of one page of it
+  return draftFromModelAnswer(answer, imageUrl, source === 'pasted');
 }
 
 /**

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { Notice, Toggle } from '@/components/ui';
-import { CameraIcon, LinkIcon, StarsIcon } from '@/components/ui/icons';
+import { CameraIcon, FileTextIcon, LinkIcon, StarsIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -17,7 +17,7 @@ export default function NewRecipeScreen() {
   const repository = useRecipeRepository();
   const { t } = useLanguage();
   const { collections, choice, newRecipeCollection } = useCollections();
-  // Opened from the link or photo import: the imported recipe is the draft, to check before it is saved
+  // Opened from the link, text or photo import: the imported recipe is the draft, to check before it is saved
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [imported] = useState(() => (from === 'import' || from === 'photo' ? readPendingImport() : null));
   useEffect(() => clearPendingImport, []);
@@ -26,7 +26,9 @@ export default function NewRecipeScreen() {
     ? imported.photos > 1
       ? t('importPhoto.importedMany', { count: imported.photos })
       : t('importPhoto.importedOne')
-    : imported
+    : imported?.text
+      ? t('importText.imported')
+      : imported
       ? t('importLink.importedFrom', { site: shortSource(imported.recipe.sourceNote) ?? '' })
       : '';
 
@@ -61,6 +63,8 @@ export default function NewRecipeScreen() {
             title={imported.photos > 1 ? t('importPhoto.importedMany', { count: imported.photos }) : t('importPhoto.importedOne')}
             text={t('importPhoto.importedHint')}
           />
+        ) : imported?.text ? (
+          <Notice icon={FileTextIcon} title={t('importText.imported')} text={t('importText.importedHint')} />
         ) : imported ? (
           <Notice
             icon={LinkIcon}

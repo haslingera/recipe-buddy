@@ -58,3 +58,41 @@ function normalized(address: string): string {
     return address.trim();
   }
 }
+
+/** What the link field holds: a link to import, a recipe's text to read, or nothing yet. */
+export type LinkOrText = { kind: 'link'; url: string } | { kind: 'text'; text: string } | { kind: 'empty' };
+
+/** Text around a link that still makes it a link: a post's caption as TikTok and Instagram copy it with the link. */
+const maxCaption = 300;
+const maxCaptionLines = 4;
+
+/**
+ * Whether the link field holds a link or a recipe's text. A link is one word (a web address, typed without "https://"
+ * too, or one still being typed), or one web address with no more around it than a short caption; anything else is
+ * text, read as a recipe.
+ */
+export function linkOrText(value: string): LinkOrText {
+  const text = value.trim();
+  if (!text) return { kind: 'empty' };
+  const address = firstWebAddress(text);
+  if (address) {
+    const rest = text.split(address).join('').trim();
+    const lines = rest ? rest.split(/\n+/).length : 0;
+    if (rest.length <= maxCaption && lines <= maxCaptionLines && countAddresses(text) === 1) return { kind: 'link', url: address };
+    return { kind: 'text', text };
+  }
+  // One word, without a space or a line break, is a link, typed or still being typed ("https://www.", "chefkoch.de/…"):
+  // the field doesn't flip to text and back while someone types an address, and a typo is "That isn't a link"
+  if (!/\s/.test(text)) return { kind: 'link', url: text };
+  return { kind: 'text', text };
+}
+
+/** How many different links a text holds: the same one twice (a share with the link in its text and as its URL) is one. */
+function countAddresses(text: string): number {
+  const found: string[] = [];
+  for (const match of text.matchAll(/https?:\/\/\S+/gi)) {
+    const address = firstWebAddress(match[0]);
+    if (address && !found.some((seen) => sameLink(seen, address))) found.push(address);
+  }
+  return found.length;
+}

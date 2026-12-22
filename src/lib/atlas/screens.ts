@@ -22,8 +22,8 @@ export type AtlasState = {
   scroll?: 'end' | 'start';
   /** Shown with this much made-up data, whatever is chosen (a long grocery list, a short one, an empty one). */
   data?: 'many' | 'few' | 'none';
-  /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), or read from this many photos. */
-  draft?: 'link' | 'filled' | number;
+  /** Opens the form with an imported draft: from a link (`filled`: with parts RecipeBuddy filled in), a pasted text, or read from this many photos. */
+  draft?: 'link' | 'filled' | 'text' | number;
   /** Photos waiting on the photo import page. */
   photos?: number;
   /** Shown with some recipes even when "None" is chosen, as it is about one of them. */
@@ -73,7 +73,7 @@ export const atlasGroups: AtlasGroup[] = [
         key: 'add',
         route: 'add',
         knobs: [
-          { key: 'link', options: ['busy', 'noRecipe', 'blocked', 'offline', 'copied'] },
+          { key: 'link', options: ['busy', 'noRecipe', 'blocked', 'offline', 'copied', 'text', 'textBusy', 'textNoRecipe', 'textTooLong', 'textUnavailable'] },
           { key: 'openPage', options: ['login', 'found', 'reading', 'noRecipe', 'long', 'blocked'] },
           { key: 'sheet', options: ['copiedPicture'] },
           { key: 'extension', options: ['offered'] },
@@ -91,6 +91,11 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'openPageBlocked', label: 'openPageBlocked', path: '/add', knobs: { openPage: 'blocked' } },
           { key: 'linkOffline', label: 'linkOffline', path: '/add', knobs: { link: 'offline' } },
           { key: 'copiedLink', label: 'copiedLink', path: '/add', knobs: { link: 'copied' } },
+          { key: 'text', label: 'text', path: '/add', knobs: { link: 'text' } },
+          { key: 'textReading', label: 'textReading', path: '/add', knobs: { link: 'textBusy' } },
+          { key: 'textNoRecipe', label: 'textNoRecipe', path: '/add', knobs: { link: 'textNoRecipe' } },
+          { key: 'textTooLong', label: 'textTooLong', path: '/add', knobs: { link: 'textTooLong' } },
+          { key: 'textUnavailable', label: 'textUnavailable', path: '/add', knobs: { link: 'textUnavailable' } },
           { key: 'pasteSheet', label: 'pasteSheet', path: '/add', knobs: { sheet: 'copiedPicture' } },
           { key: 'extensionHint', label: 'extensionHint', path: '/add', knobs: { extension: 'offered' } },
           { key: 'extensionHintNoRecipe', label: 'extensionHintNoRecipe', path: '/add', knobs: { extension: 'offered', link: 'noRecipe' } },
@@ -121,6 +126,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'fromLink', label: 'fromLink', path: '/recipe/new?from=import', draft: 'link' },
           { key: 'fromLinkFilled', label: 'fromLinkFilled', path: '/recipe/new?from=import', draft: 'filled' },
           { key: 'fromPhotos', label: 'fromPhotos', path: '/recipe/new?from=photo', draft: 2 },
+          { key: 'fromText', label: 'fromText', path: '/recipe/new?from=import', draft: 'text' },
           { key: 'pasteSheet', label: 'coverPasteSheet', path: '/recipe/new', knobs: { 'recipeForm.sheet': 'copiedPicture' } },
         ],
       },

@@ -1864,3 +1864,34 @@ test('pinches, sizes of cans and translated lines', async () => {
   assert.equal(name(splash, '1 Schuss Öl', { amount: 1, unit: '', name: 'Schuss Öl' }), '1 Schuss Öl');
   assert.equal(name(splash, '', { amount: null, unit: '', name: '' }), 'splash of oil');
 });
+
+test('the link field tells a link from a recipe text', async () => {
+  const { linkOrText } = await import('../src/lib/copiedLinkRules.ts');
+  assert.deepEqual(linkOrText('   '), { kind: 'empty' });
+  assert.deepEqual(linkOrText('https://www.chefkoch.de/rezepte/1234/pasta.html'), { kind: 'link', url: 'https://www.chefkoch.de/rezepte/1234/pasta.html' });
+  // A caption around the link, as TikTok copies it, is still the link
+  assert.deepEqual(linkOrText('Look at this! https://vm.tiktok.com/ZGabc123/ #pasta #dinner'), { kind: 'link', url: 'https://vm.tiktok.com/ZGabc123/' });
+  // Typed without its scheme
+  assert.deepEqual(linkOrText('chefkoch.de/rezepte/1234'), { kind: 'link', url: 'chefkoch.de/rezepte/1234' });
+  assert.deepEqual(linkOrText('www.example.com'), { kind: 'link', url: 'www.example.com' });
+  // A recipe's text, with or without a link to where it's from
+  const recipe = "Mum's lentil soup (serves 4)\n\n250 g brown lentils\n1 onion, 2 carrots, diced\n1 l vegetable stock\n\nSoften the onion in a little oil. Add the carrots and lentils, pour in the stock and simmer for 30 minutes.";
+  assert.equal(linkOrText(recipe).kind, 'text');
+  assert.equal(linkOrText(`${recipe}\n\nFrom https://www.example.com/lentil-soup`).kind, 'text');
+  // One word is a link, also while it is being typed, so the field doesn't flip to text and back
+  for (const typed of ['h', 'https:', 'https://www.', 'chefkoch', 'chefkoch.d', 'lasagne']) assert.equal(linkOrText(typed).kind, 'link');
+  assert.equal(linkOrText('You have to try this, so good!!').kind, 'text');
+  // The same link twice (a share with it in its text and as its URL) is still the link
+  assert.deepEqual(linkOrText('Pasta e fagioli https://www.example.com/pasta\nhttps://www.example.com/pasta'), { kind: 'link', url: 'https://www.example.com/pasta' });
+  // Two links are a message about them, read as text
+  assert.equal(linkOrText('https://a.example.com/x and https://b.example.com/y').kind, 'text');
+});
+
+test('the text import takes only a text of a recipe’s length', async () => {
+  const { textFromBody } = await import('../src/lib/recipeImport/pastedText.ts');
+  assert.equal(textFromBody({ text: '  2 eggs\nBoil them.  ' }), '2 eggs\nBoil them.');
+  assert.equal(textFromBody({ text: '   ' }), null);
+  assert.equal(textFromBody({ text: 42 }), null);
+  assert.equal(textFromBody(null), null);
+  assert.equal(textFromBody({ text: 'x'.repeat(30_001) }), null);
+});

@@ -5,7 +5,7 @@ import { File, Paths } from 'expo-file-system';
 import { clearSharedPayloads, getResolvedSharedPayloadsAsync, getSharedPayloads, type SharePayload } from 'expo-sharing';
 import { Platform } from 'react-native';
 
-import { firstWebAddress } from './copiedLinkRules';
+import { firstWebAddress, linkOrText } from './copiedLinkRules';
 import { maxPhotos } from './recipeImport/photoTypes';
 
 // The share last taken, by the value the Add page was opened with: asked twice for the same share (React may run a
@@ -13,8 +13,8 @@ import { maxPhotos } from './recipeImport/photoTypes';
 let last: { share: string; link: string | null; photos: boolean } | null = null;
 
 /**
- * The first web address in what was shared, or the shared text itself (so the field says it isn't a link); null if
- * nothing. `share` is the value of the Add page's `shared` parameter, new for every share.
+ * The web address in what was shared, or the shared text itself, read as a recipe's text; null if nothing. `share` is
+ * the value of the Add page's `shared` parameter, new for every share.
  */
 export function takeSharedLink(share: string): string | null {
   if (Platform.OS === 'web') return null;
@@ -78,11 +78,12 @@ function readShared(payloads: SharePayload[]): string | null {
     const text = payloads
       .filter((payload) => payload.shareType === 'text' || payload.shareType === 'url')
       .map((payload) => payload.value)
-      .join(' ')
+      .join('\n')
       .trim();
     clearSharedPayloads();
     if (!text) return null;
-    return firstWebAddress(text) ?? text;
+    // A recipe's text (from Notes, a message) stays whole, to be read as a recipe; a link with a caption is the link
+    return linkOrText(text).kind === 'link' ? (firstWebAddress(text) ?? text) : text;
   } catch {
     return null;
   }
