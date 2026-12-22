@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, CheckRow, ListGroup, ListRow, Sheet, Text } from '@/components/ui';
-import { PlusIcon } from '@/components/ui/icons';
+import { AddButton, Button, CheckRow, Sheet, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
-import { labelGap, spacing } from '@/theme';
+import { labelGap } from '@/theme';
 import type { Cookbook } from '@/types/recipe';
 
 type Props = {
@@ -48,32 +47,27 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
         <Text variant="heading">{count > 1 ? t('select.cookbooksTitle', { count }) : t('cookbooks.addTo')}</Text>
         {partly.length ? <Text variant="hint">{t('select.cookbooksHint')}</Text> : null}
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.lists}>
-        {cookbooks.length ? (
-          <View>
-            {cookbooks.map((cookbook) => (
-              <CheckRow
-                key={cookbook.id}
-                label={cookbook.name}
-                checked={ticked.includes(cookbook.id)}
-                mixed={partly.includes(cookbook.id)}
-                done={false}
-                onChange={(on) => toggle(cookbook.id, on)}
-              />
-            ))}
-          </View>
-        ) : null}
-        <ListGroup>
-          <ListRow
-            icon={PlusIcon}
-            title={t('cookbooks.new')}
-            onPress={() => {
-              onClose();
-              onNew();
-            }}
-          />
-        </ListGroup>
-      </ScrollView>
+      {cookbooks.length ? (
+        <ScrollView style={styles.scroll}>
+          {cookbooks.map((cookbook) => (
+            <CheckRow
+              key={cookbook.id}
+              label={cookbook.name}
+              checked={ticked.includes(cookbook.id)}
+              mixed={partly.includes(cookbook.id)}
+              done={false}
+              onChange={(on) => toggle(cookbook.id, on)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      <AddButton
+        label={t('cookbooks.new')}
+        onPress={() => {
+          onClose();
+          onNew();
+        }}
+      />
       <Button label={t('cookbooks.done')} onPress={onClose} />
     </Sheet>
   );
@@ -82,5 +76,4 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
 const styles = StyleSheet.create({
   heading: { gap: labelGap },
   scroll: { flexGrow: 0 },
-  lists: { gap: spacing.l },
 });
