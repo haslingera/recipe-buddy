@@ -203,7 +203,15 @@ test('the dish on a photo', () => {
 
 test('photos in a request', () => {
   const photo = 'A'.repeat(200);
-  assert.deepEqual(photosFromBody({ photos: [photo, photo] }), [photo, photo]);
+  assert.deepEqual(photosFromBody({ photos: [photo, photo] }), [{ data: photo, pdf: false }, { data: photo, pdf: false }]);
+  assert.deepEqual(photosFromBody({ photos: [photo, { pdf: photo }] }), [{ data: photo, pdf: false }, { data: photo, pdf: true }], 'a PDF among the photos');
+  assert.equal(photosFromBody({ photos: [{ pdf: 'x' }] }), null, 'a PDF too short to be one');
+  assert.equal(photosFromBody({ photos: [{ pdf: photo.repeat(70_000) }] }), null, 'a PDF over 10 MB');
+  assert.equal(photosFromBody({ photos: Array(5).fill({ pdf: photo }) }), null, 'more than 4 PDFs');
+  const sixMegabytes = 'A'.repeat(8_000_000);
+  assert.equal(photosFromBody({ photos: [{ pdf: sixMegabytes }] })?.length, 1);
+  assert.equal(photosFromBody({ photos: [{ pdf: sixMegabytes }, { pdf: sixMegabytes }] }), null, 'PDFs over 10 MB together');
+  assert.equal(photosFromBody({ photos: [{ image: photo }] }), null);
   assert.equal(photosFromBody({ photos: [] }), null);
   assert.equal(photosFromBody({ photos: Array(16).fill(photo) })?.length, 16, 'a long screenshot comes in pieces');
   assert.equal(photosFromBody({ photos: Array(17).fill(photo) }), null, 'more than 4 photos of 4 pieces');
@@ -1910,4 +1918,20 @@ test('the text import takes only a text of a recipe’s length', async () => {
   assert.equal(textFromBody({ text: 42 }), null);
   assert.equal(textFromBody(null), null);
   assert.equal(textFromBody({ text: 'x'.repeat(30_001) }), null);
+});
+
+const { pagesFromChosen, toPages } = await import('../src/lib/pageFileRules.ts');
+
+test('files for the photo page', () => {
+  const photo = { name: 'page.jpg', type: 'image/jpeg', size: 2_000_000 };
+  const pdf = { name: 'Pancakes.pdf', type: 'application/pdf', size: 500_000 };
+  assert.deepEqual(pagesFromChosen([photo, pdf], 4), { kept: [{ index: 0, pdf: false }, { index: 1, pdf: true }], tooBig: null });
+  assert.deepEqual(pagesFromChosen([{ ...pdf, size: 11 * 1024 * 1024 }, photo], 4), { kept: [{ index: 1, pdf: false }], tooBig: 'one' }, 'a PDF over 10 MB');
+  const six = { ...pdf, size: 6 * 1024 * 1024 };
+  assert.deepEqual(pagesFromChosen([six, six], 4), { kept: [{ index: 0, pdf: true }], tooBig: 'together' }, 'PDFs over 10 MB together');
+  assert.deepEqual(pagesFromChosen([six], 4, 6 * 1024 * 1024), { kept: [], tooBig: 'together' }, 'with the PDFs already on the page');
+  assert.deepEqual(pagesFromChosen([{ name: 'notes.docx', type: 'application/msword' }, photo], 4).kept, [{ index: 1, pdf: false }], 'neither a photo nor a PDF');
+  assert.deepEqual(pagesFromChosen([{ name: 'Scan.PDF', type: '' }], 4).kept, [{ index: 0, pdf: true }], 'a PDF known by its name');
+  assert.equal(pagesFromChosen([photo, photo, pdf], 2).kept.length, 2, 'no more than fit');
+  assert.deepEqual(toPages([{ ...pdf, uri: 'file:///a.pdf' }], 4, 0, (file) => file.uri).pages, [{ uri: 'file:///a.pdf', pdf: { name: 'Pancakes.pdf', size: 500_000 } }]);
 });

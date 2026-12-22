@@ -189,7 +189,7 @@ function stepsWithIngredients(draft: ImportedDraft, ingredients: Ingredient[]): 
 // starts empty, which is fine because nothing was saved yet.
 // `photos` is how many photos a recipe was read from, `text` whether it was read from a pasted or shared text; both
 // missing for a link. `fills` is what the model filled in; `queued` the offline link it came from, taken off the list once saved.
-type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null; photos?: number; text?: boolean; fills?: Fills | null; queued?: string };
+type PendingImport = { recipe: RecipeInput; photo: { uri: string } | null; photos?: number; text?: boolean; pdf?: boolean; fills?: Fills | null; queued?: string };
 let pending: PendingImport | null = null;
 
 export function setPendingImport(value: PendingImport) {

@@ -26,7 +26,9 @@ export default function NewRecipeScreen() {
     ? imported.photos > 1
       ? t('importPhoto.importedMany', { count: imported.photos })
       : t('importPhoto.importedOne')
-    : imported?.text
+    : imported?.pdf
+      ? t('importPhoto.importedPdf')
+      : imported?.text
       ? t('importText.imported')
       : imported
       ? t('importLink.importedFrom', { site: shortSource(imported.recipe.sourceNote) ?? '' })
@@ -63,6 +65,8 @@ export default function NewRecipeScreen() {
             title={imported.photos > 1 ? t('importPhoto.importedMany', { count: imported.photos }) : t('importPhoto.importedOne')}
             text={t('importPhoto.importedHint')}
           />
+        ) : imported?.pdf ? (
+          <Notice icon={FileTextIcon} title={t('importPhoto.importedPdf')} text={t('importText.importedHint')} />
         ) : imported?.text ? (
           <Notice icon={FileTextIcon} title={t('importText.imported')} text={t('importText.importedHint')} />
         ) : imported ? (

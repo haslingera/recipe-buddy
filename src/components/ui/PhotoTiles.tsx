@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 
-import { useImageDrop } from './useFileDrop';
+import { useFileDrop } from './useFileDrop';
 import { withTap } from './haptics';
 import { IconButton } from './IconButton';
-import { PlusIcon, XIcon } from './icons';
+import { FileTextIcon, PlusIcon, XIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { Photo } from './Photo';
 import { fillStyle } from './surface';
@@ -14,10 +14,15 @@ import { Text } from './Text';
 import { useCompact } from './useCompact';
 
 type Props = {
-  /** The photos in order; `key` stays the same while a photo is in the list. */
-  photos: { key: string; source: string | number }[];
+  /**
+   * The photos in order; `key` stays the same while a photo is in the list. A `document` (a PDF) shows as a white tile
+   * with its name and kind instead of a picture, and doesn't open larger.
+   */
+  photos: { key: string; source: string | number; document?: { name: string; kind: string } }[];
   /** What photo number `n` (from 1) is, for screen readers, e.g. "Photo 1". */
   photoLabel: (n: number) => string;
+  /** What document number `n` is, for screen readers, e.g. "PDF 2: Lentil soup". Defaults to `photoLabel`. */
+  documentLabel?: (n: number, name: string) => string;
   /** Accessible name of a photo's remove button, e.g. "Remove photo 1". */
   removeLabel: (n: number) => string;
   /** The add tile's text, e.g. "Add a page". */
@@ -34,13 +39,19 @@ type Props = {
   max: number;
   /** Image files dropped on the tiles (web only). Without it, they take no drops. */
   onDropFiles?: (files: File[]) => void;
+  /** Which dropped files it takes; images by default. */
+  acceptDrop?: (file: File) => boolean;
   /** Shows the tiles as if files were dragged over them (for the component catalog). */
   dragOver?: boolean;
 };
 
+const isImage = (file: File) => file.type.startsWith('image/');
+
 const columns = 3;
 /** From 640px a tile keeps this width instead of a third of the row. */
 const wideTileWidth = 132;
+/** A tile narrower than this (a phone of 320px) shows a PDF without its icon, so its name keeps two lines. */
+const smallestRoomyTile = 100;
 /** Pages and cards are upright, so the tiles are 3:4. */
 const tileRatio = 3 / 4;
 
@@ -48,27 +59,61 @@ const tileRatio = 3 / 4;
  * Photos of a recipe's pages in order, as upright tiles with their number and a remove button, then a tile to add
  * another. A third of the row each on a phone, a fixed size with more room. On the web image files can be dropped on them.
  */
-export function PhotoTiles({ photos, photoLabel, removeLabel, addLabel, onAdd, onView, viewHint, onRemove, max, onDropFiles, dragOver = false }: Props) {
+export function PhotoTiles({
+  photos,
+  photoLabel,
+  documentLabel,
+  removeLabel,
+  addLabel,
+  onAdd,
+  onView,
+  viewHint,
+  onRemove,
+  max,
+  onDropFiles,
+  acceptDrop = isImage,
+  dragOver = false,
+}: Props) {
   const compact = useCompact();
   const [rowWidth, setRowWidth] = useState(0);
   const frame = useRef<ComponentRef<typeof View>>(null);
-  const dragging = useImageDrop(frame, onDropFiles && ((_first, all) => onDropFiles(all))) || dragOver;
+  const dragging = useFileDrop(frame, onDropFiles && ((_first, all) => onDropFiles(all)), acceptDrop) || dragOver;
 
   const width = compact ? (rowWidth - spacing.m * (columns - 1)) / columns : wideTileWidth;
   const size = { width: Math.max(0, width), height: Math.max(0, width) / tileRatio };
   const canAdd = onAdd !== undefined && photos.length < max;
+  // On the narrowest phones a PDF's tile has no room for its icon under the remove button, so it shows its name only
+  const roomy = size.width >= smallestRoomyTile;
 
   return (
     <View ref={frame} style={styles.row} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {photos.map((photo, index) => (
         <View key={photo.key} style={[styles.tile, size]}>
-          <Photo
-            fill
-            source={photo.source}
-            label={photoLabel(index + 1)}
-            onPress={onView && (() => onView(index))}
-            pressHint={viewHint}
-          />
+          {photo.document ? (
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={documentLabel ? documentLabel(index + 1, photo.document.name) : photoLabel(index + 1)}
+              style={styles.document}
+            >
+              {roomy ? <FileTextIcon size={24} color={colors.muted} /> : null}
+              <Text variant="label" numberOfLines={2} style={styles.documentText}>
+                {photo.document.name}
+              </Text>
+              {/* On the number's line, so a name in two lines has its room */}
+              <Text variant="hint" style={styles.documentKind}>
+                {photo.document.kind}
+              </Text>
+            </View>
+          ) : (
+            <Photo
+              fill
+              source={photo.source}
+              label={photoLabel(index + 1)}
+              onPress={onView && (() => onView(index))}
+              pressHint={viewHint}
+            />
+          )}
           <View style={styles.number}>
             <Text variant="label">{index + 1}</Text>
           </View>
@@ -115,6 +160,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   remove: { position: 'absolute', top: spacing.xs, right: spacing.xs },
+  // A PDF: a white page with its icon and name, clear of the remove button above (32 and its inset) and the number below
+  document: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingTop: spacing.xl + spacing.m,
+    paddingBottom: spacing.xl + spacing.s,
+    paddingHorizontal: spacing.s,
+  },
+  documentText: { textAlign: 'center' },
+  // Opposite the number, on its line
+  documentKind: { position: 'absolute', right: spacing.s, bottom: spacing.s, lineHeight: 24 },
   // The same dashed frame as the empty cover photo field
   add: {
     borderStyle: 'dashed',
