@@ -66,7 +66,6 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
         <ListGroup>
           <ListRow
             icon={PlusIcon}
-            iconColor="green"
             title={t('cookbooks.new')}
             onPress={() => {
               onClose();
