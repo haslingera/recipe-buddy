@@ -6,15 +6,18 @@ import { withTap } from './haptics';
 import { StarFilledIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { insetFocusRing } from './focusRing';
-import { fillStyle, useFills } from './surface';
 
 const stars = [1, 2, 3, 4, 5];
 
 const starSize = 24;
-/** The box of a pressable star, which its hover fills. The boxes stand side by side, so two never overlap. */
+/** The box of a pressable star: its room to press. The boxes stand side by side, so two never overlap. */
 const starBox = 34;
 /** Up to 44px to touch above and below; none at the sides, where the next star is. */
 const starHitSlop = { top: 5, bottom: 5 };
+
+// Hovered and pressed, a star itself gets darker; nothing is filled behind it
+const givenColors = { idle: colors.mustard, hovered: colors.mustardHover, pressed: colors.mustardPressed };
+const missingColors = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
 
 type Props = {
   /** 1 to 5, or null when not rated. */
@@ -27,10 +30,8 @@ type Props = {
   starLabel?: (count: number) => string;
 };
 
-/** A rating of five stars: mustard and up to the value, light grey after it, all of them filled. */
+/** A rating of five stars: mustard up to the value, light grey after it, all of them filled. */
 export function StarRating({ value, onChange, label, starLabel }: Props) {
-  const fills = useFills();
-
   // Shown only: small and quiet, the stars given and no grey ones for those missing
   if (!onChange) {
     return (
@@ -45,7 +46,7 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {stars.map((star) => {
-        const on = star <= (value ?? 0);
+        const shades = star <= (value ?? 0) ? givenColors : missingColors;
         return (
           <Pressable
             {...instantPress}
@@ -57,9 +58,9 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
             aria-checked={value === star}
             onPress={withTap(() => onChange(value === star ? null : star))}
             hitSlop={starHitSlop}
-            style={(state) => [styles.star, insetFocusRing, fillStyle(interaction(state), fills)]}
+            style={[styles.star, insetFocusRing]}
           >
-            <StarFilledIcon size={starSize} color={on ? colors.mustard : colors.borderStrong} />
+            {(state) => <StarFilledIcon size={starSize} color={shades[interaction(state) ?? 'idle']} />}
           </Pressable>
         );
       })}
