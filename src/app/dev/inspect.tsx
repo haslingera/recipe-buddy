@@ -293,7 +293,7 @@ function OwnerKnobs({ owner, values, handle }: { owner: string; values: KnobValu
       ) : null}
       {groups.map(({ group, knobs }) => (
         <View key={group ?? '~'} style={styles.lines}>
-          {group ? <Text variant="eyebrow">{t(`knobs.groups.${group}` as never)}</Text> : null}
+          {group ? <Text variant="groupTitle">{t(`knobs.groups.${group}` as never)}</Text> : null}
           {knobs.map((knob) => (
             <KnobLine
               key={knob.key}

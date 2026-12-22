@@ -5,6 +5,7 @@ import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
+import { useOpenCookbook } from '@/components/navigation/openCookbook';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
@@ -36,6 +37,7 @@ export default function RecipeDetailScreen() {
   const { collections, userId } = useCollections();
   const { all: allCookbooks } = useCookbooks();
   const groceries = useGroceries();
+  const openCookbook = useOpenCookbook();
   // Asked in a sheet of the app: the browser's own dialog doesn't always show on iOS Safari
   const actions = useRecipeActions({
     onDeleted: () => {
@@ -163,7 +165,7 @@ export default function RecipeDetailScreen() {
         cookbooks={inCookbooks.map((cookbook) => ({
           id: cookbook.id,
           name: cookbook.name,
-          onPress: () => router.push(`/cookbook/${cookbook.id}`),
+          onPress: () => openCookbook(cookbook.id),
         }))}
         onHoldTag={tagSheet.editable ? tagSheet.open : undefined}
         otherToast={tagSheet.toast}
