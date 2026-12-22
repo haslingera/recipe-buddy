@@ -1542,6 +1542,14 @@ test("the browser extension's hand-off: the address and the page, in the fragmen
   assert.equal(decodeHandoff(encodeHandoff({ url: 'https://example.com/', page: 'x'.repeat(200_001) })), null);
 });
 
+test("the browser extension's job: only two names in the address, and nothing else is taken for one", async () => {
+  const { decodeHandoff, decodeJob, encodeJob } = await import('../src/lib/extensionHandoff.ts');
+  const job = { extension: 'abcdefghijklmnopabcdefghijklmnop', job: '0b7c9c1e-7f0a-4d52-9a55-3f2f1f6f2a10' };
+  assert.deepEqual(decodeJob(encodeJob(job)), job);
+  assert.equal(decodeHandoff(encodeJob(job)), null);
+  for (const hash of ['', '#extension-job=', '#extension-job=short.0b7c9c1e-7f0a-4d52-9a55-3f2f1f6f2a10', `${encodeJob(job)}&x`]) assert.equal(decodeJob(hash), null);
+});
+
 test('a page the browser extension handed over is read instead of fetched', async () => {
   const { importRecipe } = await import('../src/lib/recipeImport/importRecipe.ts');
   const realFetch = globalThis.fetch;

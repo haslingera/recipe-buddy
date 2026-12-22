@@ -389,7 +389,7 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.rows')}>
-        <Specimen name="RecipeRow: every detail, then each alone (photo, time, source, rating, added by) and none">
+        <Specimen name="RecipeRow: every detail, then each alone (photo, time, source, rating, added by, not checked yet) and none">
           <RowList
             items={[
               { key: 'all', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource'), rating: 4 }, photo: sampleDish, addedBy: 'Lena' },
@@ -399,6 +399,7 @@ function Catalog() {
               { key: 'source', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: t('catalog.sampleSource') } },
               { key: 'rating', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null, rating: 3 } },
               { key: 'addedBy', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null }, addedBy: 'Max' },
+              { key: 'unchecked', recipe: { title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') }, photo: sampleDish, unchecked: true },
               { key: 'none', recipe: { title: t('catalog.sampleTitle'), prepTime: null, cookTime: null, sourceNote: null } },
             ]}
             keyOf={(row) => row.key}
@@ -408,6 +409,7 @@ function Catalog() {
                 photo={row.photo}
                 addedBy={row.addedBy}
                 addedByYou={row.addedByYou}
+                unchecked={row.unchecked}
                 onPress={noop}
                 menu={<Menu size="small" tone="muted" label={t('select.rowActions', { title: row.recipe.title })} closeLabel={t('common.close')} actions={[{ label: t('detail.edit'), icon: PencilSimpleIcon, onPress: noop }]} />}
               />
@@ -596,6 +598,10 @@ function Catalog() {
             text={t('send.saveHint')}
             action={<Button size="small" icon={DownloadSimpleIcon} label={t('send.save')} onPress={noop} />}
           />
+        </Specimen>
+        <Specimen name="Notice outcome (how a save in the browser extension's popup turned out)">
+          <Notice outcome="done" title={t('extension.localTitle')} text={<>{t('extension.localText')} <TextLink label={t('extension.localAction')} onPress={noop} /></>} />
+          <Notice outcome="failed" title={t('extension.failedTitle')} text={t('extension.failedText')} />
         </Specimen>
         <Specimen name='Notice children (what RecipeBuddy filled in, with the switch to take it out)'>
           <FillNoticeCatalog />

@@ -34,13 +34,34 @@ export function encodeHandoff(handoff: ExtensionHandoff): string {
   return marker + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/**
+ * A recipe the extension wants saved without the review form ("Save to RecipeBuddy"): it opens `/extension-save#extension-job=<its id>.<job>`
+ * in a tab behind the page. Only these two names are in the address, never the recipe: the app asks the extension for
+ * it, so a website that opens such an address saves nothing.
+ */
+export type ExtensionJob = { extension: string; job: string };
+
+const jobMarker = '#extension-job=';
+
+/** Chrome's ids are 32 letters from a to p, the job a UUID. Null for anything else. */
+export function decodeJob(hash: string): ExtensionJob | null {
+  const match = hash.match(/^#extension-job=([a-p]{32})\.([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/);
+  return match ? { extension: match[1], job: match[2] } : null;
+}
+
+export function encodeJob({ extension, job }: ExtensionJob): string {
+  return `${jobMarker}${extension}.${job}`;
+}
+
 // Read when the app starts, before the router touches the address, and taken off it at once: reloading the page or
 // going back to it never reads the same recipe twice
 let pending: ExtensionHandoff | null = null;
+let pendingJob: ExtensionJob | null = null;
 // Only in a browser: iOS and Android have a `window` without an address
 if (typeof window !== 'undefined' && typeof window.location?.hash === 'string') {
   pending = decodeHandoff(window.location.hash);
-  if (window.location.hash.startsWith(marker)) {
+  pendingJob = decodeJob(window.location.hash);
+  if (window.location.hash.startsWith(marker) || window.location.hash.startsWith(jobMarker)) {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
   }
 }
@@ -56,4 +77,13 @@ export function pendingExtensionHandoff(): ExtensionHandoff | null {
 /** The Add page has started reading it: coming back to the page doesn't start it again. */
 export function finishExtensionHandoff() {
   pending = null;
+}
+
+/** The job the app was opened for, until `finishExtensionJob`; null on iOS and Android. */
+export function pendingExtensionJob(): ExtensionJob | null {
+  return pendingJob;
+}
+
+export function finishExtensionJob() {
+  pendingJob = null;
 }
