@@ -6,10 +6,15 @@ import { withTap } from './haptics';
 import { StarFilledIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { insetFocusRing } from './focusRing';
-import { controlMetrics } from './size';
 import { fillStyle, useFills } from './surface';
 
 const stars = [1, 2, 3, 4, 5];
+
+const starSize = 24;
+/** The box of a pressable star, which its hover fills. The boxes stand side by side, so two never overlap. */
+const starBox = 30;
+/** Up to 44px to touch above and below; none at the sides, where the next star is. */
+const starHitSlop = { top: 7, bottom: 7 };
 
 type Props = {
   /** 1 to 5, or null when not rated. */
@@ -25,7 +30,6 @@ type Props = {
 /** A rating of five stars: mustard and up to the value, light grey after it, all of them filled. */
 export function StarRating({ value, onChange, label, starLabel }: Props) {
   const fills = useFills();
-  const metrics = controlMetrics('small');
 
   // Shown only: small and quiet, the stars given and no grey ones for those missing
   if (!onChange) {
@@ -52,10 +56,10 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
             // React Native Web ignores accessibilityState, so the web says which star is chosen through aria-checked
             aria-checked={value === star}
             onPress={withTap(() => onChange(value === star ? null : star))}
-            hitSlop={metrics.hitSlop}
-            style={(state) => [styles.star, { width: metrics.height, height: metrics.height }, insetFocusRing, fillStyle(interaction(state), fills)]}
+            hitSlop={starHitSlop}
+            style={(state) => [styles.star, insetFocusRing, fillStyle(interaction(state), fills)]}
           >
-            <StarFilledIcon size={24} color={on ? colors.mustard : colors.borderStrong} />
+            <StarFilledIcon size={starSize} color={on ? colors.mustard : colors.borderStrong} />
           </Pressable>
         );
       })}
@@ -65,9 +69,9 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
 
 /** The room around each pressable star, between its box and the star drawn in it: a screen pulls the stars out by it
  * to line them up with the text beside them (the stars only shown have none). */
-StarRating.room = (controlMetrics('small').height - 24) / 2;
+StarRating.room = (starBox - starSize) / 2;
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  star: { alignItems: 'center', justifyContent: 'center', borderRadius: 18 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  star: { width: starBox, height: starBox, alignItems: 'center', justifyContent: 'center', borderRadius: starBox / 2 },
 });
