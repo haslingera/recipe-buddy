@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { withTap } from './haptics';
 import { StarFilledIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { insetFocusRing } from './focusRing';
+import { Text } from './Text';
 
 const stars = [1, 2, 3, 4, 5];
 
@@ -22,7 +23,7 @@ const missingColors = { idle: colors.borderStrong, hovered: colors.borderStrongH
 type Props = {
   /** 1 to 5, or null when not rated. */
   value: number | null;
-  /** Without it the stars are only shown (small, e.g. in a list row). Pressing the current star again clears the rating (null). */
+  /** Without it the rating is only shown, as one star and the number (`MediaRow mediaBadge`). Pressing the current star again clears the rating (null). */
   onChange?: (value: number | null) => void;
   /** Accessible name of the whole rating. */
   label: string;
@@ -30,15 +31,15 @@ type Props = {
   starLabel?: (count: number) => string;
 };
 
-/** A rating of five stars: mustard up to the value, light grey after it, all of them filled. */
+/** A rating of five stars: mustard up to the value, light grey after it, all of them filled. Only shown, it is one star and the number. */
 export function StarRating({ value, onChange, label, starLabel }: Props) {
-  // Shown only: small and quiet, the stars given and no grey ones for those missing
+  // Shown only: one star and the number in a small grey pill, for the corner of a picture
   if (!onChange) {
+    if (!value) return null;
     return (
-      <View style={styles.row} accessibilityRole="image" accessibilityLabel={label}>
-        {stars.filter((star) => star <= (value ?? 0)).map((star) => (
-          <StarFilledIcon key={star} size={12} color={colors.mustard} />
-        ))}
+      <View style={[styles.row, styles.shown]} accessibilityRole="image" accessibilityLabel={label}>
+        <StarFilledIcon size={10} color={colors.mustard} />
+        <Text variant="badge">{value}</Text>
       </View>
     );
   }
@@ -69,10 +70,11 @@ export function StarRating({ value, onChange, label, starLabel }: Props) {
 }
 
 /** The room around each pressable star, between its box and the star drawn in it: a screen pulls the stars out by it
- * to line them up with the text beside them (the stars only shown have none). */
+ * to line them up with the text beside them (a rating only shown has none). */
 StarRating.room = (starBox - starSize) / 2;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  shown: { height: 18, gap: 1, paddingHorizontal: spacing.xs + 2, borderRadius: radius.pill, backgroundColor: colors.frame },
   star: { width: starBox, height: starBox, alignItems: 'center', justifyContent: 'center', borderRadius: starBox / 2 },
 });
