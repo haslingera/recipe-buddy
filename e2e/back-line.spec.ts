@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { collectErrors, writeRecipe, type TestRecipe } from './helpers';
+import { collectErrors, curry, writeRecipe, type TestRecipe } from './helpers';
 
 // Long enough to scroll its title away, at both widths
 const longCurry: TestRecipe = {
@@ -103,6 +103,62 @@ test('a page deeper than a tab starts with the way back, and its name joins the 
     await page.getByRole('button', { name: 'Cookbooks', exact: true }).click();
     await expect(page).toHaveURL(/\/cookbooks$/);
   }
+  expect(errors).toEqual([]);
+});
+
+test('a cookbook opened from a recipe leads back to the cookbooks, not to the recipe', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  const recipe = page.url();
+  // Into two cookbooks, from the recipe's own menu
+  for (const name of ['Weeknight dinners', 'Christmas']) {
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Add to cookbooks' }).click();
+    await page.getByRole('button', { name: 'New cookbook' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('link', { name })).toBeVisible();
+    await page.waitForTimeout(500);
+  }
+  const step = (name: string) => page.getByRole('button', { name, exact: true });
+
+  // Opened afresh, so the Cookbooks tab has never been shown
+  await page.goto(recipe);
+  await page.getByRole('link', { name: 'Weeknight dinners' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  await expect(page.getByRole('heading', { name: 'Weeknight dinners', level: 1 })).toBeVisible();
+  await expect(step('Back to Cookbooks')).toBeVisible();
+  await expect(step('My recipes')).toHaveCount(0);
+  await expect(step(`Back to ${curry.title}`)).toHaveCount(0);
+
+  // From there into the recipe and to its cookbook again: back to the page already open, not a second one
+  await page.getByRole('link', { name: curry.title }).click();
+  await expect(step('Back to Weeknight dinners')).toBeVisible();
+  await page.getByRole('link', { name: 'Weeknight dinners' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  await expect(step('Back to Cookbooks')).toBeVisible();
+  await expect(step('Weeknight dinners')).toHaveCount(0);
+
+  // And to its other cookbook: beside the first, not under it
+  await page.getByRole('link', { name: curry.title }).click();
+  await page.getByRole('link', { name: 'Christmas' }).click();
+  await expect(page.getByRole('heading', { name: 'Christmas', level: 1 })).toBeVisible();
+  await expect(step('Back to Cookbooks')).toBeVisible();
+  await expect(step('Weeknight dinners')).toHaveCount(0);
+
+  // The recipe stayed open in the Recipes tab
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(page).toHaveURL(recipe);
+  await expect(step('Back to My recipes')).toBeVisible();
+
+  // The browser's own back is still where one was before
+  await page.getByRole('link', { name: 'Weeknight dinners' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  await page.goBack();
+  await expect(page).toHaveURL(recipe);
+  await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
