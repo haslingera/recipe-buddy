@@ -25,6 +25,26 @@ test('search finds recipes by title and ingredient, and says when nothing matche
   expect(errors).toEqual([]);
 });
 
+test('a row says its rating on the picture, its time written out, and that it has no details yet', async ({ page }) => {
+  await writeRecipe(page);
+  await page.goto('/');
+  await expect(page.getByText('No details yet')).toBeVisible();
+  await expect(page.getByRole('img', { name: /of 5 stars/ })).toHaveCount(0);
+
+  await page.getByText(curry.title).click();
+  await page.getByRole('radio', { name: '4 of 5 stars' }).click();
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await page.goto(page.url().replace('/recipe/', '/recipe/edit/'));
+  await page.getByRole('textbox', { name: /Cook/ }).fill('65');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page).toHaveURL(/\/recipe\/(?!edit)/);
+
+  await page.goto('/');
+  await expect(page.getByText('1 hour 5 minutes')).toBeVisible();
+  await expect(page.getByRole('img', { name: /4 of 5 stars/ })).toHaveText('4');
+  await expect(page.getByText('No details yet')).toHaveCount(0);
+});
+
 test('with no recipes yet, the empty state has no button of its own: the page\'s add button adds the first one', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');

@@ -1,5 +1,7 @@
 import { localeFor, type Language } from '@/i18n';
 
+export { formatMinutesLong } from './writtenTime';
+
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** Parses "2", "1,5", "1.5", "1/2" or "1 1/2". Empty or unreadable input gives null. */

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, CheckRow, Sheet, Text, TextField } from '@/components/ui';
 import { MagnifierIcon, PlusIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { formatMinutes, totalTime } from '@/lib/format';
+import { formatMinutesLong, totalTime } from '@/lib/format';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { shortSource } from '@/lib/source';
 import { labelGap, spacing } from '@/theme';
@@ -63,7 +63,7 @@ export function AddRecipesSheet({ recipes, onAdd, onNew, onClose }: Props) {
             <CheckRow
               key={recipe.id}
               label={recipe.title}
-              hint={[time !== null ? formatMinutes(time, t) : null, shortSource(recipe.sourceNote)].filter(Boolean).join(' · ') || undefined}
+              hint={[time !== null ? formatMinutesLong(time, t) : null, shortSource(recipe.sourceNote)].filter(Boolean).join(' · ') || undefined}
               checked={ticked.includes(recipe.id)}
               done={false}
               onChange={(on) => setTicked((list) => (on ? [...list, recipe.id] : list.filter((id) => id !== recipe.id)))}
