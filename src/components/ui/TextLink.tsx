@@ -19,8 +19,10 @@ type Props = {
 };
 
 /**
- * An action written into a line of text, e.g. "olive oil, onion · Change ingredients": accent and a little bolder than
- * the text around it, no frame. Put it inside a `Text`, whose size it takes.
+ * An action written into a line of text, e.g. "olive oil, onion · Change ingredients": accent, a little bolder than
+ * the text around it and underlined, no frame. The line is what marks it: the accent is nearly as dark as the grey text
+ * around it, and bold text isn't always a link. Put it inside a `Text`, whose size it takes. A `standalone` one has no
+ * line: its room and its fill show it can be pressed.
  */
 export function TextLink({
   label,
@@ -59,7 +61,7 @@ export function TextLink({
         haptics.tap();
         onPress();
       }}
-      style={styles.text}
+      style={[styles.text, styles.inline]}
     >
       {label}
     </NativeText>
@@ -68,6 +70,8 @@ export function TextLink({
 
 const styles = StyleSheet.create({
   text: { color: colors.accent, fontFamily: fonts.bodySemiBold },
+  // In the text's own color: Android takes no other color for the line
+  inline: { textDecorationLine: "underline" },
   standalone: {
     minHeight: 44,
     justifyContent: "center",
