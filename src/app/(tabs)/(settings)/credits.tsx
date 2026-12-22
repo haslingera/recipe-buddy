@@ -5,20 +5,20 @@ import { usePageTrail } from '@/components/navigation/pageTrail';
 import { useLanguage } from '@/i18n';
 import { spacing } from '@/theme';
 
-const ccBy = 'https://creativecommons.org/licenses/by/4.0/';
+const gravityLicense = 'https://github.com/gravity-ui/icons/blob/main/LICENSE';
 const ofl = 'https://openfontlicense.org';
 const usda = 'https://fdc.nal.usda.gov';
 
 /**
- * What the app is made with, a section per kind, each row opening its license. The icons' license (CC BY 4.0) asks for
- * the credit, the link and the note that the lines were changed: never remove them.
+ * What the app is made with, a section per kind, each row opening its license. The icons' license (MIT) asks
+ * for its copyright and text to be kept with them: never remove the row or its link.
  */
 export default function CreditsScreen() {
   const { t } = useLanguage();
   // The way back, on the line at the page's top
   const trail = usePageTrail(t('credits.title'));
   const sections = [
-    { title: t('credits.icons'), items: [{ name: t('credits.solar'), license: t('credits.solarLicense'), url: ccBy }] },
+    { title: t('credits.icons'), items: [{ name: t('credits.gravity'), license: t('credits.gravityLicense'), url: gravityLicense }] },
     {
       title: t('credits.fonts'),
       items: [

@@ -29,7 +29,7 @@ export function DrawnCheck({ size, color, progress }: Props) {
     return () => progress.removeListener(id);
   }, [progress]);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox={checkLine.viewBox} fill="none">
       <Path
         ref={shape as never}
         d={checkLine.d}
