@@ -122,6 +122,41 @@ test('on a phone the tabs and the search move as one piece', async ({ page }, in
   expect(new Set(rooms.map(({ room }) => room)).size).toBe(1);
 });
 
+test('on a phone the tabs slide out of the window and back without fading', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  await writeRecipe(page, long);
+  await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
+  const seen = await page.evaluate(() => {
+    const root = document.documentElement;
+    const tab = document.querySelector('[role="tab"]')!;
+    const measured: { opacity: number; top: number }[] = [];
+    const measure = () => {
+      let opacity = 1;
+      for (let at: Element | null = tab; at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+      measured.push({ opacity, top: tab.getBoundingClientRect().top });
+    };
+    root.removeAttribute('data-tabs-still');
+    for (const away of [true, false]) {
+      root.toggleAttribute('data-tabs-away', away);
+      const moves = document.getAnimations().filter((move) => (move.effect as KeyframeEffect).target?.matches('[data-tabs-move]'));
+      for (const at of [100, 200, 300]) {
+        moves.forEach((move) => {
+          move.pause();
+          move.currentTime = at;
+        });
+        measure();
+      }
+      moves.forEach((move) => move.finish());
+      measure();
+    }
+    return measured;
+  });
+  expect(seen.every(({ opacity }) => opacity === 1)).toBe(true);
+  // Away they are below the window's edge, and then back in their place
+  expect(seen[3].top).toBeGreaterThanOrEqual(844);
+  expect(seen[7].top).toBe(844 - 14 - 46);
+});
+
 test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   const errors = collectErrors(page);

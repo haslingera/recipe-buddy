@@ -62,7 +62,7 @@ type Props = {
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;
-  /** Floating only: whether the current page has the bar. Without, the bar and its add button slide down and fade out. */
+  /** Floating only: whether the current page has the bar. Without, the bar and its add button slide down out of the window. */
   visible?: boolean;
   /**
    * While several things are selected on the page: what can be done with them, in place of the tabs (and the add
@@ -82,12 +82,12 @@ const badgeSize = 16;
 const badgeTop = -7;
 const badgeStart = icon - 8;
 const badgeGap = 2;
-// How far the bar sinks when a page has none (its band only fades)
-const sink = 96;
 // The band's view: tall enough for what can float over the tabs, moved down to where its edge should be
 const bandHeight = 480;
 // From the dock's bottom edge (the tabs') to the bottom of what floats over them
 const rowBottom = floating.barHeight + floating.gap;
+// How far over the dock's bottom edge it reaches with the add button and the chips over the tabs, and the band's fade on top
+const dockReach = rowBottom + controlHeight + floating.gap + floating.chipHeight + floating.fade;
 
 /**
  * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on a solid band in the page's
@@ -97,7 +97,7 @@ const rowBottom = floating.barHeight + floating.gap;
  *
  * What floats over the tabs sits `floating.gap` above them, the band reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
- * (adding a recipe) has them slide down and fade out. A page without an add button (Settings) has the button slide out
+ * (adding a recipe) has them slide down out of the window, never fading. A page without an add button (Settings) has the button slide out
  * of sight off the right edge. With `hideOnScroll` the tabs step away on a phone while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({
@@ -152,7 +152,7 @@ export function TabBar({
 
   const shown = useToggleValue(visible, motion.base, visible, true, still);
   // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
-  // bottom without one it slides away. It stays mounted, so coming back is only a slide and fade, not
+  // bottom without one it slides away. It stays mounted, so coming back is only a slide, not
   // a new bar built while the keyboard goes down
   const keyboardUp = useKeyboardShown();
   const instantAside = aside && keyboardUp;
@@ -194,6 +194,8 @@ export function TabBar({
   // As the tabs step away it drops with what floats over them. With nothing there it goes with the tabs: a drop alone left
   // its fade over the page at the window's bottom
   const bandMove = highest > 0 ? 'drop' : 'sink';
+  // Nothing fades, so the tabs go all the way out, over the safe area too, and with their band its fade as well
+  const further = layout.bottom - floating.bottom + (highest > 0 || dockRoom > 0 ? 0 : floating.fade);
   // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them
   const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
@@ -219,22 +221,25 @@ export function TabBar({
   if (!placed) return bar;
 
   const barLayer = (
-    <TabsAwayView moves="sink" style={[styles.barLayer, compact && actions && styles.barLayerStretch]}>
+    <TabsAwayView moves="sink" further={further} style={[styles.barLayer, compact && actions && styles.barLayerStretch]}>
       {bar}
     </TabsAwayView>
   );
 
+  // A page without the bar: it all slides out of the window as one piece, the band with it. Always as far, whatever floats
+  // over the tabs, so nothing jumps when that changes on the way
+  const leaving = shown.interpolate({ inputRange: [0, 1], outputRange: [layout.bottom + dockReach, 0] });
+
   return (
     <>
-      {/* The band: moved down so its edge is at `reach` (natively), and faded with the bar (natively too). As the tabs step
-          away it drops with what floats over them, or sinks out of sight with them when nothing does (`bandMove`). Keyed, as
-          a native view keeps the opacity it was last animated to when the move that set it is taken off */}
-      <TabsAwayView key={bandMove} moves={bandMove} pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* The band: moved down so its edge is at `reach` (natively), and slid out with the bar (natively too). As the tabs step
+          away it drops with what floats over them, or sinks out of the window with them when nothing does (`bandMove`) */}
+      <TabsAwayView moves={bandMove} further={further} pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
           style={[
             styles.band,
-            { opacity: Animated.multiply(shown, ownBand), transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }] },
+            { opacity: ownBand, transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }, { translateY: leaving }] },
             gone && styles.hidden,
           ]}
         >
@@ -247,17 +252,7 @@ export function TabBar({
           styles.dock,
           { bottom: layout.bottom },
           compact ? { left: layout.left, right: layout.right } : styles.dockWide,
-          {
-            opacity: shown,
-            transform: [
-              {
-                translateY: shown.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [sink, 0],
-                }),
-              },
-            ],
-          },
+          { transform: [{ translateY: leaving }] },
           gone && styles.hidden,
         ]}
       >

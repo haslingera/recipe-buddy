@@ -216,20 +216,19 @@ textarea[data-list-line="true"]:hover {
   border-style: solid !important;
   box-shadow: 0 0 0 4px ${colors.filled}33;
 }
-/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform and opacity alone, each on a
+/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform alone, each on a
    layer of its own, so the browser plays them beside the page's scripts */
 [data-tabs-move] {
-  will-change: transform, opacity;
-  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')}), opacity ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
+  will-change: transform;
+  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
 }
 [data-tabs-still] [data-tabs-move] {
   transition: none;
 }
 [data-tabs-away] [data-tabs-move] {
-  transform: translateY(${tabsAwayDrop}px);
+  transform: translateY(calc(${tabsAwayDrop}px + var(--tabs-further, 0px)));
 }
 [data-tabs-away] [data-tabs-move="sink"] {
-  opacity: 0;
   pointer-events: none !important;
 }
 /* What breathes for as long as it is there (Breathing.web.tsx): opacity alone, played by the browser */
