@@ -2,6 +2,7 @@
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
 export { Appear, MotionUnseen, StillLayout, motionOverride, useLayoutReduceMotion, useReduceMotion } from './Appear';
+export { AnswerDock } from './AnswerDock';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BackLine, type BackStep } from './BackLine';
 export { BarTitle, BarTitleButton } from './BarTitle';
@@ -64,6 +65,7 @@ export { PhotoViewer, type ViewerPhoto } from './PhotoViewer';
 export { Keycap } from './Keycap';
 export { Presence, quickRoomTime, roomCurve, roomTime, type PresenceItem } from './Presence';
 export { ProgressBar } from './ProgressBar';
+export { QuestionCard, type CardSide, type QuestionCardRef } from './QuestionCard';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
 export { ShrinkingTitle, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
@@ -76,7 +78,7 @@ export { Sheet, SheetPresence } from './Sheet';
 export { SideNavLayout, sideNavFrom } from './SideNavLayout';
 export { Splitter } from './Splitter';
 export { SideNav, filterGroup, matchesQuery, type SideNavGroup, type SideNavItem } from './SideNav';
-export { type ControlSize } from './size';
+export { controlMetrics, type ControlSize } from './size';
 export { StarRating } from './StarRating';
 export { SuggestionCard, suggestionCardHeight, type SuggestionCardRow } from './SuggestionCard';
 export { SwipeAway } from './SwipeAway';

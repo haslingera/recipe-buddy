@@ -41,7 +41,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |
 | Translations | `docs/features/translations.md` |
 | Notes and rating | `docs/features/notes-and-rating.md` |
-| Search, filters and tags | `docs/features/search-and-tags.md` |
+| Search, filters and tags, tidying up tags | `docs/features/search-and-tags.md` |
 | Sharing the ingredients, unit view | `docs/features/share-ingredients-and-units.md` |
 | Sets of recipes (collections) | `docs/features/collections.md` |
 | Cookbooks | `docs/features/cookbooks.md` |

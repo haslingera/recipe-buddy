@@ -192,6 +192,17 @@ const fillers: Record<Language, [string, string, number][]> = {
   ],
 };
 
+/**
+ * The tags of one of the many recipes: its own, and the clutter imports used to leave, so "Tidy up" on the Tags page
+ * has something to do: tags that fit almost anything, and two words for the same thing.
+ */
+function fillerTags(tag: string, minutes: number, index: number, language: Language) {
+  const de = language === 'de';
+  const own = tag === (de ? 'suppe' : 'soup') && index % 2 ? (de ? 'suppen' : 'soups') : tag;
+  const savoury = !['backen', 'baking', 'frühstück', 'breakfast'].includes(tag);
+  return [own, ...(savoury ? [de ? 'abendessen' : 'dinner'] : []), ...(minutes <= 30 ? [de ? 'einfach' : 'easy'] : [])];
+}
+
 const cookbookNames: Record<Language, { weeknight: [string, string]; empty: [string, string]; more: string[] }> = {
   de: {
     weeknight: ['Unter der Woche', 'Schnell, satt, wenig Abwasch'],
@@ -236,7 +247,7 @@ export async function ensureFixtures(repository: RecipeRepository, data: AtlasDa
     for (const [index, [title, tag, minutes]] of fillers[language].entries()) {
       const imagePath = index % 3 === 0 ? await repository.savePhoto(await samplePhoto()) : null;
       recipes[`filler${index}`] = await repository.create(
-        input({ title, tags: [tag], prepTime: Math.round(minutes / 3), cookTime: minutes - Math.round(minutes / 3), imagePath, rating: index % 5 === 0 ? 5 : null }),
+        input({ title, tags: fillerTags(tag, minutes, index, language), prepTime: Math.round(minutes / 3), cookTime: minutes - Math.round(minutes / 3), imagePath, rating: index % 5 === 0 ? 5 : null }),
         null,
       );
     }

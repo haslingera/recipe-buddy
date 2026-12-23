@@ -33,6 +33,8 @@ type Options = {
 export type TagSheetState = {
   /** The tags with their counts, held still while a change is written; null while loading. */
   tags: TagCount[] | null;
+  /** How many recipes the tags are of; null while loading. */
+  recipeCount: number | null;
   /** False in a set the person may only view: no tag opens a sheet. */
   editable: boolean;
   /** The tag that just took the place of another (a rename, or its undo), for a list that shows it without arriving. */
@@ -102,6 +104,7 @@ export function useTagSheet({ kept = false, of, onRenamed, onUndone, knobs, knob
 
   return {
     tags,
+    recipeCount: recipes?.length ?? null,
     editable,
     jump,
     open: (tag) => {

@@ -57,7 +57,8 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
 - "description" is one or two short sentences that say what the dish is. Keep the source's own when it does that;
   shorten a longer one to its point, and replace one that doesn't describe this dish.
 - "tags": up to 3 short tags in the recipe's language, lower case, that say what kind of dish it is ("vegetarian",
-  "dessert", "pasta"). Prefer these, when they fit: KNOWN_TAGS.
+  "dessert", "pasta"). Prefer these, when they fit: KNOWN_TAGS. Never one that fits almost any dish and so helps to find
+  none ("dinner", "lunch", "main course", "easy", "abendessen", "hauptgericht", "einfach"), unless it is among those.
 - Filling in: never invent a recipe. Only where the source leaves something out that follows from what it does say, fill
   it in and say so in "filled" (true, or the numbers of the ingredients):
   - "description" when there is none (true in "filled"; a shortened or replaced one is not filled in).
