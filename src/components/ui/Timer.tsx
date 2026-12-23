@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Easing, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, floating, fonts, motion, radius, shadow, spacing } from '@/theme';
+import { colors, floating, fonts, motion, radius, spacing } from '@/theme';
 
 
 import { useReduceMotion } from './Appear';
+import { fadingShadow } from './fadingShadow';
 import { Breathing } from './Breathing';
 import { Button } from './Button';
 import { haptics } from './haptics';
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
     paddingEnd: spacing.m,
     borderRadius: radius.pill,
     backgroundColor: colors.text,
-    ...shadow.chip,
+    ...fadingShadow.chip,
   },
   chipDoneActive: { backgroundColor: colors.accentHover },
   chipPressed: { transform: [{ scale: 0.96 }] },

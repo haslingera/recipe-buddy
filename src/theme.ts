@@ -334,20 +334,16 @@ export const shadow = {
 } satisfies Record<string, ViewStyle>;
 
 /**
- * `shadow.raised` for a card that fades on Android: drawn only around it, never under it as an elevation's shadow is,
- * which shows through as a grey frame while the card is half transparent.
+ * One of the shadows for what fades on Android: drawn only around it, never under it as an elevation's shadow is, which
+ * shows through as a grey frame while the view is half transparent.
  */
-export const raisedAround: ViewStyle = {
-  boxShadow: [
-    {
-      offsetX: shadow.raised.shadowOffset.width,
-      offsetY: shadow.raised.shadowOffset.height,
-      blurRadius: shadow.raised.shadowRadius,
-      // The shadow's opacity (0.18) as the color's alpha
-      color: `${colors.text}2E`,
-    },
-  ],
-};
+export function shadowAround({ shadowOffset, shadowRadius, shadowOpacity }: (typeof shadow)[keyof typeof shadow]): ViewStyle {
+  // The shadow's opacity as the color's alpha, two hex digits
+  const alpha = Math.round(shadowOpacity * 255).toString(16).padStart(2, '0');
+  return {
+    boxShadow: [{ offsetX: shadowOffset.width, offsetY: shadowOffset.height, blurRadius: shadowRadius, color: `${colors.text}${alpha}` }],
+  };
+}
 
 /** Opacity of disabled controls. */
 export const disabledOpacity = 0.5;

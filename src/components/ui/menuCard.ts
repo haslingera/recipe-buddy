@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
 
-import { colors, radius, raisedAround, shadow } from '@/theme';
+import { colors, radius, shadow, shadowAround } from '@/theme';
 
 /** The room between the card's edge and its rows. */
 export const menuInset = 5;
@@ -44,7 +44,7 @@ export const menuCard = StyleSheet.create({
     borderColor: colors.border,
     // The card fades, and Android draws an elevation's shadow under the whole card, where it shows through as a grey frame
     // while the card is half transparent; this one is only drawn around it
-    ...(Platform.OS === 'android' ? raisedAround : shadow.raised),
+    ...(Platform.OS === 'android' ? shadowAround(shadow.raised) : shadow.raised),
   },
   // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds
   clip: { borderRadius: radius.medium, overflow: 'hidden' },

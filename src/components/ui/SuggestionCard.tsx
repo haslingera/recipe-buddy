@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
-import { colors, fonts, motion, radius, shadow, spacing } from "@/theme";
+import { colors, fonts, motion, radius, spacing } from "@/theme";
 
 import { Appear } from "./Appear";
+import { fadingShadow } from "./fadingShadow";
 import { Text } from "./Text";
 
 export type SuggestionCardRow = {
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.medium,
     padding,
-    ...shadow.raised,
+    ...fadingShadow.raised,
   },
   // A rounded row inside the card's corners: the card's 20 less its 5 of padding
   row: {
