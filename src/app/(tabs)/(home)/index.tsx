@@ -210,9 +210,8 @@ export default function RecipeListScreen() {
   const filterButton = { label: filtering ? t('filters.change') : t('filters.open'), on: filtering, onPress: () => setFiltersOpen(true) };
 
   const load = useCallback(() => {
-    // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
-    // the ones shown are kept then, so the whole list isn't rendered again for nothing
-    repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next)));
+    // The same list again when nothing changed, so coming back to the page renders nothing
+    repository.list().then(setStored);
   }, [repository]);
 
   useFocusEffect(load);

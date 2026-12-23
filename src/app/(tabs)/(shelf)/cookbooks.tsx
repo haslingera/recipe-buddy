@@ -81,7 +81,11 @@ export default function CookbooksScreen() {
   const inside = useMemo(() => {
     const result = new Map<string, Recipe[]>();
     for (const recipe of recipes) {
-      for (const id of recipe.cookbookIds) result.set(id, [...(result.get(id) ?? []), recipe]);
+      for (const id of recipe.cookbookIds) {
+        const others = result.get(id);
+        if (others) others.push(recipe);
+        else result.set(id, [recipe]);
+      }
     }
     return result;
   }, [recipes]);

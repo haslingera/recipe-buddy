@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
-import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
+import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { followScroll, type TabsScroll } from '@/lib/tabsAway';

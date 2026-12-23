@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { controlHeight, spacing } from '@/theme';
 
@@ -8,6 +7,7 @@ import { DockedLine, paperEnd } from './DockedLine';
 import { useKeyboardShown } from './floating';
 import { IconButton } from './IconButton';
 import { FilterIcon, XIcon } from './icons';
+import { KeyboardEvents } from './keyboard';
 import { ListLine, type ListLineRef } from './ListLine';
 import { controlMetrics } from './size';
 

@@ -6,7 +6,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import { KeyboardEvents } from "react-native-keyboard-controller";
+import { KeyboardEvents } from "@/components/ui/keyboard";
 
 import {
   Button,
