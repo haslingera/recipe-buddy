@@ -369,6 +369,9 @@ const jumpTime = 400;
 // From 640px the chips keep to the line's width without scrolling (a mouse can't see a row scroll): the first few, whole
 const wideChips = 3;
 
+/** The room the paper keeps after the words. */
+export const paperEnd = 18;
+
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
@@ -392,7 +395,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     paddingStart: 14,
-    paddingEnd: 18,
+    paddingEnd: paperEnd,
     ...shadow.floatingBar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },

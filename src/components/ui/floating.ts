@@ -526,8 +526,8 @@ export function useRowToast(): RowToast | null {
   );
 }
 
-// A sheet up from the bottom (on a phone): the tab bar and the add button slide away as it rises and come back as it
-// sinks, as if the two changed places
+// The sheets up from the bottom (on a phone). The tab bar and what floats over it stay where they are under the
+// backdrop (they used to slide away, which only added movement); the keyboard is asked about again once the last has gone
 
 let sheets = 0;
 const sheetListeners = new Set<() => void>();
@@ -539,7 +539,7 @@ function subscribeSheets(listener: () => void) {
   };
 }
 
-/** While the calling component is mounted (and `active`), the floating controls slide away. */
+/** While the calling component is mounted (and `active`), a sheet from the bottom is up. */
 export function useSheetUp(active = true) {
   useEffect(() => {
     if (!active) return;
@@ -550,15 +550,6 @@ export function useSheetUp(active = true) {
       sheetListeners.forEach((listener) => listener());
     };
   }, [active]);
-}
-
-/** Whether a sheet from the bottom is up. */
-export function useSheetIsUp(): boolean {
-  return useSyncExternalStore(
-    subscribeSheets,
-    () => sheets > 0,
-    () => false,
-  );
 }
 
 /** An action of the bar while several things are selected (see `useRegisterBarActions`). */

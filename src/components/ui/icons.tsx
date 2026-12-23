@@ -25,6 +25,11 @@ function icon(shapes: ReactNode, box = 16): Icon {
   };
 }
 
+/** Gravity "bars-descending-align-center": the filters (the sliders stand for Settings). */
+export const FilterIcon = icon(
+  <Path fill="currentColor" fillRule="evenodd" d="M1 3.25a.75.75 0 0 1 .75-.75h12.5a.75.75 0 0 1 0 1.5H1.75A.75.75 0 0 1 1 3.25M3 8a.75.75 0 0 1 .75-.75h8.5a.75.75 0 0 1 0 1.5h-8.5A.75.75 0 0 1 3 8m3.75 4a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5z" clipRule="evenodd" />,
+);
+
 /** Gravity "arrow-left". */
 export const ArrowLeftIcon = icon(
   <Path fill="currentColor" fillRule="evenodd" d="M14.75 8a.75.75 0 0 1-.75.75H3.81l2.72 2.72a.75.75 0 1 1-1.06 1.06l-4-4a.75.75 0 0 1 0-1.06l4-4a.75.75 0 0 1 1.06 1.06L3.81 7.25H14a.75.75 0 0 1 .75.75" clipRule="evenodd" />,
