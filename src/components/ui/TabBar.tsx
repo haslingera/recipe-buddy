@@ -10,7 +10,6 @@ import {
   useFloatingAddState,
   useRowToast,
   useFloatingAside,
-  useSheetIsUp,
   setTabsHiding,
   showTabs,
   useScreenReader,
@@ -109,12 +108,10 @@ export function TabBar({
   actions,
   above,
 }: Props) {
-  // A sheet up from the bottom takes its place: it slides away as the sheet rises and back as it sinks
-  const sheetUp = useSheetIsUp();
   const layout = useFloatingLayout();
-  // The keyboard or a docked `Composer` takes its place: it goes at once, and comes back the way it does after a sheet
+  // The keyboard or a docked `Composer` takes its place: it goes at once, and slides back
   const aside = useFloatingAside() && placement === 'floating';
-  const visible = onPage && !sheetUp && !aside;
+  const visible = onPage && !aside;
   // A toast takes the add button's row on a phone; the button slides out for it and comes back after. Every toast on a
   // phone is as wide as the row
   const rowToast = useRowToast();
@@ -151,7 +148,7 @@ export function TabBar({
 
   const shown = useToggleValue(visible, motion.base, visible, true, still);
   // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
-  // bottom without one it slides away like for a sheet. It stays mounted, so coming back is only a slide and fade, not
+  // bottom without one it slides away. It stays mounted, so coming back is only a slide and fade, not
   // a new bar built while the keyboard goes down
   const keyboardUp = useKeyboardShown();
   const instantAside = aside && keyboardUp;

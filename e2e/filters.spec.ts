@@ -117,6 +117,29 @@ test('the cross after the sentence clears the filters at once', async ({ page })
   expect(errors).toEqual([]);
 });
 
+test('the tabs stay where they are as a sheet comes and goes', async ({ page }) => {
+  // Every place and opacity the tabs are drawn at, frame by frame
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as unknown as { tabsSeen: Set<string> }).tabsSeen = seen;
+    const look = () => {
+      const bar = document.querySelector('[role="tablist"]');
+      let opacity = 1;
+      for (let at: Element | null = bar; at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity);
+      seen.add(bar ? `${Math.round(bar.getBoundingClientRect().top)} ${opacity}` : 'none');
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await button(page, openButton).click();
+  await expect(filters(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Escape');
+  await expect(filters(page)).toBeHidden();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as unknown as { tabsSeen: Set<string> }).tabsSeen.size)).toBe(1);
+});
+
 test('a sheet is dragged down with the mouse without selecting its text', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'only a sheet from the bottom is dragged');
   const errors = collectErrors(page);

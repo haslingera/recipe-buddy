@@ -57,8 +57,6 @@ const slack = 6;
 /** How far under the top of the window a tall sheet starts on a phone, and how high a tall card is. */
 const tallGap = 52;
 const tallCard = 0.88;
-/** How long a sheet from the bottom waits for the tab bar to start going. */
-const sheetAfterBar = 80;
 /** In case the system never says the sheet's window is up, it comes in anyway. */
 const windowPatience = 600;
 
@@ -175,30 +173,25 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
   const [dim] = useState(() => new Animated.Value(0));
   // A sheet from the bottom has a handle at its top, and swiping it down closes the sheet
   const swipe = useSwipeDown(onClose);
-  // The tab bar slides away first and comes back as the sheet goes, as if they changed places
+  // The tab bar stays where it is, under the backdrop; it only asks about the keyboard again once the sheet has gone
   useSheetUp(sheet && !leaving);
 
   // Its window is up and has been drawn once: only now does it start to move
   const [ready, setReady] = useState(false);
   const start = useRef<() => void>(() => {});
   useEffect(() => {
-    const mounted = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
     const go = () => setReady(true);
+    const timer = setTimeout(go, windowPatience);
     start.current = () => {
       // Two frames: the first draws it where it starts from
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           clearTimeout(timer);
-          // Coming up from the bottom, it lets the tab bar leave first
-          const wait = (sheet ? sheetAfterBar : 0) - (Date.now() - mounted);
-          if (wait > 0) timer = setTimeout(go, wait);
-          else go();
+          go();
         });
       });
     };
-    timer = setTimeout(go, windowPatience);
     // A browser has no window to wait for (and says `onShow` before this runs)
     if (Platform.OS === 'web') start.current();
     return () => {
@@ -206,7 +199,6 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
       clearTimeout(timer);
     };
     // Once, as it comes up
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // What waits for it to be in: a field that takes the focus
