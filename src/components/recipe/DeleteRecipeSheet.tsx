@@ -39,7 +39,7 @@ export function DeleteRecipeSheet({ title, count = 1, onDelete, onClose }: Props
       </View>
       <View style={styles.actions}>
         <Button label={several ? t('select.deleteRecipesAction', { count }) : t('detail.deleteConfirmAction')} onPress={remove} destructive />
-        <Button variant="text" label={t('common.cancel')} onPress={onClose} />
+        <Button variant="text" wide label={t('common.cancel')} onPress={onClose} />
       </View>
     </Sheet>
   );
