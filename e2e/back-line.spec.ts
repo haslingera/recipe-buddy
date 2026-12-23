@@ -227,7 +227,7 @@ test('the title and the sheet stay where they are between a tab and a page in it
   await page.getByRole('textbox', { name: 'Name' }).fill('Soups');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/\/cookbook\//);
-  const expected = phone ? { title: 44, sheet: 96 } : { title: 54, sheet: 112 };
+  const expected = phone ? { title: 48, sheet: 104 } : { title: 60, sheet: 124 };
   await expect.poll(() => heights(page, 'Soups')).toEqual(expected);
 
   // The way back has an arrow only on a phone; without it its words start on the title's edge

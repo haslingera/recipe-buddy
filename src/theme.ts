@@ -219,12 +219,12 @@ export const controlHeight = 48;
  */
 export const backLine = {
   /**
-   * Its row, as tall as a step can be pressed, in the middle of the bar (the tab pages', 52 / 64), so a step's
+   * Its row, as tall as a step can be pressed, in the middle of the bar (the tab pages', 60 / 76), so a step's
    * pressed fill has as much room above as below: on a phone this far down…
    */
-  top: 4,
+  top: 8,
   /** …and from 640px. */
-  wideTop: 10,
+  wideTop: 16,
   row: 44,
   /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
   trailFrom: 900,
@@ -247,9 +247,9 @@ export const backLine = {
  */
 export const shrinkingTitle = {
   /** The bar it shrinks into, under the status bar: on a phone… */
-  bar: 52,
+  bar: 60,
   /** …and from 640px. */
-  wideBar: 64,
+  wideBar: 76,
   /** Its size in that bar, the same as every other page's bar title. */
   smallTitle: 20,
 };
@@ -257,11 +257,11 @@ export const shrinkingTitle = {
 /**
  * Where a page's large title is at rest, on a tab and under a back-to line alike: its line box starts `top` under the
  * status bar and has `under` between it and the sheet's edge. Seen from the letters, the room above the back-to line
- * and the room under the title are equal (21 on a phone, 27 from 640px), and the two are a little closer together
- * (20, 24). `underHint` is the same room under a description, whose letters are smaller.
+ * and the room under the title are equal (25 on a phone, 33 from 640px), and the two are closer together
+ * (20, 25). `underHint` is the same room under a description, whose letters are smaller.
  */
 export function titlePlace(width: number) {
-  return width < compactBelow ? { top: 44, under: 12, underHint: 15 } : { top: 54, under: 18, underHint: 21 };
+  return width < compactBelow ? { top: 48, under: 16, underHint: 19 } : { top: 60, under: 24, underHint: 27 };
 }
 
 export const radius = {
