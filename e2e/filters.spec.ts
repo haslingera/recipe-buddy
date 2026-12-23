@@ -37,9 +37,12 @@ test('recipes are filtered by stars, an ingredient and a tag, the sentence says 
   // Three stars or more: only the pasta is rated
   await page.getByRole('radio', { name: '3 of 5 stars' }).click();
   await page.getByRole('button', { name: 'quick', exact: true }).click();
+  // The list behind stays as it is until the button is pressed
+  await expect(page.getByRole('button', { name: 'Show 1 recipe' })).toBeVisible();
+  await expect(page.getByText(curry.title, { exact: true })).not.toHaveCount(0);
   await close(page, 'Show 1 recipe');
 
-  const sentence = page.getByRole('button', { name: /^Showing recipes with onions?, with 3.stars or more, tagged quick\.$/ });
+  const sentence = page.getByRole('button', { name: /^I’m looking for something with onions?, with 3.stars or more, tagged quick\.$/ });
   await expect(sentence).toBeVisible();
   await expect(row(page, pasta.title)).toBeVisible();
   await expect(page.getByText(curry.title, { exact: true })).toHaveCount(0);
@@ -53,8 +56,10 @@ test('recipes are filtered by stars, an ingredient and a tag, the sentence says 
 
   // Cleared in the sheet, the only place that does it
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
-  await page.getByRole('button', { name: /^Showing recipes with/ }).click();
+  await page.getByRole('button', { name: /^I’m looking for something with/ }).click();
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  // Nothing counts before the button is pressed
+  await expect(page.getByText('Fewer filters find more.')).toBeAttached();
   await close(page, 'Show 2 recipes');
   await expect(row(page, curry.title)).toBeVisible();
   await expect(row(page, pasta.title)).toBeVisible();
@@ -80,7 +85,13 @@ test('an ingredient no recipe has says so, and Escape closes the filters', async
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'onion', exact: true }).click();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Showing recipes with onion.' })).toBeFocused();
+    // Closed without the button, so nothing is filtered
+    await expect(page.getByRole('button', { name: ask })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'onion', exact: true }).click();
+    await page.getByRole('button', { name: 'Show 1 recipe' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'I’m looking for something with onion.' })).toBeFocused();
   }
   expect(errors).toEqual([]);
 });

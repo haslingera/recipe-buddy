@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { FilterSentence } from '@/components/recipe/FilterSentence';
-import type { RecipeFilterRowsProps } from '@/components/recipe/RecipeFilterRows';
 import { RecipeFiltersSheet } from '@/components/recipe/RecipeFiltersSheet';
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
@@ -111,16 +110,17 @@ export default function RecipeListScreen() {
   const ingredients = useMemo(() => indexIngredients(translated ?? [], language), [translated, language]);
   // A tag or ingredient no recipe has any more (its last one was changed) no longer filters
   const filters = useMemo(() => activeFilters(chosen, tags, ingredients.all), [chosen, tags, ingredients]);
-  const shown = useMemo(() => {
+  const found = useMemo(() => {
     const words = searchWords(query);
     // A search finds a recipe in its translation and as it is written
     return (translated ?? []).filter(
-      (recipe, index) =>
-        fitsFilters(recipe, filters, ingredients.byRecipe) &&
-        (matchesRecipe(recipe, words) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words))),
+      (recipe, index) => matchesRecipe(recipe, words) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words)),
     );
-  }, [translated, recipes, query, filters, ingredients]);
-  // The filters open in the same sheet at every width (in the middle of a wide window)
+  }, [translated, recipes, query]);
+  const fitting = useCallback((wanted: RecipeFilters) => found.filter((recipe) => fitsFilters(recipe, wanted, ingredients.byRecipe)), [found, ingredients]);
+  const shown = useMemo(() => fitting(filters), [fitting, filters]);
+  // The filters open in the same sheet at every width (in the middle of a wide window). The list stays as it is until
+  // the sheet's button is pressed
   const sentence = useRef<ComponentRef<typeof View>>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -214,14 +214,6 @@ export default function RecipeListScreen() {
   // On a phone the search is docked above the tab bar with the add button at its end; its height is kept free at the
   // list's end
   const [dock, setDock] = useState(0);
-  const filterRows: RecipeFilterRowsProps = {
-    filters,
-    onChange: setChosen,
-    tags,
-    ingredients: ingredients.all,
-    onHoldTag: tagSheet.editable ? holdTag : undefined,
-    initialTyped: knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined,
-  };
   const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
   const load = useCallback(() => {
@@ -333,7 +325,24 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
-      <SheetPresence>{filtersOpen ? <RecipeFiltersSheet {...filterRows} count={shown.length} onClose={closeFilters} /> : null}</SheetPresence>
+      <SheetPresence>
+        {filtersOpen ? (
+          <RecipeFiltersSheet
+            key={knobs.filter}
+            chosen={chosen}
+            onApply={(next) => {
+              setChosen(next);
+              closeFilters();
+            }}
+            countOf={(wanted) => fitting(wanted).length}
+            onClose={closeFilters}
+            tags={tags}
+            ingredients={ingredients.all}
+            onHoldTag={tagSheet.editable ? holdTag : undefined}
+            initialTyped={knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined}
+          />
+        ) : null}
+      </SheetPresence>
       {tagSheet.sheet}
       {docked ? (
         <DockedSearch

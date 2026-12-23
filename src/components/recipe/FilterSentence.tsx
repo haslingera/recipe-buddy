@@ -18,8 +18,8 @@ type Props = {
 };
 
 /**
- * The line over the recipes that filters them: "What do you feel like?" while nothing is chosen, then a sentence that
- * says what the list shows ("Showing recipes with garlic, ready in an hour or less"), the chosen words in blueberry. Pressing it opens the filters
+ * The line over the recipes that filters them: "What do you feel like?" while nothing is chosen, then the answer,
+ * in the person's own voice ("I’m looking for something with garlic, ready in an hour or less"), the chosen words in blueberry. Pressing it opens the filters
  * (`RecipeFiltersSheet`), where they are also cleared.
  */
 export function FilterSentence({ filters, ingredientNames, onPress, ref }: Props) {
@@ -32,8 +32,8 @@ export function FilterSentence({ filters, ingredientNames, onPress, ref }: Props
     );
   }
   const parts = filterSentence(filters, ingredientNames, {
-    showing: t('filters.showing'),
-    showingWith: t('filters.showingWith', { what: slot }),
+    lookingFor: t('filters.lookingFor'),
+    lookingForWith: t('filters.lookingForWith', { what: slot }),
     within: t('filters.within', { what: slot }),
     halfHour: t('filters.halfHour'),
     hour: t('filters.hour'),

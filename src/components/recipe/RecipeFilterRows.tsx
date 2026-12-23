@@ -29,8 +29,8 @@ export type RecipeFilterRowsProps = {
 const flip = (items: string[], item: string) => (items.includes(item) ? items.filter((other) => other !== item) : [...items, item]);
 
 /**
- * What the recipes can be filtered by: stars, time, tags and ingredients, each under its heading. Every choice counts at
- * once. The ingredients are last, as that row grows and shrinks while one types: nothing above it moves. In
+ * What the recipes can be filtered by: stars, time, tags and ingredients, each under its heading.
+ * The ingredients are last, as that row grows and shrinks while one types: nothing above it moves. In
  * `RecipeFiltersSheet`.
  */
 export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldTag, onFinding, initialTyped = '' }: RecipeFilterRowsProps) {
