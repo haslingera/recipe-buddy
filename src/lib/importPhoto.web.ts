@@ -1,3 +1,4 @@
+import { sessionHeaders } from './account';
 import { photoFromFile } from './photoPicker';
 
 /**
@@ -7,7 +8,7 @@ import { photoFromFile } from './photoPicker';
  */
 export async function importPhoto(imageUrl: string): Promise<{ uri: string } | null> {
   try {
-    const response = await fetch(`/import-photo?url=${encodeURIComponent(imageUrl)}`);
+    const response = await fetch(`/import-photo?url=${encodeURIComponent(imageUrl)}`, { headers: await sessionHeaders() });
     if (!response.ok) {
       // For whoever looks into it in the browser's console
       console.warn(`Import photo failed: ${imageUrl} gave ${response.status}: ${(await response.text()).slice(0, 200)}`);

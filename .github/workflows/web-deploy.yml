@@ -2,7 +2,7 @@ name: Web deploy
 
 # Deploys the web app to EAS Hosting from GitHub's runners (not Expo Workflows, so it uses no
 # Expo CI/CD minutes). Pull requests get a preview deployment and a comment with the link and
-# links that open it as signed-in test users (`?testProfile=`, needs ENABLE_TEST_LOGIN=1 in the EAS preview environment);
+# links that open it as signed-in test users (`?testProfile=`, needs ENABLE_TEST_LOGIN=1 and TEST_LOGIN_KEY in the EAS preview environment);
 # `main` is published as the production web version.
 # Needs the repository secret EXPO_TOKEN (an access token from expo.dev/settings/access-tokens).
 on:
@@ -108,7 +108,7 @@ jobs:
             const body = [
               marker,
               `**Web preview:** ${url}`,
-              `**Test users** (signed in, each in its own tab, with shared collections between them): [Lena](${url}/?testProfile=lena) · [Max](${url}/?testProfile=max)`,
+              `**Test users** (signed in, each in its own tab, with shared collections between them; asks for the test login key once): [Lena](${url}/?testProfile=lena) · [Max](${url}/?testProfile=max)`,
               `**Join by invite link** as a new user who has nothing yet: [Anna](${url}/test-invite?as=anna) (another name, e.g. \`?as=anna2\`, is a fresh user)`,
               `**Start over:** [Lena](${url}/?testProfile=lena&testReset=1) · [Max](${url}/?testProfile=max&testReset=1) (resets both, takes about 15 seconds; also in Settings › Development)`,
               `Deployed from \`${sha}\`.`,
@@ -156,6 +156,8 @@ jobs:
         env:
           CI: '1'
           E2E_BASE_URL: ${{ needs.deploy.outputs.url }}
+          # The same value as TEST_LOGIN_KEY in the EAS preview environment (docs/test-accounts.md)
+          E2E_TEST_LOGIN_KEY: ${{ secrets.TEST_LOGIN_KEY }}
           E2E_RESULTS: ${{ runner.temp }}/e2e-shared
       - name: Keep the report
         if: failure()

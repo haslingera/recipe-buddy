@@ -8,10 +8,13 @@ export async function GET(request: Request) {
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (process.env.ENABLE_TEST_LOGIN !== '1' || !secret) return new Response(null, { status: 404 });
   const params = new URL(request.url).searchParams;
-  // Opened as a page, so the key (where one is needed) comes in the address
-  if (!keyAccepted(params.get('key'), { TEST_LOGIN_KEY: process.env.TEST_LOGIN_KEY })) return new Response(null, { status: 404 });
   const requested = params.get('as') ?? 'anna';
   const as = /^[a-z0-9-]{1,24}$/.test(requested) ? requested : 'anna';
+  // Opened as a page, so the key comes in the address. Without it, the screen atlas asks for it and comes back here.
+  if (!keyAccepted(params.get('key'), { TEST_LOGIN_KEY: process.env.TEST_LOGIN_KEY })) {
+    if (params.has('key')) return new Response(null, { status: 404 });
+    return Response.redirect(new URL(`/dev/screens?then=${encodeURIComponent(`/test-invite?as=${as}`)}`, request.url), 302);
+  }
   try {
     const code = await sharedInviteCode(secret, as);
     return Response.redirect(new URL(`/invite/${code}?testProfile=${as}`, request.url), 302);

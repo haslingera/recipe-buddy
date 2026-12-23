@@ -5,7 +5,7 @@
 One recipe (`src/types/recipe.ts`). Screens only talk to `useRecipeRepository()` from `src/db` (interface in `src/db/repository.ts`), never to a database directly. Two implementations sit behind it:
 
 - `src/db/index.tsx`: SQLite for iOS and Android (`recipes.ts`, `migrations.ts`)
-- `src/db/index.web.tsx`: IndexedDB for the web; other open tabs are notified of changes via `BroadcastChannel`
+- `src/db/index.web.tsx`: IndexedDB for the web; other open tabs are notified of changes via `BroadcastChannel`. Dexie is loaded inside `getDatabase()`, never imported at the top of a file (types are fine): it opens a channel of its own as it loads, which in Node keeps every copy of the app the dev server loads in memory (`docs/how-to-test.md`, "Run the app")
 
 Both note every recipe their `list` and `get` hand out (`src/db/lastRead.ts`, as stored, never translated), and `lastRead(id)` gives it back: a recipe's page opened from a list draws with it at once and reads it again, since waiting for the asynchronous storage showed a bare page for the first frames. `useCookbooks` starts from the cookbooks as last read for the same reason.
 

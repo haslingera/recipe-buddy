@@ -66,6 +66,7 @@ export { ProgressBar } from './ProgressBar';
 export { Radio } from './Radio';
 export { RowList } from './RowList';
 export { ShrinkingTitle, useShrinkingTitleSize, type ShrinkingTitleProps } from './ShrinkingTitle';
+export { OpeningPage } from './OpeningPage';
 export { TabBackdrop } from './TabBackdrop';
 export { Screen } from './Screen';
 export { PageScrollbar } from './PageScrollbar';
