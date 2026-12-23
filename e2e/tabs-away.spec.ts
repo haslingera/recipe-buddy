@@ -1,0 +1,101 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { collectErrors, writeRecipe } from './helpers';
+
+/** Scrolls the page in front by `by`, in small steps like a finger. */
+async function scrollBy(page: Page, by: number) {
+  await page.evaluate(async (distance) => {
+    const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+      (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+    );
+    if (!scroller) throw new Error('No page to scroll');
+    for (let step = 0; step < 10; step += 1) {
+      scroller.scrollTop += distance / 10;
+      await new Promise((done) => requestAnimationFrame(done));
+    }
+  }, by);
+  // The tabs' way out or back
+  await page.waitForTimeout(650);
+}
+
+const long = {
+  title: 'Slow stew',
+  ingredients: Array.from({ length: 14 }, (_, index) => `${index + 1} carrots, kind ${index + 1}`),
+  steps: Array.from({ length: 5 }, (_, index) => `Stir the pot well and wait for a while, round ${index + 1}.`),
+};
+
+test('on a phone the tabs step away as the page scrolls down, and a little up brings them back', async ({ page }, info) => {
+  const phone = info.project.name === 'phone';
+  const errors = collectErrors(page);
+  await writeRecipe(page, long);
+  const tab = page.getByRole('tab', { name: /^Groceries|^Grocery/ });
+  await expect(tab).toBeInViewport();
+  // A page that has just changed its size isn't scrolled by the person for a moment
+  await page.waitForTimeout(700);
+
+  await scrollBy(page, 200);
+  if (!phone) {
+    // A computer has room for them
+    await expect(tab).toBeInViewport();
+    expect(errors).toEqual([]);
+    return;
+  }
+  await expect(tab).not.toBeInViewport();
+
+  await scrollBy(page, -30);
+  await expect(tab).toBeInViewport();
+
+  // Still away at the end of the page, and back with a little up from there
+  await scrollBy(page, 100);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, 9000);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, -30);
+  await expect(tab).toBeInViewport();
+
+  // Reached with the keyboard while they are away, they are back
+  await scrollBy(page, -300);
+  await scrollBy(page, 100);
+  await expect(tab).not.toBeInViewport();
+  await tab.focus();
+  await expect(tab).toBeInViewport();
+  // In their own place, with nothing of the page pushed out of the window for them
+  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(844 - 14 - 46);
+
+  // Another tab has them at once, and so does coming back to the page where it was left
+  await tab.click();
+  await expect(tab).toBeInViewport();
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(tab).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  const errors = collectErrors(page);
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  await line.click();
+  for (let index = 1; index <= 24; index += 1) {
+    await page.keyboard.type(`thing ${index}`);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Escape');
+  // The list glides to its top for each line added
+  await page.waitForTimeout(1000);
+  const before = (await line.boundingBox())!;
+  const tab = page.getByRole('tab', { name: 'Recipes' });
+
+  await scrollBy(page, 200);
+  await expect(tab).not.toBeInViewport();
+  await expect(line).toBeInViewport();
+  // Down into the tabs' place: their height and the gap over them
+  expect((await line.boundingBox())!.y - before.y).toBeCloseTo(62, 0);
+
+  await line.click();
+  await page.keyboard.type('one more');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('one more')).toBeVisible();
+  await expect(tab).toBeInViewport();
+  expect(errors).toEqual([]);
+});

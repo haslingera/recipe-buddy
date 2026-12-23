@@ -6,7 +6,7 @@ import { Appear } from './Appear';
 import { Text } from './Text';
 
 /**
- * A small label that names a control that shows only an icon (a condensed tab), right above it. Put it inside the
+ * A small label that names a control that shows only an icon (a tab), right above it. Put it inside the
  * control and show it while the control is hovered or has keyboard focus; it comes in at once, nobody should wait for it.
  * Never on touch, where there is no hover.
  */

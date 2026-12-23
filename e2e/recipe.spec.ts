@@ -70,6 +70,8 @@ test('cooking mode shows what each step uses and starts a timer from a time in t
   await expect(chip).toHaveCount(0);
   await page.getByRole('tab', { name: /^Grocery list/ }).click();
   await expect(chip).toBeVisible();
+  // Right above the tabs (and, there, the grocery list's line on a phone), not somewhere over the page
+  await expect.poll(async () => page.viewportSize()!.height - (await chip.boundingBox())!.y).toBeLessThan(220);
   await chip.click();
   await expect(page.getByRole('tab', { name: 'Recipes' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: curry.title, level: 1 })).toBeVisible();

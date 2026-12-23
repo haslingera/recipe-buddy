@@ -10,6 +10,7 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { Scrim } from './Scrim';
+import { TabsAwayView } from './TabsAwayView';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -64,6 +65,8 @@ type Props = {
    * the page to keep that room at its end.
    */
   onHeight?: (height: { line: number; chips: number; bar: number }) => void;
+  /** Off, it stays where it is while the tabs step away as the page scrolls (the catalog shows it in a page that scrolls). */
+  followsTabs?: boolean;
 };
 
 /**
@@ -77,7 +80,7 @@ type Props = {
  */
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight }: Props) {
+export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -118,113 +121,114 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   const [actionWidth, setActionWidth] = useState(controlHeight);
   const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const column = (
-    <Animated.View
-      pointerEvents={away ? 'none' : 'box-none'}
-      aria-hidden={away}
-      style={{
-        width: lineWidth,
-        alignSelf: 'center',
-        opacity: aside.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-        transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
-      }}
-    >
-      {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard. At rest the
-          fade behind the tabs is the line's, from under the window's bottom up behind it: whole to the line's top and
-          easing out above it. The tab bar leaves its own out while a line is docked (it is drawn over the page, so it
-          would cover the line), and the line's shadow falls on this one */}
-      {onKeyboard ? (
-        <View style={[styles.scrim, beside]} pointerEvents="none">
-          <Scrim id={`dockedLineScrim${id}`} />
-        </View>
-      ) : (
-        <View style={[styles.restScrim, beside, { height: restReach + floating.fade }]} pointerEvents="none">
-          <View style={styles.restFade}>
-            <Scrim id={`dockedLineRest${id}`} fade={1} />
-          </View>
-          <View style={styles.restWhole} />
-        </View>
-      )}
-      {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
-      <View pointerEvents="box-none">
-        {showBar ? (
-          <View style={styles.bar} onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}>
-            {/* A band in the page's color across the window, down behind the line, with a soft edge above: the page
-                scrolls away under it, and its words stay clear of the rows going by */}
-            <View style={[styles.band, beside]} pointerEvents="none">
-              <View style={styles.bandEdge}>
-                <Scrim id="dockedLineBarEdge" edge />
-              </View>
-            </View>
-            {bar}
-          </View>
-        ) : null}
-        {above ? (
-          <View pointerEvents="box-none" style={styles.above}>
-            {above}
-          </View>
-        ) : null}
-      </View>
-      <Presence
-        items={
-          chips
-            ? [
-                {
-                  key: 'chips',
-                  // On the keyboard they come with the line as one piece, like a keyboard's own suggestions: their room is
-                  // there at once and they fade in as the line rises (a room of their own opening on the way would be a
-                  // second movement). Elsewhere their room opens above the line where it is
-                  still: onKeyboard,
-                  node: (
-                    <View
-                      // On a phone they scroll on to the window's edge; from 640px they keep to the line's width
-                      style={[styles.chips, !layout.compact && styles.chipsWide]}
-                      onLayout={(event) => setChipsHeight(event.nativeEvent.layout.height)}
-                      // The line keeps the focus while a chip is pressed (web: a press would otherwise move it away first,
-                      // and the chips would go with the keyboard before the press arrived)
-                      {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
-                    >
-                      <Appear distance={0} duration={motion.fast}>
-                        <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard />
-                      </Appear>
-                    </View>
-                  ),
-                },
-              ]
-            : []
-        }
-      />
-      {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
-      <View style={styles.lineRow}>
-      <AnimatedPressable
-        accessible={false}
-        onPress={onPressPaper}
-        style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
-        onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
-        // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
-        {...(Platform.OS === 'web'
-          ? ({ onMouseDown: (event: { target: unknown; preventDefault: () => void }) => !/^(INPUT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && event.preventDefault() } as object)
-          : {})}
+    // As the tabs step away while the page scrolls down, the line drops into their place
+    <TabsAwayView moves={followsTabs ? 'drop' : undefined} pointerEvents="box-none" style={{ width: lineWidth, alignSelf: 'center' }}>
+      <Animated.View
+        pointerEvents={away ? 'none' : 'box-none'}
+        aria-hidden={away}
+        style={{
+          opacity: aside.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
+        }}
       >
-        <View style={styles.line}>{children}</View>
-      </AnimatedPressable>
-      {action ? (
-        <Animated.View
-          pointerEvents={actionAway ? 'none' : 'auto'}
-          aria-hidden={actionAway}
-          onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
-          style={[
-            styles.action,
-            {
-              opacity: shown,
-              transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
-            },
-          ]}
+        {/* Riding on the keyboard: the tab bar's fade behind the chips and the line, down behind the keyboard. At rest the
+            fade behind the tabs is the line's, from under the window's bottom up behind it: whole to the line's top and
+            easing out above it. The tab bar leaves its own out while a line is docked (it is drawn over the page, so it
+            would cover the line), and the line's shadow falls on this one. While the tabs are away it is gone with them */}
+        {onKeyboard ? (
+          <View style={[styles.scrim, beside]} pointerEvents="none">
+            <Scrim id={`dockedLineScrim${id}`} />
+          </View>
+        ) : (
+          <TabsAwayView moves={followsTabs ? 'fade' : undefined} style={[styles.restScrim, beside, { height: restReach + floating.fade }]} pointerEvents="none">
+            <View style={styles.restFade}>
+              <Scrim id={`dockedLineRest${id}`} fade={1} />
+            </View>
+            <View style={styles.restWhole} />
+          </TabsAwayView>
+        )}
+        {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
+        <View pointerEvents="box-none">
+          {showBar ? (
+            <View style={styles.bar} onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}>
+              {/* A band in the page's color across the window, down behind the line, with a soft edge above: the page
+                  scrolls away under it, and its words stay clear of the rows going by */}
+              <View style={[styles.band, beside]} pointerEvents="none">
+                <View style={styles.bandEdge}>
+                  <Scrim id="dockedLineBarEdge" edge />
+                </View>
+              </View>
+              {bar}
+            </View>
+          ) : null}
+          {above ? (
+            <View pointerEvents="box-none" style={styles.above}>
+              {above}
+            </View>
+          ) : null}
+        </View>
+        <Presence
+          items={
+            chips
+              ? [
+                  {
+                    key: 'chips',
+                    // On the keyboard they come with the line as one piece, like a keyboard's own suggestions: their room is
+                    // there at once and they fade in as the line rises (a room of their own opening on the way would be a
+                    // second movement). Elsewhere their room opens above the line where it is
+                    still: onKeyboard,
+                    node: (
+                      <View
+                        // On a phone they scroll on to the window's edge; from 640px they keep to the line's width
+                        style={[styles.chips, !layout.compact && styles.chipsWide]}
+                        onLayout={(event) => setChipsHeight(event.nativeEvent.layout.height)}
+                        // The line keeps the focus while a chip is pressed (web: a press would otherwise move it away first,
+                        // and the chips would go with the keyboard before the press arrived)
+                        {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+                      >
+                        <Appear distance={0} duration={motion.fast}>
+                          <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard />
+                        </Appear>
+                      </View>
+                    ),
+                  },
+                ]
+              : []
+          }
+        />
+        {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
+        <View style={styles.lineRow}>
+        <AnimatedPressable
+          accessible={false}
+          onPress={onPressPaper}
+          style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
+          onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
+          // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
+          {...(Platform.OS === 'web'
+            ? ({ onMouseDown: (event: { target: unknown; preventDefault: () => void }) => !/^(INPUT|TEXTAREA)$/.test((event.target as HTMLElement).tagName) && event.preventDefault() } as object)
+            : {})}
         >
-          <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
-        </Animated.View>
-      ) : null}
-      </View>
-    </Animated.View>
+          <View style={styles.line}>{children}</View>
+        </AnimatedPressable>
+        {action ? (
+          <Animated.View
+            pointerEvents={actionAway ? 'none' : 'auto'}
+            aria-hidden={actionAway}
+            onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
+            style={[
+              styles.action,
+              {
+                opacity: shown,
+                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
+              },
+            ]}
+          >
+            <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
+          </Animated.View>
+        ) : null}
+        </View>
+      </Animated.View>
+    </TabsAwayView>
   );
 
   if (Platform.OS === 'ios') return <IOSLift rest={rest} on={onKeyboard}>{column}</IOSLift>;

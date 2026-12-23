@@ -955,7 +955,7 @@ const de = {
       source: 'Quelle', search: 'Suche', selecting: 'Auswahl', links: 'Links', added: 'Hinzugefügt', line: 'Eingabezeile',
       ticked: 'Abgehakte', row: 'Zeile (ändert die Liste)', link: 'Link', reading: 'Lesen', problem: 'Problem', visitor: 'Wer schaut',
       save: 'Speichern', openPage: 'Geöffnete Seite', pasted: 'Eingefügt', menu: 'Menü', scroll: 'Gescrollt', changed: 'Geändert', cover: 'Titelfoto', viewer: 'Foto groß',
-      tag: 'Tag', extension: 'Browser-Erweiterung', unchecked: 'Noch nicht geprüft',
+      tag: 'Tag', extension: 'Browser-Erweiterung', unchecked: 'Noch nicht geprüft', tabs: 'Tableiste',
     },
     options: {
       none: 'Keine', photo: 'Mit Foto', long: 'Lang', rated: 'Bewertet', writing: 'Wird geschrieben', many: 'Viele', working: 'Wird geschätzt',
@@ -969,7 +969,7 @@ const de = {
       regular: 'Kennt die App', saving: 'Wird gespeichert', signIn: 'Anmelden', saved: 'Gespeichert', stopped: 'Gestoppt', unsaved: 'Ungespeichert verlassen',
       shrunk: 'Eingeklappt', blocked: 'Gesperrt', login: 'Mit Anmeldung', found: 'Rezept gefunden', reading: 'Wird gelesen', full: 'Voll',
       copiedPicture: 'Mit kopiertem Bild', replaced: 'Ersetzt, mit Rückgängig', scrolled: 'Name in der Zeile', rename: 'Tag ändern', merge: 'Zusammenführen',
-      merged: 'Zusammengeführt, mit Rückgängig', held: 'Gehalten', viewing: 'Geöffnet', zoomed: 'Vergrößert', offered: 'Angeboten',
+      merged: 'Zusammengeführt, mit Rückgängig', held: 'Gehalten', viewing: 'Geöffnet', zoomed: 'Vergrößert', offered: 'Angeboten', away: 'Weg',
     },
     sample: {
       pastedText: 'Omas Linsensuppe (für 4)\n\n250 g Tellerlinsen\n1 Zwiebel, 2 Karotten, gewürfelt\n1 l Gemüsebrühe\n1 EL Rotweinessig\n\nZwiebel in etwas Öl anschwitzen. Karotten und Linsen dazu, mit Brühe aufgießen und 30 Minuten köcheln. Mit Essig, Salz und Pfeffer abschmecken.',
@@ -1033,7 +1033,7 @@ const de = {
       recipeFull: 'Alles ausgefüllt', recipeBare: 'Nur ein Titel', recipeLong: 'Lang, mit Gruppen', recipePot: 'Ohne passende Zeichnung (der Topf)', cooking: 'Kochmodus an', cookingTicked: 'Kochmodus, einiges abgehakt', timer: 'Timer läuft', timerUp: 'Timer ist um', timerChip: 'Timer als Chip', timerChips: 'Mehrere Timer als Chips',
       tagsEmpty: 'Keine Tags', tagSheet: 'Tag ändern', tagMerge: 'Tags zusammenführen', tagUndo: 'Geändert, mit Rückgängig', heldTag: 'Tag gehalten',
       notesSheet: 'Notizen schreiben', cookbooksSheet: 'Zum Kochbuch', cookbooksNoMatch: 'Zum Kochbuch, nichts gefunden', cookbooksNone: 'Zum Kochbuch, noch keine', cookbooksSeveral: 'Mehrere Rezepte zum Kochbuch', addRecipesSheet: 'Rezepte ins Kochbuch', selecting: 'Mehrere ausgewählt', shrunk: 'Titel geschrumpft', deleteCookbooks: 'Kochbücher löschen', sendSheet: 'Rezept senden', recipeGone: 'Rezept weg',
-      cookbookSome: 'Ein paar Rezepte', scrolledName: 'Gescrollt, Name in der Zeile', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
+      cookbookSome: 'Ein paar Rezepte', scrolledName: 'Gescrollt, Name in der Zeile', tabsAway: 'Beim Scrollen, ohne Tabs', chipsTabsAway: 'Mehrere Timer, ohne Tabs', undoTabsAway: 'Rückgängig, ohne Tabs', cookbookAdded: 'Rezept hinzugefügt', cookbookEmpty: 'Leer', cookbookGone: 'Kochbuch weg',
       groceriesList: 'Liste (leer ohne Rezepte)', groceriesTyping: 'Artikel eintippen', groceriesOnList: 'Eintippen, was schon draufsteht', groceriesEditing: 'Artikel ändern', groceriesLongList: 'Lange Liste', groceriesShort: 'Kurze Liste', groceriesShortTickedOpen: 'Kurze Liste, Abgehakte aufgeklappt', groceriesShortUndo: 'Kurze Liste, entfernt, mit Rückgängig', groceriesEmpty: 'Leere Liste', groceriesTickedOpen: 'Abgehakte aufgeklappt', groceriesAllTicked: 'Alles abgehakt', groceriesInserting: 'Neue Zeile unter einem Artikel', groceriesCrossedOff: 'Abgehakt, noch an Ort und Stelle', groceriesSwipe: 'Artikel wegwischen', groceriesSwipeReady: 'Weit genug zum Entfernen', groceriesUndo: 'Entfernt, mit Rückgängig', grocerySheet: 'Auf die Einkaufsliste', photoOpen: 'Foto groß geöffnet', photoZoomed: 'Foto groß, hineingezoomt', recipeMenu: 'Menü geöffnet', deleteSheet: 'Rezept löschen', unsavedSheet: 'Ungespeicherte Änderungen',
       email: 'E-Mail', chooseFile: 'Datei wählen', all: 'Alle',
       inviteAnna: 'Als Anna, mit eigenen Rezepten', inviteDead: 'Link abgelaufen', inviteOffline: 'Offline', inviteFailed: 'Laden fehlgeschlagen', joinQuestion: 'Die Frage beim Beitreten', sentGone: 'Nichts unter dem Link', sentRecipe: 'Zugeschicktes Rezept', sentLong: 'Langes Rezept', sentBare: 'Nur ein Titel', sentNewcomer: 'Für Neue (mit Hinweisen)', sentNewcomerBand: 'Für Neue: das grüne Band', sentAnonymous: 'Für Neue, ohne Absendername', sentSaving: 'Wird gespeichert', sentSignIn: 'Speichern: Anmelden', sentSaved: 'Gespeichert', sentSavedNewcomer: 'Gespeichert, für Neue', sentStopped: 'Link vom Absender beendet', sentOffline: 'Offline', sentFailed: 'Laden fehlgeschlagen',
@@ -2146,7 +2146,7 @@ const en: Translations = {
       source: 'Source', search: 'Search', selecting: 'Selecting', links: 'Links', added: 'Added', line: 'Line to write in',
       ticked: 'Ticked off', row: 'Row (changes the list)', link: 'Link', reading: 'Reading', problem: 'Problem', visitor: 'Visitor',
       save: 'Saving', openPage: 'Opened page', pasted: 'Pasted', menu: 'Menu', scroll: 'Scrolled', changed: 'Changed', cover: 'Cover photo', viewer: 'Photo large',
-      tag: 'Tag', extension: 'Browser extension', unchecked: 'Not checked yet',
+      tag: 'Tag', extension: 'Browser extension', unchecked: 'Not checked yet', tabs: 'Tabs',
     },
     options: {
       none: 'None', photo: 'With photo', long: 'Long', rated: 'Rated', writing: 'Being written', many: 'Many', working: 'Being worked out',
@@ -2160,7 +2160,7 @@ const en: Translations = {
       regular: 'Knows the app', saving: 'Saving', signIn: 'Signing in', saved: 'Saved', stopped: 'Stopped', unsaved: 'Leaving unsaved',
       shrunk: 'Shrunk', blocked: 'Blocked', login: 'Behind a login', found: 'Recipe found', reading: 'Being read', full: 'Full',
       copiedPicture: 'With a copied picture', replaced: 'Replaced, with Undo', scrolled: 'Name in the line', rename: 'Changing a tag', merge: 'Merging',
-      merged: 'Merged, with Undo', held: 'Held', viewing: 'Open', zoomed: 'Zoomed in', offered: 'Offered',
+      merged: 'Merged, with Undo', held: 'Held', viewing: 'Open', zoomed: 'Zoomed in', offered: 'Offered', away: 'Away',
     },
     sample: {
       pastedText: "Mum's lentil soup (serves 4)\n\n250 g brown lentils\n1 onion, 2 carrots, diced\n1 l vegetable stock\n1 tbsp red wine vinegar\n\nSoften the onion in a little oil. Add the carrots and lentils, pour in the stock and simmer for 30 minutes. Season with the vinegar, salt and pepper.",
@@ -2224,7 +2224,7 @@ const en: Translations = {
       recipeFull: 'Everything filled in', recipeBare: 'Only a title', recipeLong: 'Long, with groups', recipePot: 'No drawing matches (the pot)', cooking: 'Cooking mode on', cookingTicked: 'Cooking mode, some ticked off', timer: 'Timer running', timerUp: 'Timer is up', timerChip: 'Timer as a chip', timerChips: 'Several timers as chips',
       tagsEmpty: 'No tags', tagSheet: 'Changing a tag', tagMerge: 'Merging tags', tagUndo: 'Changed, with Undo', heldTag: 'Tag held',
       notesSheet: 'Writing a note', cookbooksSheet: 'Add to cookbook', cookbooksNoMatch: 'Add to cookbook, nothing found', cookbooksNone: 'Add to cookbook, none yet', cookbooksSeveral: 'Several recipes to a cookbook', addRecipesSheet: 'Recipes into a cookbook', selecting: 'Several selected', shrunk: 'Title shrunk', deleteCookbooks: 'Deleting cookbooks', sendSheet: 'Send recipe', recipeGone: 'Recipe gone',
-      cookbookSome: 'A few recipes', scrolledName: 'Scrolled, name in the line', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
+      cookbookSome: 'A few recipes', scrolledName: 'Scrolled, name in the line', tabsAway: 'While scrolling, tabs away', chipsTabsAway: 'Several timers, tabs away', undoTabsAway: 'Undo, tabs away', cookbookAdded: 'Recipe added', cookbookEmpty: 'Empty', cookbookGone: 'Cookbook gone',
       groceriesList: 'List (empty without recipes)', groceriesTyping: 'Typing an item', groceriesOnList: 'Typing what is on it already', groceriesEditing: 'Editing an item', groceriesLongList: 'Long list', groceriesShort: 'Short list', groceriesShortTickedOpen: 'Short list, ticked items unfolded', groceriesShortUndo: 'Short list, removed, with Undo', groceriesEmpty: 'Empty list', groceriesTickedOpen: 'Ticked items unfolded', groceriesAllTicked: 'Everything ticked off', groceriesInserting: 'A new line under an item', groceriesCrossedOff: 'Crossed off, still in place', groceriesSwipe: 'Swiping an item away', groceriesSwipeReady: 'Far enough to remove', groceriesUndo: 'Removed, with Undo', grocerySheet: 'Add to grocery list', photoOpen: 'Photo opened large', photoZoomed: 'Photo large, zoomed in', recipeMenu: 'Menu open', deleteSheet: 'Delete recipe', unsavedSheet: 'Unsaved changes',
       email: 'Email', chooseFile: 'Choose a file', all: 'All',
       inviteAnna: 'As Anna, with recipes of her own', inviteDead: 'Link cancelled', inviteOffline: 'Offline', inviteFailed: 'Loading failed', joinQuestion: 'The question when joining', sentGone: 'Nothing at the link', sentRecipe: 'A sent recipe', sentLong: 'Long recipe', sentBare: 'Only a title', sentNewcomer: 'For newcomers (with the hints)', sentNewcomerBand: 'For newcomers: the green band', sentAnonymous: 'For newcomers, no sender name', sentSaving: 'Saving', sentSignIn: 'Save: sign in', sentSaved: 'Saved', sentSavedNewcomer: 'Saved, for newcomers', sentStopped: 'Link stopped by its sender', sentOffline: 'Offline', sentFailed: 'Loading failed',
