@@ -91,9 +91,8 @@ export function AppTabBar() {
   const [shownTab, setShownTab] = useState<TabKey>('recipes');
   if (place.tab && place.tab !== shownTab) setShownTab(place.tab);
 
-  if (!top) return null;
-
-  const items: Tab[] = [
+  // The same while nothing in them changes, so the bar's tabs that stay as they are don't render as it does
+  const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
     {
@@ -104,9 +103,9 @@ export function AppTabBar() {
       badge: groceries || undefined,
     },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
-  ];
+  ], [t, groceries]);
 
-  const choose = (key: string) => {
+  const choose = useCallback((key: string) => {
     const now = placeOf(navigation.getRootState());
     // The tab already shown goes back to its start
     if (now.tab === key) {
@@ -114,7 +113,9 @@ export function AppTabBar() {
       return;
     }
     showTab(navigation, now, key as TabKey);
-  };
+  }, [navigation]);
+
+  if (!top) return null;
 
   return (
     <TabBar

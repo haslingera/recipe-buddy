@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, StillLayout, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
@@ -164,6 +164,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   useEffect(() => {
     if (target && progressKey && !cooking) change({ cooking: true });
   }, [target, progressKey, cooking, change]);
+  // Below the steps on a phone, which change their size at once: what goes and comes there with cooking mode, out of
+  // sight, does the same rather than laying the page out again for each frame of its room closing
+  const [cooked, setCooked] = useState(cooking);
+  if (cooking && !cooked) setCooked(true);
+  const atOnce = !sideBySide && cooked;
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
@@ -218,6 +223,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'nutritionBlock',
+                  still: atOnce,
                   node: (
                     <View style={styles.nutritionBlock}>
                       <Divider />
@@ -362,7 +368,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         <View style={styles.controls}>
           {/* Under the heading of what it changes; what it does shows at once, so it needs no words. Someone trying the
               app is told it is worth trying */}
-          <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={cooking} onChange={setCooking} />
+          <CookingSwitch cooking={cooking} onChange={setCooking} />
           {tryIt && !cooking ? (
             <Text variant="hint" style={styles.cookingHint}>
               {canStayAwake === false ? t('tryIt.cookingNoWake') : t('tryIt.cooking')}
@@ -417,6 +423,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'edit',
+                  still: atOnce,
                   node: (
         <View style={styles.notesEdit}>
           <Button
@@ -599,9 +606,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {arrive(4, <Divider />)}
             {arrive(5, steps)}
             {/* Notes after the preparation, where a phone's long page ends */}
-            {mine ? arrive(6, <Divider />) : null}
-            {mine ? arrive(6, notes) : null}
-            {arrive(6, aboutFood)}
+            <StillLayout.Provider value={cooking}>
+              {mine ? arrive(6, <Divider />) : null}
+              {mine ? arrive(6, notes) : null}
+              {arrive(6, aboutFood)}
+            </StillLayout.Provider>
           </>
         )}
         {bottom ? arrive(7, bottom) : null}
@@ -661,6 +670,36 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       )}
     </>
   );
+}
+
+/**
+ * The switch for cooking mode. It turns at once and the page follows right after it has been drawn: every step then
+ * renders and is laid out larger, which would otherwise hold the switch still for a moment under the finger.
+ */
+function CookingSwitch({ cooking, onChange }: { cooking: boolean; onChange: (cooking: boolean) => void }) {
+  const { t } = useLanguage();
+  // What was just pressed, until the page has it
+  const [pressed, setPressed] = useState<boolean | null>(null);
+  const latest = useRef(onChange);
+  useLayoutEffect(() => {
+    latest.current = onChange;
+  });
+  useEffect(() => {
+    if (pressed === null) return;
+    // The next frame draws the switch turning; what comes after it is the page's
+    let after: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      after = setTimeout(() => {
+        latest.current(pressed);
+        setPressed(null);
+      }, 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(after);
+    };
+  }, [pressed]);
+  return <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={pressed ?? cooking} onChange={setPressed} />;
 }
 
 /** What is in it, closing the ingredient list; a website's own figures say where they are from on a line of their own. */

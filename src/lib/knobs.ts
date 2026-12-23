@@ -4,8 +4,8 @@
 // src/lib/atlas/screens.ts (and for components below), switched from the dev panel (src/app/dev/inspect.tsx)
 // in any tab, and set by the screen atlas for its states, which are named sets of knobs. Only where the developer tools
 // show; elsewhere every knob is real.
-import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 
 import { showDevTools } from '@/lib/devTools';
 
@@ -37,6 +37,7 @@ export const componentKnobs: Record<string, Knob[]> = {
 };
 
 let values: KnobValues = {};
+const real: Readonly<Record<string, string | undefined>> = {};
 const listeners = new Set<() => void>();
 // The owners on the page in front, in the order they came (the last screen is the one shown)
 let shown: string[] = [];
@@ -75,29 +76,52 @@ export const knobs = {
 /**
  * The knobs of a screen or component as switched now, by knob (missing while real), and it counts as shown while it is
  * on the page in front: the pages under it (the stack, other tabs) stay mounted, so they answer real and aren't offered.
+ * Whether it is in front is asked, not followed with `useIsFocused`: every page and every recipe row has this, and they
+ * would all render whenever the tab changes.
  */
-export function useKnobs(owner: string): Readonly<Record<string, string | undefined>> {
-  const focused = useIsFocused();
-  const enabled = showDevTools && focused;
-  useEffect(() => {
-    if (!enabled) return;
-    shown = [...shown, owner];
-    emit();
-    return () => {
-      const at = shown.lastIndexOf(owner);
-      shown = shown.filter((_, index) => index !== at);
+export const useKnobs: (owner: string) => KnobsNow = showDevTools ? useSwitchedKnobs : () => real;
+
+type KnobsNow = Readonly<Record<string, string | undefined>>;
+
+function useSwitchedKnobs(owner: string): KnobsNow {
+  const navigation = useNavigation();
+  useFocusEffect(
+    useCallback(() => {
+      shown = [...shown, owner];
       emit();
-    };
-  }, [owner, enabled]);
-  const all = useSyncExternalStore(knobs.subscribe, knobs.get, knobs.get);
-  return useMemo(() => {
-    if (!enabled) return real;
-    const prefix = `${owner}.`;
-    return Object.fromEntries(Object.entries(all).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]));
-  }, [all, owner, enabled]);
+      return () => {
+        const at = shown.lastIndexOf(owner);
+        shown = shown.filter((_, index) => index !== at);
+        emit();
+      };
+    }, [owner]),
+  );
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const stops = [knobs.subscribe(listener), navigation.addListener('focus', listener), navigation.addListener('blur', listener)];
+      return () => stops.forEach((stop) => stop());
+    },
+    [navigation],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => (navigation.isFocused() ? switchedOf(owner) : real),
+    () => real,
+  );
 }
 
-const real: Readonly<Record<string, string | undefined>> = {};
+// An owner's switched knobs, the same object until one is switched
+let cached: { of: KnobValues; byOwner: Map<string, KnobsNow> } = { of: values, byOwner: new Map() };
+function switchedOf(owner: string): KnobsNow {
+  if (cached.of !== values) cached = { of: values, byOwner: new Map() };
+  const known = cached.byOwner.get(owner);
+  if (known) return known;
+  const prefix = `${owner}.`;
+  const switched = Object.entries(values).filter(([key]) => key.startsWith(prefix));
+  const now = switched.length ? Object.fromEntries(switched.map(([key, value]) => [key.slice(prefix.length), value])) : real;
+  cached.byOwner.set(owner, now);
+  return now;
+}
 
 /**
  * Does `apply` whenever a knob is switched (also when the page opens with it switched, and when it goes back to real,

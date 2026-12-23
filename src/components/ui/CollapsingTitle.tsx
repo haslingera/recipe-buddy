@@ -24,7 +24,7 @@ import {
 
 import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
-import { useLayoutReduceMotion } from './Appear';
+import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
@@ -161,15 +161,17 @@ export function useCollapsingTitle({
 
 
   // Glides to the top each time `glideKey` changes (jumps there with reduced motion, or on a page without layout motion)
-  const reduce = useLayoutReduceMotion();
+  const still = useContext(StillLayout);
+  const reduceNow = useReduceMotionNow();
   const glideSeen = useRef(glideKey);
   useEffect(() => {
     if (glideSeen.current === glideKey) return;
     glideSeen.current = glideKey;
     offset.current = 0;
-    floatingPageGlides(!reduce);
-    scroll.current?.scrollTo({ y: 0, animated: !reduce });
-  }, [glideKey, reduce]);
+    const glides = !still && !reduceNow();
+    floatingPageGlides(glides);
+    scroll.current?.scrollTo({ y: 0, animated: glides });
+  }, [glideKey, still, reduceNow]);
 
   return {
     /** The page's large title, while one is watched, and whether it has gone under the bar. */
