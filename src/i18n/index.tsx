@@ -8,6 +8,8 @@ import { atlasLanguage } from '@/lib/atlas/frame';
 import { translate, type TranslateOptions } from './translate';
 import { translations } from './translations';
 
+export { localeFor } from './locale';
+
 export type Language = keyof typeof translations;
 export type LanguagePreference = Language | 'system';
 
@@ -79,9 +81,4 @@ export function useLanguage() {
   const context = useContext(LanguageContext);
   if (!context) throw new Error('useLanguage must be used inside LanguageProvider');
   return context;
-}
-
-/** BCP 47 locale for number formatting. */
-export function localeFor(language: Language) {
-  return language === 'de' ? 'de-DE' : 'en-GB';
 }

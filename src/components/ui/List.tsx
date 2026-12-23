@@ -9,6 +9,7 @@ import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
 import { fillStyle, SurfaceContext, useFills } from './surface';
 import { withTap } from './haptics';
+import { Presence } from './Presence';
 import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
 import { Text } from './Text';
@@ -43,6 +44,8 @@ type RowProps = {
   avatar?: string;
   /** The icon's color: accent (default), or green for something that is fine, like a synced account. */
   iconColor?: 'accent' | 'green';
+  /** With `radio`: more about this choice, in a line under the description whose room opens while it is the selected one. */
+  more?: string;
   /** The description in the accent color, for a problem the row reports. */
   descriptionAlert?: boolean;
   /** A row that removes something for good, like deleting the account: its title is in the accent color. */
@@ -66,6 +69,7 @@ type RowProps = {
 export function ListRow({
   title,
   description,
+  more,
   icon: IconComponent,
   avatar,
   iconColor = 'accent',
@@ -114,6 +118,7 @@ export function ListRow({
             {description}
           </Text>
         ) : null}
+        <Presence items={more && selected ? [{ key: 'more', node: <Text variant="hint">{more}</Text> }] : []} />
       </View>
       {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
       {shortcut ? <Keycap label={shortcut} /> : null}

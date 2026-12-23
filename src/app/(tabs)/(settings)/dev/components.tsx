@@ -3,6 +3,7 @@ import { Redirect } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
+import { IngredientChoice } from '@/components/recipe/IngredientChoice';
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
@@ -253,6 +254,11 @@ function Catalog() {
       </Section>
 
       <Section title={t('catalog.typography')}>
+        <Specimen name='Text mark="crossed" · mark="strong" (words inside another Text, in its size)'>
+          <Text>
+            <Text mark="crossed">{t('catalog.sampleIngredient')}</Text> <Text mark="strong">{t('catalog.sampleTitle')}</Text>
+          </Text>
+        </Specimen>
         {(Object.keys(textStyles) as TextVariant[]).map((variant) => (
           <Specimen key={variant} name={`Text variant="${variant}"`}>
             <Text variant={variant}>{t('catalog.typeSample')}</Text>
@@ -815,6 +821,9 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name='ListRow accessory="radio" more (a line that opens under the chosen one)'>
+          <MoreCatalog />
+        </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
           <ListGroup>
             <ListRow icon={CloudUploadIcon} title={t('account.syncTitle')} description={t('account.syncHint')} accessory="chevron" onPress={noop} />
@@ -958,6 +967,12 @@ function Catalog() {
               </>
             }
           />
+        </Specimen>
+        <Specimen name="IngredientChoice · hint · last (an ingredient to choose, in the place of its row; IngredientSheet is in the atlas)">
+          <View>
+            <IngredientChoice label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} onPress={noop} />
+            <IngredientChoice last label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} hint={t('swap.insteadOf', { name: t('catalog.sampleIngredient') })} onPress={noop} />
+          </View>
         </Specimen>
         <Specimen name="StepRow">
           <StepRow label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
@@ -1458,6 +1473,26 @@ const catalogIngredients: Ingredient[] = [
   { id: 'c-onion', amount: 1, unit: '', name: 'Onion' },
   { id: 'c-tomatoes', amount: 400, unit: 'g', name: 'Chopped tomatoes' },
 ];
+
+function MoreCatalog() {
+  const { t } = useLanguage();
+  const [chosen, setChosen] = useState(0);
+  return (
+    <ListGroup accessibilityRole="radiogroup">
+      {[0, 1].map((index) => (
+        <ListRow
+          key={index}
+          title={t('catalog.sampleTitle')}
+          description={t('settings.systemHint')}
+          more={t('catalog.sampleStep')}
+          accessory="radio"
+          selected={chosen === index}
+          onPress={() => setChosen(index)}
+        />
+      ))}
+    </ListGroup>
+  );
+}
 
 function CookingCatalog() {
   const { t, language } = useLanguage();

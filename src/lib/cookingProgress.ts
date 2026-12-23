@@ -1,5 +1,5 @@
-// Where someone is with a recipe while cooking it: the ticked ingredients, the servings shown and cooking mode. Kept
-// on this device (`localStorage`, never synced), so going to the grocery list and back, or the app closing, loses
+// Where someone is with a recipe while cooking it: the ticked ingredients, what was swapped, the servings
+// shown and cooking mode. Kept on this device (`localStorage`, never synced), so going to the grocery list and back, or the app closing, loses
 // nothing. It goes by itself 3 hours after the last change unless a timer of the recipe is still there, when the
 // recipe is edited (it was made for what it was), and with "Start over" in the recipe's menu.
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
@@ -83,7 +83,7 @@ export function useCookingProgress(recipeId: string | null, stamp: string, initi
   const [initialTicks] = useState(() => initial.ticks ?? empty.ticks);
   const view: ProgressView = useMemo(() => {
     const fresh = { ...empty, cooking: initialCooking, ticks: initialTicks };
-    if (recipeId) return saved ? { ticks: saved.ticks, servings: saved.servings, cooking: saved.cooking } : fresh;
+    if (recipeId) return saved ? { ticks: saved.ticks, swaps: saved.swaps ?? empty.swaps, servings: saved.servings, cooking: saved.cooking } : fresh;
     return local?.stamp === stamp ? local.view : fresh;
   }, [recipeId, saved, local, stamp, initialCooking, initialTicks]);
   const change = useCallback(

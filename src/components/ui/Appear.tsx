@@ -105,6 +105,8 @@ type Props = {
   /** How far the content rises while it fades in. */
   distance?: number;
   duration?: number;
+  /** There from the start, without fading in: for content that only comes and goes later (`leaving`). */
+  arrived?: boolean;
   /** Plays again whenever this changes, e.g. each time a screen comes back into view. The content stays mounted. */
   replay?: number;
   /** Fades back out and moves the same way (after `delay`), from wherever it is: for content folded away before its room closes. */
@@ -113,9 +115,9 @@ type Props = {
 };
 
 /** Fades its content in and lets it rise a little when it first shows, and again whenever `replay` changes. */
-export function Appear({ children, delay = 0, distance = 12, duration = motion.base, replay, leaving = false, style }: Props) {
+export function Appear({ children, delay = 0, distance = 12, duration = motion.base, arrived = false, replay, leaving = false, style }: Props) {
   const reduce = useLayoutReduceMotion();
-  const [progress] = useState(() => new Animated.Value(reduce ? 1 : 0));
+  const [progress] = useState(() => new Animated.Value(reduce || arrived ? 1 : 0));
 
   // Back to the start first when `replay` changes; the effect below, which runs after this one, then plays it. Motion
   // coming back (a tab shown again) plays nothing: what is there already stays as it is

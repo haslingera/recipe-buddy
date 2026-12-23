@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View, type AccessibilityActionEvent } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
@@ -56,6 +56,8 @@ type Props = {
   mixed?: boolean;
   /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
   onLongPress?: () => void;
+  /** What holding it does, for a screen reader, which offers it as an action of the row. */
+  longPressLabel?: string;
   /**
    * Pressing it leaves the focus where it is: a list one writes in while ticking (the grocery list's line keeps the
    * keyboard up). On iOS and Android the page's `keyboardShouldPersistTaps` does this already.
@@ -104,6 +106,7 @@ export function CheckRow({
   trailingSize = 'small',
   mixed = false,
   onLongPress,
+  longPressLabel,
   keepFocus = false,
 }: Props) {
   const { height, hitSlop } = controlMetrics(size);
@@ -171,6 +174,9 @@ export function CheckRow({
           onLongPress();
         }
       : undefined,
+    ...(onLongPress && longPressLabel
+      ? { accessibilityActions: [{ name: 'longpress', label: longPressLabel }], onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'longpress' ? onLongPress() : undefined) }
+      : {}),
     hitSlop,
   };
 
@@ -308,6 +314,8 @@ export const rowMarkRoom = checkRowMarkRoom('small');
 // The line heights of the text, default and small
 const line = 24;
 const smallLine = 23;
+/** A small row's measures, for what stands in its place without moving anything: its height, its text's line, the mark's room. */
+export const smallCheckRow = { height: controlMetrics('small').height, lineHeight: smallLine, indent: mark + checkRowGap };
 // The height of an `IconButton size="row"`
 const rowButton = 28;
 
