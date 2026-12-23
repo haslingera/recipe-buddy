@@ -1,0 +1,42 @@
+import { colors, compactBelow, floating, radius, shrinkingTitle, textStyles } from '@/theme';
+
+// Where the sheet starts on a tab's page, as `useShrinkingTitleSize` has it once the app runs
+const sheetTop = (pad: number) => `calc(${2 * pad + textStyles.title.lineHeight}px + env(safe-area-inset-top, 0px))`;
+
+/** The mark in each tab's place, about its icon's size. */
+const mark = { width: 44, height: 32 };
+
+// Plain CSS with media queries, not the kit's hooks: the server writes this before any window is known, so the browser
+// has to pick the measures itself
+const css = `
+.opening { position: absolute; inset: 0; overflow: hidden; background-color: ${colors.frame}; }
+.opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(shrinkingTitle.pad)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
+.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + env(safe-area-inset-bottom, 0px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: ${floating.tabGap}px; }
+.opening-tab { width: ${floating.tabWidth}px; display: flex; justify-content: center; }
+.opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.frame}; }
+@media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(shrinkingTitle.widePad)}; } }
+`;
+
+/**
+ * What the web app shows until it runs (its code and fonts are still loading): the page it opens on, empty. On a tab's
+ * page (`tab`) the sheet and a quiet mark for each tab are where they will be, so nothing moves when the app takes over;
+ * any other page is only the frame, as where its sheet starts depends on what it shows. It says nothing and doesn't
+ * move, as it is gone in a moment. Written by the server, so it is there before any code.
+ */
+export function OpeningPage({ tab }: { tab: boolean }) {
+  return (
+    <div className="opening" aria-hidden>
+      <style>{css}</style>
+      {tab ? (
+        <>
+          <div className="opening-sheet" />
+          <div className="opening-tabs">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="opening-tab" />
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

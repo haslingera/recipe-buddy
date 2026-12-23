@@ -86,8 +86,8 @@ Open http://localhost:8081. Test a phone by making the browser window narrow (un
 mode; the desktop layout starts at 640px and the two-column recipe page at 900px. Start it without `CI=1`, which turns
 file watching off and serves stale code.
 
-The dev server renders a page on the server once and answers every other page with the same HTML (`scripts/devShell.js`,
-through `metro.config.js`): the app renders nothing on the server anyway, and rendering each page took about a second
+The dev server renders two pages on the server, a tab's and any other, and answers every page with one of them
+(`scripts/devShell.js`, through `metro.config.js`): the server only writes the empty `OpeningPage` anyway, and rendering each page took about a second
 and kept about 140 MB per page, until the server ran out of memory. When working on what the server renders, turn it off with
 `DEV_RENDER_EVERY_PAGE=1`. A module that opens something as it loads (a channel, a timer, a listener) keeps every copy
 of the app the server loads in memory, so open such things on first use (as `getDatabase()` in `src/db/index.web.tsx`).

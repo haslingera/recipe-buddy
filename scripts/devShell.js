@@ -1,15 +1,19 @@
-// Development only, used by metro.config.js: the dev server renders a page on the server once, then answers every other
-// page with the same HTML.
+// Development only, used by metro.config.js: the dev server renders two pages on the server, a tab's page and any other,
+// then answers every page with one of the two.
 //
-// Expo's dev server loads the whole app anew for each page it renders, and keeps a copy per page (about 140 MB each,
-// which filled the memory) and takes about a second for it. RecipeBuddy renders nothing on the server (`useInBrowser`
-// in src/app/_layout.tsx), so every page's HTML is the same empty shell and all that work is for nothing. The API
-// routes go to Expo as always. The built web app is not touched by this.
+// Expo's dev server loads the whole app anew for each page it renders, keeps a copy per page (about 140 MB each, which
+// filled the memory) and takes about a second for it. RecipeBuddy only renders an empty page on the server (`OpeningPage`
+// in src/app/_layout.tsx), the same for every tab and the same for all other pages. The API routes go to Expo as always.
+// The built web app is not touched by this.
 //
-// `DEV_RENDER_EVERY_PAGE=1 npx expo start --web` turns it off, for work on what the server renders.
+// `DEV_RENDER_EVERY_PAGE=1 npx expo start --web` turns it off, for work on what the server renders
+// (`OpeningPage`); otherwise a change to it shows after a restart.
 /* global __dirname, Buffer */
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
+
+/** As in src/app/_layout.tsx. */
+const tabPaths = new Set(['/', '/cookbooks', '/groceries', '/settings']);
 
 const routes = join(__dirname, '..', 'src', 'app');
 
@@ -27,15 +31,16 @@ function opensPage(request) {
 }
 
 exports.onePageShell = (metroMiddleware) => {
-  let shell = null;
+  const shells = { tab: null, other: null };
   return (request, response, next) => {
     if (!opensPage(request)) return metroMiddleware(request, response, next);
-    if (shell) {
+    const kind = tabPaths.has(new URL(request.url, 'http://localhost').pathname.replace(/(.)\/$/, '$1')) ? 'tab' : 'other';
+    if (shells[kind]) {
       response.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' });
-      response.end(shell);
+      response.end(shells[kind]);
       return undefined;
     }
-    // The first page: rendered by Expo as usual, and its HTML kept as it passes
+    // The first of its kind: rendered by Expo as usual, and its HTML kept as it passes
     const chunks = [];
     const write = response.write.bind(response);
     const end = response.end.bind(response);
@@ -51,7 +56,7 @@ exports.onePageShell = (metroMiddleware) => {
       const html = Buffer.concat(chunks);
       // Only a whole page: an error's page (a typo in the code) is not kept, so the next load tries again
       const plain = !response.getHeader('content-encoding');
-      if (response.statusCode === 200 && plain && html.includes('entry.bundle') && html.includes('</html>')) shell = html;
+      if (response.statusCode === 200 && plain && html.includes('entry.bundle') && html.includes('</html>')) shells[kind] = html;
       return end(chunk, ...rest);
     };
     return metroMiddleware(request, response, next);
