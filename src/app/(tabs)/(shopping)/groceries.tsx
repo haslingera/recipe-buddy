@@ -23,6 +23,7 @@ import {
   Screen,
   SwipeAway,
   Toast,
+  useCompact,
   useKeyboardKind,
   useKeyboardShown,
   useLayoutReduceMotion,
@@ -62,6 +63,7 @@ export default function GroceriesScreen() {
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
   const width = useWindowWidth();
+  const compact = useCompact();
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
@@ -801,9 +803,9 @@ export default function GroceriesScreen() {
             goes */}
         <View>
           <Presence items={emptyCard} />
-          {/* The first row's box as far under the sheet's edge as the rows are from its sides: pulled up by the room
-              the row keeps above its box */}
-          <View style={{ marginTop: pageSide(width) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
+          {/* The first row's box as far under the sheet's edge as the first photo on Recipes and Cookbooks (24) on a
+              phone, and as the rows are from its sides from 640px: less the room the row keeps above its box */}
+          <View style={{ marginTop: (compact ? spacing.xl : pageSide(width)) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
         </View>
       </Screen>
       <DockedLine
