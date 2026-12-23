@@ -5,6 +5,7 @@ import type { RecipeRepository } from '@/db/repository';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
 import { supabase } from './supabase';
+import { photoToUpload } from './uploadPhoto';
 
 // Sending one recipe as a link (phase 7, part 3). The link opens a copy of the recipe as it was when sent, with its photo,
 // for anyone who has it, signed in or not, and they can save a copy of their own. Later changes to the recipe don't
@@ -48,7 +49,7 @@ export async function sendRecipe(
   try {
     // The photo gets a copy of its own, so the link keeps it when the recipe's photo changes or goes
     let imagePath: string | null = null;
-    const bytes = recipe.imagePath ? await repository.sync.photoBytes(recipe.imagePath) : null;
+    const bytes = recipe.imagePath ? await photoToUpload(repository.sync, recipe.imagePath) : null;
     if (bytes) {
       imagePath = `${Crypto.randomUUID()}.jpg`;
       const { error } = await supabase().storage.from(bucket).upload(imagePath, bytes, { contentType: 'image/jpeg' });

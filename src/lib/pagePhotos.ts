@@ -7,14 +7,13 @@ import { Image } from 'react-native';
 
 import { photoAspectRatio } from '@/theme';
 
-import { coverRect, type FractionBox } from './coverRect';
+import { coverRect, coverWidth, type FractionBox } from './coverRect';
 import { photoPieces, type Piece } from './photoPieces';
 import type { PhotoSource } from './photoPicker';
 
 export type PagePhotosResult = { uri: string }[] | 'cancelled' | 'denied';
 
 const maxSide = 2000;
-const coverWidth = 1600;
 
 export async function pickPagePhotos(source: PhotoSource, limit: number): Promise<PagePhotosResult> {
   let result: ImagePicker.ImagePickerResult;
