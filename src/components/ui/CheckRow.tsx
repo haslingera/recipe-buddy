@@ -66,9 +66,11 @@ type Props = {
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
 
 const mark = 24;
-/** For what lines up with the marks and labels of a list (`AddButton underChecks`). */
+/** For what lines up with the marks and labels of a list (`AddButton besideChecks`). */
 export const checkMarkSize = mark;
 export const checkRowGap = spacing.m;
+/** Where a row's label starts: for a line of text under one. */
+export const checkTextInset = mark + checkRowGap;
 const checkSize = 20;
 // A rounded square: soft corners like the rest of the kit, but clearly a box to tick
 const markRadius = 9;

@@ -28,7 +28,7 @@ export function CollectionSheet({ collections, shownId, counts, onChoose, onClos
   };
 
   return (
-    <Sheet onClose={onClose} closeLabel={t('common.close')}>
+    <Sheet untitled onClose={onClose} closeLabel={t('common.close')}>
       <ScrollView style={styles.scroll}>
         <ListGroup accessibilityRole="radiogroup">
           {collections.map((collection) => (

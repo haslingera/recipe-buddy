@@ -53,7 +53,7 @@ export function SideNavLayout({ nav, browseLabel, closeLabel, resizeLabel, aside
       {children}
       <SheetPresence>
         {open ? (
-          <Sheet onClose={() => setOpen(false)} closeLabel={closeLabel}>
+          <Sheet untitled onClose={() => setOpen(false)} closeLabel={closeLabel}>
             <ScrollView keyboardShouldPersistTaps="handled">
               <SideNav
                 {...nav}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
-import { useRecipeActions } from '@/components/recipe/useRecipeActions';
+import { type RecipeSheet, useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { useOpenCookbook } from '@/components/navigation/openCookbook';
 import { usePageTrail } from '@/components/navigation/pageTrail';
@@ -58,7 +58,7 @@ export default function RecipeDetailScreen() {
   const knobs = useKnobs('recipe');
   const { openSheet } = actions;
   useEffect(() => {
-    if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as 'send' | 'delete' | 'cookbooks', recipe);
+    if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as RecipeSheet, recipe);
   }, [recipe, knobs.sheet, openSheet]);
   const storedPhoto = usePhotoUri(recipe?.imagePath ?? null);
   const photo = knobs.photo === 'photo' && !recipe?.imagePath ? sampleDish : storedPhoto;

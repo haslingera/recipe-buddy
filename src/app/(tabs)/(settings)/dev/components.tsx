@@ -1799,10 +1799,10 @@ function FormCatalog() {
           <AddButton label={t('form.addStep')} onPress={noop} />
         </FormSection>
       </Specimen>
-      <Specimen name="AddButton underChecks">
-        <View>
-          <CheckRow label={t('catalog.sampleTitle')} checked done={false} onChange={noop} />
-          <AddButton underChecks label={t('cookbooks.new')} onPress={noop} />
+      <Specimen name="AddButton besideChecks">
+        <View style={{ gap: spacing.xs }}>
+          <AddButton besideChecks label={t('cookbooks.new')} onPress={noop} />
+          <CheckRow size="small" label={t('catalog.sampleTitle')} checked done={false} onChange={noop} />
         </View>
       </Specimen>
       <Specimen name="ChoiceChips noneLabel selected">

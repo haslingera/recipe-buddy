@@ -6,6 +6,7 @@ import { checkMarkSize, checkRowGap } from './CheckRow';
 import { withTap } from './haptics';
 import { PlusIcon } from './icons';
 import { instantPress, interaction } from './interaction';
+import { controlMetrics } from './size';
 import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
 
@@ -20,42 +21,44 @@ type Props = {
   /** For a button at the right end of a line: pulls it right so its label ends on the content's right edge. */
   flushEnd?: boolean;
   /**
-   * Under a list of `CheckRow`s: the circle is as big as their mark and the label starts where theirs do, so the plus
-   * sits right under the boxes.
+   * Above or under a list of small `CheckRow`s: as tall as they are, the circle is as big as their mark and the label starts where theirs do, so the plus
+   * lines up with the boxes.
    */
-  underChecks?: boolean;
+  besideChecks?: boolean;
 };
 
 // The circle sits in the round end of the pill with the same margin all around
 const badgeSize = 28;
 const inset = (controlHeight - badgeSize) / 2;
-const checkInset = (controlHeight - checkMarkSize) / 2;
+const checkMetrics = controlMetrics('small');
+const checkInset = (checkMetrics.height - checkMarkSize) / 2;
 // Room after the label, in the pill's other round end
 const endPadding = 20;
 
 /** "+ Add …", e.g. at the end of a list or beside a page title: a plus in a circle, and a label. */
-export function AddButton({ label, onPress, flush = true, flushEnd = false, underChecks = false }: Props) {
+export function AddButton({ label, onPress, flush = true, flushEnd = false, besideChecks = false }: Props) {
   const fills = useFills();
 
   return (
     <Pressable
       {...instantPress}
       accessibilityRole="button"
+      hitSlop={besideChecks ? checkMetrics.hitSlop : undefined}
       onPress={withTap(onPress)}
       style={(state) => [
         styles.button,
-        underChecks && styles.underChecks,
-        flush && (underChecks ? styles.flushUnderChecks : styles.flush),
+        besideChecks && styles.besideChecks,
+        flush && (besideChecks ? styles.flushBesideChecks : styles.flush),
         flushEnd && styles.flushEnd,
         fillStyle(interaction(state), fills),
       ]}
     >
-      <View style={[styles.badge, underChecks && styles.checkBadge]}>
-        <PlusIcon size={underChecks ? 16 : 18} color={colors.accent} />
+      <View style={[styles.badge, besideChecks && styles.checkBadge]}>
+        <PlusIcon size={besideChecks ? 16 : 18} color={colors.accent} />
       </View>
       {/* One line, like Button's label: Android can measure it too narrow and push its last word out of sight ("Add"
           for "Add ingredient") */}
-      <Text numberOfLines={1} color={colors.accent} style={styles.label}>
+      <Text numberOfLines={1} color={colors.accent} style={[styles.label, besideChecks && styles.checkLabel]}>
         {label}
       </Text>
     </Pressable>
@@ -74,9 +77,10 @@ const styles = StyleSheet.create({
     paddingEnd: endPadding,
     borderRadius: radius.pill,
   },
-  underChecks: { gap: checkRowGap, paddingStart: checkInset },
+  // As tall as a small `CheckRow`
+  besideChecks: { gap: checkRowGap, paddingStart: checkInset, minHeight: checkMetrics.height },
   flush: { marginStart: -inset },
-  flushUnderChecks: { marginStart: -checkInset },
+  flushBesideChecks: { marginStart: -checkInset },
   flushEnd: { marginEnd: -endPadding },
   badge: {
     width: badgeSize,
@@ -87,6 +91,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkBadge: { width: checkMarkSize, height: checkMarkSize, borderRadius: checkMarkSize / 2 },
+  // Beside checkboxes it can carry a name someone typed: it ends in an ellipsis rather than leaving the row
+  checkLabel: { flexShrink: 1 },
   label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20 },
 });
 
