@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
@@ -325,7 +325,7 @@ function useGlide(to: number, still: boolean) {
 }
 
 /** One tab: its icon in a pill-shaped press area, filled and in eucalyptus on a soft eucalyptus pill while selected. */
-function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; tooltip: boolean; onSelect: (key: string) => void }) {
+const TabItem = memo(function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; tooltip: boolean; onSelect: (key: string) => void }) {
   const TabIcon = on ? (tab.selectedIcon ?? tab.icon) : tab.icon;
   const color = on ? colors.accent : colors.muted;
   // The name shows under the pointer and with the keyboard's focus, not with the focus a click leaves (so it goes as the
@@ -377,7 +377,7 @@ function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; toolti
       )}
     </Pressable>
   );
-}
+});
 
 /** One of the selection's actions, shaped like a tab: an icon over its label on a phone, beside it from 640px. */
 function ActionItem({ action, compact }: { action: BarAction; compact: boolean }) {

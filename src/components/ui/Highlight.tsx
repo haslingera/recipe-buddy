@@ -16,6 +16,8 @@ type Props = {
 const fadeIn = 240;
 const hold = 560;
 const fadeOut = 800;
+// In this many steps: more than the eye tells apart, and each step renders and lays out the text again
+const shades = 12;
 const curve = Easing.inOut(Easing.ease);
 
 /** Mixes two #rrggbb colors; driven from state because an animated color on nested text doesn't work on every platform. */
@@ -36,7 +38,7 @@ export function Highlight({ children, play }: Props) {
   const [amount, setAmount] = useState(0);
 
   useEffect(() => {
-    const id = progress.addListener(({ value }) => setAmount(value));
+    const id = progress.addListener(({ value }) => setAmount(Math.round(value * shades) / shades));
     return () => progress.removeListener(id);
   }, [progress]);
 

@@ -6,6 +6,7 @@ import { colors, floating, fonts, motion, radius, shadow, spacing } from '@/them
 
 
 import { useReduceMotion } from './Appear';
+import { Breathing } from './Breathing';
 import { Button } from './Button';
 import { haptics } from './haptics';
 import { IconButton } from './IconButton';
@@ -150,27 +151,10 @@ type StepTimerProps = {
  * pulses gently, with one more minute, the rest of a range and Done.
  */
 export function StepTimer({ title, caption, progress, done, paused, labels, onPause, onResume, onAddMinute, onRest, onStop }: StepTimerProps) {
-  const reduce = useReduceMotion();
-  const [pulse] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (!done || reduce) {
-      pulse.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [done, reduce, pulse]);
-
   return (
     <View style={styles.timerBox} accessibilityLiveRegion={done ? 'assertive' : 'none'}>
       {/* The pulse is a soft halo around the bar, so the bar itself stays still and readable */}
-      {done ? <Animated.View pointerEvents="none" style={[styles.halo, { opacity: pulse }]} /> : null}
+      {done ? <Breathing breath="halo" pointerEvents="none" style={styles.halo} /> : null}
       <View style={[styles.timer, done && styles.timerDone]}>
         <TimerRing progress={progress} onDark={done} />
         <View style={styles.timerText}>
@@ -267,6 +251,7 @@ export function TimerChips({ chips }: { chips: TimerChip[] }) {
 
 // How far a chip rises as it comes, and sinks as it goes
 const chipRise = 16;
+const native = Platform.OS !== 'web';
 
 function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: boolean; leaving: boolean; onGone: () => void }) {
   const reduce = useReduceMotion();
@@ -274,15 +259,21 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
   const [shown] = useState(() => new Animated.Value(enters && !reduce ? 0 : 1));
   const [room] = useState(() => new Animated.Value(enters && !reduce ? 0 : 1));
   const [chipWidth, setChipWidth] = useState(0);
-  const [pulse] = useState(() => new Animated.Value(0));
   const measured = chipWidth > 0;
   const [settled, setSettled] = useState(!enters || reduce);
 
   useEffect(() => {
-    if (leaving || settled || !measured) return;
+    if (leaving) return;
+    if (settled) {
+      // Back while it was still going: in place at once, as the native driver leaves the view where it had moved it
+      shown.setValue(1);
+      room.setValue(1);
+      return;
+    }
+    if (!measured) return;
     const arrive = Animated.parallel([
       Animated.timing(room, { toValue: 1, duration: motion.base, easing: roomCurve, useNativeDriver: false }),
-      Animated.timing(shown, { toValue: 1, duration: motion.base, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      Animated.timing(shown, { toValue: 1, duration: motion.base, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
     ]);
     arrive.start(({ finished }) => finished && setSettled(true));
     return () => arrive.stop();
@@ -295,7 +286,7 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
       return;
     }
     const go = Animated.parallel([
-      Animated.timing(shown, { toValue: 0, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(shown, { toValue: 0, duration: motion.back, easing: Easing.in(Easing.quad), useNativeDriver: native }),
       Animated.timing(room, { toValue: 0, duration: motion.base, delay: 60, easing: roomCurve, useNativeDriver: false }),
     ]);
     go.start(({ finished }) => finished && onGone());
@@ -303,21 +294,6 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
     // onGone is new on every render; the chip goes once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leaving, reduce, room, shown]);
-
-  useEffect(() => {
-    if (!chip.done || reduce || leaving) {
-      pulse.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [chip.done, reduce, leaving, pulse]);
 
   const moving = !settled || leaving;
   return (
@@ -336,12 +312,11 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
         onLayout={leaving ? undefined : (event) => setChipWidth(event.nativeEvent.layout.width)}
         style={[
           styles.chipBox,
-          moving
-            ? { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [chipRise, 0] }) }] }
-            : null,
+          // Always there, also at rest: a view the native driver has moved doesn't go back when the style is taken away
+          { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [chipRise, 0] }) }] },
         ]}
       >
-        {chip.done ? <Animated.View pointerEvents="none" style={[styles.chipHalo, { opacity: pulse }]} /> : null}
+        {chip.done && !leaving ? <Breathing breath="halo" pointerEvents="none" style={styles.chipHalo} /> : null}
         <Pressable
           {...instantPress}
           {...insetFocusRing}

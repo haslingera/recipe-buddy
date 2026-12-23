@@ -3,7 +3,7 @@ import { Dimensions, Easing, PanResponder, Platform, StyleSheet, View } from 're
 
 import { colors, motion } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { useReduceMotionNow } from './Appear';
 import { haptics } from './haptics';
 import { TrashIcon } from './icons';
 import { Animated } from './animated';
@@ -47,6 +47,8 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   );
 }
 const binGrow = 1.08;
+const binSize = 22;
+const native = Platform.OS !== 'web';
 // The row and its shape reach past the content's edges as a row does (CheckRow small: 6 on the left, 14 on the right)
 const start = 6;
 const end = 14;
@@ -62,7 +64,7 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
   let past = false;
   // The row follows the finger from where the swipe was claimed, so it doesn't jump by that distance
   let from = 0;
-  let reduce = false;
+  let still = () => false;
   let onRemove = () => {};
 
   const setReady = (on: boolean) => {
@@ -70,8 +72,8 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
     past = on;
     if (on) haptics.tap();
     else haptics.select();
-    if (reduce) ready.setValue(on ? 1 : 0);
-    else Animated.timing(ready, { toValue: on ? 1 : 0, duration: motion.quick, easing: snap, useNativeDriver: false }).start();
+    if (still()) ready.setValue(on ? 1 : 0);
+    else Animated.timing(ready, { toValue: on ? 1 : 0, duration: motion.quick, easing: snap, useNativeDriver: native }).start();
   };
 
   // Once the page has had time to close the row's room, a row that is still (or again) there comes back into place
@@ -82,14 +84,14 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
       ready.setValue(0);
     }, motion.base + motion.quick);
   const remove = () => {
-    if (reduce) {
+    if (still()) {
       onRemove();
       settle();
       return;
     }
     Animated.parallel([
-      Animated.timing(dx, { toValue: -width * 1.1 - end, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: false }),
-      Animated.timing(gone, { toValue: 1, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(dx, { toValue: -width * 1.1 - end, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: native }),
+      Animated.timing(gone, { toValue: 1, duration: motion.fast, easing: Easing.in(Easing.quad), useNativeDriver: native }),
     ]).start(() => {
       onRemove();
       settle();
@@ -106,6 +108,9 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
     onPanResponderGrant: (_, gesture) => {
       from = gesture.dx;
       setHeld(true);
+      // Handed to the native driver before the finger moves the row, so already the first swipe goes straight to the view
+      // instead of through a render per move (only now, as every row of a list has one)
+      if (native) Animated.timing(dx, { toValue: 0, duration: 0, useNativeDriver: true }).start();
     },
     onPanResponderMove: (_, gesture) => {
       const moved = Math.min(0, gesture.dx - from);
@@ -119,13 +124,13 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
         remove();
         return;
       }
-      Animated.timing(dx, { toValue: 0, duration: reduce ? 0 : motion.back, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+      Animated.timing(dx, { toValue: 0, duration: still() ? 0 : motion.back, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
     },
     onPanResponderTerminate: () => {
       setHeld(false);
       past = false;
       ready.setValue(0);
-      Animated.timing(dx, { toValue: 0, duration: reduce ? 0 : motion.back, useNativeDriver: false }).start();
+      Animated.timing(dx, { toValue: 0, duration: still() ? 0 : motion.back, useNativeDriver: native }).start();
     },
     // Once it is a swipe, a scroll doesn't take it back
     onPanResponderTerminationRequest: () => false,
@@ -136,8 +141,8 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
     measure: (next: number) => {
       width = next;
     },
-    update: (next: { reduce: boolean; onRemove: () => void }) => {
-      reduce = next.reduce;
+    update: (next: { still: () => boolean; onRemove: () => void }) => {
+      still = next.still;
       onRemove = next.onRemove;
     },
   };
@@ -152,7 +157,7 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
  * the bin jump. With reduced motion it goes at once.
  */
 export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview, nudge = 0 }: Props) {
-  const reduce = useReduceMotion();
+  const still = useReduceMotionNow();
   // A preview stands still a little short of a third of a phone's row, or past it
   const [dx] = useState(() => new Animated.Value(preview === 'ready' ? -150 : preview === 'held' ? -84 : 0));
   const [ready] = useState(() => new Animated.Value(preview === 'ready' ? 1 : 0));
@@ -160,15 +165,15 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
   const [held, setHeld] = useState(!!preview);
   const [swipe] = useState(() => createSwipe(dx, ready, gone, setHeld));
   useEffect(() => {
-    swipe.update({ reduce, onRemove });
-  }, [swipe, reduce, onRemove]);
+    swipe.update({ still, onRemove });
+  }, [swipe, still, onRemove]);
   useEffect(() => {
-    if (!nudge || reduce) return;
-    const to = (toValue: number, duration: number) => Animated.timing(dx, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: false });
+    if (!nudge || still()) return;
+    const to = (toValue: number, duration: number) => Animated.timing(dx, { toValue, duration, easing: Easing.inOut(Easing.quad), useNativeDriver: native });
     const shake = Animated.sequence([to(3, 60), to(-3, 110), to(0, 80)]);
     shake.start();
     return () => shake.stop();
-  }, [nudge, reduce, dx]);
+  }, [nudge, still, dx]);
 
   const uncovered = Animated.multiply(dx, -1);
   const shown = uncovered.interpolate({ inputRange: [0, binIn], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -191,7 +196,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
         // Only there while the row has moved: a row fading as a whole mustn't show grey through it (Android)
         style={[styles.shape, { opacity: Animated.multiply(uncovered.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }]}
       >
-        <Animated.View style={[styles.bin, { width: uncovered, opacity: shown }]}>
+        <Animated.View style={[styles.bin, { opacity: shown, transform: [{ translateX: Animated.multiply(dx, 0.5) }] }]}>
           <Animated.View
             style={{
               transform: [
@@ -204,7 +209,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
               ],
             }}
           >
-            <TrashIcon size={22} color={colors.danger} />
+            <TrashIcon size={binSize} color={colors.danger} />
           </Animated.View>
         </Animated.View>
       </Animated.View>
@@ -222,7 +227,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.pressedFill,
     overflow: 'hidden',
   },
-  bin: { position: 'absolute', top: 0, bottom: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
+  // Centred on the row's end, and moved by half of what is uncovered: the middle of that part, without laying it out again
+  bin: { position: 'absolute', top: 0, bottom: 0, end: -binSize / 2, width: binSize, alignItems: 'center', justifyContent: 'center' },
   // The row covers the shape where it still is; held, it takes the hover grey with its own rounded ends
   row: { marginStart: -start, marginEnd: -end, paddingStart: start, paddingEnd: end, borderRadius: corners, backgroundColor: colors.background },
   held: { backgroundColor: colors.hoverFill },

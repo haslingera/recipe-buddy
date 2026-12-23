@@ -10,7 +10,7 @@ import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { clearStepTarget, setStepTarget, useStepTarget } from '@/lib/stepTarget';
 import { stepTimes, withTimes } from '@/lib/stepTimes';
-import { formatLeft, isDone, newTimer, progress, remaining, setTimersInView, startTimer, stopRecipeTimers, timerActions, useNow, type CookingTimer } from '@/lib/timers';
+import { formatLeft, isDone, newTimer, progress, remaining, setTimersInView, startTimer, stopRecipeTimers, timerActions, useTimerNow, type CookingTimer } from '@/lib/timers';
 
 /** A step's text with its times as links that start a timer. One timer per step: the first time pressed. */
 export function StepTextWithTimes({
@@ -28,7 +28,7 @@ export function StepTextWithTimes({
 }): ReactNode {
   const { t } = useLanguage();
   // Moving while its timer runs, so the time turns the accent again the moment it is up
-  const now = useNow(Boolean(timer && timer.endsAt !== null));
+  const now = useTimerNow(timer);
   const parts = withTimes(text);
   if (!parts.some((part) => 'time' in part)) return text;
   return parts.map((part, index) =>
@@ -80,9 +80,7 @@ function report(id: string, visible: boolean | null) {
 /** A timer under its step, counting down; it tells the chips whether it can be seen. */
 export function StepTimerRow({ timer }: { timer: CookingTimer }) {
   const { t } = useLanguage();
-  // Ticking while it runs, and while it is up, so it turns the moment it is
-  const running = timer.endsAt !== null;
-  const now = useNow(running);
+  const now = useTimerNow(timer);
   const done = isDone(timer, now);
   const paused = timer.endsAt === null;
   const restMinutes = Math.round(timer.rest / 60_000);

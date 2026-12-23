@@ -67,7 +67,7 @@ export function MediaRow({
   selected,
 }: Props) {
   const selecting = selected !== undefined;
-  const marked = useToggleValue(selecting, motion.base);
+  const marked = useToggleValue(selecting, motion.base, selecting, true);
   const grouped = Boolean(trailing) || selecting;
   const [pressed, setPressed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, Easing, Platform, type StyleProp, type ViewStyle } from 'react-native';
 
 import { motion } from '@/theme';
@@ -8,12 +8,23 @@ import { Animated } from './animated';
  * Inside it, motion jumps to its end as with reduced motion: for a part of the app nobody can see, such as a tab while
  * another is shown (its tab's layout sets it), so what changes there on leaving is already in place on coming back.
  */
-export const MotionUnseen = createContext(false);
+const Unseen = createContext(false);
+/** The same as `Unseen`, as an object that stays the same: read when a motion starts, it renders nothing as it changes. */
+const UnseenNow = createContext<{ current: boolean }>({ current: false });
 
-/**
- * Whether animations should jump to their end state: the person asked their device to reduce motion, or nobody can see
- * them (`MotionUnseen`).
- */
+export function MotionUnseen({ unseen, children }: { unseen: boolean; children: ReactNode }) {
+  const now = useRef(unseen);
+  // Before any effect of what is inside runs, so a motion that starts in this very update knows
+  useInsertionEffect(() => {
+    now.current = unseen;
+  }, [unseen]);
+  return (
+    <Unseen.Provider value={unseen}>
+      <UnseenNow.Provider value={now}>{children}</UnseenNow.Provider>
+    </Unseen.Provider>
+  );
+}
+
 /**
  * Layout motion on a page jumps to its end: rooms opening and closing, things coming and going, the page gliding or
  * lifting, the dock moving. What a component does in itself (a check being drawn, a switch sliding) still moves. A page
@@ -27,44 +38,65 @@ export function useLayoutReduceMotion(): boolean {
   return useReduceMotion() || still;
 }
 
+// Reduced motion as the device has it, asked for once for the whole app and followed from then on: every row of a list
+// has several components that move, and each asking for itself is a call to the system and back per component
+let deviceReduce = Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+let following = false;
 // Reduced motion switched on from the dev panel (src/app/dev/inspect.tsx), whatever the device says
 let forcedReduce = false;
-const forcedListeners = new Set<() => void>();
+const reduceListeners = new Set<() => void>();
+
+function setDeviceReduce(value: boolean) {
+  if (value === deviceReduce) return;
+  deviceReduce = value;
+  reduceListeners.forEach((listener) => listener());
+}
+
+function subscribeReduce(listener: () => void) {
+  if (!following) {
+    following = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(setDeviceReduce, () => {});
+    AccessibilityInfo.addEventListener('reduceMotionChanged', setDeviceReduce);
+  }
+  reduceListeners.add(listener);
+  return () => {
+    reduceListeners.delete(listener);
+  };
+}
+
+const reducedNow = () => deviceReduce || forcedReduce;
 
 /** Makes every animation jump to its end as with reduced motion, or stops doing so (the dev panel's switch). */
 export const motionOverride = {
   get: () => forcedReduce,
   set(value: boolean) {
     forcedReduce = value;
-    forcedListeners.forEach((listener) => listener());
+    reduceListeners.forEach((listener) => listener());
   },
-  subscribe(listener: () => void) {
-    forcedListeners.add(listener);
-    return () => {
-      forcedListeners.delete(listener);
-    };
-  },
+  subscribe: subscribeReduce,
 };
 
+/**
+ * Whether animations should jump to their end state: the person asked their device to reduce motion, or nobody can see
+ * them (`MotionUnseen`).
+ */
 export function useReduceMotion(): boolean {
-  const unseen = useContext(MotionUnseen);
-  const forced = useSyncExternalStore(motionOverride.subscribe, motionOverride.get, () => false);
-  const [reduce, setReduce] = useState(() =>
-    Platform.OS === 'web' && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false,
-  );
-
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((value) => active && setReduce(value));
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-
-  return reduce || unseen || forced;
+  const unseen = useContext(Unseen);
+  return useSyncExternalStore(subscribeReduce, reducedNow, () => false) || unseen;
 }
+
+/**
+ * `useReduceMotion` to be asked as a motion starts (in an effect or a gesture) rather than while rendering. For what
+ * every row of a list has: with `useReduceMotion` each of them renders again whenever its tab is left or shown, just as
+ * the tabs change.
+ */
+export function useReduceMotionNow(): () => boolean {
+  const unseen = useContext(UnseenNow);
+  // Followed from here on, though nothing renders as it changes
+  useEffect(() => subscribeReduce(nothing), []);
+  return useCallback(() => reducedNow() || unseen.current, [unseen]);
+}
+const nothing = () => {};
 
 type Props = {
   children: ReactNode;

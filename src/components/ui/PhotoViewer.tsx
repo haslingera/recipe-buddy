@@ -152,7 +152,8 @@ type Current = {
  * events (the zoom, the gesture under way, the last tap), so a render in the middle of a pinch can't reset them.
  */
 function createViewer(start: number, startWidth: number, still: boolean) {
-  const value = (to: number) => new Animated.Value(to);
+  // On the native driver from the start: the fingers set them on every move, which would otherwise go through a render
+  const value = (to: number) => new Animated.Value(to, useNative ? { useNativeDriver: true } : undefined);
   const values = {
     // The whole viewer fades in (once its photo's shape is known) and out
     open: value(still ? 1 : 0),

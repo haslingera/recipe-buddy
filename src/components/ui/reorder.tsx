@@ -4,7 +4,7 @@ import { Easing, PanResponder, Platform, StyleSheet, View, type GestureResponder
 import { colors, motion, radius, shadow } from '@/theme';
 
 import { Animated } from './animated';
-import { useReduceMotion } from './Appear';
+import { useReduceMotion, useReduceMotionNow } from './Appear';
 import { haptics } from './haptics';
 import { DragHandleIcon } from './icons';
 import { roomCurve } from './Presence';
@@ -370,7 +370,7 @@ type LiftedProps = {
  * under the space around it), and fades out as it is let go and settles into its place.
  */
 export function Lifted({ on, children }: LiftedProps) {
-  const reduce = useReduceMotion();
+  const still = useReduceMotionNow();
   const [lift] = useState(() => new Animated.Value(0));
   const at = useRef(0);
   useEffect(() => {
@@ -378,12 +378,12 @@ export function Lifted({ on, children }: LiftedProps) {
     // An animation to where it already is isn't started (every row has one)
     if (at.current === target) return;
     at.current = target;
-    if (reduce) {
+    if (still()) {
       lift.setValue(target);
       return;
     }
-    Animated.timing(lift, { toValue: target, duration: on ? motion.fast : settle, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-  }, [on, reduce, lift]);
+    Animated.timing(lift, { toValue: target, duration: on ? motion.fast : settle, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [on, still, lift]);
   return (
     // While held its buttons (remove, the handle) stay shown on the web, where they otherwise show only on hover (`WebStyles`)
     <View {...(Platform.OS === 'web' && on ? ({ dataSet: { lifted: 'true' } } as object) : {})}>

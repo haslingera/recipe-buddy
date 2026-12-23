@@ -3,7 +3,7 @@ import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } fro
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
-import { Appear, useReduceMotion } from './Appear';
+import { Appear, useReduceMotionNow } from './Appear';
 import { haptics } from './haptics';
 import { DrawnCheck } from './DrawnCheck';
 import { hoverGroup, interaction, quietTouchPress } from './interaction';
@@ -64,6 +64,7 @@ type Props = {
 };
 
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
+const native = Platform.OS !== 'web';
 
 const mark = 24;
 /** For what lines up with the marks and labels of a list (`AddButton besideChecks`). */
@@ -78,8 +79,10 @@ const growCurve = Easing.bezier(0.2, 0.7, 0.3, 1);
 const drawCurve = Easing.bezier(0.45, 0, 0.25, 1);
 // The check starts a little after the fill
 const drawDelay = 80;
-// The selection color (blueberry) with nothing of it, so a color fades between the two without a grey in between
-const clear = 'rgba(88, 115, 176, 0)';
+// How solid the text's color is once it looks like the muted one on the page: on iOS and Android a done label fades by
+// its opacity, which the native driver can run, where the color of a text can only be changed by laying it out again
+const green = (hex: string) => parseInt(hex.slice(3, 5), 16);
+const doneOpacity = (green(colors.background) - green(colors.muted)) / (green(colors.background) - green(colors.text));
 
 /**
  * A row to tick off: a rounded square mark, then the text. The whole row is the checkbox. Ticking grows the mark's fill from its
@@ -114,8 +117,16 @@ export function CheckRow({
 
   // Done: crossed out and muted, so the rows still to do stand out. Chosen (done false): the text stays as it is
   // It fades with the mark's fill, so the colour moves with the tick instead of switching
-  const color = done && !mixed ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
-  const textStyle = [textStyles.body, styles.text, small && styles.smallText, { color }, done && checked && styles.crossed];
+  const stepsBack = done && !mixed;
+  const color = !native && stepsBack ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
+  const textStyle = [
+    textStyles.body,
+    styles.text,
+    small && styles.smallText,
+    { color },
+    native && stepsBack ? { opacity: fill.interpolate({ inputRange: [0, 1], outputRange: [1, doneOpacity] }) } : null,
+    done && checked && styles.crossed,
+  ];
   // As much room above the first line as the row has around a single one, so a wrapped label or a hint keeps the mark
   // as far from the top as in a row of one line
   const lineHeight = small ? smallLine : line;
@@ -132,7 +143,8 @@ export function CheckRow({
       <View style={styles.content}>
         <AnimatedText style={textStyle}>
           {value ? (
-            <AnimatedText style={[styles.value, valueWeight === 'regular' && styles.regularValue, small && styles.smallText, { color }]}>{`${value} `}</AnimatedText>
+            // In the color of the text around it
+            <NativeText style={[styles.value, valueWeight === 'regular' && styles.regularValue, small && styles.smallText]}>{`${value} `}</NativeText>
           ) : null}
           {label}
         </AnimatedText>
@@ -233,16 +245,16 @@ export function CheckMark({ checked }: { checked: boolean }) {
 
 /** How far the mark is filled (animated) and its check drawn (0 to 1), following `checked` and `filled`. */
 function useCheckProgress(checked: boolean, filled: boolean) {
-  const reduce = useReduceMotion();
+  const still = useReduceMotionNow();
   const [fill] = useState(() => new Animated.Value(filled ? 1 : 0));
   const [draw] = useState(() => new Animated.Value(checked ? 1 : 0));
   // Where they are going (or are): a row that arrives already ticked, or isn't, doesn't animate to where it is, which
   // would run every frame for a third of a second, for every row on the page (a render of each mark on the web)
   const target = useRef({ fill: filled, draw: checked });
   useEffect(() => {
-    if (target.current.fill === filled && target.current.draw === checked && !reduce) return;
+    if (target.current.fill === filled && target.current.draw === checked) return;
     target.current = { fill: filled, draw: checked };
-    if (reduce) {
+    if (still()) {
       fill.setValue(filled ? 1 : 0);
       draw.setValue(checked ? 1 : 0);
       return;
@@ -254,34 +266,31 @@ function useCheckProgress(checked: boolean, filled: boolean) {
         duration: on ? motion.base : motion.back,
         delay: on ? delay : 0,
         easing,
-        useNativeDriver: false,
+        useNativeDriver: native,
       });
     const animation = Animated.parallel([timing(fill, filled, 0, growCurve), timing(draw, checked, drawDelay, drawCurve)]);
     animation.start();
     return () => animation.stop();
-  }, [checked, filled, reduce, fill, draw]);
+  }, [checked, filled, still, fill, draw]);
 
   return { fill, draw };
 }
 
 function MarkBox({ fill, draw, dash }: { fill: Animated.Value; draw: Animated.Value; dash: boolean }) {
   return (
-    <Animated.View
-      style={[
-        styles.mark,
-        {
-          borderColor: fill.interpolate({ inputRange: [0, 1], outputRange: [colors.borderStrong, colors.green] }),
-          // The growing fill is on top until it is full; then the mark itself is solid, with no hairline at the edge
-          backgroundColor: fill.interpolate({ inputRange: [0, 0.98, 1], outputRange: [clear, clear, colors.green] }),
-        },
-      ]}
-    >
+    // Layers that fade and grow rather than colors that change: only transform and opacity move, which the native driver
+    // runs, however busy the page is with what the tick changed
+    <View style={styles.mark}>
+      <View style={[styles.frame, styles.frameOff]} />
+      <Animated.View style={[styles.frame, styles.frameOn, { opacity: fill }]} />
       <Animated.View style={[styles.fill, { transform: [{ scale: fill }] }]} />
+      {/* The growing fill is what shows until it is full; then the mark itself is solid, with no hairline at the edge */}
+      <Animated.View style={[styles.frame, styles.solid, { opacity: fill.interpolate({ inputRange: [0, 0.98, 1], outputRange: [0, 0, 1] }) }]} />
       {/* In a view of its own, so it is painted over the fill, which is positioned */}
       <View style={styles.check}>
         {dash ? <View style={styles.dash} /> : <DrawnCheck size={checkSize} color={colors.onAccent} progress={draw} />}
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -304,17 +313,15 @@ const rowButton = 28;
 
 /** The figure at the end of a row: fades in, and out again before it is gone (at once with reduced motion). */
 function RowDetail({ text, lineHeight }: { text: string | null; lineHeight: number }) {
-  const reduce = useReduceMotion();
+  const still = useReduceMotionNow();
   // The last text shown, kept while it fades out
   const [shown, setShown] = useState(text);
   if (text && text !== shown) setShown(text);
-  // With reduced motion it is gone at once
-  if (!text && shown && reduce) setShown(null);
   useEffect(() => {
     if (text || !shown) return;
-    const timer = setTimeout(() => setShown(null), motion.base);
+    const timer = setTimeout(() => setShown(null), still() ? 0 : motion.base);
     return () => clearTimeout(timer);
-  }, [text, shown]);
+  }, [text, shown, still]);
   if (!shown) return null;
   return (
     <Appear distance={0} leaving={!text}>
@@ -335,14 +342,17 @@ const styles = StyleSheet.create({
     width: mark,
     height: mark,
     borderRadius: markRadius,
-    borderWidth: markBorder,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   // The green, growing from the middle of the mark
   // Inside the border, so its corners follow the mark's inner curve
-  fill: { ...StyleSheet.absoluteFill, borderRadius: markRadius - markBorder, backgroundColor: colors.green },
+  fill: { position: 'absolute', top: markBorder, bottom: markBorder, left: markBorder, right: markBorder, borderRadius: markRadius - markBorder, backgroundColor: colors.green },
+  frame: { ...StyleSheet.absoluteFill, borderRadius: markRadius },
+  frameOff: { borderWidth: markBorder, borderColor: colors.borderStrong },
+  frameOn: { borderWidth: markBorder, borderColor: colors.green },
+  solid: { backgroundColor: colors.green },
   check: { width: checkSize, height: checkSize, alignItems: 'center', justifyContent: 'center' },
   // The dash of a partly ticked mark: as wide and as thick as the check's line
   dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
