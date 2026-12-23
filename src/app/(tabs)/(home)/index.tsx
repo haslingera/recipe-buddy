@@ -284,6 +284,7 @@ export default function RecipeListScreen() {
             any two rows */}
         {rows.length ? (
           <RowList
+            columns
             items={rows}
             keyOf={(row) => (row.kind === 'link' ? `link-${row.link.id}` : row.recipe.id)}
             renderItem={(row) =>
