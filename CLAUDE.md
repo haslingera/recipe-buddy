@@ -22,6 +22,7 @@ German and English. The default is the device language; it can be fixed in the s
 ## Tech stack
 
 - Expo (SDK 58) with TypeScript, Expo Router (routes in `src/app/`)
+- React Compiler (`experiments.reactCompiler` in `app.json`): it remembers what a component rendered, so what didn't change isn't rendered again. It leaves out a component it can't follow (an ESLint rule for React switched off in it, a `try` without `catch`), which then renders every time as before; `'use no memo'` at the top of one leaves it out on purpose. It is kept out of the native fingerprint (`fingerprint.config.js`), as it only changes the JavaScript
 - Local data: `expo-sqlite` on iOS and Android, IndexedDB via Dexie on the web (SQLite's browser storage locks the database to a single tab)
 - IDs: UUIDs via `expo-crypto`
 - Server code: Expo Router API routes (`src/app/*+api.ts`) on EAS Hosting, which is why `web.output` is `"server"`

@@ -1,4 +1,4 @@
-import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { motion } from '@/theme';
@@ -21,19 +21,27 @@ export function useMenuMotion(above: boolean) {
   const progress = useSharedValue(0);
   const shown = useSharedValue(1);
 
+  // Until the rows have been measured nothing has a height of its own: the layout squeezes them into whatever height the
+  // card has, so in a card of 0 they measured nothing but their padding, and the menu stayed a strip. From then on the
+  // card, its clip and the rows (which keep their full height) all get theirs here: left to React, the clip only followed
+  // the card once the page had rendered again, by when the unfolding was over and the card had just been full height
+  const unfolded = useDerivedValue(() =>
+    full.value ? full.value * (menuMotion.startHeight + (1 - menuMotion.startHeight) * progress.value) : undefined,
+  );
   const cardStyle = useAnimatedStyle(() => ({
-    // Until its rows have been measured it has none of its own: the layout squeezes them into whatever height it has, so
-    // in a card of 0 they measured nothing but their padding, and the menu stayed a strip
-    height: full.value ? full.value * (menuMotion.startHeight + (1 - menuMotion.startHeight) * progress.value) : undefined,
+    height: unfolded.value,
     opacity: progress.value * shown.value,
   }));
+  const clipStyle = useAnimatedStyle(() => ({ height: unfolded.value }));
   const rowsStyle = useAnimatedStyle(() => ({
+    height: full.value || undefined,
     opacity: menuMotion.startRows + (1 - menuMotion.startRows) * progress.value,
     transform: [{ translateY: (above ? menuMotion.rowShift : -menuMotion.rowShift) * (1 - progress.value) }],
   }));
 
   return {
     cardStyle,
+    clipStyle,
     rowsStyle,
     /** Folded and unseen, whatever was playing. */
     fold: () => {
