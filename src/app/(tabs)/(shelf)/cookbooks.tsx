@@ -184,6 +184,7 @@ export default function CookbooksScreen() {
         ) : null}
         {shown.length ? (
           <RowList
+            columns
             items={shown}
             keyOf={(cookbook) => cookbook.id}
             renderItem={(cookbook) => (

@@ -441,6 +441,21 @@ function Catalog() {
             renderItem={(recipe) => <RecipeRow recipe={recipe} onPress={noop} />}
           />
         </Specimen>
+        {[1, 2, 3].map((count) => (
+          <Specimen key={count} name={`RowList columns · ${count} (two side by side from 900px, the last of an odd number across both)`}>
+            <RowList
+              columns
+              items={Array.from({ length: count }, (_, index) => index)}
+              keyOf={String}
+              renderItem={() => (
+                <RecipeRow
+                  recipe={{ title: t('catalog.sampleTitle'), prepTime: 10, cookTime: 25, sourceNote: t('catalog.sampleSource') }}
+                  onPress={noop}
+                />
+              )}
+            />
+          </Specimen>
+        ))}
         <Specimen name="MediaRow media={<Photo fill />}">
           <MediaRow
             title={t('catalog.sampleTitle')}
