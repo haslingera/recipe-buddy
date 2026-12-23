@@ -10,6 +10,7 @@ import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
 import { TabsAwayView } from './TabsAwayView';
+import { DockBand } from './DockBand';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -101,10 +102,10 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
     }, [room]),
   );
 
-  // The band starts `floating.edge` over everything docked (the bar, the chips, the line), so no row shows beside or
-  // between them; with the timers' chips over the dock (the tab bar's `above`), as far over those
+  // The band starts at the top edge of everything docked (the bar, the chips, the line), so no row shows beside or
+  // between them; with the timers' chips over the dock (the tab bar's `above`), at the top of those
   const timerChips = useFloatingChipsShown() && !onKeyboard;
-  const bandTop = -(floating.edge + (timerChips ? floating.lineGap + floating.chipHeight : 0));
+  const bandTop = timerChips ? -(floating.lineGap + floating.chipHeight) : 0;
   // On a phone the window less its sides, from 640px `floating.lineWidth`, centered over the tabs
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
   // The band across the sheet, as the tab bar's: to the window's sides, or the sheet's where a wide browser keeps a scrollbar's room
@@ -127,20 +128,17 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
           transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
         }}
       >
-        {/* A solid band in the page's color behind all of it, down past the window's bottom (or behind the keyboard), its
-            hard edge cutting off the page scrolling on behind. The tab bar leaves its own out while a line is docked (it is
-            drawn over the page, so it would cover the line), and the line's shadow falls on this one. While the tabs are
-            away it is gone with them */}
-        <TabsAwayView moves={followsTabs && !onKeyboard ? 'fade' : undefined} style={[styles.band, beside, { top: bandTop }]} pointerEvents="none">
-          {null}
-        </TabsAwayView>
+        {/* A solid band in the page's color behind all of it, down past the window's bottom (or behind the keyboard), with
+            a short fade on top where the page scrolls on behind. The tab bar leaves its own out while a line is docked (it is
+            drawn over the page, so it would cover the line), and the line's shadow falls on this one. It is
+            always there: as the tabs step away it drops with the line */}
+        <View style={[styles.band, beside, { top: bandTop }]} pointerEvents="none">
+          <DockBand />
+        </View>
         {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
         <View pointerEvents="box-none">
           {showBar ? (
             <View style={styles.bar} onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}>
-              {/* A band of its own, down behind the line: it stays while the tabs are away, so the bar's words keep clear of
-                  the rows going by */}
-              <View style={[styles.barBand, beside]} pointerEvents="none" />
               {bar}
             </View>
           ) : null}
@@ -377,9 +375,7 @@ export const paperEnd = 18;
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
-  band: { position: 'absolute', bottom: -400, backgroundColor: colors.background },
-  // From `floating.edge` over the bar down to the line's middle (the line's paper covers the rest)
-  barBand: { position: 'absolute', top: -floating.edge, bottom: -controlHeight / 2, backgroundColor: colors.background },
+  band: { position: 'absolute', bottom: -400 },
   // The bar keeps the dock's one gap to the line
   bar: { paddingBottom: floating.lineGap },
   // What rises above the line (Undo) keeps the same gap, over the bar where there is one, so nothing moves for it

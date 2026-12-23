@@ -5,7 +5,7 @@ import { colors } from '@/theme';
 /**
  * A translucent fade in the page's color behind a docked Save button (`PageSubmit`). It fills the view it is put in, from
  * that view's bottom edge to its top: at most 60% opaque, so the page stays visible as it scrolls on behind, and gone at
- * the top. `id` names the gradient, one per place it is used. (Behind the tabs and a docked line is a solid band instead.)
+ * the top. `id` names the gradient, one per place it is used. (Behind the tabs and a docked line is `DockBand` instead.)
  */
 export function Scrim({ id }: { id: string }) {
   return (

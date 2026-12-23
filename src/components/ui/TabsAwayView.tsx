@@ -4,14 +4,12 @@ import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { tabsAwayMotion } from './floating';
 import { Animated } from './animated';
 
-/** What moves as the tabs step away: the tabs `sink`, what floats over them `drop`s into their place, a fade goes with them. */
-export type TabsAwayMove = 'sink' | 'drop' | 'fade' | 'dropFade';
+/** What moves as the tabs step away: the tabs `sink`, what floats over them and the band behind it all `drop` into their place. */
+export type TabsAwayMove = 'sink' | 'drop';
 
 const nativeStyles = {
   sink: { opacity: tabsAwayMotion.fade, transform: [{ translateY: tabsAwayMotion.sink }] },
   drop: { transform: [{ translateY: tabsAwayMotion.drop }] },
-  fade: { opacity: tabsAwayMotion.fade },
-  dropFade: { opacity: tabsAwayMotion.fade, transform: [{ translateY: tabsAwayMotion.drop }] },
 };
 
 /**
