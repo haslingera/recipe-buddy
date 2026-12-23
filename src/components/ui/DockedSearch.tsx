@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Platform } from 'react-native';
 import { KeyboardEvents } from './keyboard';
 
-import { type ChoiceOption } from './ChoiceChips';
 import { DockedLine } from './DockedLine';
 import { useKeyboardShown } from './floating';
 import { IconButton } from './IconButton';
@@ -23,29 +22,21 @@ type Props = {
    * the search has the whole width.
    */
   action: { label: string; onPress: () => void };
-  /**
-   * Filters to choose beside the words (the overview's tags), as chips over the line: there while the line is written
-   * in, has words, or a filter is chosen, so it is clear the list is filtered.
-   */
-  filters?: { options: ChoiceOption[]; selectedKeys: string[]; onSelect: (key: string) => void };
   /** Steps aside (while rows are selected). */
   away?: boolean;
   /** Rises above the line, e.g. a `Toast inBar="row"`. */
   above?: ReactNode;
-  /**
-   * The line's height and the chips' over it while they show and no on-screen keyboard is up, for the page's end room.
-   * Keep it the same function between renders (a state setter).
-   */
-  onHeight?: (height: { line: number; chips: number }) => void;
+  /** The line's height, for the page's end room. Keep it the same function between renders (a state setter). */
+  onHeight?: (height: number) => void;
 };
 
 /**
  * A page's search on a phone, docked above the tab bar like the grocery list's line (`DockedLine`): a magnifier, the
  * words, a cross to clear them while there are some, and the page's add action as the round plus at the end. Return or
- * Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up for it, it rides on the keyboard
- * with any filter chips over it, and the tab bar steps aside.
+ * Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up for it, it rides on the keyboard,
+ * and the tab bar steps aside.
  */
-export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filters, away, above, onHeight }: Props) {
+export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, away, above, onHeight }: Props) {
   const line = useRef<ListLineRef>(null);
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
@@ -58,22 +49,18 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
     return () => hide.remove();
   }, [focused]);
   // Told only when a height changes (the dock reports again whenever this callback changes)
-  const seen = useRef('');
+  const seen = useRef(0);
   const reportHeight = useCallback(
-    (height: { line: number; chips: number }) => {
-      const next = { line: height.line, chips: onKeyboard ? 0 : height.chips };
-      const key = `${next.line}:${next.chips}`;
-      if (key === seen.current) return;
-      seen.current = key;
-      onHeight?.(next);
+    ({ line: height }: { line: number }) => {
+      if (height === seen.current) return;
+      seen.current = height;
+      onHeight?.(height);
     },
-    [onKeyboard, onHeight],
+    [onHeight],
   );
-  const chipsShown = Boolean(filters && filters.options.length && (focused || value || filters.selectedKeys.length));
   return (
     <DockedLine
       onKeyboard={onKeyboard}
-      chips={chipsShown ? filters : undefined}
       action={action}
       actionAway={focused}
       away={away}
