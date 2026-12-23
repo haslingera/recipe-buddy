@@ -1319,7 +1319,7 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 .phone textarea,.phone input{pointer-events:none}
 /* What moves: the tabs sink and fade, what floats over them follows into their place */
 .m{transition:transform 400ms cubic-bezier(.4,0,.2,1),opacity 400ms cubic-bezier(.4,0,.2,1)}
-.away .m-tabs{transform:translateY(96px);opacity:0;pointer-events:none}
+.away .m-tabs{transform:translateY(62px);opacity:0;pointer-events:none}
 .away .m-over{transform:translateY(62px)!important}
 .m-chip{transition:transform 400ms cubic-bezier(.4,0,.2,1),opacity 200ms}
 .away .m-fade{opacity:0}
@@ -1349,7 +1349,7 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <section style="padding-bottom:0"><h2>Every state</h2><p>Real screens of the app, at phone width unless noted.</p></section>
 <div class="strip" id="strip" tabindex="0" role="group" aria-label="States"></div>
 <div class="paper"><section><h2>The motion</h2><div class="scroll"><table><tr><th>What moves</th><th>From and to</th><th>How long, which curve</th></tr>
-<tr><td>The tabs</td><td>Down 96px, opacity 1 to 0; back the same way</td><td>400ms (<code>motion.slow</code>), a gentle in-out curve (0.4, 0, 0.2, 1) both ways</td></tr>
+<tr><td>The tabs</td><td>Down 62px, as far as what floats over them, so the 16px between them stay the same all the way; opacity 1 to 0; back the same way (it was 96px, which made the tabs lag behind the search on the way back)</td><td>400ms (<code>motion.slow</code>), a gentle in-out curve (0.4, 0, 0.2, 1) both ways</td></tr>
 <tr><td>Search or grocery line, Undo, timer chips, add button</td><td>Down 62px (46 tabs + 16 gap), so they end 14px over the window’s safe area</td><td>The same 400ms and curve, in one piece with the tabs</td></tr>
 <tr><td>The fade behind them</td><td>Down 62px, opacity 1 to 0: gone with the tabs, also behind the search and grocery line, the chips and the add button</td><td>The same</td></tr>
 <tr><td>Turning round midway</td><td>From wherever it is, never from the start</td><td>A new 400ms</td></tr>

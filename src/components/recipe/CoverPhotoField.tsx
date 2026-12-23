@@ -25,8 +25,8 @@ type Props = {
   onRemove: () => void;
   /** As tall as the container it is in (the form's wide layout) instead of a low banner. */
   fill?: boolean;
-  /** Another sheet of the form is open over it: a picture pasted then is not for the cover. */
-  covered?: boolean;
+  /** Whether another sheet of the form is open over it, asked as a picture is pasted: it is not for the cover then. */
+  covered?: () => boolean;
 };
 
 /**
@@ -34,7 +34,7 @@ type Props = {
  * with its buttons (change, remove), and a tap on the photo itself opens it large. On a computer a picture can also be
  * dropped on it or pasted anywhere on the page.
  */
-export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false, covered = false }: Props) {
+export function CoverPhotoField({ source, title, onPicked, onRemove, fill = false, covered }: Props) {
   const { t } = useLanguage();
   // The sheet, and whether a picture is copied to offer it (asked before it opens)
   const [choosing, setChoosing] = useState<{ copied: boolean } | null>(null);
@@ -95,7 +95,9 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
   // On a computer a picture pasted anywhere on the page becomes the cover, cropped like a dropped one
   const focused = useIsFocused();
   const shortcut = usePasteShortcut(t('form.pasteKey'));
-  usePastedImages((files) => void dropped(files[0], true), focused && choosing === null && !covered && !viewing);
+  usePastedImages((files) => {
+    if (!covered?.()) void dropped(files[0], true);
+  }, focused && choosing === null && !viewing);
 
   return (
     // With a photo, a computer's label says a paste replaces it (empty, the field itself says so)

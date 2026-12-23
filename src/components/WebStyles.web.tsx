@@ -2,7 +2,7 @@ import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
 import { breaths } from '@/components/ui/breaths';
-import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
+import { tabsAwayCurve, tabsAwayDrop } from '@/components/ui/floating';
 import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, motion, radius } from '@/theme';
@@ -225,12 +225,12 @@ textarea[data-list-line="true"]:hover {
 [data-tabs-still] [data-tabs-move] {
   transition: none;
 }
-[data-tabs-away] [data-tabs-move="sink"] {
-  transform: translateY(${tabsSink}px);
-  opacity: 0;
+[data-tabs-away] [data-tabs-move] {
+  transform: translateY(${tabsAwayDrop}px);
 }
-[data-tabs-away] [data-tabs-move="drop"] {
-  transform: translateY(${overTabsDrop}px);
+[data-tabs-away] [data-tabs-move="sink"] {
+  opacity: 0;
+  pointer-events: none !important;
 }
 /* What breathes for as long as it is there (Breathing.web.tsx): opacity alone, played by the browser */
 ${Object.entries(breaths)
@@ -271,6 +271,12 @@ ${Object.entries(breaths)
 [data-sheet-part="card"]:not([data-sheet-move="up"]) {
   translate: 0 ${sheetTransitions.cardRise}px;
   scale: ${sheetTransitions.cardScale};
+}
+/* Flung down by a finger: the sheet's drag goes on (Sheet.tsx) until it is out of the window, still all there */
+[data-sheet-part="sheet"][data-sheet-move][data-sheet-flung] {
+  translate: none;
+  opacity: 1;
+  transition: none;
 }
 [data-sheet-still] {
   transition: none;

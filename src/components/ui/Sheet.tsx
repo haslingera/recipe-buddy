@@ -59,6 +59,13 @@ const useNative = Platform.OS !== 'web';
 const swipeToClose = 48;
 /** How far a press may move before the sheet moves with it. */
 const slack = 6;
+/** A flick: how fast the finger has to be as it lets go (px/ms), over the last moments of its way (ms). */
+const flickSpeed = 0.5;
+const flickOver = 80;
+/** A sheet let go of on its way down leaves at the finger's speed, within these times (ms). */
+const flungIn = { least: 120, most: motion.back };
+/** How long a sheet that has left waits for the page to take it away; one that is still wanted then comes back. */
+const pagePatience = 600;
 /** How far under the top of the window a tall sheet starts on a phone, and how high a tall card is. */
 const tallGap = 52;
 const tallCard = 0.88;
@@ -86,8 +93,8 @@ export const sheetTransitions = {
 
 type Move = 'below' | 'up' | 'leaving';
 /** Marks a view as one of the sheet's moving parts for the browser; nothing on iOS and Android. */
-const webMove = (part: 'backdrop' | 'sheet' | 'card', move: Move, still: boolean) =>
-  Platform.OS === 'web' ? ({ dataSet: { sheetPart: part, sheetMove: move, ...(still ? { sheetStill: '' } : null) } } as object) : {};
+const webMove = (part: 'backdrop' | 'sheet' | 'card', move: Move, still: boolean, flung = false) =>
+  Platform.OS === 'web' ? ({ dataSet: { sheetPart: part, sheetMove: move, ...(still ? { sheetStill: '' } : null), ...(flung ? { sheetFlung: '' } : null) } } as object) : {};
 
 // The sheets there are, by the order they came in: the ones up and the ones on their way out. When one takes another's
 // place, the page stays as dark as it is. In a browser the one going keeps its backdrop until it is gone, and the new
@@ -162,27 +169,40 @@ export function SheetHandle() {
 }
 
 /**
- * A finger or a mouse dragging the top of a panel down: the panel follows it (`drag`), and far or fast enough closes it.
+ * A finger or a mouse dragging the top of a panel down: the panel follows it (`drag`), and far or fast enough closes it
+ * (`onClose`, told how fast the finger was as it let go, in px/ms, and how far down the panel is).
  * Plain responder props, spread on the part that can be dragged. It holds on from the press (unless a button in it was
  * pressed): a mouse is soon past that part, and what is under it then would never hand the drag back.
  */
-export function useSwipeDown(onClose: () => void) {
+export function useSwipeDown(onClose: (speed: number, from: number) => void) {
   const [drag] = useState(() => new Animated.Value(0));
-  const start = useRef<{ y: number; time: number } | null>(null);
+  const start = useRef<number | null>(null);
+  // Where the finger was in the last moments: its speed as it lets go, not over the whole way
+  const trail = useRef<{ y: number; time: number }[]>([]);
+  const follow = ({ nativeEvent: { pageY, timestamp } }: GestureResponderEvent) => {
+    trail.current = [...trail.current.filter(({ time }) => timestamp - time <= flickOver), { y: pageY, time: timestamp }];
+  };
   const handlers = {
     onStartShouldSetResponder: (event: GestureResponderEvent) => {
-      start.current = { y: event.nativeEvent.pageY, time: Date.now() };
+      start.current = event.nativeEvent.pageY;
+      trail.current = [];
+      follow(event);
       return true;
     },
     onResponderMove: (event: GestureResponderEvent) => {
-      if (start.current) drag.setValue(Math.max(0, event.nativeEvent.pageY - start.current.y - slack));
+      if (start.current === null) return;
+      follow(event);
+      drag.setValue(Math.max(0, event.nativeEvent.pageY - start.current - slack));
     },
     onResponderRelease: (event: GestureResponderEvent) => {
       const from = start.current;
       start.current = null;
-      if (!from) return;
-      const distance = event.nativeEvent.pageY - from.y;
-      if (distance > swipeToClose || (distance > slack && distance / Math.max(1, Date.now() - from.time) > 0.5)) onClose();
+      if (from === null) return;
+      follow(event);
+      const distance = event.nativeEvent.pageY - from;
+      const [first] = trail.current;
+      const speed = (event.nativeEvent.pageY - first.y) / Math.max(1, event.nativeEvent.timestamp - first.time);
+      if (distance > swipeToClose || (distance > slack && speed > flickSpeed)) onClose(Math.max(0, speed), Math.max(0, distance - slack));
       else Animated.timing(drag, { toValue: 0, duration: motion.fast, useNativeDriver: useNative }).start();
     },
     onResponderTerminate: () => {
@@ -202,6 +222,10 @@ export function useSwipeDown(onClose: () => void) {
  * way out once the page has closed it. It starts to move once its window is up and drawn, never while it is still being
  * built, and on iOS and Android a field in it takes the focus once it is in (`useArrival`): the keyboard coming up
  * lays the sheet out again on every frame, in the middle of its move.
+ *
+ * Swiped down, or closed by its backdrop or the back button, it leaves at once and tells the page after: a page that
+ * renders a lot as its sheet closes held it still for a third of a second. Swiped, it goes on down and out of the
+ * window at the finger's speed.
  */
 export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false, steady = false, untitled = false }: Props) {
   const { width, height } = useWindowDimensions();
@@ -212,8 +236,44 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
   const leaving = left !== null;
   const [shown] = useState(() => new Animated.Value(0));
   const [dim] = useState(() => new Animated.Value(0));
+  // Closed from the sheet itself, which leaves before the page has taken it away: sinking as it does when the page closes
+  // it, or flung down by the finger
+  const [going, setGoing] = useState<'sinks' | 'flung' | null>(null);
+  // It has moved out (it may still hold its backdrop for the sheet that replaces it)
+  const [panelGone, setPanelGone] = useState(false);
+  const goes = leaving || going !== null;
+  const flung = going === 'flung';
+  const fling = useRef({ from: 0, speed: 0 });
+  const dismiss = (how: 'sinks' | 'flung') => {
+    if (goes) return;
+    if (!reduce) setGoing(how);
+    // The page only hears of it once the move has started, which its render would hold up
+    setTimeout(onClose, 0);
+  };
+  const sink = () => dismiss('sinks');
   // A sheet from the bottom has a handle at its top, and swiping it down closes the sheet
-  const swipe = useSwipeDown(onClose);
+  const swipe = useSwipeDown((speed, from) => {
+    fling.current = { from, speed };
+    dismiss('flung');
+  });
+  const { drag } = swipe;
+  const panelHeight = useRef(0);
+  // Opened again on its way out, or never taken away by the page: it is back
+  const comeBack = useCallback(() => {
+    setGoing(null);
+    setPanelGone(false);
+    drag.setValue(0);
+  }, [drag]);
+  const wasLeaving = useRef(leaving);
+  useLayoutEffect(() => {
+    if (wasLeaving.current && !leaving) comeBack();
+    wasLeaving.current = leaving;
+  }, [leaving, comeBack]);
+  useEffect(() => {
+    if (going === null || leaving) return;
+    const timer = setTimeout(comeBack, pagePatience);
+    return () => clearTimeout(timer);
+  }, [going, leaving, comeBack]);
   // The tab bar stays where it is, under the backdrop; it only asks about the keyboard again once the sheet has gone
   useSheetUp(sheet && !leaving);
 
@@ -256,11 +316,9 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
     },
   }));
 
-  // iOS and Android: it has moved out (it may still hold its backdrop for the sheet that replaces it)
-  const [panelGone, setPanelGone] = useState(false);
   useEffect(() => {
     // The keyboard goes down together with the sheet, not after it
-    if (leaving) Keyboard.dismiss();
+    if (goes) Keyboard.dismiss();
     const arrived = () => {
       isIn.current = true;
       const runs = [...waiting.current];
@@ -268,30 +326,43 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
       for (const run of runs) run();
     };
     if (reduce) {
-      shown.setValue(leaving ? 0 : 1);
-      if (!leaving && ready) arrived();
+      shown.setValue(goes ? 0 : 1);
+      if (!goes && ready) arrived();
       return;
     }
-    if (!leaving && !ready) return;
+    if (!goes && !ready) return;
+    const ended = () => (goes ? setPanelGone(true) : arrived());
+    if (goes && flung) {
+      // On from where the finger let go, slowing down from its speed
+      const left = Math.max(0, panelHeight.current - fling.current.from);
+      const animation = Animated.timing(drag, {
+        toValue: panelHeight.current,
+        duration: Math.min(flungIn.most, Math.max(flungIn.least, (2 * left) / Math.max(fling.current.speed, 0.01))),
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: useNative,
+      });
+      animation.start(({ finished }) => {
+        if (finished) ended();
+      });
+      return () => animation.stop();
+    }
     if (Platform.OS === 'web') {
       // The browser moves it (`webMove`)
-      const timer = setTimeout(() => (leaving ? left?.() : arrived()), leaving ? motion.back : motion.sheet);
+      const timer = setTimeout(ended, goes ? motion.back : motion.sheet);
       return () => clearTimeout(timer);
     }
     const animation = Animated.timing(shown, {
-      toValue: leaving ? 0 : 1,
+      toValue: goes ? 0 : 1,
       // Out a little quicker than in; in eases out, so it settles softly, out eases in, so it leaves with intent
-      duration: leaving ? motion.back : motion.sheet,
-      easing: leaving ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
+      duration: goes ? motion.back : motion.sheet,
+      easing: goes ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
       useNativeDriver: true,
     });
     animation.start(({ finished }) => {
-      if (!finished) return;
-      if (leaving) setPanelGone(true);
-      else arrived();
+      if (finished) ended();
     });
     return () => animation.stop();
-  }, [leaving, left, ready, reduce, shown]);
+  }, [goes, flung, ready, reduce, shown, drag]);
 
   // The backdrop fades with the sheet, except when two sheets change places (`useSheetSwap`)
   const { replaced, waits, over, covered, covers } = useSheetSwap(leaving, ready || reduce, dim);
@@ -329,22 +400,25 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
 
   const rise = sheet ? sheetRise : cardRise;
   const web = Platform.OS === 'web';
-  const move: Move = leaving ? 'leaving' : ready || reduce ? 'up' : 'below';
+  const move: Move = goes ? 'leaving' : ready || reduce ? 'up' : 'below';
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose} onShow={Platform.OS === 'web' ? undefined : () => start.current()}>
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={sink} onShow={Platform.OS === 'web' ? undefined : () => start.current()}>
       {/* Above the page, not in it: what is in the sheet doesn't scroll the page behind it */}
       <PageScrollContext.Provider value={null}>
         <KeyboardAvoidingView
           behavior="padding"
-          pointerEvents={leaving ? 'none' : 'auto'}
+          pointerEvents={goes ? 'none' : 'auto'}
           style={[styles.container, sheet ? styles.bottom : styles.center, hangs && styles.hangs]}
         >
           <Animated.View {...webMove('backdrop', dark ? 'up' : leaving ? 'leaving' : 'below', dimAtOnce)} style={[styles.backdrop, web ? null : { opacity: over ? Animated.subtract(1, over) : dim }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
+            <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={sink} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View
-            {...webMove(sheet ? 'sheet' : 'card', move, reduce)}
+            {...webMove(sheet ? 'sheet' : 'card', move, reduce, flung)}
+            onLayout={(event) => {
+              panelHeight.current = event.nativeEvent.layout.height;
+            }}
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
               tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),

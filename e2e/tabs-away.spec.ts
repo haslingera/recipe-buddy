@@ -85,6 +85,43 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   expect(errors).toEqual([]);
 });
 
+test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  await page.goto('/groceries');
+  await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
+  // The room between the two at points of the way, both ways: the transitions are held there, so a slow computer
+  // measures the same
+  const rooms = await page.evaluate(() => {
+    const root = document.documentElement;
+    const tab = document.querySelector('[role="tab"]')!;
+    const line = document.querySelector('[placeholder="What do you need?"]')!;
+    const measured: { room: number; moved: number }[] = [];
+    const start = tab.getBoundingClientRect().top;
+    const measure = () => {
+      const top = tab.getBoundingClientRect().top;
+      measured.push({ room: Math.round(top - line.getBoundingClientRect().bottom), moved: Math.round(top - start) });
+    };
+    measure();
+    root.removeAttribute('data-tabs-still');
+    for (const away of [true, false]) {
+      root.toggleAttribute('data-tabs-away', away);
+      const moves = document.getAnimations().filter((move) => (move.effect as KeyframeEffect).target?.matches('[data-tabs-move]'));
+      for (const at of [100, 200, 300]) {
+        moves.forEach((move) => {
+          move.pause();
+          move.currentTime = at;
+        });
+        measure();
+      }
+      moves.forEach((move) => move.finish());
+    }
+    return measured;
+  });
+  // It was on its way at each of them, not there already
+  expect(rooms.slice(1).every(({ moved }) => moved > 0 && moved < 62)).toBe(true);
+  expect(new Set(rooms.map(({ room }) => room)).size).toBe(1);
+});
+
 test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   const errors = collectErrors(page);
