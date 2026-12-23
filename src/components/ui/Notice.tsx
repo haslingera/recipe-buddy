@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, radius, spacing, textStyles } from '@/theme';
 
 import { Avatar } from './Avatar';
 import type { Icon } from './icons';
@@ -10,6 +10,8 @@ import { Text } from './Text';
 
 type Props = {
   icon?: Icon;
+  /** The note is about what RecipeBuddy filled in: its icon in plum. */
+  filled?: boolean;
   title: string;
   /** May hold a `TextLink` as its last words. */
   text?: ReactNode;
@@ -28,11 +30,11 @@ type Props = {
 };
 
 /**
- * A short note at the top of a page about the page as a whole, like where an imported recipe came from. Information
- * from the app, so its icon sits on a mustard circle.
+ * A short note at the top of a page about the page as a whole, like where an imported recipe came from. Its
+ * icon is as tall as the title's line and level with it.
  * Not something to tap and not an error: errors sit at their input (TextField error).
  */
-export function Notice({ icon: IconComponent, title, text, avatar, action, outcome, children, style }: Props) {
+export function Notice({ icon: IconComponent, filled = false, title, text, avatar, action, outcome, children, style }: Props) {
   if (outcome) {
     const OutcomeIcon = outcome === 'done' ? CheckCircleIcon : DangerCircleIcon;
     return (
@@ -52,9 +54,7 @@ export function Notice({ icon: IconComponent, title, text, avatar, action, outco
       {avatar !== undefined ? (
         <Avatar name={avatar} />
       ) : IconComponent ? (
-        <View style={styles.circle}>
-          <IconComponent size={20} color={colors.text} />
-        </View>
+        <IconComponent size={textStyles.bodyStrong.lineHeight} color={filled ? colors.filled : colors.text} />
       ) : null}
       <View style={styles.texts}>
         <Text variant="bodyStrong">{title}</Text>
@@ -66,7 +66,6 @@ export function Notice({ icon: IconComponent, title, text, avatar, action, outco
   );
 }
 
-const circleSize = 36;
 // As tall as the title's letters look, level with its line
 const outcomeIconSize = 18;
 const outcomeLine = 22;
@@ -82,14 +81,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1.5,
     borderColor: colors.border,
-  },
-  circle: {
-    width: circleSize,
-    height: circleSize,
-    borderRadius: circleSize / 2,
-    backgroundColor: colors.mustardWash,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   below: { paddingTop: spacing.s },
   // The control sits level with the middle of the note

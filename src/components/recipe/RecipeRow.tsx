@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { FilledMark, MediaRow, Photo, StarRating } from '@/components/ui';
+import { MediaRow, Photo, StarRating } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
@@ -59,8 +59,7 @@ export function RecipeRow(props: Props) {
   return (
     <MediaRow
       title={recipe.title}
-      description={unchecked ? undefined : meta || t('list.noDetails')}
-      descriptionEnd={unchecked ? <FilledMark label={t('list.unchecked')} /> : undefined}
+      description={unchecked ? t('list.unchecked') : meta || t('list.noDetails')}
       mediaBadge={
         recipe.rating && !unchecked ? (
           <StarRating value={recipe.rating} label={t('detail.ratingShown', { count: recipe.rating })} />

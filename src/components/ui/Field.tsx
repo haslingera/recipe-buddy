@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, labelGap, textStyles } from '@/theme';
+import { colors, labelGap, spacing, textStyles } from '@/theme';
 
 import { FilledMark } from './FilledMark';
 import { Keycap } from './Keycap';
@@ -28,11 +28,11 @@ export function Field({ label, hint, error, mark, shortcut, style, children }: P
   return (
     <View style={[styles.field, style]}>
       {label ? (
-        <View style={styles.labelRow}>
+        <View style={[styles.labelRow, mark && !error ? styles.markedRow : null]}>
           <Text variant="label">{label}</Text>
           {error ? (
             // As tall as the label, so the line stays as it is; read out when it appears
-            <Text variant="label" color={colors.accent} accessibilityLiveRegion="polite">
+            <Text variant="label" color={colors.danger} accessibilityLiveRegion="polite">
               {error}
             </Text>
           ) : hint && !mark ? (
@@ -58,5 +58,7 @@ Field.labelOffset = textStyles.label.lineHeight + labelGap;
 const styles = StyleSheet.create({
   field: { gap: labelGap },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: labelGap },
+  // The mark brings its own dot, so it stands closer
+  markedRow: { columnGap: spacing.xs },
   keycap: { height: textStyles.label.lineHeight, alignSelf: 'flex-start', justifyContent: 'center' },
 });

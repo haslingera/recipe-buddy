@@ -142,10 +142,10 @@ textarea:hover {
     }
   }
 }
-/* A field with an error keeps its accent frame, also under the pointer */
+/* A field with an error keeps its cherry frame, also under the pointer */
 input[aria-invalid="true"],
 textarea[aria-invalid="true"] {
-  border-color: ${colors.accent} !important;
+  border-color: ${colors.danger} !important;
 }
 input:focus-visible,
 textarea:focus-visible {
@@ -194,7 +194,7 @@ textarea[data-list-line="true"]:hover {
   border-color: ${colors.borderStrong};
 }
 [data-field-frame="true"]:has(textarea[aria-invalid="true"]) {
-  border-color: ${colors.accent} !important;
+  border-color: ${colors.danger} !important;
 }
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]):has(:is(input, textarea):focus-visible) {
   border-color: ${colors.accent} !important;
@@ -205,6 +205,16 @@ textarea[data-list-line="true"]:hover {
 :is([data-stepper="true"], [data-tag-field="true"], [data-field-frame="true"]) :is(input, textarea):focus-visible {
   border-color: transparent !important;
   box-shadow: none !important;
+}
+/* A field RecipeBuddy filled in stays plum until it is changed: a darker frame under the pointer, solid with a plum ring
+   in focus. Named twice, so it comes before the hover and focus of other fields */
+[data-filled="true"][data-filled="true"]:hover {
+  border-color: ${colors.filledHover} !important;
+}
+[data-filled="true"][data-filled="true"][data-filled="true"]:is(:focus-visible, :has(:focus-visible)) {
+  border-color: ${colors.filled} !important;
+  border-style: solid !important;
+  box-shadow: 0 0 0 4px ${colors.filled}33;
 }
 /* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform and opacity alone, each on a
    layer of its own, so the browser plays them beside the page's scripts */

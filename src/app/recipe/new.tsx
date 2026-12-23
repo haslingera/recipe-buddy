@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { RecipeForm } from '@/components/recipe/RecipeForm';
 import { Notice, Toggle } from '@/components/ui';
-import { CameraIcon, FileTextIcon, LinkIcon, StarsIcon } from '@/components/ui/icons';
+import { CameraIcon, ChefHatFaceIcon, FileTextIcon, LinkIcon } from '@/components/ui/icons';
 import { useRecipeRepository } from '@/db';
 import { openInTabs } from '@/components/navigation/openInTabs';
 import { useLanguage } from '@/i18n';
@@ -51,7 +51,8 @@ export default function NewRecipeScreen() {
       // What RecipeBuddy filled in, at the very top, with the switch that takes it out and puts it back
       fillNotice={(on, onChange) => (
         <Notice
-          icon={StarsIcon}
+          icon={ChefHatFaceIcon}
+          filled
           title={on ? fillTitle(imported?.fills, t) : t('fill.offTitle')}
           text={on ? `${fillList(imported?.fills, t)} ${t('fill.markedBelow')}\n${source}` : `${t('fill.offText', { count: imported?.fills ? fillCount(imported.fills) : 0 })}\n${source}`}
         >

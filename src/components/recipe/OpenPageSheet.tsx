@@ -10,7 +10,6 @@ import { KeyboardEvents } from "@/components/ui/keyboard";
 
 import {
   Button,
-  FilledMark,
   Presence,
   Sheet,
   Text,
@@ -257,7 +256,7 @@ export function OpenPageSheet({
               accessibilityElementsHidden={!found}
               importantForAccessibility={found ? "auto" : "no-hide-descendants"}
             >
-              <FilledMark label={t("openPage.found")} />
+              <Text variant="hint">{t("openPage.found")}</Text>
               <Text variant="hint" accessibilityLiveRegion="polite">
                 {found ? t("openPage.foundLine") : ""}
               </Text>
