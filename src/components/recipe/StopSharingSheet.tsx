@@ -37,7 +37,7 @@ export function StopSharingSheet({ title, text, option, actionLabel, onConfirm, 
       {option ? <CheckRow label={option} checked={ticked} done={false} onChange={setTicked} /> : null}
       <View style={styles.actions}>
         <Button label={actionLabel} onPress={confirm} busy={busy} destructive />
-        <Button variant="text" label={t('common.cancel')} onPress={onClose} />
+        <Button variant="secondary" wide label={t('common.cancel')} onPress={onClose} />
       </View>
     </Sheet>
   );
