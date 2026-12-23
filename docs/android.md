@@ -15,7 +15,10 @@ native library is tried on Android before the change is handed over: the owner t
   of the closed parent (`position: 'absolute'` in `Presence`) or the parent has no height until it is known
   (`useMenuMotion`).
 - **`elevation` needs a background on the same view.** Without one Android draws the shadow inside the view too, as a
-  grey frame over a white card. The view with the `elevation` is the one with the background (`menuCard.ts`).
+  grey frame over a white card. The view with the `elevation` is the one with the background.
+- **Nothing with an `elevation` fades.** Android draws the shadow under the whole view, and a parent's opacity goes to
+  each layer by itself, so while a card is half transparent its shadow shows through it as a grey frame. A card that
+  fades has a `boxShadow` instead, which is only drawn around it (`raisedAround` in the theme, used by `menuCard.ts`).
 - **Alarms aren't exact by themselves.** Without the "Alarms & reminders" permission a timer's notification comes
   minutes late with the screen off. See Timers in `docs/features/cooking-mode.md`.
 - **Hermes and regular expressions.** Lookbehind (`(?<=…)`, `(?<!…)`) and named groups (`(?<name>…)`) aren't safe on
