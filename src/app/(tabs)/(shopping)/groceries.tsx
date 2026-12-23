@@ -8,6 +8,7 @@ import {
   CheckRow,
   Divider,
   DockedLine,
+  dockedChipsRoom,
   EmptyState,
   IconButton,
   ListLine,
@@ -787,8 +788,9 @@ export default function GroceriesScreen() {
         glideKey={glides}
         liftWithKeyboard
         // On the keyboard the page's end clears the chips and the line, with a step of air: beyond the line's own room
-        // (kept at the end anyway), the chips, the keyboard's gap instead of the tab bar's, and what `Screen` takes back
-        docked={writingOnScreen ? dock.chips + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
+        // (kept at the end anyway), the chips (their room also while there are none, so the list doesn't move as they come
+        // and go), the keyboard's gap instead of the tab bar's, and what `Screen` takes back
+        docked={writingOnScreen ? dockedChipsRoom + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
         // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
         shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
@@ -806,9 +808,9 @@ export default function GroceriesScreen() {
       </Screen>
       <DockedLine
         onKeyboard={writingOnScreen}
-        // On the keyboard the row keeps its height while it has no chips, so nothing jumps; elsewhere it opens only for some
+        // Only while there are some: without, the list shows right down to the line
         chips={
-          writingOnScreen || chipEntries.length
+          chipEntries.length
             ? {
                 options: chipEntries.map((entry, index) => ({
                   key: String(index),

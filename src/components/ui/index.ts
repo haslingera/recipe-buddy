@@ -9,7 +9,7 @@ export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
-export { DockedLine } from './DockedLine';
+export { DockedLine, dockedChipsRoom } from './DockedLine';
 export { DockedSearch } from './DockedSearch';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';

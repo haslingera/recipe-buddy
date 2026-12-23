@@ -122,6 +122,8 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
   const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
+  // The band fades in and out with the chips
+  const band = useToggleValue(banded, motion.fast, banded, true);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -136,11 +138,9 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
       >
         {/* Behind what stands over the line, and from 640px behind the line too: a solid band in the page's color with a short fade on top, where the page
             scrolls on behind */}
-        {banded ? (
-          <View style={[styles.band, beside, { top: bandTop }]} pointerEvents="none">
-            <DockBand />
-          </View>
-        ) : null}
+        <Animated.View style={[styles.band, beside, { top: bandTop, opacity: band }]} pointerEvents="none">
+          <DockBand />
+        </Animated.View>
         {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
         <View pointerEvents="box-none">
           {showBar ? (
@@ -190,12 +190,12 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             window's bottom (or behind the keyboard) across the page, and up around the line and its add action along their
             round ends. The tab bar leaves its own band out while a line is docked (it is drawn over the page, so it would
             cover the line). As the tabs step away it drops with the line */}
-        {banded ? null : (
+        {layout.compact ? (
           <>
             <View style={[styles.shoulder, beside]} pointerEvents="none" />
             <View style={styles.cap} pointerEvents="none" />
           </>
-        )}
+        ) : null}
         <AnimatedPressable
           accessible={false}
           onPress={onPressPaper}
@@ -389,6 +389,9 @@ const wideChips = 3;
 /** The room the paper keeps after the words. */
 export const paperEnd = 18;
 
+/** The room the chips' row takes over the line, its gap included: a page keeps it on the keyboard even while there are none. */
+export const dockedChipsRoom = controlMetrics('small').height + floating.lineGap;
+
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
@@ -401,8 +404,7 @@ const styles = StyleSheet.create({
   above: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: floating.lineGap },
   // From behind the lower half of what rises to behind the line's upper half
   gapFill: { position: 'absolute', left: 0, right: 0, bottom: -controlHeight / 2, height: controlHeight + floating.lineGap, backgroundColor: colors.background },
-  // While given, the row keeps a chip's height even with none in it, so what rests on it doesn't move as they come and go
-  chips: { paddingBottom: floating.lineGap, minHeight: controlMetrics('small').height + floating.lineGap },
+  chips: { paddingBottom: floating.lineGap },
   chipsWide: { overflow: 'hidden' },
   // The line's paper: surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {
