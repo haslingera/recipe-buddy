@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Easing,
   Keyboard,
@@ -81,6 +81,41 @@ type Move = 'below' | 'up' | 'leaving';
 const webMove = (part: 'backdrop' | 'sheet' | 'card', move: Move, still: boolean) =>
   Platform.OS === 'web' ? ({ dataSet: { sheetPart: part, sheetMove: move, ...(still ? { sheetStill: '' } : null) } } as object) : {};
 
+// The sheets there are, by the order they came in: the ones up and the ones on their way out. When one takes another's
+// place, the page stays as dark as it is: the one going keeps its backdrop until it is gone, and the new one's is there
+// in that moment (one fading out as the other fades in let the page light up in between)
+let lastSheet = 0;
+const sheetsUp = new Set<number>();
+const sheetsGoing = new Set<number>();
+const swapListeners = new Set<() => void>();
+const subscribeSwaps = (listener: () => void) => {
+  swapListeners.add(listener);
+  return () => {
+    swapListeners.delete(listener);
+  };
+};
+
+/** `replaced`: it is going and a newer one has come. `waits`: it has come and an older one is still going. */
+function useSheetSwap(leaving: boolean) {
+  const [id] = useState(() => (lastSheet += 1));
+  // Before the browser paints, so both know of each other in the frame the swap starts and ends
+  useLayoutEffect(() => {
+    const sheets = leaving ? sheetsGoing : sheetsUp;
+    sheets.add(id);
+    swapListeners.forEach((listener) => listener());
+    return () => {
+      sheets.delete(id);
+      swapListeners.forEach((listener) => listener());
+    };
+  }, [id, leaving]);
+  const swapping = useSyncExternalStore(
+    subscribeSwaps,
+    () => (leaving ? [...sheetsUp].some((other) => other > id) : [...sheetsGoing].some((other) => other < id)),
+    () => false,
+  );
+  return { replaced: leaving && swapping, waits: !leaving && swapping };
+}
+
 /** The small bar at the top of everything that comes up from the bottom: it says it can be swiped back down. */
 export function SheetHandle() {
   return <View style={styles.handle} />;
@@ -134,6 +169,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
   const left = useContext(Leaving);
   const leaving = left !== null;
   const [shown] = useState(() => new Animated.Value(0));
+  const [dim] = useState(() => new Animated.Value(0));
   // A sheet from the bottom has a handle at its top, and swiping it down closes the sheet
   const swipe = useSwipeDown(onClose);
   // The tab bar slides away first and comes back as the sheet goes, as if they changed places
@@ -220,6 +256,29 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
     return () => animation.stop();
   }, [leaving, left, ready, reduce, shown]);
 
+  // The backdrop fades with the sheet, except when two sheets change places (`useSheetSwap`)
+  const { replaced, waits } = useSheetSwap(leaving);
+  const [tookOver, setTookOver] = useState(false);
+  if (waits && !tookOver) setTookOver(true);
+  const dark = leaving ? replaced : (ready || reduce) && !waits;
+  const dimAtOnce = reduce || (dark && (tookOver || leaving));
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    if (dimAtOnce) {
+      dim.setValue(dark ? 1 : 0);
+      return;
+    }
+    if (!dark && !leaving) return;
+    const fade = Animated.timing(dim, {
+      toValue: dark ? 1 : 0,
+      duration: leaving ? motion.back : motion.sheet,
+      easing: leaving ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
+      useNativeDriver: true,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [dark, dim, dimAtOnce, leaving]);
+
   const rise = sheet ? sheetRise : cardRise;
   const web = Platform.OS === 'web';
   const move: Move = leaving ? 'leaving' : ready || reduce ? 'up' : 'below';
@@ -233,7 +292,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
           pointerEvents={leaving ? 'none' : 'auto'}
           style={[styles.container, sheet ? styles.bottom : styles.center]}
         >
-          <Animated.View {...webMove('backdrop', move, reduce)} style={[styles.backdrop, web ? null : { opacity: shown }]}>
+          <Animated.View {...webMove('backdrop', dark ? 'up' : leaving ? 'leaving' : 'below', dimAtOnce)} style={[styles.backdrop, web ? null : { opacity: dim }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View
