@@ -261,7 +261,7 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes?.length && filtering ? (
-          <View style={compact ? styles.sentence : styles.sentenceWide}>
+          <View style={styles.sentence}>
             <FilterSentence filters={filters} ingredientNames={chosenNames} onClear={() => setChosen(noFilters)} />
             {/* Parts it from the recipes the way they are parted from each other, and from the empty state */}
             <Divider tight />
@@ -368,8 +368,7 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
-  // The line under it is where a line between two rows would be, right over the first one: the page's gap between blocks
-  // (12) is taken back. From 640px it is close to the search field over it
-  sentence: { gap: spacing.s, marginBottom: -spacing.m },
-  sentenceWide: { gap: spacing.s, marginTop: -spacing.s, marginBottom: -spacing.m },
+  // As much room over the sentence as under it (12 here, 6 of its own). The line under it is where a line between two
+  // rows would be, right over the first one: the page's gap between blocks (12) is taken back
+  sentence: { gap: spacing.m, marginBottom: -spacing.m },
 });
