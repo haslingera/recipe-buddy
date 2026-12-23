@@ -263,7 +263,14 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
   const [settled, setSettled] = useState(!enters || reduce);
 
   useEffect(() => {
-    if (leaving || settled || !measured) return;
+    if (leaving) return;
+    if (settled) {
+      // Back while it was still going: in place at once, as the native driver leaves the view where it had moved it
+      shown.setValue(1);
+      room.setValue(1);
+      return;
+    }
+    if (!measured) return;
     const arrive = Animated.parallel([
       Animated.timing(room, { toValue: 1, duration: motion.base, easing: roomCurve, useNativeDriver: false }),
       Animated.timing(shown, { toValue: 1, duration: motion.base, delay: 40, easing: Easing.out(Easing.cubic), useNativeDriver: native }),
@@ -305,9 +312,8 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
         onLayout={leaving ? undefined : (event) => setChipWidth(event.nativeEvent.layout.width)}
         style={[
           styles.chipBox,
-          moving
-            ? { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [chipRise, 0] }) }] }
-            : null,
+          // Always there, also at rest: a view the native driver has moved doesn't go back when the style is taken away
+          { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [chipRise, 0] }) }] },
         ]}
       >
         {chip.done && !leaving ? <Breathing breath="halo" pointerEvents="none" style={styles.chipHalo} /> : null}
