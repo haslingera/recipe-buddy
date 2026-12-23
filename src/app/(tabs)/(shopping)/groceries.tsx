@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { KeyboardEvents } from '@/components/ui/keyboard';
 
 import {
   Appear,

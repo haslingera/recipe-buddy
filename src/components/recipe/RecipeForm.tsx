@@ -3,7 +3,7 @@ import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 
 import { AddButton, DragHandle, Lifted, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';

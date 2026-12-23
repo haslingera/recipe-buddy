@@ -238,3 +238,45 @@ test('a row and its ⋯ stay lit while its menu opens and closes, without a blin
   await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
   expect(errors).toEqual([]);
 });
+
+test('a long list has its last recipe at its end, and as many rows as were scrolled past', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  // Two hundred more, straight into the device's storage, older than the one written
+  await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((done) => {
+      const request = indexedDB.open('recipebuddy');
+      request.onsuccess = () => done(request.result);
+    });
+    await new Promise<void>((done) => {
+      const transaction = database.transaction('recipes', 'readwrite');
+      const recipes = transaction.objectStore('recipes');
+      const all = recipes.getAll();
+      all.onsuccess = () => {
+        for (let index = 1; index <= 200; index += 1) {
+          recipes.put({ ...all.result[0], id: crypto.randomUUID(), title: `Recipe number ${index}`, updatedAt: new Date(Date.UTC(2020, 0, 1) - index * 60_000).toISOString() });
+        }
+      };
+      transaction.oncomplete = () => done();
+    });
+    database.close();
+  });
+  await page.goto('/');
+  await expect(page.getByText('Recipe number 1', { exact: true })).toBeVisible();
+  // Only what is on the screen and a little more is there at first
+  await expect(page.getByText('Recipe number 200', { exact: true })).toHaveCount(0);
+
+  // The page is as long as with every row, so its end is the last recipe
+  const scroller = page.locator('[data-page-scroll="true"]:visible').first();
+  const length = await scroller.evaluate((element) => element.scrollHeight);
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(page.getByText('Recipe number 200', { exact: true })).toBeInViewport();
+  expect(Math.abs((await scroller.evaluate((element) => element.scrollHeight)) - length)).toBeLessThan(40);
+
+  // A search still looks through all of them
+  await page.getByRole('searchbox', { name: 'Search recipes' }).fill('number 137');
+  await expect(page.getByText('Recipe number 137', { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

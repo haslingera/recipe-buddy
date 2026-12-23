@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, spacing } from '@/theme';
 

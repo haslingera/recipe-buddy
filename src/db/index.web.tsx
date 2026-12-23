@@ -7,6 +7,7 @@ import { profiled } from '@/lib/testProfile';
 import type { Cookbook, GroceryItem, Recipe, RecipeInput } from '@/types/recipe';
 
 import { rememberRead } from './lastRead';
+import { gathered, recipeList } from './recipeList';
 import type { PhotoFile, RecipeRepository, RepositoryChange, SyncCookbook, SyncGroceryItem, SyncRecipe } from './repository';
 
 export { lastRead } from './lastRead';
@@ -109,16 +110,23 @@ function getDatabase(): RecipeDatabase {
   return database;
 }
 
+const recipeRows = recipeList(async () =>
+  (await getDatabase().recipes.orderBy('updatedAt').reverse().toArray()).filter((recipe) => !recipe.deletedAt).map(toRecipe),
+);
+
 function getChannel(): BroadcastChannel | null {
   if (!channel && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(profiled('recipebuddy-recipes'));
     // What another tab changed: 'recipes' or 'groceries', or anything else for everything
     channel.onmessage = (event: MessageEvent) => tell(event.data === 'recipes' || event.data === 'groceries' ? event.data : undefined);
+    // A tab the browser put to sleep may have missed what another one said
+    document.addEventListener('visibilitychange', () => recipeRows.forget());
   }
   return channel;
 }
 
 function tell(part?: RepositoryChange) {
+  if (part !== 'groceries') recipeRows.forget();
   listeners.forEach((only, listener) => {
     if (!only || !part || only === part) listener();
   });
@@ -128,6 +136,14 @@ function tell(part?: RepositoryChange) {
 function notify(part?: RepositoryChange) {
   tell(part);
   getChannel()?.postMessage(part ?? 'changed');
+}
+
+const fromAccount = gathered(notify);
+
+/** A change from the account: the list is read again by whoever asks now, the screens hear of it with the next ones. */
+function applied(part?: RepositoryChange) {
+  if (part !== 'groceries') recipeRows.forget();
+  fromAccount.add(part);
 }
 
 // Object URLs of photos already read, so a photo is read from the database once and then reused
@@ -233,10 +249,10 @@ async function getLive(id: string): Promise<StoredRecipe | null> {
 }
 
 const repository: RecipeRepository = {
-  list: async () => {
-    const recipes = (await getDatabase().recipes.orderBy('updatedAt').reverse().toArray()).filter((recipe) => !recipe.deletedAt).map(toRecipe);
-    rememberRead(recipes);
-    return recipes;
+  list: () => {
+    // Listens to the other tabs from here on, as what they change makes the list an old one
+    getChannel();
+    return recipeRows.get();
   },
   get: async (id) => {
     const stored = await getLive(id);
@@ -507,9 +523,10 @@ const repository: RecipeRepository = {
       if (recipe.deletedAt) await recipes.delete(recipe.id);
       else await recipes.put({ ...recipe, deletedAt: null, changed: 0, onAccount: 1 });
       if (local?.imagePath && local.imagePath !== recipe.imagePath) await removePhoto(local.imagePath);
-      notify();
+      applied();
       return true;
     },
+    applied: fromAccount.flush,
     adopt: async (defaultId, known) => {
       const recipes = getDatabase().recipes;
       const cookbooks = getDatabase().cookbooks;
@@ -545,6 +562,7 @@ const repository: RecipeRepository = {
           }
         }
       });
+      recipeRows.forget();
       return moved;
     },
     dropOutside: async (known) => {
@@ -611,7 +629,7 @@ const repository: RecipeRepository = {
       }
       if (cookbook.deletedAt) await cookbooks.delete(cookbook.id);
       else await cookbooks.put({ ...cookbook, deletedAt: null, changed: 0, onAccount: 1 });
-      notify();
+      applied();
       return true;
     },
     changedGroceries: async () =>
@@ -639,7 +657,7 @@ const repository: RecipeRepository = {
       }
       if (item.deletedAt) await groceries.delete(item.id);
       else await groceries.put({ ...item, deletedAt: null, changed: 0, onAccount: 1 });
-      notify('groceries');
+      applied('groceries');
       return true;
     },
     adoptGroceries: async (listId, known) => {

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Moves with the keyboard as it moves (React Native's own jumps on Android, before or after the keyboard)
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView } from './keyboard';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 

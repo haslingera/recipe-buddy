@@ -34,6 +34,8 @@ const bucket = 'photos';
 /** Downloads look this far back before the last one, so a change saved while that one ran is never missed. */
 const overlapMs = 60_000;
 const pageSize = 200;
+/** Photos downloaded side by side: what a browser opens to one server. */
+const photosAtOnce = 6;
 /** A change is uploaded this long after it was made, so a few quick edits go up together. */
 const changeDelayMs = 1500;
 
@@ -298,6 +300,35 @@ async function downloadGroceries(store: SyncStore, userId: string) {
   if (newest) write(groceryCursorKey(userId), newest);
 }
 
+/** The photo of a recipe from the account, unless this device has it. False if it couldn't be loaded. */
+async function downloadPhoto(store: SyncStore, { image_path: imagePath, deleted_at: deletedAt }: RemoteRow): Promise<boolean> {
+  if (!imagePath || deletedAt || (await store.hasPhoto(imagePath))) return true;
+  const photo = await supabase().storage.from(bucket).download(imagePath);
+  // A photo that can't be loaded leaves the recipe without one here; the recipe itself still comes
+  if (photo.data) await store.storePhoto(imagePath, await blobBytes(photo.data));
+  else console.warn('A synced photo could not be loaded', photo.error?.message);
+  return !!photo.data;
+}
+
+/** Starts `run` for each row in order, at most `count` of them at a time, and answers each one's end by the row's id. */
+function eachAtOnce<Row extends { id: string }, Result>(count: number, rows: Row[], run: (row: Row) => Promise<Result>): Map<string, Promise<Result>> {
+  const lanes: Promise<unknown>[] = Array.from({ length: count }, () => Promise.resolve());
+  const ends = new Map<string, Promise<Result>>();
+  rows.forEach((row, index) => {
+    const end = lanes[index % count].then(() => run(row));
+    // One that fails is told to whoever waits for it, and doesn't hold up its lane
+    lanes[index % count] = end.catch(() => {});
+    ends.set(row.id, end);
+  });
+  return ends;
+}
+
+/** Runs the downloads side by side, waits for all of them, and only then fails with the first that did. */
+async function allDone(downloads: Promise<void>[]) {
+  const failed = (await Promise.allSettled(downloads)).find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
 async function download(store: SyncStore, userId: string) {
   const stored = read(cursorKey(userId));
   let after = stored ? new Date(new Date(stored).getTime() - overlapMs).toISOString() : null;
@@ -308,13 +339,11 @@ async function download(store: SyncStore, userId: string) {
     const { data, error } = await query;
     if (error) fail(error);
     const rows = (data ?? []) as RemoteRow[];
+    // Several photos at once, while the recipes still come in one after the other, each once its photo is here
+    const photos = eachAtOnce(photosAtOnce, rows, (row) => downloadPhoto(store, row));
     for (const row of rows) {
-      if (row.image_path && !row.deleted_at && !(await store.hasPhoto(row.image_path))) {
-        const photo = await supabase().storage.from(bucket).download(row.image_path);
-        // A photo that can't be loaded leaves the recipe without one here; the recipe itself still comes
-        if (photo.data) await store.storePhoto(row.image_path, await blobBytes(photo.data));
-        else console.warn('A synced photo could not be loaded', photo.error?.message);
-      }
+      // Asked for once more as its turn comes: a recipe before it that gave up the same photo took it along
+      if (await photos.get(row.id)) await downloadPhoto(store, row);
       await store.applyRemote({
         ...row.data,
         // Recipes saved by an older version have no notes or rating
@@ -490,9 +519,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             // Whatever went up, the others in its collections fetch it now rather than at their next look
             live.ping(touched);
           }
-          await downloadCookbooks(store, userId);
-          await download(store, userId);
-          await downloadGroceries(store, userId);
+          await allDone([downloadCookbooks(store, userId), download(store, userId), downloadGroceries(store, userId)]);
           await store.dropOutside(known);
           live.listen(known);
           if (held) {
@@ -508,6 +535,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           setStatus({ problem: error instanceof SyncError ? error.problem : 'failed' });
           if (!(error instanceof SyncError)) console.warn('Sync failed', error);
         } finally {
+          // The screens hear of the last of it while it still counts as the download's, not as a change made here
+          store.applied();
           applying.current = false;
         }
         // Inside the loop: asked to sync while counting, it still runs again

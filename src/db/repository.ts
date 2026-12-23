@@ -15,7 +15,7 @@ export type PhotoFile = { uri: string };
 export type RepositoryChange = 'recipes' | 'groceries';
 
 export type RecipeRepository = {
-  /** Newest change first. */
+  /** Newest change first. The same list for everyone until something changes (`recipeList.ts`), so never change it. */
   list: () => Promise<Recipe[]>;
   get: (id: string) => Promise<Recipe | null>;
   /** Returns the new recipe's id. `collectionId` is null while signed out. */
@@ -119,6 +119,11 @@ export type SyncStore = {
    * (`storePhoto`). Returns whether it was taken.
    */
   applyRemote: (recipe: SyncRecipe) => Promise<boolean>;
+  /**
+   * After a download: tells the listeners of whatever `applyRemote`, `applyRemoteCookbook` and `applyRemoteGrocery` took
+   * and they haven't heard of yet (while it runs they hear of it a few times a second, not once per recipe).
+   */
+  applied: () => void;
   /**
    * Before an upload, with the collections the account may add to: a changed recipe in no collection yet goes into the
    * default one; a changed recipe in a collection the account doesn't have (signed in to another account) or may only
