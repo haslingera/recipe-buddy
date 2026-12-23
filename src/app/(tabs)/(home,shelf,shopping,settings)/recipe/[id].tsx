@@ -17,8 +17,7 @@ import { useLanguage } from '@/i18n';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
-import { hasProgress, startOver, useCookingProgress } from '@/lib/cookingProgress';
-import { useTimers } from '@/lib/timers';
+import { startOver, useStarted } from '@/lib/cookingProgress';
 import { useGroceries } from '@/lib/useGroceries';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
@@ -91,9 +90,11 @@ export default function RecipeDetailScreen() {
 
   // The ticks, servings and cooking mode as this device keeps them for the recipe as written, and its timers, so its
   // menu can offer to start over
-  const version = recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : '';
-  const [progress] = useCookingProgress(recipe?.id ?? null, version);
-  const timers = useTimers();
+  const version = useMemo(
+    () => (recipe ? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null, nutrition: null }) : ''),
+    [recipe],
+  );
+  const started = useStarted(recipe?.id ?? null, version);
   // The way back, on the line at the page's top; the page is named by the recipe's title in what is opened above it
   const trail = usePageTrail((shown ?? recipe)?.title ?? null);
   // Holding one of its tags changes it on every recipe of the recipe's set (the `tag` knob holds the first)
@@ -117,7 +118,6 @@ export default function RecipeDetailScreen() {
   const cookbooks = (allCookbooks ?? []).filter((cookbook) => place(cookbook.collectionId) === place(recipe.collectionId));
   const inCookbooks = cookbooksOf(recipe, cookbooks);
 
-  const started = hasProgress(progress) || timers.some((timer) => timer.recipeId === recipe.id);
   // First, in a group of their own, what changes the page in front of you; then the recipe's own menu
   const menuActions: MenuAction[] = [
     // While it means something: someone mid-recipe wants it at hand

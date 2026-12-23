@@ -53,11 +53,11 @@ export default function TabStack({ segment }: { segment: string }) {
 
   // While hidden, what changes in it (ticked groceries going behind their switch as the list is left) moves at once
   const unseen = (
-    <MotionUnseen.Provider value={!focused}>
+    <MotionUnseen unseen={!focused}>
       <TabBackdrop>
         <ThemeProvider value={tabTheme}>{stack}</ThemeProvider>
       </TabBackdrop>
-    </MotionUnseen.Provider>
+    </MotionUnseen>
   );
   if (Platform.OS !== 'web') return unseen;
   // A hidden tab keeps its layout on the web (see `detachInactiveScreens` in the tabs' layout): it is only not drawn,

@@ -4,7 +4,7 @@
 // recipe is edited (it was made for what it was), and with "Start over" in the recipe's menu.
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { empty, keepFor, liveProgress, type Progress, type ProgressView } from './cookingProgressRules';
+import { empty, hasProgress, keepFor, liveProgress, type Progress, type ProgressView } from './cookingProgressRules';
 import { stopRecipeTimers, useTimers } from './timers';
 
 export * from './cookingProgressRules';
@@ -48,6 +48,21 @@ export function startOver(recipeId: string) {
   const { [recipeId]: _gone, ...rest } = read();
   write(rest);
   stopRecipeTimers(recipeId);
+}
+
+/**
+ * Whether there is something to start over: progress kept for the recipe as it is now (`stamp`), or a timer of it. Only
+ * that is followed, so a page that asks renders when the answer changes, not with every tick.
+ */
+export function useStarted(recipeId: string | null, stamp: string): boolean {
+  const timers = useTimers();
+  const [openedAt] = useState(() => Date.now());
+  const hasTimer = timers.some((timer) => timer.recipeId === recipeId);
+  const started = () => {
+    const saved = recipeId ? liveProgress(read()[recipeId], stamp, openedAt, hasTimer) : null;
+    return hasTimer || (saved !== null && hasProgress(saved));
+  };
+  return useSyncExternalStore(subscribe, started, () => false);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Easing, StyleSheet, View } from 'react-native';
+import { Easing, Platform, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius } from '@/theme';
 
@@ -17,6 +17,7 @@ type Props = {
 export function ProgressBar({ value, label }: Props) {
   const reduce = useReduceMotion();
   const share = Math.min(1, Math.max(0, value));
+  const [width, setWidth] = useState(0);
   const [fill] = useState(() => new Animated.Value(share));
 
   useEffect(() => {
@@ -24,8 +25,9 @@ export function ProgressBar({ value, label }: Props) {
       fill.setValue(share);
       return;
     }
-    // Width isn't animated by the native driver, so this runs in JavaScript everywhere
-    const move = Animated.timing(fill, { toValue: share, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+    // The bar slides rather than growing: the native driver can move it, so it glides on while the import keeps
+    // JavaScript busy
+    const move = Animated.timing(fill, { toValue: share, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' });
     move.start();
     return () => move.stop();
   }, [share, reduce, fill]);
@@ -36,8 +38,12 @@ export function ProgressBar({ value, label }: Props) {
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
       style={styles.track}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
     >
-      <Animated.View style={[styles.fill, { width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      <Animated.View style={[styles.fill, width
+            ? { transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }
+            : // Until the track is measured, as wide as it is filled
+              { width: `${share * 100}%` }]} />
     </View>
   );
 }

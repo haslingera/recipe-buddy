@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, spacing } from '@/theme';
 
@@ -9,6 +9,7 @@ import { CaretRightIcon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
+import { Animated } from './animated';
 
 type Props = {
   /** The section's name, e.g. "Recently ticked off". Pressing it folds too. */

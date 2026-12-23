@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
@@ -26,10 +26,10 @@ import { shareText } from '@/lib/shareText';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
-import { useTimers } from '@/lib/timers';
+import { useTimers, type CookingTimer } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { colors, contentEdge, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
-import type { GroceryInput, GroceryItem, Recipe } from '@/types/recipe';
+import type { GroceryInput, GroceryItem, Ingredient, Recipe, Step } from '@/types/recipe';
 
 /** The dish drawing on a recipe without a photo: across the page, and beside the text (from 900px). */
 const drawnCoverAcross = 128;
@@ -139,8 +139,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   }, [copies]);
   // Writing a note or rating while cooking must not clear what was ticked, so the stamp is what the recipe holds apart
   // from them (and from `updatedAt`, which a sync can change without the recipe changing)
-  const stamp =
-    version ?? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null });
+  const stamp = useMemo(
+    () => version ?? JSON.stringify({ ...recipe, notes: null, rating: null, cookbookIds: null, updatedAt: null, language: null, translations: null }),
+    [version, recipe],
+  );
   // Cooking mode, the ticked ingredients and the servings: kept for a while on the recipe page, and started over once
   // the recipe has been edited (they were made for what it was)
   // Switched to cooking, some ingredients ticked off (as halfway through) or with a timer, from the knobs
@@ -148,6 +150,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: knobTimer });
   const { ticks, servings, cooking } = progress;
   const setCooking = (value: boolean) => change({ cooking: value });
+  // The same function for good, so ticking one ingredient renders that row and not every other one
+  const latest = useRef({ ticks, change });
+  useLayoutEffect(() => {
+    latest.current = { ticks, change };
+  });
+  const tick = useCallback((index: number, checked: boolean) => latest.current.change({ ticks: { ...latest.current.ticks, [index]: checked } }), []);
   // This recipe's timers, one per step at most
   const allTimers = useTimers();
   const timers = progressKey ? allTimers.filter((timer) => timer.recipeId === progressKey) : [];
@@ -274,13 +282,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         {recipe.ingredients.map((ingredient, index) => (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
-          <CheckRow
-            size="small"
-            valueWeight="regular"
+          <IngredientLine
+            index={index}
             value={quantities[index].text}
             label={shownIngredientName(names[index], Boolean(quantities[index].text))}
             checked={Boolean(ticks[index])}
-            onChange={(checked) => change({ ticks: { ...ticks, [index]: checked } })}
+            onTick={tick}
             detail={perIngredient ? ingredientKcal(ingredient.id) : null}
           />
           </Fragment>
@@ -364,73 +371,23 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </View>
       ) : null}
       {recipe.steps.length ? (
-        recipe.steps.map((step, index) => {
-          const timer = timers.find((each) => each.step === index);
-          return (
-            <Fragment key={index}>
-              {/* Large steps have a hairline between them, the plain ones only space */}
-              {cooking && index ? <Divider tight /> : null}
-              <StepAnchor recipeId={recipe.id} step={index}>
-                <StepRow
-                  label={t('detail.step', { number: index + 1 })}
-                  text={step.text}
-                  content={
-                    // While cooking, the times in it start a timer
-                    cooking && progressKey && !translating ? (
-                      <CookingGuard fallback={step.text}>
-                        <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipe.title} step={index} timer={timer} />
-                      </CookingGuard>
-                    ) : undefined
-                  }
-                  cooking={cooking}
-                  wide={wide}
-                  first={index === 0}
-                  pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
-                >
-                  {/* While cooking, what the step uses, one per line: the part this step takes, scaled like the list. Ticking stays in the list above */}
-                  {cooking && step.ingredients?.length ? (
-                    <CookingGuard fallback={null}>
-                      <TakeList
-                        label={t('cook.take')}
-                        wide={wide}
-                        items={step.ingredients.flatMap((link) => {
-                          const ingredient = recipe.ingredients.find((item) => item.id === link.ingredientId);
-                          if (!ingredient) return [];
-                          const amount =
-                            link.amount != null && ingredient.amount !== null
-                              ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem, ingredient.name)
-                              : formatShownQuantity(ingredient, language, factor, unitSystem).text;
-                          const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
-                          return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
-                        })}
-                      />
-                    </CookingGuard>
-                  ) : null}
-                  {/* The timer started from a time in this step */}
-                  {/* Its room opens as it starts and closes as it stops, so the steps below glide instead of jumping */}
-                  <Presence
-                    items={
-                      cooking && timer
-                        ? [
-                            {
-                              key: timer.id,
-                              node: (
-                                <View style={styles.timerSlot}>
-                                  <CookingGuard fallback={null}>
-                                    <StepTimerRow timer={timer} />
-                                  </CookingGuard>
-                                </View>
-                              ),
-                            },
-                          ]
-                        : []
-                    }
-                  />
-                </StepRow>
-              </StepAnchor>
-            </Fragment>
-          );
-        })
+        recipe.steps.map((step, index) => (
+          <RecipeStep
+            key={index}
+            step={step}
+            index={index}
+            recipeId={recipe.id}
+            recipeTitle={recipe.title}
+            ingredients={recipe.ingredients}
+            progressKey={progressKey}
+            timer={timers.find((each) => each.step === index)}
+            cooking={cooking}
+            wide={wide}
+            // Only what a step takes is scaled, and it shows that only while cooking
+            factor={cooking ? factor : 1}
+            pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
+          />
+        ))
       ) : (
         <Text variant="hint">{t('detail.noSteps')}</Text>
       )}
@@ -719,6 +676,110 @@ function NutritionSentence({ sentence, from }: { sentence: string; from: string 
     </View>
   );
 }
+
+type IngredientLineProps = {
+  index: number;
+  value: string;
+  label: string;
+  checked: boolean;
+  detail: string | null;
+  onTick: (index: number, checked: boolean) => void;
+};
+
+/**
+ * One ingredient to tick off. Memoized on what it shows, like `RecipeStep`: a tick, the servings or cooking mode then
+ * render what they change and not the whole recipe, so the motion they start isn't held up.
+ */
+const IngredientLine = memo(function IngredientLine({ index, value, label, checked, detail, onTick }: IngredientLineProps) {
+  return (
+    <CheckRow size="small" valueWeight="regular" value={value} label={label} checked={checked} onChange={(next) => onTick(index, next)} detail={detail} />
+  );
+});
+
+type RecipeStepProps = {
+  step: Step;
+  index: number;
+  recipeId: string;
+  recipeTitle: string;
+  ingredients: Ingredient[];
+  /** The recipe's id where it is kept: only then its times start timers. */
+  progressKey: string | undefined;
+  timer: CookingTimer | undefined;
+  cooking: boolean;
+  wide: boolean;
+  factor: number;
+  pending: string | undefined;
+};
+
+/** One step, and while cooking its hairline, the times that start a timer, what it takes and its timer. */
+const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle, ingredients, progressKey, timer, cooking, wide, factor, pending }: RecipeStepProps) {
+  const { t, language } = useLanguage();
+  const unitSystem = useUnitSystem();
+  return (
+    <>
+      {/* Large steps have a hairline between them, the plain ones only space */}
+      {cooking && index ? <Divider tight /> : null}
+      <StepAnchor recipeId={recipeId} step={index}>
+        <StepRow
+          label={t('detail.step', { number: index + 1 })}
+          text={step.text}
+          content={
+            // While cooking, the times in it start a timer
+            cooking && progressKey && !pending ? (
+              <CookingGuard fallback={step.text}>
+                <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipeTitle} step={index} timer={timer} />
+              </CookingGuard>
+            ) : undefined
+          }
+          cooking={cooking}
+          wide={wide}
+          first={index === 0}
+          pending={pending}
+        >
+          {/* While cooking, what the step uses, one per line: the part this step takes, scaled like the list. Ticking stays in the list above */}
+          {cooking && step.ingredients?.length ? (
+            <CookingGuard fallback={null}>
+              <TakeList
+                label={t('cook.take')}
+                wide={wide}
+                items={step.ingredients.flatMap((link) => {
+                  const ingredient = ingredients.find((item) => item.id === link.ingredientId);
+                  if (!ingredient) return [];
+                  const amount =
+                    link.amount != null && ingredient.amount !== null
+                      ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem, ingredient.name)
+                      : formatShownQuantity(ingredient, language, factor, unitSystem).text;
+                  const name = formatShownName(shortIngredientName(ingredient.name), language, unitSystem);
+                  return [{ amount, name: shownIngredientName(name, Boolean(amount)) }];
+                })}
+              />
+            </CookingGuard>
+          ) : null}
+          {/* The timer started from a time in this step. Its room opens as it starts and closes as it stops, so the steps
+              below glide instead of jumping */}
+          <Presence
+            items={
+              cooking && timer
+                ? [
+                    {
+                      key: timer.id,
+                      node: (
+                        <View style={styles.timerSlot}>
+                          <CookingGuard fallback={null}>
+                            <StepTimerRow timer={timer} />
+                          </CookingGuard>
+                        </View>
+                      ),
+                    },
+                  ]
+                : []
+            }
+          />
+        </StepRow>
+      </StepAnchor>
+    </>
+  );
+});
 
 const styles = StyleSheet.create({
   content: { gap: spacing.l },

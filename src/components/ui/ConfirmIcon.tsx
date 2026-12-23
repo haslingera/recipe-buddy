@@ -52,23 +52,22 @@ export function ConfirmIcon({
       duration: number,
       easing: (input: number) => number,
       delay = 0,
-      useNativeDriver = native,
     ) =>
       Animated.timing(value, {
         toValue,
         duration,
         easing,
         delay,
-        useNativeDriver,
+        useNativeDriver: native,
       });
     const animation = confirmed
       ? Animated.parallel([
           timing(swap, 1, motion.fast, outCurve),
-          timing(line, 1, motion.base, drawCurve, 80, false),
+          timing(line, 1, motion.base, drawCurve, 80),
         ])
       : Animated.parallel([
           timing(swap, 0, motion.back, outCurve),
-          timing(line, 0, motion.back, drawCurve, 0, false),
+          timing(line, 0, motion.back, drawCurve),
         ]);
     animation.start();
     return () => animation.stop();

@@ -6,7 +6,7 @@ import { colors, motion, radius, shadow, spacing } from '@/theme';
 import { useReduceMotion } from './Appear';
 import { useShowRowToast, type FloatingKind, type ToastAction } from './floating';
 import { haptics } from './haptics';
-import { CheckDrawing } from './icons';
+import { DrawnCheck } from './DrawnCheck';
 import { instantPress, interaction } from './interaction';
 import { Text } from './Text';
 import { Animated } from './animated';
@@ -68,7 +68,6 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
   const replacing = inBar === 'replace';
   const [shown] = useState(() => new Animated.Value(visible ? 1 : 0));
   const [line] = useState(() => new Animated.Value(visible ? 1 : 0));
-  const [drawn, setDrawn] = useState(visible ? 1 : 0);
   // What was last said, kept while the toast sinks away
   const [kept, setKept] = useState({ title, text, action: action?.label });
   if (visible && (kept.title !== title || kept.text !== text || kept.action !== action?.label)) setKept({ title, text, action: action?.label });
@@ -84,11 +83,6 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
   else if (!visible && mounted && reduce) setMounted(false);
 
   useEffect(() => {
-    const id = line.addListener(({ value }) => setDrawn(value));
-    return () => line.removeListener(id);
-  }, [line]);
-
-  useEffect(() => {
     if (reduce) {
       shown.setValue(visible ? 1 : 0);
       line.setValue(visible ? 1 : 0);
@@ -97,7 +91,7 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
     const arrive = visible;
     const animation = Animated.parallel([
       Animated.timing(shown, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive && replacing ? replaceDelay : 0, easing: curve, useNativeDriver: native }),
-      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay + (replacing ? replaceDelay : 0) : 0, easing: drawCurve, useNativeDriver: false }),
+      Animated.timing(line, { toValue: arrive ? 1 : 0, duration: arrive ? motion.base : motion.back, delay: arrive ? drawDelay + (replacing ? replaceDelay : 0) : 0, easing: drawCurve, useNativeDriver: native }),
     ]);
     animation.start(({ finished }) => {
       if (finished && !arrive) setMounted(false);
@@ -137,7 +131,7 @@ function ToastView({ visible, title, text, action, inBar }: Props) {
         ]}
       >
         <View style={styles.disc}>
-          <CheckDrawing size={20} color={colors.onAccent} progress={drawn} />
+          <DrawnCheck size={20} color={colors.onAccent} progress={line} />
         </View>
         <View style={styles.texts}>
           {/* One line: a long name ends in an ellipsis rather than turning the pill into a tall capsule */}

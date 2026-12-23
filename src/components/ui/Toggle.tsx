@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, motion, radius, shadow, spacing } from '@/theme';
 
-import { useReduceMotion } from './Appear';
+import { useReduceMotionNow } from './Appear';
 import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
@@ -27,6 +27,7 @@ export const trackHeight = 30;
 const thumb = 24;
 const margin = (trackHeight - thumb) / 2;
 const iconSize = 14;
+const native = Platform.OS !== 'web';
 
 const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover, pressed: colors.borderStrongPressed };
 // On is a state, so green (see the color roles in CLAUDE.md)
@@ -39,14 +40,18 @@ const onFills = { idle: colors.green, hovered: colors.greenHover, pressed: color
  */
 export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
   const { height, hitSlop } = controlMetrics(size);
-  const reduce = useReduceMotion();
+  const still = useReduceMotionNow();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
   // The icon's tilt in degrees, played when the switch turns on or off
   const [tilt] = useState(() => new Animated.Value(0));
   const turnedOn = useRef(value);
 
+  // Where the thumb is going (or is): a switch that just shows doesn't animate to where it already stands
+  const target = useRef(value);
   useEffect(() => {
-    if (reduce) {
+    if (target.current === value) return;
+    target.current = value;
+    if (still()) {
       progress.setValue(value ? 1 : 0);
       return;
     }
@@ -54,21 +59,21 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
       toValue: value ? 1 : 0,
       duration: motion.snap,
       easing: Easing.inOut(Easing.ease),
-      useNativeDriver: false,
+      useNativeDriver: native,
     });
     animation.start();
     return () => animation.stop();
-  }, [value, reduce, progress]);
+  }, [value, still, progress]);
 
   useEffect(() => {
     const wasOn = turnedOn.current;
     turnedOn.current = value;
-    if (value === wasOn || reduce || !IconComponent) return;
+    if (value === wasOn || still() || !IconComponent) return;
     // Starts as the thumb moves: a tilt one way, a smaller one back, and upright again. Turning off tips the other way
     // first, so the two are told apart like a nod and a shake
     const way = value ? -1 : 1;
     const step = (toValue: number, duration: number) =>
-      Animated.timing(tilt, { toValue: toValue * way, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: false });
+      Animated.timing(tilt, { toValue: toValue * way, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: native });
     const animation = Animated.sequence([Animated.delay(70), step(16, 108), step(-9, 126), step(0, 126)]);
     animation.start();
     return () => {
@@ -76,7 +81,7 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
       animation.stop();
       tilt.setValue(0);
     };
-  }, [value, reduce, tilt, IconComponent]);
+  }, [value, still, tilt, IconComponent]);
 
   return (
     <Pressable
@@ -102,12 +107,9 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
           </View>
         );
         const track = (
-          <Animated.View
-            style={[
-              styles.track,
-              { backgroundColor: progress.interpolate({ inputRange: [0, 1], outputRange: [offFills[current], onFills[current]] }) },
-            ]}
-          >
+          <View style={[styles.track, { backgroundColor: offFills[current] }]}>
+            {/* The on color fades in over the off color: an opacity, which the native driver can move */}
+            <Animated.View style={[styles.trackOn, { backgroundColor: onFills[current], opacity: progress }]} />
             <Animated.View
               style={[
                 styles.thumb,
@@ -125,7 +127,7 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
                 </Animated.View>
               ) : null}
             </Animated.View>
-          </Animated.View>
+          </View>
         );
         return (
           <>
@@ -142,6 +144,7 @@ const styles = StyleSheet.create({
   // Only as wide as its content, but never wider than the room it has, so a long label is cut off instead of wrapping
   row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: spacing.m },
   track: { width: trackWidth, height: trackHeight, borderRadius: radius.pill, justifyContent: 'center', paddingHorizontal: margin },
+  trackOn: { ...StyleSheet.absoluteFill, borderRadius: radius.pill },
   thumb: {
     width: thumb,
     height: thumb,
