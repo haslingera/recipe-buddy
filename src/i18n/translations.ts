@@ -1397,7 +1397,7 @@ const en: Translations = {
     noMatchWordHint: 'Try another word.',
   },
   filters: {
-    ask: 'What do you feel like?',
+    ask: 'What are you looking for?',
     open: 'Filters',
     change: 'Change filters',
     stars: 'Stars',

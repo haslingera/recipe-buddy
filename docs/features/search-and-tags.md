@@ -10,7 +10,7 @@ Spec mock: `docs/mocks/recipe-filters.html`. A filter button at the end of the s
 
 Nothing stands over the recipes while nothing is chosen. Once something is, `FilterSentence` (`src/components/recipe/`) says it there in the person's own voice, the chosen words bold: "I’m looking for something with **garlic**, ready in **an hour or less**, with **4 stars or more**, tagged **cake**, **for guests** and **1 more**." The first person is the point of it (the owner turned down "Showing recipes with …" as impersonal, and "Something with …" as unclear). In German an ingredient stands as it is written ("Ich habe Lust auf **Eier**", never "mit Eier"). It names only what is chosen, and its words are plain text: only the button opens the filters. At the end of its first line a cross clears them all at once, as "Clear filters" does in the sheet: from 640px centred under the search field's filter button, on a phone over the rows' menus. A `Divider tight` under it parts it from the recipes, the same line as between two rows, and from the empty state when nothing fits; without it the cross looked like it was floating.
 
-What opens is `RecipeFilterRows`, under the title "What do you feel like?": four headings, each over its control, in this order because the ingredients grow and shrink while one types, and nothing above them may move.
+What opens is `RecipeFilterRows`, under the title "What are you looking for?": four headings, each over its control, in this order because the ingredients grow and shrink while one types, and nothing above them may move.
 
 - **Stars**: `StarRating`; that many or more ("or more" beside them), the same star again clears it.
 - **Ready in**: 30 min or 1 h, preparation and cooking together.

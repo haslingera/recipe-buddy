@@ -123,7 +123,7 @@ test('a sheet is dragged down with the mouse without selecting its text', async 
   await writeRecipe(page, curry);
   await page.goto('/');
   await button(page, openButton).click();
-  const heading = filters(page).getByText('What do you feel like?');
+  const heading = filters(page).getByText('What are you looking for?');
   await expect(heading).toBeVisible();
   // Once it has come up, its top is right over the heading
   await page.waitForTimeout(600);
