@@ -1,27 +1,19 @@
-import { StyleSheet, View } from 'react-native';
-
-import { colors, spacing } from '@/theme';
+import { colors } from '@/theme';
 
 import { Text } from './Text';
 
 type Props = { label: string };
 
-const dot = 7;
-
 /**
- * A small mustard dot and a quiet word, beside a label or heading: what is under it was filled in for the person
- * ("Filled in", "Estimate"), so it is easy to check. Goes with the mustard frame of a `TextField marked`.
+ * A quiet plum word after a label or heading ("Prep time · estimated"): RecipeBuddy filled in what is under it, so it is
+ * easy to check. Goes with the dashed plum frame of a `TextField marked`. Only for that, never for a status.
  */
 export function FilledMark({ label }: Props) {
   return (
-    <View style={styles.mark}>
-      <View style={styles.dot} />
-      <Text variant="hint">{label}</Text>
-    </View>
+    <Text variant="hint" color={colors.filled}>
+      {/* The space never breaks, so the dot and the word go to a second line together */}
+      <Text variant="hint">{'·\u00a0'}</Text>
+      {label}
+    </Text>
   );
 }
-
-const styles = StyleSheet.create({
-  mark: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dot: { width: dot, height: dot, borderRadius: dot / 2, backgroundColor: colors.mustard },
-});

@@ -17,8 +17,6 @@ import { Animated } from './animated';
 type Props = {
   title: string;
   description?: string;
-  /** Small, after the description on its line, e.g. a `FilledMark`. */
-  descriptionEnd?: ReactNode;
   /** A small 4:3 picture at the start of the row. Without one a placeholder takes its place, so the titles stay in line. */
   media?: ReactNode;
   /** Small, over the picture's bottom right corner, e.g. a rating (`StarRating` without `onChange`). */
@@ -55,7 +53,6 @@ const endWidth = controlMetrics('small').height;
 export function MediaRow({
   title,
   description,
-  descriptionEnd,
   media,
   mediaBadge,
   onPress,
@@ -82,14 +79,11 @@ export function MediaRow({
         <Text variant="bodyStrong" numberOfLines={1}>
           {title}
         </Text>
-        {description || descriptionEnd ? (
+        {description ? (
           <View style={styles.meta}>
-            {description ? (
-              <Text variant="hint" numberOfLines={1} style={styles.description} color={descriptionTone === 'accent' ? colors.accent : undefined}>
-                {description}
-              </Text>
-            ) : null}
-            {descriptionEnd}
+            <Text variant="hint" numberOfLines={1} style={styles.description} color={descriptionTone === 'accent' ? colors.accent : undefined}>
+              {description}
+            </Text>
           </View>
         ) : null}
       </View>

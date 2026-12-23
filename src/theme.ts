@@ -38,17 +38,18 @@ export const colors = {
   greenWash: '#DEE4F0',
   greenWashHover: '#D1D9EA',
   greenWashPressed: '#C5CFE4',
-  // Honey: information from the app, and the star rating
+  // Honey: the star rating, the grocery count, the timer ring, and the app's drawings
   mustard: '#DFA73A',
   mustardHover: '#D09C36',
   mustardPressed: '#C09032',
   peach: '#F3E2C2',
   // Paprika: only in the app's own drawings (src/components/ui/drawings.tsx), never on something to press, a tick or an error
   paprika: '#E0714B',
-  // A field the import filled in: a honey frame on a faint honey wash
-  filledWash: '#FCF6EB',
-  // A translucent honey wash, for the circle of a note about something filled in
-  mustardWash: 'rgba(223, 167, 58, 0.28)',
+  // Plum: only what RecipeBuddy filled in, changed or estimated itself (a field's dashed frame, its word, the hat on the
+  // note about it), never a status. The frame is darker under the pointer, on a faint plum wash
+  filled: '#74508A',
+  filledHover: '#573A69',
+  filledWash: '#F7F2F9',
   // Interaction states. Hover only shows with a mouse on the web; pressed shows everywhere.
   accentHover: '#516661',
   accentPressed: '#485A56',

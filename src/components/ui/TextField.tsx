@@ -16,7 +16,7 @@ import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme
 
 import { useReduceMotion } from './Appear';
 import { focusedFieldRemoved } from './floating';
-import { FocusHalo, focusedFrame } from './FocusHalo';
+import { FocusHalo, focusedFilledFrame, focusedFrame } from './FocusHalo';
 import { haptics } from './haptics';
 import { Divider } from './Divider';
 import type { Icon } from './icons';
@@ -162,6 +162,8 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
 export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, onFocus, onBlur, autoFocus, ...props }: Props) {
   // iOS and Android draw the focus themselves (the web in CSS): the accent frame with the soft ring around it
   const [focused, setFocused] = useState(false);
+  // An error is the more important thing to say
+  const filled = marked && !error;
   const numeric = numericOnly || code;
   // A field that opts in to autofill wants the browser's bar above the keyboard; every other single-line one is a
   // one-line textarea on the web, which keeps that bar away (`oneLine`)
@@ -366,14 +368,15 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
         strong ? styles.strong : null,
         kept ? { paddingBottom: rest === null ? Animated.add(room, verticalPadding) : rest + verticalPadding } : null,
         code ? styles.code : null,
-        !framed && marked ? styles.marked : null,
-        !framed && focused ? focusedFrame : null,
+        !framed && filled ? styles.marked : null,
+        !framed && focused ? (filled ? focusedFilledFrame : focusedFrame) : null,
         !framed && error ? styles.invalid : null,
         framed ? oneLineStyle : null,
         style,
       ]}
       {...(autofill ? autofillProps[autofill] : noAutofill)}
       aria-invalid={error ? true : undefined}
+      {...(filled && !framed ? filledField : null)}
       {...props}
       onFocus={(event) => {
         setFocused(true);
@@ -398,7 +401,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     <Field label={label} hint={hint} error={error} mark={marked ? mark : null} style={containerStyle}>
       <View style={beside ? styles.besideRow : null}>
         <View style={beside ? styles.besideField : null}>
-          <FocusHalo visible={focused} />
+          <FocusHalo visible={focused} filled={filled} />
           {framed ? (
             <Pressable
               // A tap on the padding, or on an icon or mark there, puts the cursor in the field, as in an input
@@ -406,9 +409,9 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               focusable={false}
               // On the web Pressable makes itself a tab stop whatever `focusable` says
               tabIndex={-1}
-              {...fieldFrame}
+              {...(filled ? filledFrame : fieldFrame)}
               onPress={() => input.current?.focus()}
-              style={[styles.frame, { paddingStart: startPadding, paddingEnd: endPadding }, marked ? styles.marked : null, error ? styles.invalid : null]}
+              style={[styles.frame, { paddingStart: startPadding, paddingEnd: endPadding }, filled ? styles.marked : null, error ? styles.invalid : null]}
             >
               {field}
             </Pressable>
@@ -517,6 +520,8 @@ const frame = { borderRadius: radius.small, borderWidth: border, borderColor: co
 const text = { fontFamily: fonts.body, fontSize: 16, lineHeight, color: colors.text };
 // The web's CSS shows hover and focus on the frame (WebStyles)
 const fieldFrame = Platform.OS === 'web' ? ({ dataSet: { fieldFrame: 'true' } } as object) : {};
+const filledFrame = Platform.OS === 'web' ? ({ dataSet: { fieldFrame: 'true', filled: 'true' } } as object) : {};
+const filledField = Platform.OS === 'web' ? ({ dataSet: { filled: 'true' } } as object) : {};
 
 const styles = StyleSheet.create({
   // Room for two digits and a little air before the text
@@ -526,7 +531,7 @@ const styles = StyleSheet.create({
   icon: { position: 'absolute', start: textInset, top: 0, height: controlHeight, justifyContent: 'center' },
   leading: { position: 'absolute', start: leadingStart, top: 0, height: controlHeight, justifyContent: 'center' },
   invalid: { borderColor: colors.danger },
-  marked: { borderColor: colors.mustard, backgroundColor: colors.filledWash },
+  marked: { borderColor: colors.filled, borderStyle: 'dashed', backgroundColor: colors.filledWash },
   code: { fontFamily: fonts.bodySemiBold, fontSize: 22, letterSpacing: 8, fontVariant: ['tabular-nums'] },
   // Takes back the field's own gap, which would otherwise be there with no note
   notePlace: { marginTop: -labelGap },
