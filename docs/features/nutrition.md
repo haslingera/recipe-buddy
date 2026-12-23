@@ -13,6 +13,8 @@ RecipeBuddy is not a diet app, so there is no setting, no tiles, no daily goals:
 
 The answers are stored on the recipe (`repository.setNutrition`, only if the recipe is still the one it was worked out for; otherwise it is asked again) and sync with it, so a recipe is worked out once for everyone who has it. After an edit only the changed lines are asked again (each line's `stamp`, `lineStamp`). Imports, recipes written by hand, recipes from files and older recipes all take this one path; imports don't call the model for nutrition.
 
+The same request can carry a second question, what the ingredients contain (`diet`), for someone with food preferences; its answers are kept beside the lines' values as `nutrition.diet` (`docs/features/food-preferences.md`).
+
 ## The sentence
 
 `shownNutrition` (`src/lib/nutrition/nutrition.ts`, pure and tested) says what there is: the page's figures while their stamp holds, an estimate once every line has its values and the total is above 0 kcal, otherwise nothing. `nutritionSentence` (`src/lib/nutrition/sentence.ts`, tested) writes it:

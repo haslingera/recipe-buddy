@@ -41,6 +41,7 @@ export default function TabStack({ segment }: { segment: string }) {
         {segment === '(settings)' && <Stack.Screen name="dev/components" options={{ title: t('catalog.title') }} />}
         {segment === '(settings)' && <Stack.Screen name="sharing" options={{ title: t('spaces.shareTitle'), headerShown: false }} />}
         {segment === '(settings)' && <Stack.Screen name="grocery-suggestions" options={{ title: t('grocerySuggestions.title'), headerShown: false }} />}
+        {segment === '(settings)' && <Stack.Screen name="food-preferences" options={{ title: t('foodPreferences.title'), headerShown: false }} />}
         {segment === '(settings)' && <Stack.Screen name="tags" options={{ title: t('tags.title'), headerShown: false }} />}
         {/* A page deeper than a tab draws its own top, the back-to line (`Screen header`), and hides this bar. No title
             either until the page sets its own: Expo Router would name it by its file, "cookbook/[id]" */}

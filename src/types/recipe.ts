@@ -75,12 +75,32 @@ export type IngredientNutrition = {
   name?: { de?: string; en?: string };
 };
 
+/** What an ingredient can contain that a diet or an allergy is about. `animal`: honey and the like. */
+export type FoodContent = 'meat' | 'fish' | 'dairy' | 'eggs' | 'animal' | 'gluten' | 'nuts' | 'soy';
+
+/**
+ * What one ingredient contains and what could stand in for it, the same for everyone: whom it is a hint for is decided
+ * on each person's device (`src/lib/diet/diet.ts`). `stamp` is that of its name (`dietStamp`).
+ */
+export type IngredientDiet = {
+  stamp: string;
+  contains: FoodContent[];
+  /** What depends on the product (stock, wine). */
+  maybe?: FoodContent[];
+  /** The closest first, each with what it contains itself. */
+  instead?: { de: string; en: string; contains: FoodContent[] }[];
+  /** The dish works without it. */
+  fine?: boolean;
+};
+
 /** What is known about a recipe's nutrition. See `src/lib/nutrition/nutrition.ts`. */
 export type RecipeNutrition = {
   /** The figures per serving the recipe's own web page gave, while its ingredients and servings are as they were imported. */
   page?: { stamp: string; perServing: NutritionValues };
   /** By ingredient id. */
   ingredients: Record<string, IngredientNutrition>;
+  /** What each ingredient contains, by its id, once someone who may change the recipe has food preferences. */
+  diet?: Record<string, IngredientDiet>;
 };
 
 export type Recipe = {

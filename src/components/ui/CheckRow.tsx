@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View, type AccessibilityActionEvent } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
@@ -9,6 +9,7 @@ import { DrawnCheck } from './DrawnCheck';
 import { hoverGroup, interaction, quietTouchPress } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle, SurfaceContext, useFills } from './surface';
+import { roomCurve } from './Presence';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { Animated } from './animated';
@@ -33,6 +34,12 @@ type Props = {
   done?: boolean;
   /** A quieter line under the label, e.g. what another step uses of it. */
   hint?: string | null;
+  /**
+   * Quiet words right after the label, on its line, e.g. "(not vegan, try oat milk)" after an ingredient. There from
+   * the start they just show; coming or going later they fade, and a line they make the label wrap to opens or closes
+   * its room.
+   */
+  aside?: string | null;
   /**
    * A quiet figure at the end of the row, beside the first line, e.g. an ingredient's calories. It fades in when it
    * comes and out when it goes; the label makes room for it.
@@ -108,6 +115,7 @@ export function CheckRow({
   size = 'default',
   done = true,
   hint,
+  aside,
   detail,
   trailing,
   trailingSize = 'small',
@@ -140,6 +148,16 @@ export function CheckRow({
     native && stepsBack ? { opacity: fill.interpolate({ inputRange: [0, 1], outputRange: [1, doneOpacity] }) } : null,
     ((done && checked) || out) && styles.crossed,
   ];
+  const after = useAside(aside ?? null, label);
+  const words = (
+    <>
+      {value ? (
+        // In the color of the text around it
+        <NativeText style={[styles.value, valueWeight === 'regular' && styles.regularValue, small && styles.smallText]}>{`${value} `}</NativeText>
+      ) : null}
+      {label}
+    </>
+  );
   // As much room above the first line as the row has around a single one, so a wrapped label or a hint keeps the mark
   // as far from the top as in a row of one line
   const lineHeight = small ? smallLine : line;
@@ -154,13 +172,24 @@ export function CheckRow({
         {out ? <View style={[styles.mark, styles.out]} /> : <MarkBox fill={fill} draw={draw} dash={mixed && !checked} />}
       </View>
       <View style={styles.content}>
-        <AnimatedText style={textStyle}>
-          {value ? (
-            // In the color of the text around it
-            <NativeText style={[styles.value, valueWeight === 'regular' && styles.regularValue, small && styles.smallText]}>{`${value} `}</NativeText>
-          ) : null}
-          {label}
-        </AnimatedText>
+        <Animated.View style={after.room}>
+          <AnimatedText style={textStyle}>
+            {words}
+            {after.text ? <AnimatedText style={[styles.aside, { color: after.color }]}>{` ${after.text}`}</AnimatedText> : null}
+          </AnimatedText>
+        </Animated.View>
+        {after.measuring ? (
+          // How tall the label is without the words coming and with them, out of sight
+          <View style={styles.measure} pointerEvents="none" aria-hidden>
+            <NativeText style={[textStyles.body, styles.text, small && styles.smallText]} onLayout={(event) => after.measured('without', event.nativeEvent.layout.height)}>
+              {words}
+            </NativeText>
+            <NativeText style={[textStyles.body, styles.text, small && styles.smallText]} onLayout={(event) => after.measured('with', event.nativeEvent.layout.height)}>
+              {words}
+              <NativeText style={styles.aside}>{` ${after.measuring}`}</NativeText>
+            </NativeText>
+          </View>
+        ) : null}
         {hint ? <Text variant="hint">{hint}</Text> : null}
       </View>
       <RowDetail text={detail ?? null} lineHeight={lineHeight} />
@@ -357,7 +386,77 @@ function RowDetail({ text, lineHeight }: { text: string | null; lineHeight: numb
   );
 }
 
+/**
+ * The words after a label (`aside`). Those there from the start just show. Those that come or go later are first
+ * measured with the label, then fade while the room of a line they add opens or closes. With another label (a swapped
+ * ingredient) they change along with it, at once: the row says something else altogether.
+ */
+function useAside(aside: string | null, label: string) {
+  const still = useReduceMotionNow();
+  const [given, setGiven] = useState(aside);
+  const [of, setOf] = useState(label);
+  // What stands in the row: words that go stay until their room has closed
+  const [text, setText] = useState(aside);
+  const [going, setGoing] = useState(false);
+  const [phase, setPhase] = useState<'rest' | 'measuring' | 'moving'>('rest');
+  const [heights, setHeights] = useState<{ without?: number; with?: number }>({});
+  const [progress] = useState(() => new Animated.Value(1));
+  // The two heights come one after the other, as they are laid out
+  const sizes = useRef<{ without?: number; with?: number }>({});
+  if (aside !== given || label !== of) {
+    const moves = label === of && (!aside || !text || going);
+    setGiven(aside);
+    setOf(label);
+    setHeights({});
+    setGoing(moves && !aside);
+    if (aside || !moves) setText(aside);
+    setPhase(moves ? 'measuring' : 'rest');
+  }
+  const rest = useCallback(() => {
+    setPhase('rest');
+    setGoing(false);
+    if (going) setText(null);
+  }, [going]);
+  useEffect(() => {
+    if (phase !== 'measuring') return;
+    // Never held up: with reduced motion, or not measured in time, they show or go at once
+    const timer = setTimeout(() => {
+      sizes.current = {};
+      rest();
+    }, still() ? 0 : 2 * motion.base);
+    return () => clearTimeout(timer);
+  }, [phase, still, rest]);
+  const measured = (which: 'without' | 'with', height: number) => {
+    const both = { ...sizes.current, [which]: height };
+    sizes.current = both;
+    if (phase !== 'measuring' || both.without === undefined || both.with === undefined || still()) return;
+    progress.setValue(going ? 1 : 0);
+    sizes.current = {};
+    setHeights(both);
+    setPhase('moving');
+  };
+  useEffect(() => {
+    if (phase !== 'moving') return;
+    const move = Animated.timing(progress, { toValue: going ? 0 : 1, duration: motion.base, easing: roomCurve, useNativeDriver: false });
+    move.start(({ finished }) => finished && rest());
+    return () => move.stop();
+  }, [phase, going, progress, rest]);
+  const moving = phase === 'moving';
+  const { without, with: full } = heights;
+  return {
+    text: phase === 'measuring' && !going ? null : text,
+    /** The words to measure the label with, while that is needed. */
+    measuring: phase === 'measuring' ? text : null,
+    measured,
+    color: moving ? progress.interpolate({ inputRange: [0, 1], outputRange: [`${colors.muted}00`, colors.muted] }) : colors.muted,
+    room: moving && without !== undefined && full !== undefined && full > without ? [styles.opening, { height: progress.interpolate({ inputRange: [0, 1], outputRange: [without, full] }) }] : null,
+  };
+}
+
 const styles = StyleSheet.create({
+  aside: { fontFamily: fonts.body },
+  measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
+  opening: { overflow: 'hidden' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

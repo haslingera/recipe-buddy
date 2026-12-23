@@ -15,6 +15,8 @@ import { Text } from './Text';
 
 type Props = {
   label: string;
+  /** False where a title over the field says it already: then the label is only its accessible name. */
+  showLabel?: boolean;
   /** A quiet note beside the label, e.g. "optional". */
   hint?: string;
   tags: string[];
@@ -42,7 +44,7 @@ const webLineHeight = 22;
  * Tags in a text field: each one a chip with a cross, the cursor after them. Enter or a comma turns what is typed into a
  * tag, Backspace in the empty field takes the last one back into the text. Suggestions show under it as chips to tap.
  */
-export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor, placeholder, removeLabel, note }: Props) {
+export function TagField({ label, showLabel = true, hint, tags, onChange, addTags, suggestionsFor, placeholder, removeLabel, note }: Props) {
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -73,7 +75,7 @@ export function TagField({ label, hint, tags, onChange, addTags, suggestionsFor,
   }
 
   return (
-    <Field label={label} hint={hint}>
+    <Field label={showLabel ? label : undefined} hint={hint}>
       <Pressable
         // Tapping the frame beside the tags puts the cursor in the field
         onPress={() => input.current?.focus()}

@@ -5,11 +5,14 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import { useRecipeRepository } from '@/db';
 import type { RecipeRepository } from '@/db/repository';
-import type { Ingredient, IngredientNutrition, Recipe } from '@/types/recipe';
+import type { Ingredient, IngredientDiet, IngredientNutrition, Recipe, RecipeNutrition } from '@/types/recipe';
 
 import { sessionHeaders } from './account';
+import { dietStamp, dietToAsk, wantsHints, withDiet } from './diet/diet';
+import { useFoodPreferences } from './foodPreferences';
 import { formatIngredientLine } from './ingredient';
 import { canEstimate, lineStamp, linesToAsk, pageStamp, withLines } from './nutrition/nutrition';
+import type { DietAnswer, DietLine } from './recipeImport/diet';
 import type { NutritionLine, NutritionLineAnswer } from './recipeImport/nutrition';
 
 /** After a failure without a connection, the same lines are asked again after this long. */
@@ -59,8 +62,11 @@ function needsWork(recipe: Recipe): boolean {
   return linesToAsk(recipe).length > 0;
 }
 
-async function workOut(repository: RecipeRepository, recipe: Recipe, key: string) {
-  const lines = linesToAsk(recipe);
+// What the ingredients of a recipe the person may only view contain: it can't be stored on the recipe, so it is known
+// while the app runs. By recipe id.
+const viewed = new Map<string, Record<string, IngredientDiet>>();
+
+async function workOut(repository: RecipeRepository, recipe: Recipe, key: string, lines: Ingredient[], diet: Ingredient[], editable: boolean) {
   const language = recipe.language === 'de' ? 'de' : 'en';
   const request: NutritionLine[] = lines.map((ingredient) => {
     const grams = exactGrams(ingredient);
@@ -69,16 +75,17 @@ async function workOut(repository: RecipeRepository, recipe: Recipe, key: string
   asked.set(key, Date.now());
   busy.add(recipe.id);
   changed();
-  let answers: NutritionLineAnswer[] | 'offline' | 'failed' = 'failed';
+  const dietRequest: DietLine[] = diet.map(({ id, name }) => ({ id, name }));
+  let answers: { ingredients?: NutritionLineAnswer[]; diet?: DietAnswer[] } | 'offline' | 'failed' = 'failed';
   try {
     const response = await fetch('/nutrition', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ title: recipe.title, lines: request }),
+      body: JSON.stringify({ title: recipe.title, lines: request, ...(dietRequest.length ? { diet: dietRequest } : {}) }),
     });
     try {
-      const body = (await response.json()) as { ingredients?: NutritionLineAnswer[]; error?: string; reason?: string };
-      if (Array.isArray(body.ingredients)) answers = body.ingredients;
+      const body = (await response.json()) as { ingredients?: NutritionLineAnswer[]; diet?: DietAnswer[]; error?: string; reason?: string };
+      if (Array.isArray(body.ingredients) || Array.isArray(body.diet)) answers = body;
       else if (body.reason) console.warn(`Working out nutrition failed: ${body.error} (${body.reason})`);
     } catch {
       // Not our answer
@@ -96,34 +103,64 @@ async function workOut(repository: RecipeRepository, recipe: Recipe, key: string
   asked.set(key, Infinity);
   if (answers === 'failed') return;
   // A line the answer left out counts as one that can't be weighed, so the rest still shows
-  const found: Record<string, IngredientNutrition> = {};
-  for (const ingredient of lines) {
-    const answer = answers.find((item) => item.id === ingredient.id);
-    found[ingredient.id] = { stamp: lineStamp(ingredient), values: answer?.values ?? null, ...(answer?.name ? { name: answer.name } : {}) };
+  let next: RecipeNutrition | null = recipe.nutrition;
+  if (lines.length && Array.isArray(answers.ingredients)) {
+    const found: Record<string, IngredientNutrition> = {};
+    for (const ingredient of lines) {
+      const answer = answers.ingredients.find((item) => item.id === ingredient.id);
+      found[ingredient.id] = { stamp: lineStamp(ingredient), values: answer?.values ?? null, ...(answer?.name ? { name: answer.name } : {}) };
+    }
+    next = withLines(recipe, found);
   }
+  if (diet.length && Array.isArray(answers.diet)) {
+    // One the answer left out stays unknown: silence would read as "fits"
+    const found: Record<string, IngredientDiet> = {};
+    for (const ingredient of diet) {
+      const answer = answers.diet.find((item) => item.id === ingredient.id);
+      if (answer) found[ingredient.id] = { ...answer, stamp: dietStamp(ingredient) };
+    }
+    if (!editable) {
+      viewed.set(recipe.id, { ...viewed.get(recipe.id), ...found });
+      changed();
+      return;
+    }
+    if (Object.keys(found).length) next = withDiet({ ...recipe, nutrition: next }, found);
+  }
+  if (!editable || next === recipe.nutrition) return;
   // Not stored when the recipe changed meanwhile (a note saved): asked again for the recipe as it is now
-  if (!(await repository.setNutrition(recipe.id, recipe.updatedAt, withLines(recipe, found)))) {
-    asked.delete(key);
-    changed();
-  }
+  const stored = await repository.setNutrition(recipe.id, recipe.updatedAt, next);
+  // Stored, what is left to ask is another key; this one is asked again should the answer get lost (an edit form that
+  // was open meanwhile saves the recipe as it knew it)
+  asked.delete(key);
+  if (!stored) changed();
 }
 
+const nothingToAsk: Ingredient[] = [];
+
 /**
- * Works out the nutrition of a recipe of the person's own while its page is open (`recipe` as stored, not as
- * translated). Answers whether it is being worked out now, for the page to show lines in its place.
+ * Works out the nutrition of a recipe while its page is open (`recipe` as stored, not as translated), and, for someone
+ * with food preferences, what its ingredients contain. Only a recipe the person may change (`editable`) keeps the
+ * answers; for one they may only view, just the latter is asked. Answers whether the nutrition is being worked out now,
+ * for the page to show lines in its place, and what is known of the ingredients for the hints.
  */
-export function useNutrition(recipe: Recipe | null | undefined): boolean {
+export function useNutrition(recipe: Recipe | null | undefined, editable: boolean): { working: boolean; diet: Record<string, IngredientDiet> | undefined } {
   const repository = useRecipeRepository();
   const step = useProgress();
-  const wanted = !!recipe && needsWork(recipe);
-  const key = recipe && wanted ? `${recipe.id}:${linesToAsk(recipe).map(lineStamp).join(',')}` : '';
+  const hints = wantsHints(useFoodPreferences());
+  const here = recipe ? viewed.get(recipe.id) : undefined;
+  // What was asked here only where it is about the ingredient as it is now: its owner's app may know better since
+  const current = here && recipe ? recipe.ingredients.filter((each) => here[each.id]?.stamp === dietStamp(each)).map((each) => [each.id, here[each.id]] as const) : [];
+  const known = current.length ? { ...recipe?.nutrition?.diet, ...Object.fromEntries(current) } : recipe?.nutrition?.diet;
+  const lines = recipe && editable && needsWork(recipe) ? linesToAsk(recipe) : nothingToAsk;
+  const diet = recipe && hints ? dietToAsk(recipe.ingredients, known) : nothingToAsk;
+  const key = recipe && (lines.length || diet.length) ? `${recipe.id}:${lines.map(lineStamp).join(',')}:${diet.map(dietStamp).join(',')}` : '';
 
   useEffect(() => {
     if (!recipe || !key || !due(key)) return;
-    workOut(repository, recipe, key);
+    workOut(repository, recipe, key, lines, diet, editable);
     // When the lines to ask change or an answer couldn't be stored, not on every save of notes or ticks
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, repository, step]);
 
-  return !!recipe && wanted && busy.has(recipe.id);
+  return { working: !!recipe && lines.length > 0 && busy.has(recipe.id), diet: known };
 }

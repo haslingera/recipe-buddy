@@ -2242,3 +2242,85 @@ test('texts in the app', async () => {
   assert.equal(translate([de, en], 'tags.none'), '[missing "tags.none" translation]');
   assert.equal(translate([de, en], 'tags'), '[missing "tags" translation]');
 });
+
+test('diet hints: one reason, a substitute that fits everything set, and nothing where nothing is known', async () => {
+  const { dietHint, dietHints, dietStamp, dietToAsk, withDiet, addDislikes, preferencesFrom, preferencesLine } = await import('../src/lib/diet/diet.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  const translator = (language) => (key, options = {}) =>
+    key.split('.').reduce((at, part) => at[part], translations[language]).replace(/%\{(\w+)\}/g, (_, name) => options[name]);
+  const set = (change) => ({ diet: 'everything', without: [], dislikes: [], ...change });
+  const ingredients = ['butter', 'milk', 'chicken stock', 'white wine', 'almonds', 'salmon', 'carrots', 'honey'].map((name, index) => ({ id: `${index}`, amount: 1, unit: '', name }));
+  const [butter, milk, stock, wine, almonds, salmon, carrots, honey] = [
+    { contains: ['dairy'], instead: [{ en: 'margarine', de: 'Margarine', contains: [] }] },
+    { contains: ['dairy'], instead: [{ en: 'almond milk', de: 'Mandelmilch', contains: ['nuts'] }, { en: 'oat milk', de: 'Hafermilch', contains: ['gluten'] }] },
+    { contains: ['meat'], instead: [{ en: 'vegetable stock', de: 'Gemüsebrühe', contains: [] }] },
+    { contains: [], maybe: ['animal'] },
+    { contains: ['nuts'], fine: true },
+    { contains: ['fish'] },
+    { contains: [] },
+    { contains: ['animal'] },
+  ].map((entry, index) => ({ ...entry, stamp: dietStamp(ingredients[index]) }));
+  const diet = Object.fromEntries([butter, milk, stock, wine, almonds, salmon, carrots, honey].map((entry, index) => [`${index}`, entry]));
+  const said = (change, language = 'en') => Object.values(dietHints({ ingredients }, diet, set(change), language, translator(language)));
+
+  assert.deepEqual(said({}), []);
+  assert.deepEqual(said({ dislikes: ['butter'] }), []);
+  assert.deepEqual(said({ diet: 'vegetarian' }), ['(not vegetarian, try vegetable stock)', '(not vegetarian)']);
+  assert.deepEqual(said({ diet: 'pescetarian' }), ['(not meat-free, try vegetable stock)']);
+  assert.deepEqual(said({ diet: 'vegan', without: ['nuts'] }), [
+    '(not vegan, try margarine)', '(not vegan, try oat milk)', '(not vegan, try vegetable stock)', '(may not be vegan, check the label)',
+    '(not nut-free, fine without)', '(not vegan)', '(not vegan)',
+  ]);
+  assert.deepEqual(said({ without: ['dairy'] }, 'de'), ['(nicht ohne Milchprodukte, probier Margarine)', '(nicht ohne Milchprodukte, probier Mandelmilch)']);
+
+  // Nothing that fits both: only the reason. What is always left out is named before the diet
+  assert.deepEqual(dietHint(milk, set({ diet: 'vegan', without: ['gluten', 'dairy', 'nuts'] })), { reason: 'dairy', sure: true, instead: null, fine: false });
+  // Never something they don't like
+  assert.equal(dietHint(milk, set({ diet: 'vegan', dislikes: ['Almond'] })).instead.en, 'oat milk');
+
+  // Renamed, its answer no longer counts; another amount changes nothing
+  const renamed = ingredients.map((each) => (each.id === '0' ? { ...each, name: 'vegan butter' } : { ...each, amount: 9 }));
+  assert.deepEqual(dietToAsk(renamed, diet).map((each) => each.id), ['0']);
+  assert.equal(dietHints({ ingredients: renamed }, diet, set({ diet: 'vegan' }), 'en', translator('en'))['0'], undefined);
+  const kept = withDiet({ ingredients: renamed, nutrition: { page: { stamp: 'x', perServing: {} }, ingredients: {}, diet } }, {});
+  assert.equal(kept.diet['0'], undefined);
+  assert.equal(kept.page.stamp, 'x');
+
+  assert.deepEqual(addDislikes(['Celeriac'], ' celeriac, mushrooms ,, '), ['Celeriac', 'mushrooms']);
+  assert.deepEqual(preferencesFrom({ diet: 'keto', without: ['soy', 'air', 'gluten'], dislikes: [1, 'x'] }), { diet: 'everything', without: ['gluten', 'soy'], dislikes: ['x'] });
+  assert.deepEqual(preferencesFrom(null), set({}));
+  assert.equal(preferencesLine(set({}), translator('en')), null);
+  assert.equal(preferencesLine(set({ diet: 'vegan', without: ['nuts'] }), translator('en')), 'Vegan, always without nuts');
+  assert.equal(preferencesLine(set({ without: ['gluten', 'nuts', 'soy'] }), translator('de')), 'Immer ohne Gluten, Nüsse und Soja');
+  assert.equal(preferencesLine(set({ dislikes: ['olives'] }), translator('en')), "You don't like olives");
+  assert.equal(preferencesLine(set({ dislikes: ['a', 'b', 'c', 'd'] }), translator('en')), "You don't like a, b, c …");
+});
+
+test('diet hints: the server checks what the app sends and reads the model', async () => {
+  const { dietAnswersFrom } = await import('../src/lib/recipeImport/diet.ts');
+  const { nutritionBody } = await import('../src/lib/recipeImport/nutrition.ts');
+  const { withLines, lineStamp } = await import('../src/lib/nutrition/nutrition.ts');
+  assert.deepEqual(nutritionBody({ title: 'x', lines: [], diet: [{ id: 'a', name: 'butter' }] }), { title: 'x', lines: [], diet: [{ id: 'a', name: 'butter' }] });
+  assert.equal(nutritionBody({ title: 'x', lines: [], diet: [{ id: 'a' }] }), null);
+  assert.equal(nutritionBody({ title: 'x', lines: [], diet: [] }), null);
+
+  const answer = JSON.stringify({
+    ingredients: [
+      { id: 'a', contains: ['dairy', 'magic'], maybe: ['dairy', 'soy'], instead: [{ en: 'margarine', de: 'Margarine', contains: [] }, { en: 'ghee', de: 'Ghee' }, { en: 'x' }], fine: false },
+      { id: 'b', contains: [], maybe: [], instead: [{ en: 'nothing', de: 'nichts', contains: [] }], fine: true },
+      { id: 'c', maybe: [] },
+      { id: 'other', contains: ['meat'] },
+    ],
+  });
+  const asked = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+  assert.deepEqual(dietAnswersFrom(answer, asked), [
+    { id: 'a', contains: ['dairy'], maybe: ['soy'], instead: [{ en: 'margarine', de: 'Margarine', contains: [] }] },
+    { id: 'b', contains: [] },
+  ]);
+  assert.deepEqual(dietAnswersFrom('no', asked), []);
+
+  // Working out calories again keeps what is known of the ingredients
+  const egg = { id: 'a', amount: 2, unit: '', name: 'eggs' };
+  const diet = { a: { stamp: 's', contains: ['eggs'] } };
+  assert.deepEqual(withLines({ ingredients: [egg], nutrition: { ingredients: {}, diet } }, { a: { stamp: lineStamp(egg), values: null } }).diet, diet);
+});
