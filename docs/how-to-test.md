@@ -41,7 +41,7 @@ link and B joins, a recipe A writes shows up for B, B renames it and A sees the 
 the shared grocery list and A ticks one off, which B sees. It runs on each pull request's preview right after it is
 deployed (`.github/workflows/web-deploy.yml`, job "Flow tests with two people"), as the preview has test login. Each run signs in two throwaway test users of its own (`ci-<run>-a@recipe-buddy.test`, `-b`), so runs never meet, and
 deletes them at the end (`/test-login` with `remove`). By hand against any preview with test login:
-`E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
+`E2E_TEST_LOGIN_KEY=<key> E2E_BASE_URL=https://recipe-buddy--<id>.expo.app npx playwright test -c playwright.shared.config.ts`. A change to
 sync, sharing or the grocery list adds to it in the same pull request.
 
 ## Looking at the UI
@@ -68,8 +68,7 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 
-The web app these tools start gets an 8 GB heap: Metro's server rendering grows with every page and otherwise runs out
-of memory after a few dozen. When it stops answering anyway, the tools start it again.
+When the web app these tools started stops answering, they start it again.
 
 ## What changed on other screens
 
@@ -86,6 +85,12 @@ npx expo start --web --port 8081
 Open http://localhost:8081. Test a phone by making the browser window narrow (under 640px) or with the browser's device
 mode; the desktop layout starts at 640px and the two-column recipe page at 900px. Start it without `CI=1`, which turns
 file watching off and serves stale code.
+
+The dev server renders a page on the server once and answers every other page with the same HTML (`scripts/devShell.js`,
+through `metro.config.js`): the app renders nothing on the server anyway, and rendering each page took about a second
+and kept about 140 MB per page, until the server ran out of memory. When working on what the server renders, turn it off with
+`DEV_RENDER_EVERY_PAGE=1`. A module that opens something as it loads (a channel, a timer, a listener) keeps every copy
+of the app the server loads in memory, so open such things on first use (as `getDatabase()` in `src/db/index.web.tsx`).
 
 iOS and Android run the same code with SQLite instead of IndexedDB. Check anything touching storage, the keyboard, or
 the floating controls on a phone too (Android test app, installed from an EAS build; `main` updates it over the air).
@@ -112,7 +117,7 @@ Details, resets and the test login key: `docs/test-accounts.md`.
 
 Where test login is on (previews and the `dev` alias, never production), the tab signs itself in as
 `<name>@recipe-buddy.test` with no code. Lena shares her recipes with Max, and Max also keeps his own apart, so he has
-two sets. On `dev`, the atlas asks once for the test login key.
+two sets. The atlas asks once per address for the test login key.
 
 - `/test-invite?as=anna` gives a new user two recipes and opens Lena's invite link, to try joining.
 - `?testProfile=lena&testReset=1` (when opening the address), or Settings › Development › Reset test profile, wipes the
