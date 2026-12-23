@@ -825,6 +825,7 @@ export default function GroceriesScreen() {
         onHeight={setDock}
         // Undo rises above the line (over the chips)
         above={<Toast visible={removed !== null} inBar="row" title={removedTitle} action={undoAction} />}
+        aboveShown={removed !== null}
       >
         {dockedLine}
       </DockedLine>

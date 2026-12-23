@@ -4,7 +4,7 @@ import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { tabsAwayMotion } from './floating';
 import { Animated } from './animated';
 
-/** What moves as the tabs step away: the tabs `sink`, what floats over them and the band behind it all `drop` into their place. */
+/** What moves as the tabs step away: the tabs `sink` (and the band behind them, with nothing over them), what floats over them and its band `drop` into their place. */
 export type TabsAwayMove = 'sink' | 'drop';
 
 const nativeStyles = {

@@ -18,6 +18,18 @@ async function scrollBy(page: Page, by: number) {
   await page.waitForTimeout(650);
 }
 
+/** How many of the fades over the page's end (`DockBand`) show in the window. */
+function fadesInView(page: Page) {
+  return page.evaluate(
+    () =>
+      Array.from(document.querySelectorAll('[id^="dockBand"]')).filter((gradient) => {
+        const svg = gradient.closest('svg')!;
+        const box = svg.getBoundingClientRect();
+        return svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && box.top < window.innerHeight && box.bottom > 0;
+      }).length,
+  );
+}
+
 const long = {
   title: 'Slow stew',
   ingredients: Array.from({ length: 14 }, (_, index) => `${index + 1} carrots, kind ${index + 1}`),
@@ -41,8 +53,11 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
     return;
   }
   await expect(tab).not.toBeInViewport();
+  // Their fade goes with them, with nothing else floating there
+  await expect.poll(() => fadesInView(page)).toBe(0);
 
   await scrollBy(page, -30);
+  await expect.poll(() => fadesInView(page)).toBe(1);
   await expect(tab).toBeInViewport();
 
   // Still away at the end of the page, and back with a little up from there
@@ -84,6 +99,8 @@ test('on a phone the line to write in stays in reach while the tabs are away, an
   // The list glides to its top for each line added
   await page.waitForTimeout(1000);
   const before = (await line.boundingBox())!;
+  // The line's backdrop is solid along its outline: no fade over the list
+  expect(await fadesInView(page)).toBe(0);
   const tab = page.getByRole('tab', { name: 'Recipes' });
 
   await scrollBy(page, 200);

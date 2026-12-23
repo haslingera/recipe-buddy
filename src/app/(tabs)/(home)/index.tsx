@@ -344,6 +344,7 @@ export default function RecipeListScreen() {
           action={{ label: t('list.add'), onPress: addRecipe }}
           away={Boolean(selected)}
           above={<Toast {...toast} inBar="row" />}
+          aboveShown={toast.visible}
           onHeight={setDock}
         />
       ) : (

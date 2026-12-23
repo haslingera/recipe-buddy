@@ -5,7 +5,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors, floating } from '@/theme';
 
 /**
- * What is painted behind the tabs and a docked line (`TabBar`, `DockedLine`): the page's color, solid over the whole view it is
+ * What is painted behind the tabs, and behind what stands over a docked line (`TabBar`, `DockedLine`; the line alone has a
+ * backdrop without a fade): the page's color, solid over the whole view it is
  * put in, with a short fade (`floating.fade`) on top of that view, so the page scrolling on behind fades out rather than
  * being cut off.
  */
@@ -19,7 +20,7 @@ export function DockBand() {
       <View style={styles.fade}>
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
-            {/* Nearly solid over its first 6px: a row hardly shows in the gap between a docked line and the Undo over it */}
+            {/* Nearly solid over its first 6px, so a row is gone before it reaches what the band is behind */}
             <LinearGradient id={id} x1="0" y1="1" x2="0" y2="0">
               <Stop offset="0" stopColor={colors.background} stopOpacity={1} />
               <Stop offset="0.25" stopColor={colors.background} stopOpacity={0.94} />
