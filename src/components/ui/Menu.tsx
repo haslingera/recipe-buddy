@@ -113,7 +113,7 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
 
   return (
     <>
-      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} squeeze />
 
       <MenuPopup place={position} onClose={close} closeLabel={closeLabel} onShownChange={onShownChange} style={styles.menu}>
         {actions.map((action, index) => (
