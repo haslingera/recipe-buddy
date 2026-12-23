@@ -34,15 +34,15 @@ export function useFloatingLayout() {
     right: compact ? pagePadding + insets.right : 0,
     /**
      * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the band's
-     * edge above it (`floating.edge`) with some air, and on a phone of the add button above it (`action`), whose row is the bar's width.
-     * Alone, the tabs have the band as far above them as below (`TabBar`), so that is added then;
-     * not under a docked line (`docked`), which brings its own band: its page adds the line's room itself.
+     * fade above it (`floating.fade`) with some air, and on a phone of the add button above it (`action`), whose row is the bar's width.
+     * Alone, the tabs have as much more room above them as there is below them;
+     * with something over them it is a little more, so the fade ends short of the last row. Under a docked line (`docked`) its page adds the line's room itself.
      */
     room: (kind: FloatingKind | 'docked' = 'bar') =>
       bottom +
       barHeight +
       spacing.xl +
-      ((compact && kind === 'action') || kind === 'docked' || chips ? 0 : floating.bottom) +
+      ((compact && kind === 'action') || kind === 'docked' || chips ? spacing.l : floating.bottom) +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
@@ -70,7 +70,7 @@ export function useFloatingChipsShown(): boolean {
 
 // On a phone the tabs step away while a page scrolls down (`TabBar hideOnScroll`, spec mock
 // docs/mocks/tabs-hide-on-scroll.html). One value for all that moves (the tabs, what floats over them, a page's docked
-// line, the fades), set from the scroll itself, so nothing renders while one scrolls and it all moves as one piece
+// line, the bands behind them), set from the scroll itself, so nothing renders while one scrolls and it all moves as one piece
 let tabsScroll: TabsScroll = { away: false, turn: null };
 // Whether the bar may step away now, and whether it jumps instead of gliding
 let hiding = false;
@@ -176,7 +176,7 @@ export function useTabsHeldAway(on: boolean) {
 export const tabsSink = 96;
 export const overTabsDrop = floating.barHeight + floating.gap;
 
-/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink, how far what floats over them drops, and what fades with them. */
+/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink, how far what floats over them (and the band) drops, and the tabs' own fade. */
 export const tabsAwayMotion = {
   sink: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsSink] }),
   drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, overTabsDrop] }),

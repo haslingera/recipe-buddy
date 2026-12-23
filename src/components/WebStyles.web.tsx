@@ -221,13 +221,6 @@ textarea[data-list-line="true"]:hover {
 [data-tabs-away] [data-tabs-move="drop"] {
   transform: translateY(${overTabsDrop}px);
 }
-[data-tabs-away] [data-tabs-move="fade"] {
-  opacity: 0;
-}
-[data-tabs-away] [data-tabs-move="dropFade"] {
-  transform: translateY(${overTabsDrop}px);
-  opacity: 0;
-}
 /* A sheet coming in and going (Sheet.tsx), played by the browser in the same way. The fade is shorter than the move: the
    sheet is there while it still moves, and going it only fades at the end */
 [data-sheet-part] {
