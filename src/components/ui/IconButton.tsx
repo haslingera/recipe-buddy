@@ -27,7 +27,7 @@ type Props = {
   filled?: boolean;
   /** On the accent (a timer that is up): a light wash with a light icon. */
   inverse?: boolean;
-  /** A filled one with no margins around it, to put it where it is wanted (the page's add button when it is condensed). */
+  /** A filled one with no margins around it, to put it where it is wanted (the plus beside a docked line). */
   flush?: boolean;
   /** Keeps the hover fill, for the trigger of a menu that is open. */
   held?: boolean;
