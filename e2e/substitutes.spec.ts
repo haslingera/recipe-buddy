@@ -28,7 +28,7 @@ async function open(page: Page, reply: () => { status?: number; json: unknown } 
   return asked;
 }
 
-const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click({ timeout: 10_000 });
 const choice = (page: Page, name: RegExp) => page.getByRole('radio', { name });
 /** Presses the sheet's button and waits until the sheet is gone. */
 async function decide(page: Page, name: string) {
@@ -43,9 +43,8 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   const asked = await open(page);
   await ask(page).click();
   await expect(page.getByText('What are you missing?')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: /coconut milk/ })).toHaveCount(0);
-  await page.getByText('Never mind', { exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: /coconut milk/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await ask(page).click();
   await press(page, '400 ml coconut milk');
@@ -66,7 +65,7 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   await page.reload();
   await expect(page.getByText('instead of coconut milk')).toBeVisible();
   await ask(page).click();
-  await press(page, '250 ml double cream and 150 ml stock, instead of coconut milk');
+  await page.getByRole('dialog').getByRole('button', { name: /^250 ml double cream and 150 ml stock/ }).click({ timeout: 10_000 });
   await expect(choice(page, /Double cream and stock/)).toBeChecked();
   expect(asked).toHaveLength(1);
   await decide(page, 'I have it after all');
@@ -89,6 +88,19 @@ test('having none of the substitutes, the step says what to do', async ({ page }
   await out.click();
   await decide(page, 'I have it after all');
   await expect(page.getByRole('checkbox', { name: /400 ml coconut milk/ })).toBeVisible();
+});
+
+test('with a mouse, an ingredient has a menu to swap it or put it on the grocery list', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 600, 'a phone has no hover');
+  await open(page);
+  const more = page.getByRole('button', { name: 'More for coconut milk' });
+  await page.getByRole('checkbox', { name: /coconut milk/ }).hover();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Add to grocery list' }).click();
+  await expect(page.getByText('1 item added')).toBeVisible();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Swap it out' }).click();
+  await expect(choice(page, /Cashew butter/)).toBeVisible();
 });
 
 test('on a computer the sheet stays where it is as its content changes', async ({ page }) => {

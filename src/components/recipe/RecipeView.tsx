@@ -1,20 +1,20 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useFocusEffect } from 'expo-router';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
-import { IngredientChoice } from './IngredientChoice';
 import { IngredientSheet } from './IngredientSheet';
+import { LeftOutLine } from './LeftOutLine';
+import { MissingSheet } from './MissingSheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, smallCheckRow, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Menu, MenuOpenContext, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
-import { useHasTouch } from '@/components/ui/interaction';
+import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
-import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
+import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SwapIcon } from '@/components/ui/icons';
 import { localeFor, useLanguage } from '@/i18n';
 import { swapScene } from '@/lib/atlas/substitutes';
 import { recipeGroceries } from '@/lib/groceries';
@@ -166,7 +166,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     () => swapKnob?.swaps ?? (Object.fromEntries(Object.entries(progress.swaps).filter(([, swap]) => swap.texts === texts)) as Record<number, Swap>),
     [swapKnob, progress.swaps, texts],
   );
-  // "Swap it out": the list asks which ingredient (`picking`), then its sheet is open (`asked`, its place in the list)
+  // "Swap it out": a sheet asks which ingredient (`picking`), then that one's sheet is open (`asked`, its place in the list)
   const [picking, setPicking] = useState(false);
   const [asked, setAsked] = useState<number | null>(null);
   useOnKnob(knobs.swap, () => {
@@ -174,6 +174,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     setAsked(swapKnob?.asked ?? null);
   });
   const askAbout = useCallback((index: number) => setAsked(index), []);
+  const latestBuy = useRef<(index: number) => void>(() => {});
+  const buyOne = useCallback((index: number) => latestBuy.current(index), []);
   const stepChanges = useMemo(() => changesByStep(swaps), [swaps]);
   // What is cooked with, for sharing the ingredients and the grocery list
   const cookedWith = useMemo(() => swappedIngredients(recipe.ingredients, swaps, (line) => parseIngredientLine(line)), [recipe.ingredients, swaps]);
@@ -238,28 +240,13 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   };
   // Not while its text is still being translated: the answer is written into the steps as they read
   const canAsk = recipe.ingredients.length > 0 && !translating;
-  // While cooking beside the steps the line is away, and with it the choosing
+  // While cooking beside the steps the line is away, and with it the ways to the sheet
   const offered = canAsk && !(cooking && sideBySide);
-  const choosing = picking && offered;
-  useFocusEffect(
-    useCallback(() => {
-      if (!choosing) return;
-      const back = BackHandler.addEventListener('hardwareBackPress', () => {
-        setPicking(false);
-        return true;
-      });
-      return () => back.remove();
-    }, [choosing]),
-  );
-  const endAsking = () => {
-    setAsked(null);
-    setPicking(false);
-  };
   const setSwap = (index: number, swap: Swap | null) => {
     const { [index]: _gone, ...others } = progress.swaps;
     // Another thing to get out: not ticked yet
     change({ swaps: swap ? { ...others, [index]: { ...swap, texts } } : others, ticks: { ...ticks, [index]: false } });
-    endAsking();
+    setAsked(null);
   };
 
   // Each ingredient's calories for the servings shown, while the menu has them shown
@@ -328,24 +315,16 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const list = (
     <>
       <Text variant="heading" style={styles.section}>
-        {choosing ? t('swap.which') : t('detail.ingredients')}
+        {t('detail.ingredients')}
       </Text>
       {/* The servings say what the amounts are for, so without any (or without ingredients) there is nothing to say */}
       {recipe.servings && recipe.ingredients.length ? (
         <View style={styles.controls}>
-          {/* What choosing is for stands in the servings' place, halfway between the heading and the list */}
-          {choosing ? (
-            <View style={styles.whichHint}>
-              <Text variant="hint">{t('swap.whichHint')}</Text>
-            </View>
-          ) : (
-            <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
-          )}
+          <ServingsControl value={shownServings} onChange={(value) => change({ servings: value })} />
         </View>
       ) : null}
       {tryIt && recipe.ingredients.length ? (
-        // Keeps its room while choosing, so no row moves
-        <Text variant="hint" style={[styles.controls, choosing && styles.unseen]} aria-hidden={choosing}>
+        <Text variant="hint" style={styles.controls}>
           {recipe.servings ? t('tryIt.ingredients') : t('tryIt.ticks')}
         </Text>
       ) : null}
@@ -358,13 +337,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           return (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
-          {choosing || swaps[index]?.without ? (
-            // One that is left out has nothing to tick: pressing it opens its sheet, where it can come back
-            <IngredientChoice
+          {swaps[index]?.without ? (
+            <LeftOutLine
               label={[line.value, line.label].filter(Boolean).join(' ')}
-              hint={line.hint}
-              out={swaps[index]?.without}
-              besideChecks={!choosing}
+              hint={line.hint ?? ''}
               onPress={() => setAsked(index)}
             />
           ) : (
@@ -375,7 +351,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
               hint={line.hint}
               checked={Boolean(ticks[index])}
               onTick={tick}
-              onHold={offered ? askAbout : undefined}
+              onAsk={offered ? askAbout : undefined}
+              onBuy={groceries ? buyOne : undefined}
               detail={perIngredient && !swaps[index] ? ingredientKcal(ingredient.id) : null}
             />
           )}
@@ -428,8 +405,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         <View>
         {canAsk ? (
           <Text variant="hint" style={styles.ask}>
-            {choosing ? null : `${t('swap.ask')} `}
-            <TextLink label={choosing ? t('swap.never') : t('swap.askAction')} onPress={() => setPicking(!choosing)} />
+            {`${t('swap.ask')} `}
+            <TextLink label={t('swap.askAction')} onPress={() => setPicking(true)} />
           </Text>
         ) : null}
         {/* To any app: a shopping list, a note, a message. For the servings shown; nothing to share once all were left out */}
@@ -655,6 +632,14 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     setCopies((count) => count + 1);
   };
 
+  // Straight onto the list, without the sheet that asks which ones
+  const buy = (ingredients: Ingredient[]) =>
+    addGroceries(recipeGroceries({ ...recipe, ingredients }, factor, unitSystem, localeFor(language)).map(({ key, ...item }) => item));
+  useLayoutEffect(() => {
+    // One that was swapped: what is cooked with instead
+    latestBuy.current = (index) => buy(swappedIngredients([recipe.ingredients[index]], swaps[index] ? { 0: swaps[index] } : {}, (line) => parseIngredientLine(line)));
+  });
+
   // The page shows at once, its blocks with it (no entrance on arriving: it was in the way when moving between pages).
   // A block that isn't there gets no frame, which would still take the gap
   const arrive = (_index: number, block: ReactNode) => (block ? <View>{block}</View> : null);
@@ -772,6 +757,21 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         ) : null}
       </SheetPresence>
       <SheetPresence>
+        {picking && canAsk ? (
+          <MissingSheet
+            lines={recipe.ingredients.map((ingredient, index) => {
+              const { value, label, hint } = lineOf(index);
+              return { title: [value, label].filter(Boolean).join(' '), hint, group: startsGroup(recipe.ingredients, index) ? ingredient.group : undefined };
+            })}
+            onPick={(index) => {
+              setPicking(false);
+              setAsked(index);
+            }}
+            onClose={() => setPicking(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
         {asked !== null && recipe.ingredients[asked] ? (
           <IngredientSheet
             // Another ingredient, or the recipe changed meanwhile: another question
@@ -787,8 +787,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             onGroceries={
               groceries
                 ? () => {
-                    addGroceries(recipeGroceries({ ...recipe, ingredients: [recipe.ingredients[asked]] }, factor, unitSystem, localeFor(language)).map(({ key, ...item }) => item));
-                    endAsking();
+                    buy([recipe.ingredients[asked]]);
+                    setAsked(null);
                   }
                 : undefined
             }
@@ -861,16 +861,20 @@ type IngredientLineProps = {
   hint: string | null;
   detail: string | null;
   onTick: (index: number, checked: boolean) => void;
-  /** Holding it: what it is for and what can replace it. */
-  onHold?: (index: number) => void;
+  /** What it is for and what can replace it: by holding it, and with a mouse from its menu. */
+  onAsk?: (index: number) => void;
+  /** Puts it on the grocery list, from its menu. */
+  onBuy?: (index: number) => void;
 };
 
 /**
  * One ingredient to tick off. Memoized on what it shows, like `RecipeStep`: a tick, the servings or cooking mode then
  * render what they change and not the whole recipe, so the motion they start isn't held up.
  */
-const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onHold }: IngredientLineProps) {
+const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onAsk, onBuy }: IngredientLineProps) {
   const { t } = useLanguage();
+  const hasTouch = useHasTouch();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <CheckRow
       size="small"
@@ -880,9 +884,30 @@ const IngredientLine = memo(function IngredientLine({ index, value, label, hint,
       hint={hint}
       checked={checked}
       onChange={(next) => onTick(index, next)}
-      onLongPress={onHold ? () => onHold(index) : undefined}
+      onLongPress={onAsk ? () => onAsk(index) : undefined}
       longPressLabel={t('swap.hold')}
       detail={detail}
+      // With a mouse nobody holds a row: a menu shows while the row is hovered. Its room stays while there is none
+      // (cooking), so no text moves
+      trailingSize="row"
+      trailing={
+        hasTouch ? undefined : onAsk ? (
+          <View {...(menuOpen ? {} : hoverGroup.reveal)}>
+            <MenuOpenContext.Provider value={setMenuOpen}>
+              <Menu
+                size="row"
+                tone="muted"
+                label={t('swap.more', { name: label })}
+                closeLabel={t('common.close')}
+                actions={[
+                  { label: t('swap.hold'), icon: SwapIcon, onPress: () => onAsk(index) },
+                  ...(onBuy ? [{ label: t('detail.addToGroceries'), icon: BasketIcon, onPress: () => onBuy(index) }] : []),
+                ]}
+              />
+            </MenuOpenContext.Provider>
+          </View>
+        ) : null
+      }
     />
   );
 });
@@ -1027,9 +1052,6 @@ const styles = StyleSheet.create({
   // little more (16), a pause before the list and the steps they introduce, the same in both columns so they stay level
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.l },
-  // As tall as the servings it stands in for, and a little down: halfway between the heading and the first ingredient
-  whichHint: { minHeight: smallCheckRow.height, justifyContent: 'center', paddingTop: spacing.m },
-  unseen: { opacity: 0 },
   // Looks as far from the last ingredient's mark as from the buttons
   ask: { marginTop: spacing.s },
   shareAfterAsk: { marginTop: spacing.l },

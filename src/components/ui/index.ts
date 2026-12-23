@@ -48,7 +48,7 @@ export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';
 export { FilledMark } from './FilledMark';
 export { MediaRow } from './MediaRow';
-export { Menu, type MenuAction } from './Menu';
+export { Menu, MenuOpenContext, type MenuAction } from './Menu';
 export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';

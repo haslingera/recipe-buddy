@@ -101,7 +101,7 @@ export function swapScene(value: string | undefined, language: Language): Scene 
   const name = coconut.name[language];
   const cream = answer.substitutes.findIndex((each) => each.lines.length > 1);
   const swapped = { [coconut.index]: swapWith(name, answer.substitutes[cream]) };
-  const sheet = (state: SubstituteState, choice?: number | 'none'): Scene => ({ picking: true, asked: coconut.index, made: { state, choice } });
+  const sheet = (state: SubstituteState, choice?: number | 'none'): Scene => ({ asked: coconut.index, made: { state, choice } });
   switch (value) {
     case 'picking':
       return { picking: true };
@@ -116,7 +116,7 @@ export function swapScene(value: string | undefined, language: Language): Scene 
     case 'noneOfThese':
       return sheet({ answer }, 'none');
     case 'needed':
-      return { picking: true, asked: beans.index, made: { state: { answer: beansAnswer[language] }, choice: 'none' } };
+      return { asked: beans.index, made: { state: { answer: beansAnswer[language] }, choice: 'none' } };
     case 'again':
       return { ...sheet({ answer }), swaps: swapped };
     case 'offline':

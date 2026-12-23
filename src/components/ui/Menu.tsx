@@ -37,8 +37,8 @@ type Props = {
   label: string;
   closeLabel: string;
   actions: MenuAction[];
-  /** small: at the end of a list row, as tall as the row's other small controls. */
-  size?: ControlSize;
+  /** small: at the end of a list row, as tall as the row's other small controls. row: inside a 36px row (an ingredient). */
+  size?: ControlSize | 'row';
   /** muted: quieter, for a menu on every row of a list. */
   tone?: 'default' | 'muted';
   /** Opens once it has been laid out, without a press: for the screen atlas (`recipe.menu`). */
