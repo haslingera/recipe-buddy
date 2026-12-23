@@ -4,7 +4,6 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
 import { IngredientSheet } from './IngredientSheet';
-import { LeftOutLine } from './LeftOutLine';
 import { MissingSheet } from './MissingSheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
@@ -337,25 +336,19 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           return (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
-          {swaps[index]?.without ? (
-            <LeftOutLine
-              label={[line.value, line.label].filter(Boolean).join(' ')}
-              hint={line.hint ?? ''}
-              onPress={() => setAsked(index)}
-            />
-          ) : (
             <IngredientLine
               index={index}
               value={line.value}
               label={line.label}
               hint={line.hint}
               checked={Boolean(ticks[index])}
+              // Left out, there is nothing to tick: pressing it opens its sheet, where it can come back
+              onOutPress={swaps[index]?.without ? askAbout : undefined}
               onTick={tick}
               onAsk={offered ? askAbout : undefined}
               onBuy={groceries ? buyOne : undefined}
               detail={perIngredient && !swaps[index] ? ingredientKcal(ingredient.id) : null}
             />
-          )}
           </Fragment>
           );
         })}
@@ -636,8 +629,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const buy = (ingredients: Ingredient[]) =>
     addGroceries(recipeGroceries({ ...recipe, ingredients }, factor, unitSystem, localeFor(language)).map(({ key, ...item }) => item));
   useLayoutEffect(() => {
-    // One that was swapped: what is cooked with instead
-    latestBuy.current = (index) => buy(swappedIngredients([recipe.ingredients[index]], swaps[index] ? { 0: swaps[index] } : {}, (line) => parseIngredientLine(line)));
+    // One that was swapped: what is cooked with instead. One left out is what is missing at home
+    latestBuy.current = (index) =>
+      buy(swappedIngredients([recipe.ingredients[index]], swaps[index] && !swaps[index].without ? { 0: swaps[index] } : {}, (line) => parseIngredientLine(line)));
   });
 
   // The page shows at once, its blocks with it (no entrance on arriving: it was in the way when moving between pages).
@@ -861,6 +855,8 @@ type IngredientLineProps = {
   hint: string | null;
   detail: string | null;
   onTick: (index: number, checked: boolean) => void;
+  /** It is left out of the dish; what pressing it does then. */
+  onOutPress?: (index: number) => void;
   /** What it is for and what can replace it: by holding it, and with a mouse from its menu. */
   onAsk?: (index: number) => void;
   /** Puts it on the grocery list, from its menu. */
@@ -871,7 +867,7 @@ type IngredientLineProps = {
  * One ingredient to tick off. Memoized on what it shows, like `RecipeStep`: a tick, the servings or cooking mode then
  * render what they change and not the whole recipe, so the motion they start isn't held up.
  */
-const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onAsk, onBuy }: IngredientLineProps) {
+const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onOutPress, onAsk, onBuy }: IngredientLineProps) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -884,6 +880,7 @@ const IngredientLine = memo(function IngredientLine({ index, value, label, hint,
       hint={hint}
       checked={checked}
       onChange={(next) => onTick(index, next)}
+      onOutPress={onOutPress ? () => onOutPress(index) : undefined}
       onLongPress={onAsk ? () => onAsk(index) : undefined}
       longPressLabel={t('swap.hold')}
       detail={detail}

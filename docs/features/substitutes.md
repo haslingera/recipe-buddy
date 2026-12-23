@@ -5,7 +5,7 @@ Under the ingredients of a recipe: "Missing something? Swap it out". It explains
 ## On the page (`RecipeView`)
 
 - The link opens a sheet, "What are you missing?" (`MissingSheet`): the ingredients as they stand on the page, as rows with arrows, under their groups. Pressing one opens its own sheet in its place; closing either leads back to the page. The list on the page never changes for it: turning it into the one to choose from was tried, but its rows didn't look pressable and the "Never mind" that ended it said too little on its own.
-- Holding an ingredient opens its sheet directly. With a mouse there is no holding: a ⋯ shows while the row is hovered (`Menu size="row"`, kept while its menu is open), with "Swap it out" and "Add to grocery list", which puts that one (or what it was swapped for) on the list at once.
+- Holding an ingredient opens its sheet directly. With a mouse there is no holding: a ⋯ shows while the row is hovered (`Menu size="row"`, kept while its menu is open), with "Swap it out" and "Add to grocery list", which puts that one (or what it was swapped for; one left out itself) on the list at once.
 - Not offered while the recipe is still being translated (the answer is written into the steps as they read), nor while cooking from 900px, where the buttons under the ingredients are away too.
 
 ## The sheet (`IngredientSheet`)
@@ -20,7 +20,7 @@ Under the ingredients of a recipe: "Missing something? Swap it out". It explains
 
 Only this time cooking: it is kept with the ticks (`swaps` in `src/lib/cookingProgressRules.ts`, by the ingredient's place in the list) and goes with them (three hours, Start over, an edited recipe). Shown in another language, the recipe has other words, so a swap waits until it is back in the one it was made in (`texts`). The saved recipe, the notes and the nutrition stay as they are.
 
-- The ingredient's row: the substitute with "instead of coconut milk", or, left out, the ingredient itself crossed out with "Left out." and how to do without it. It has no mark to tick; pressing it opens its sheet, where "I have it after all" brings it back (`LeftOutLine`).
+- The ingredient's row: the substitute with "instead of coconut milk", or, left out, the ingredient itself crossed out with "Left out." and how to do without it. Its box is greyed and can't be ticked (`CheckRow onOutPress`); pressing it opens its sheet, where "I have it after all" brings it back.
 - The steps (`changedStep` in `src/lib/substitutes.ts`): the words crossed out each time they are named, what takes their place and the advice in semibold (`Text mark`). While cooking, the ingredients under a step follow, with the step's share.
 - Sharing the ingredients and the grocery list use what is cooked with (`swappedIngredients`), without the water.
 - All amounts follow the servings and the unit view, also those inside the sentences: the model writes them in braces (`{350 ml}`), the app fills them in (`src/lib/swapText.ts`).

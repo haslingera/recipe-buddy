@@ -3,7 +3,6 @@ import { Redirect } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
-import { LeftOutLine } from '@/components/recipe/LeftOutLine';
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
@@ -968,8 +967,8 @@ function Catalog() {
             }
           />
         </Specimen>
-        <Specimen name="LeftOutLine (an ingredient the dish does without, among the rows to tick; MissingSheet and IngredientSheet are in the atlas)">
-          <LeftOutLine label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} hint={t('swap.left')} onPress={noop} />
+        <Specimen name="CheckRow onOutPress (left out: a greyed box, nothing to tick; MissingSheet and IngredientSheet are in the atlas)">
+          <CheckRow size="small" valueWeight="regular" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} hint={t('swap.left')} checked={false} onChange={noop} onOutPress={noop} />
         </Specimen>
         <Specimen name="StepRow">
           <StepRow label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
