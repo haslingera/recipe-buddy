@@ -172,14 +172,18 @@ export function useTabsHeldAway(on: boolean) {
   }, [on]);
 }
 
-// How far the tabs sink, and how far what floats over them follows: into their place
-export const tabsSink = 96;
-export const overTabsDrop = floating.barHeight + floating.gap;
+// How far the tabs and what floats over them move: into the tabs' place. The same for both, so the room between them stays
+// as it is all the way: with the tabs sinking further in the same time they lagged behind on the way back (the owner)
+export const tabsAwayDrop = floating.barHeight + floating.gap;
+// Over a safe area (iOS's home indicator) that leaves the faded tabs in the window. Once they can't be seen any more they
+// go on out of it, so nothing unseen can be pressed there. On the web `WebStyles` keeps them from being pressed instead
+const outOfWindow = 96;
+const unseenFrom = 0.99;
 
-/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink, how far what floats over them (and the band) drops, and the tabs' own fade. */
+/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink and what floats over them (and the band) drops, in step, and the tabs' own fade. */
 export const tabsAwayMotion = {
-  sink: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsSink] }),
-  drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, overTabsDrop] }),
+  sink: tabsAway.interpolate({ inputRange: [0, unseenFrom, 1], outputRange: [0, unseenFrom * tabsAwayDrop, outOfWindow] }),
+  drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsAwayDrop] }),
   fade: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
 };
 
