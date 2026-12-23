@@ -10,6 +10,7 @@ import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import {
+  Divider,
   DockedSearch,
   EmptyState,
   IconButton,
@@ -275,6 +276,8 @@ export default function RecipeListScreen() {
               ingredientNames={chosenNames}
               onPress={() => setFiltersOpen(true)}
             />
+            {/* Parts it from the recipes the way they are parted from each other */}
+            {rows.length ? <Divider tight /> : null}
           </View>
         ) : null}
         {/* The links waiting to be imported first, then the recipes: one list, so a hairline parts them as it parts
@@ -376,8 +379,8 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
-  // Close to the first row, which keeps 8 around its photo itself (`MediaRow`), and under the search field (from 640px)
-  // rather than apart from it: the page's gap between blocks is 16
-  sentence: { marginBottom: -spacing.m },
-  sentenceWide: { marginTop: -spacing.s, marginBottom: -spacing.m },
+  // The line under it is where a line between two rows would be, right over the first one: the page's gap between blocks
+  // (12) is taken back. From 640px it is close to the search field over it
+  sentence: { gap: spacing.s, marginBottom: -spacing.m },
+  sentenceWide: { gap: spacing.s, marginTop: -spacing.s, marginBottom: -spacing.m },
 });
