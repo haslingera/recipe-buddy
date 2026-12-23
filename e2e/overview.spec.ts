@@ -324,7 +324,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
           look();
         }),
     );
-    await button.click();
+    // With the mouse itself, as `click()` waits for the row's end around the button, which says it is disabled
+    const place = (await button.boundingBox())!;
+    await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
     await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
     if (reducedMotion === 'reduce') expect(await smallest).toBe(1);
     else expect(await smallest).toBeLessThan(0.8);
