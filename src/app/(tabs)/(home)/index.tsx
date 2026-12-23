@@ -263,8 +263,8 @@ export default function RecipeListScreen() {
         {recipes?.length && filtering ? (
           <View style={compact ? styles.sentence : styles.sentenceWide}>
             <FilterSentence filters={filters} ingredientNames={chosenNames} onClear={() => setChosen(noFilters)} />
-            {/* Parts it from the recipes the way they are parted from each other */}
-            {rows.length ? <Divider tight /> : null}
+            {/* Parts it from the recipes the way they are parted from each other, and from the empty state */}
+            <Divider tight />
           </View>
         ) : null}
         {/* The links waiting to be imported first, then the recipes: one list, so a hairline parts them as it parts

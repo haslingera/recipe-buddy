@@ -1,27 +1,28 @@
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton, Text } from '@/components/ui';
+import { IconButton, Text, useCompact } from '@/components/ui';
 import { XIcon } from '@/components/ui/icons';
 import { controlMetrics } from '@/components/ui/size';
 import { useLanguage } from '@/i18n';
 import { filterSentence, slot, type RecipeFilters } from '@/lib/recipeFilters';
-import { spacing, textStyles } from '@/theme';
+import { controlHeight, spacing, textStyles } from '@/theme';
 
 type Props = {
   filters: RecipeFilters;
   /** The chosen ingredients as they read, in the order of `filters.ingredients`. */
   ingredientNames: string[];
-  /** The cross after it: clears them all. */
+  /** The cross at its end: clears them all. */
   onClear: () => void;
 };
 
 /**
  * What the recipes are filtered by, over them, in the person's own voice ("I’m looking for something with garlic, ready in
- * an hour or less"), the chosen words bold, and right after it a cross that clears them all. The words are only
+ * an hour or less"), the chosen words bold, and at the line's end a cross that clears them all. The words are only
  * text: the filter button in the search opens the filters (`RecipeFiltersSheet`). Shown only while something is chosen.
  */
 export function FilterSentence({ filters, ingredientNames, onClear }: Props) {
   const { t } = useLanguage();
+  const compact = useCompact();
   const parts = filterSentence(filters, ingredientNames, {
     lookingFor: t('filters.lookingFor'),
     lookingForWith: t('filters.lookingForWith', { what: slot }),
@@ -37,7 +38,7 @@ export function FilterSentence({ filters, ingredientNames, onClear }: Props) {
     more: (count) => t('filters.moreChosen', { count }),
   });
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, compact ? styles.overMenus : styles.underFilterButton]}>
       <Text style={styles.sentence}>
         {parts.map((part, index) =>
           part.chosen ? (
@@ -55,9 +56,12 @@ export function FilterSentence({ filters, ingredientNames, onClear }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // The cross stands right after a short sentence, and beside the first line of a long one
-  // (over the rows' menus on a phone, which end as far out)
-  line: { flexDirection: 'row', alignItems: 'flex-start', marginEnd: -spacing.xs },
+  // The cross stands at the first line's end
+  line: { flexDirection: 'row', alignItems: 'flex-start' },
+  // On a phone over the rows' menus, which reach as far out
+  overMenus: { marginEnd: -spacing.xs },
+  // From 640px under the filter button, which is as far in from the search field's end as from its top
+  underFilterButton: { marginEnd: (controlHeight - controlMetrics('small').height) / 2 },
   // One line is as tall as the cross
-  sentence: { flexShrink: 1, paddingVertical: (controlMetrics('small').height - textStyles.body.lineHeight) / 2 },
+  sentence: { flex: 1, paddingVertical: (controlMetrics('small').height - textStyles.body.lineHeight) / 2 },
 });
