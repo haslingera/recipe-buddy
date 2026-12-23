@@ -204,7 +204,7 @@ export default function RecipeListScreen() {
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, and its tags' over it
-        contentContainerStyle={docked ? { paddingBottom: floating.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >

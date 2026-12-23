@@ -184,7 +184,7 @@ export function Screen({
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
   const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
-  const barRoom = layout.room('bar');
+  const barRoom = layout.room('docked');
   const blocksRoom = useMemo(
     () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt) }),
     [blocksHeight, viewport, topPadding, barRoom],

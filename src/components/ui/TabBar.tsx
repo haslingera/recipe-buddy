@@ -195,8 +195,8 @@ export function TabBar({
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
-  // Alone, the tabs need it whole only up to their own top: the short fade above them is all that shows
-  const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight, highest));
+  // Alone, the tabs have as much of it whole above them as there is room below them, so they sit in the middle of it
+  const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight + floating.bottom, highest));
   const reach = useGlide(whole, still || switching);
   const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 

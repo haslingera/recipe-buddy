@@ -35,11 +35,14 @@ export function useFloatingLayout() {
     /**
      * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the page's
      * fade above it (`floating.fade`), and on a phone of the add button above it (`action`), whose row is the bar's width.
+     * Alone, the tabs have the page's color whole above them as far as below (`TabBar`), so that is added then;
+     * not under a docked line (`docked`), which brings its own fade: its page adds the line's room itself.
      */
-    room: (kind: FloatingKind = 'bar') =>
+    room: (kind: FloatingKind | 'docked' = 'bar') =>
       bottom +
       barHeight +
       floating.fade +
+      ((compact && kind === 'action') || kind === 'docked' || chips ? 0 : floating.bottom) +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
