@@ -875,6 +875,9 @@ function Catalog() {
         <Specimen name="TagField (tags as chips; Enter or a comma adds one, Backspace takes the last one back; suggestions under it)">
           <TagFieldCatalog />
         </Specimen>
+        <Specimen name="TagField showLabel={false} (where a title over it says it already)">
+          <TagFieldNoLabelCatalog />
+        </Specimen>
         <Specimen name="TagSheet (one tag on every recipe: a new name renames it, another tag's name merges them, with a note under the field; Delete takes it off) · MediaRow with TagIcon (a row of the Tags page)">
           <TagSheetCatalog />
         </Specimen>
@@ -1300,6 +1303,12 @@ function TagFieldCatalog() {
   );
 }
 
+function TagFieldNoLabelCatalog() {
+  const { t } = useLanguage();
+  const [tags, setTags] = useState<string[]>([]);
+  return <TagField label={t('form.tags')} showLabel={false} tags={tags} onChange={setTags} addTags={addTags} placeholder={t('form.tagsPlaceholder')} removeLabel={(tag) => t('form.removeTag', { tag })} />;
+}
+
 /** A recipe's tags that open the tag's sheet when held, as on a recipe page. */
 function HeldTagsCatalog({ tags }: { tags: string[] }) {
   const { t } = useLanguage();
@@ -1491,6 +1500,12 @@ function CookingCatalog() {
         <View>
           <CheckRow size="small" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} detail={checked ? null : t('nutrition.kcal', { kcal: 239 })} />
           <CheckRow size="small" value="2" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} detail={t('nutrition.kcal', { kcal: 1456 })} />
+        </View>
+      </Specimen>
+      <Specimen name="CheckRow aside (quiet words after the label; coming later they fade in and open the room of their line: tick the first)">
+        <View style={styles.narrow}>
+          <CheckRow size="small" valueWeight="regular" value={t('catalog.sampleAmount')} label={t('catalog.sampleIngredient')} checked={checked} onChange={setChecked} aside={checked ? t('catalog.sampleAside') : null} />
+          <CheckRow size="small" valueWeight="regular" value="2" label={t('catalog.sampleIngredient')} checked={false} onChange={noop} aside={t('catalog.sampleAside')} />
         </View>
       </Specimen>
       <Specimen name="CheckRow onLongPress (a grocery: a tap ticks, holding it edits)">

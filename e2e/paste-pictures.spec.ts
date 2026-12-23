@@ -39,7 +39,8 @@ test('on a computer Photo opens the photo page, where pasted pictures become the
   // Photo leads straight to the photo page, empty
   await page.getByRole('button', { name: /Photo/ }).first().click();
   await expect(page).toHaveURL(/\/from-photo$/);
-  await expect(page.getByText('You can also paste (Ctrl+V) or drop photos and PDFs here.', { exact: false })).toBeVisible();
+  // The key as this computer names it: ⌘V on a Mac
+  await expect(page.getByText(/You can also paste \((Ctrl\+V|⌘V)\) or drop photos and PDFs here\./)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Read recipe' })).toBeDisabled();
 
   await paste(page);

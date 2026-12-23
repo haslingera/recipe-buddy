@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { colors, radius, shadow } from '@/theme';
 
@@ -42,14 +42,21 @@ export const menuCard = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    ...shadow.raised,
+    ...(Platform.OS === 'android' ? null : shadow.raised),
   },
   // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds.
-  // It takes the shape's elevation too: Android draws a view of higher elevation over its siblings whatever their order,
-  // so without it the white shape would cover the rows (with no background of its own it casts no second shadow)
-  clip: { borderRadius: radius.medium, overflow: 'hidden', elevation: shadow.raised.elevation },
+  // On Android it is the card itself, white with the hairline and the shadow: a view there is drawn over its siblings by
+  // its elevation, so the clip would need the shape's, and a view with elevation but no background shows its own shadow
+  // inside it, a wide grey frame over the card
+  clip: {
+    borderRadius: radius.medium,
+    overflow: 'hidden',
+    ...(Platform.OS === 'android'
+      ? { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, elevation: shadow.raised.elevation }
+      : null),
+  },
   // The rows, inset from the card's edge (and its hairline)
-  content: { padding: menuInset + StyleSheet.hairlineWidth },
+  content: { padding: menuInset + (Platform.OS === 'android' ? 0 : StyleSheet.hairlineWidth) },
   // A rounded row inside the card's corners: the card's radius less its inset
   row: {
     minHeight: menuRowHeight,

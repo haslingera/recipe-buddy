@@ -5,11 +5,10 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { useEffect, useRef } from 'react';
 import { Platform, Vibration } from 'react-native';
 
-import { isDone, subscribeNow, useTimers, type CookingTimer } from './timers';
+import { isDone, ringFor, subscribeNow, useTimers, type CookingTimer } from './timers';
 import { restoreTimerAlerts } from './timerAlerts';
 
 const again = 30_000;
-const ringFor = 120_000;
 
 let player: AudioPlayer | null = null;
 

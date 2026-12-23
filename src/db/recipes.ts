@@ -134,11 +134,17 @@ export async function updateRecipe(db: SQLiteDatabase, id: string, input: Recipe
   );
 }
 
+/**
+ * Stores the cookbooks a recipe is in. One millisecond later than it was, like a translation, so sync passes it on
+ * without moving the recipe in the list: putting it in a cookbook doesn't change the recipe.
+ */
 export async function setRecipeCookbooks(db: SQLiteDatabase, id: string, cookbookIds: string[]) {
+  const before = await db.getFirstAsync<{ updated_at: string }>('SELECT updated_at FROM recipes WHERE id = ? AND deleted_at IS NULL', id);
+  if (!before) return;
   await db.runAsync(
     'UPDATE recipes SET cookbook_ids = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
     JSON.stringify(cookbookIds),
-    new Date().toISOString(),
+    new Date(Date.parse(before.updated_at) + 1).toISOString(),
     id,
   );
 }

@@ -22,7 +22,9 @@ export function useMenuMotion(above: boolean) {
   const shown = useSharedValue(1);
 
   const cardStyle = useAnimatedStyle(() => ({
-    height: full.value * (menuMotion.startHeight + (1 - menuMotion.startHeight) * progress.value),
+    // Until its rows have been measured it has none of its own: the layout squeezes them into whatever height it has, so
+    // in a card of 0 they measured nothing but their padding, and the menu stayed a strip
+    height: full.value ? full.value * (menuMotion.startHeight + (1 - menuMotion.startHeight) * progress.value) : undefined,
     opacity: progress.value * shown.value,
   }));
   const rowsStyle = useAnimatedStyle(() => ({
@@ -37,6 +39,7 @@ export function useMenuMotion(above: boolean) {
     fold: () => {
       cancelAnimation(shown);
       progress.set(0);
+      full.set(0);
     },
     setHeight: (height: number) => full.set(height),
     unfold: (still: boolean) => {
@@ -50,6 +53,7 @@ export function useMenuMotion(above: boolean) {
           if (!finished) return;
           // Gone: the next opening starts folded, whatever happens in between
           progress.set(0);
+          full.set(0);
           scheduleOnRN(gone);
         }),
       );

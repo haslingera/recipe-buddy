@@ -280,3 +280,55 @@ test('a long list has its last recipe at its end, and as many rows as were scrol
   await expect(page.getByText('Recipe number 137', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the dots of a row\'s menu squeeze while pressed, the button keeps still, and the menu opens on letting go', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await page.goto('/');
+  const button = page.getByRole('button', { name: `Actions for “${curry.title}”` });
+  const dots = button.locator('svg');
+  // The dots only show on the hovered row where there is a mouse
+  await button.hover();
+  const [buttonBefore, dotsBefore] = [await button.boundingBox(), await dots.boundingBox()];
+
+  await page.mouse.down();
+  await expect.poll(async () => (await dots.boundingBox())!.width / dotsBefore!.width).toBeCloseTo(0.75, 2);
+  expect(await button.boundingBox()).toEqual(buttonBefore);
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0);
+
+  await page.mouse.up();
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+  await expect.poll(async () => (await dots.boundingBox())!.width).toBeCloseTo(dotsBefore!.width, 1);
+  expect(errors).toEqual([]);
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a quick press on a row's menu ${reducedMotion === 'reduce' ? 'leaves its dots still with reduced motion' : 'still plays the whole squeeze'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await writeRecipe(page);
+    await page.goto('/');
+    const button = page.getByRole('button', { name: `Actions for “${curry.title}”` });
+    await button.hover();
+    // The smallest the dots get, as a share of their size, from the press until well after it
+    const smallest = button.locator('svg').evaluate(
+      (dots) =>
+        new Promise<number>((resolve) => {
+          const full = dots.getBoundingClientRect().width;
+          const start = performance.now();
+          let least = 1;
+          const look = () => {
+            least = Math.min(least, dots.getBoundingClientRect().width / full);
+            if (performance.now() - start < 1500) requestAnimationFrame(look);
+            else resolve(least);
+          };
+          look();
+        }),
+    );
+    // With the mouse itself, as `click()` waits for the row's end around the button, which says it is disabled
+    const place = (await button.boundingBox())!;
+    await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    if (reducedMotion === 'reduce') expect(await smallest).toBe(1);
+    else expect(await smallest).toBeLessThan(0.8);
+  });
+}

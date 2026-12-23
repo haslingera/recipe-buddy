@@ -1,13 +1,14 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AlarmSheet } from '@/components/recipe/AlarmSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { type RecipeSheet, useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { useOpenCookbook } from '@/components/navigation/openCookbook';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
+import { EmptyState, Menu, type MenuAction, Screen, SheetPresence, useCompact } from '@/components/ui';
 import { useTabsHeldAway } from '@/components/ui/floating';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
@@ -18,7 +19,11 @@ import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { startOver, useStarted } from '@/lib/cookingProgress';
+import { useAlarmQuestion } from '@/lib/timerAlerts';
 import { useGroceries } from '@/lib/useGroceries';
+import { dietHints } from '@/lib/diet/diet';
+import { sampledPreferences } from '@/lib/atlas/foodPreferences';
+import { useFoodPreferences } from '@/lib/foodPreferences';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
 import { markChecked } from '@/lib/uncheckedRecipes';
@@ -59,8 +64,17 @@ export default function RecipeDetailScreen() {
   useTabsHeldAway(knobs.tabs === 'away');
   const { openSheet } = actions;
   useEffect(() => {
-    if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as RecipeSheet, recipe);
+    if (recipe && knobs.sheet && knobs.sheet !== 'groceries' && knobs.sheet !== 'alarms') openSheet(knobs.sheet as RecipeSheet, recipe);
   }, [recipe, knobs.sheet, openSheet]);
+  // With the first timer on Android: may timers ring on time? Only over the page in front
+  const alarms = useAlarmQuestion();
+  const inFront = useIsFocused();
+  const [knobAlarms, setKnobAlarms] = useState(false);
+  useOnKnob(knobs.sheet, (value) => setKnobAlarms(value === 'alarms'));
+  const answerAlarms = (allow: boolean) => {
+    if (knobAlarms) setKnobAlarms(false);
+    else alarms.answer(allow);
+  };
   const storedPhoto = usePhotoUri(recipe?.imagePath ?? null);
   const photo = knobs.photo === 'photo' && !recipe?.imagePath ? sampleDish : storedPhoto;
   // In the app's language: what is missing of it is translated the first time it is opened so
@@ -74,7 +88,11 @@ export default function RecipeDetailScreen() {
   // Only where the person may change the recipe: storing it is a change, which in a collection they may only view
   // would come back as a copy of their own. A recipe in a collection not known yet waits for it
   const workedOn = recipe?.collectionId ? collections?.find((collection) => collection.id === recipe.collectionId) : null;
-  const nutritionWorking = useNutrition(recipe && (!recipe.collectionId || (workedOn && canEdit(workedOn))) ? recipe : null);
+  const { working: nutritionWorking, diet } = useNutrition(recipe && (!recipe.collectionId || workedOn) ? recipe : null, !workedOn || canEdit(workedOn));
+  // Where an ingredient may not fit what the person eats, going by the recipe as written, like the nutrition
+  const ownPreferences = useFoodPreferences();
+  const preferences = sampledPreferences(knobs.diet, language) ?? ownPreferences;
+  const hints = useMemo(() => (recipe ? dietHints(recipe, diet ?? recipe.nutrition?.diet, preferences, language, t) : undefined), [recipe, diet, preferences, language, t]);
   const knobNutrition = shown ? knobbedNutrition(shown, knobs) : undefined;
   const nutrition = knobNutrition ? knobNutrition.shown : recipe ? shownNutrition(recipe) : null;
   // Each ingredient's calories, from the menu: only while the page is open, like cooking mode
@@ -156,6 +174,7 @@ export default function RecipeDetailScreen() {
         version={version}
         progressKey={recipe.id}
         nutrition={{ shown: nutrition, working: knobNutrition ? knobNutrition.working : nutritionWorking, perIngredient }}
+        dietHints={hints}
         knobs={knobs}
         mine={{ editable, onSave: saveMine }}
         // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it
@@ -174,6 +193,9 @@ export default function RecipeDetailScreen() {
       />
       {actions.sheets}
       {tagSheet.sheet}
+      <SheetPresence>
+        {knobAlarms || (alarms.asking && inFront) ? <AlarmSheet onAllow={() => answerAlarms(true)} onClose={() => answerAlarms(false)} /> : null}
+      </SheetPresence>
     </>
   );
 }

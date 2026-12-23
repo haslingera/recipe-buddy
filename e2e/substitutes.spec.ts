@@ -42,13 +42,10 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   const errors = collectErrors(page);
   const asked = await open(page);
   await ask(page).click();
-  const which = page.getByText('What are you missing?');
-  await expect(which).toBeVisible();
-  // A slow runner can press before the sheet listens for the key (its words are there a moment earlier), so once more then
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expect(which).toHaveCount(0, { timeout: 2000 });
-  }).toPass({ timeout: 15_000 });
+  await expect(page.getByText('What are you missing?')).toBeVisible();
+  // It listens for Escape from the moment it is the dialog in front, a little after its words are there
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await ask(page).click();
@@ -148,6 +145,8 @@ test('a dish that can’t do without it offers the grocery list', async ({ page 
   await press(page, '400 ml coconut milk');
   await choice(page, /I don’t have it/).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Add to grocery list' }).click();
+  // Said once it is stored: leaving the page before would take it along
+  await expect(page.getByText('1 item added')).toBeVisible();
   await page.goto('/groceries');
   await expect(page.getByText(/coconut milk/i).first()).toBeVisible();
 });

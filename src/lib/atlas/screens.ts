@@ -163,12 +163,13 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'ingredients', options: ['none', 'many'], group: 'content' },
           { key: 'steps', options: ['none', 'many'], group: 'content' },
           { key: 'nutrition', options: ['none', 'working', 'page', 'estimate', 'perIngredient'], group: 'loading' },
+          { key: 'diet', options: ['none', 'chosen'], group: 'content' },
           { key: 'translation', options: ['translating', 'translated'], group: 'loading' },
           { key: 'cooking', options: ['off', 'on', 'ticked'], group: 'cooking' },
           { key: 'timer', options: ['running', 'up', 'chip', 'several'], group: 'cooking' },
           // Of the full recipe's coconut milk (butter beans where it can't do without)
           { key: 'swap', options: ['picking', 'loading', 'answer', 'chosen', 'long', 'noneOfThese', 'needed', 'again', 'offline', 'limit', 'failed', 'swapped', 'swappedOut'], group: 'cooking' },
-          { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'cookbooksNoMatch', 'cookbooksNone', 'cookbooksSeveral', 'groceries'], group: 'overlays' },
+          { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'cookbooksNoMatch', 'cookbooksNone', 'cookbooksSeveral', 'groceries', 'alarms'], group: 'overlays' },
           { key: 'tag', options: ['held'], group: 'overlays' },
           { key: 'menu', options: ['open'], group: 'overlays' },
           { key: 'viewer', options: ['viewing', 'zoomed'], group: 'overlays' },
@@ -206,11 +207,14 @@ export const atlasGroups: AtlasGroup[] = [
           // On a phone, as while the page scrolls down
           { key: 'tabsAway', label: 'tabsAway', path: '/recipe/{recipe:full}', knobs: { scroll: 'scrolled', tabs: 'away' }, needsRecipes: true },
           { key: 'chipsTabsAway', label: 'chipsTabsAway', path: '/recipe/{recipe:long}', knobs: { timer: 'several', tabs: 'away' }, needsRecipes: true },
+          { key: 'dietHint', label: 'dietHint', path: '/recipe/{recipe:full}', knobs: { diet: 'chosen' }, needsRecipes: true },
+          { key: 'dietHintsMany', label: 'dietHintsMany', path: '/recipe/{recipe:long}', knobs: { diet: 'chosen' }, needsRecipes: true },
           { key: 'nutritionFromPage', label: 'nutritionFromPage', path: '/recipe/{recipe:shakshuka}', needsRecipes: true },
           { key: 'nutritionPerIngredient', label: 'nutritionPerIngredient', path: '/recipe/{recipe:full}', knobs: { nutrition: 'perIngredient' }, needsRecipes: true },
           { key: 'nutritionWorking', label: 'nutritionWorking', path: '/recipe/{recipe:full}', knobs: { nutrition: 'working' }, needsRecipes: true },
           { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', knobs: { translation: 'translating' }, needsRecipes: true },
           { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', knobs: { translation: 'translated' }, needsRecipes: true },
+          { key: 'alarms', label: 'alarmSheet', path: '/recipe/{recipe:long}', knobs: { sheet: 'alarms' }, needsRecipes: true },
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', knobs: { notes: 'writing' }, needsRecipes: true },
           { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'cookbooks' }, needsRecipes: true },
           { key: 'cookbooksNoMatch', label: 'cookbooksNoMatch', path: '/recipe/{recipe:full}', knobs: { sheet: 'cookbooksNoMatch' }, needsRecipes: true },
@@ -320,14 +324,24 @@ export const atlasGroups: AtlasGroup[] = [
   {
     key: 'account',
     screens: [
-      { key: 'settings', route: 'settings', knobs: [{ key: 'title', options: ['shrunk'] }], states: [
+      { key: 'settings', route: 'settings', knobs: [{ key: 'title', options: ['shrunk'] }, { key: 'diet', options: ['none', 'chosen'] }], states: [
           { key: 'start', label: 'start', path: '/settings' },
+          { key: 'diet', label: 'foodSet', path: '/settings', knobs: { diet: 'chosen' } },
           { key: 'shrunk', label: 'shrunk', path: '/settings', knobs: { title: 'shrunk' } },
         ] },
       { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
+      {
+        key: 'foodPreferences',
+        route: 'food-preferences',
+        knobs: [{ key: 'diet', options: ['none', 'chosen'] }],
+        states: [
+          { key: 'empty', label: 'foodNone', path: '/food-preferences' },
+          { key: 'set', label: 'foodSet', path: '/food-preferences', knobs: { diet: 'chosen' } },
+        ],
+      },
       { key: 'grocerySuggestions', route: 'grocery-suggestions', states: [{ key: 'list', label: 'list', path: '/grocery-suggestions' }] },
       {
         key: 'tags',

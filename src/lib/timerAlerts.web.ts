@@ -50,6 +50,11 @@ export function restoreTimerAlerts(timers: CookingTimer[]) {
   });
 }
 
+/** Only Android asks whether timers may ring on time. */
+export function useAlarmQuestion() {
+  return { asking: false, answer: (_allow: boolean) => {} };
+}
+
 export function onTimerAlertOpened(open: (target: { recipeId: string; step: number }) => void): () => void {
   openers.add(open);
   return () => openers.delete(open);

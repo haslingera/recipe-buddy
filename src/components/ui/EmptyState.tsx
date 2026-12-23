@@ -1,9 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, motion, spacing } from '@/theme';
 
 import { Button } from './Button';
+import { roomCurve } from './Presence';
 import { Text } from './Text';
+import { useReduceMotion } from './Appear';
 import { usePageRoom } from './pageRoom';
 import { drawingSize, type Drawing } from './drawings';
 import type { Icon } from './icons';
@@ -25,6 +28,11 @@ type Props = {
    * e.g. a grocery list with everything ticked off. Takes no text or action.
    */
   inline?: boolean;
+  /**
+   * On a tab's own page: up near the top of the room, while an on-screen keyboard and what is docked on it cover the
+   * place it has otherwise (the grocery list while one writes), so its words aren't cut through.
+   */
+  raised?: boolean;
 };
 
 /**
@@ -33,9 +41,11 @@ type Props = {
  * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`), and its drawing is pinned where the
  * room says, the same on every tab, the words under it.
  */
-export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false, raised = false }: Props) {
   // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
   const room = usePageRoom();
+  const pinned = room !== null && DrawingComponent ? Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) : 0;
+  const lift = useLift(raised ? Math.max(0, pinned - spacing.xxl) : 0);
   if (inline) {
     return (
       <View style={styles.inline}>
@@ -47,12 +57,13 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
     );
   }
   return (
-    <View
+    <Animated.View
       style={[
         styles.empty,
         room !== null && { minHeight: room.height },
         // On a tab's own page the drawing is pinned (the same height on every tab) and the words hang under it
-        room !== null && DrawingComponent && { justifyContent: 'flex-start', paddingTop: Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) },
+        room !== null && DrawingComponent && { justifyContent: 'flex-start', paddingTop: pinned },
+        { transform: [{ translateY: lift }] },
       ]}
     >
       {DrawingComponent ? (
@@ -79,8 +90,24 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
           style={styles.action}
         />
       ) : null}
-    </View>
+    </Animated.View>
   );
+}
+
+/** Glides up by `distance` and back, moving nothing else. */
+function useLift(distance: number) {
+  const reduce = useReduceMotion();
+  const [lift] = useState(() => new Animated.Value(-distance));
+  useEffect(() => {
+    if (reduce) {
+      lift.setValue(-distance);
+      return;
+    }
+    const glide = Animated.timing(lift, { toValue: -distance, duration: motion.base, easing: roomCurve, useNativeDriver: Platform.OS !== 'web' });
+    glide.start();
+    return () => glide.stop();
+  }, [distance, reduce, lift]);
+  return lift;
 }
 
 // As big as a list's tick box, in a row as tall as a small one
