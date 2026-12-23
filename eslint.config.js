@@ -38,7 +38,7 @@ module.exports = defineConfig([
   },
   {
     files: ['src/components/ui/**'],
-    ignores: ['src/components/ui/keyboard.tsx', 'src/components/ui/useMenuMotion.ts'],
+    ignores: ['src/components/ui/keyboard.tsx', 'src/components/ui/useMenuMotion.ts', 'src/components/ui/Fold.tsx'],
     rules: { 'no-restricted-imports': ['error', { paths: nativeOnly }] },
   },
   {

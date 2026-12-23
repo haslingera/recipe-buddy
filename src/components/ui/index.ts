@@ -34,6 +34,7 @@ export {
   useRegisterFloatingStill,
 } from './floating';
 export { FormSection } from './FormSection';
+export { FittingRoom } from './Fold';
 export { FoldLabel } from './FoldLabel';
 export { FoldLine, foldLineMarkRoom } from './FoldLine';
 export { Grid, GridCell } from './Grid';
@@ -41,6 +42,7 @@ export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton, rowButtonGap } from './IconButton';
 export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
+export { useSubmitKey } from './useSubmitKey';
 export { usePastedImages, usePasteShortcut } from './usePastedImages';
 export { ListLine, lineCardStart, type ListLineRef } from './ListLine';
 export { Highlight } from './Highlight';

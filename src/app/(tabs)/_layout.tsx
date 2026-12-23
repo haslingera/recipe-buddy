@@ -9,7 +9,7 @@ export const unstable_settings = { anchor: '(home)' };
 const noBar = () => null;
 
 /**
- * The app's four places (src/lib/tabs.ts), each with its own stack of pages. A tab once opened stays mounted, hidden
+ * The app's places (src/lib/tabs.ts), each with its own stack of pages. A tab once opened stays mounted, hidden
  * while another is shown, so switching back shows it as it was left. The bar itself is `AppTabBar`, drawn over the
  * whole app in the root layout, so it can slide away for the pages that don't have it.
  */
@@ -26,6 +26,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="(home)" />
       <Tabs.Screen name="(shelf)" />
+      <Tabs.Screen name="(kitchen)" />
       <Tabs.Screen name="(shopping)" />
       <Tabs.Screen name="(settings)" />
     </Tabs>

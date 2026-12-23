@@ -1,0 +1,195 @@
+import { Redirect, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { DishStep } from '@/components/justCook/DishStep';
+import { FlavourStep } from '@/components/justCook/FlavourStep';
+import { HomeStep } from '@/components/justCook/HomeStep';
+import { StepHead } from '@/components/justCook/StepHead';
+import { AnswerDock, Appear, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { KeyboardAvoidingView } from '@/components/ui/keyboard';
+import { usePageScroll } from '@/components/ui/scrollContext';
+import { useLanguage } from '@/i18n';
+import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
+import { listed } from '@/lib/diet/diet';
+import { useFoodPreferences } from '@/lib/foodPreferences';
+import { parseIngredientLine } from '@/lib/ingredient';
+import { boughtThings, flavoursFor, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
+import { justCookShown } from '@/lib/justCook/ready';
+import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
+import { useBoughtBefore } from '@/lib/useGroceries';
+import { colors, controlHeight, floating, motion } from '@/theme';
+
+/** What a line names. An amount says nothing here: it is about what there is. */
+const nameIn = (line: string) => parseIngredientLine(line).name.trim();
+
+/** From this width Next also names its keys. Under it that is room the heading needs. */
+const keysFrom = 900;
+/** With the system's text larger than this the buttons don't fit beside a heading at any width. */
+const largeText = 1.3;
+
+export default function JustCookPage() {
+  // Being built: nobody lands here where its tab isn't shown
+  return justCookShown ? <JustCook /> : <Redirect href="/" />;
+}
+
+/**
+ * Cooking without a recipe: what is at home, a dish built around it part by part, a flavour for it. The title and the
+ * buttons stay where they are from step to step; only what is on the sheet changes. What is chosen is kept on this
+ * device for a day (`src/lib/justCook/session.ts`).
+ */
+function JustCook() {
+  const { t, language } = useLanguage();
+  const compact = useCompact();
+  const wide = !compact;
+  const width = useWindowWidth();
+  const { fontScale } = useWindowDimensions();
+  const navigation = useNavigation();
+  const knobs = useKnobs('justCook');
+  const [sample, setSample] = useState<JustCookSample | null>(null);
+  const [text, setText] = useState('');
+  useOnKnob(knobs.state, (value) => {
+    setSample(justCookSample(value));
+    setText(value === 'typing' ? 'sp' : '');
+  });
+
+  const ownSession = useSession();
+  const ownPreferences = useFoodPreferences();
+  const history = useBoughtBefore();
+  const missing = useMissingJars();
+  const session = sample?.session ?? ownSession;
+  const preferences = sample?.preferences ?? ownPreferences;
+  const ownBought = useMemo(() => boughtThings(history, ownPreferences, language), [history, ownPreferences, language]);
+  const bought = sample?.bought ?? ownBought;
+  // Made-up choices are never kept
+  const change = (next: Partial<Session>) =>
+    sample ? setSample({ ...sample, session: { ...sample.session, ...next } }) : changeSession(next);
+  useFocusEffect(useCallback(() => freshenSession(), []));
+
+  const { things } = session;
+  const step: Step = session.step;
+  const offered = flavoursFor(things, preferences);
+  const chosen = session.flavour && offered.includes(session.flavour) ? session.flavour : offered[0];
+  const home = atHome(session);
+
+  const at = steps.indexOf(step);
+  const last = at === steps.length - 1;
+  // The ideas are the next thing to be built
+  const canGoOn = (at === 0 ? home.length > 0 || nameIn(text) !== '' : things.length > 0) && !last;
+  /** The choices with what is written in the field. */
+  const withWritten = (written: string): Partial<Session> => {
+    const name = nameIn(written);
+    return name ? hasAtHome(session, thingFor(name, language)) : {};
+  };
+  const goOn = () => {
+    if (!canGoOn) return;
+    Keyboard.dismiss();
+    // Something typed and not yet added comes along
+    change({ ...(at === 0 ? withWritten(text) : {}), step: steps[at + 1] });
+    setText('');
+  };
+  const goBack = () => change({ step: steps[Math.max(0, at - 1)] });
+  const submitKey = useSubmitKey(() => (navigation.isFocused() && canGoOn ? goOn() : false));
+  // Android's back goes a step back before it leaves the tab
+  const back = useRef(goBack);
+  useLayoutEffect(() => {
+    back.current = goBack;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (at === 0) return;
+      const pressed = BackHandler.addEventListener('hardwareBackPress', () => {
+        back.current();
+        return true;
+      });
+      return () => pressed.remove();
+    }, [at]),
+  );
+
+  const next = {
+    label: t(last ? 'justCook.showIdeas' : 'justCook.next'),
+    onPress: goOn,
+    disabled: !canGoOn,
+    hint: width >= keysFrom ? submitKey : undefined,
+  };
+  const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
+  const docked = compact || fontScale > largeText;
+  const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
+
+  // What the table doesn't know has no part to be shown in
+  const others = step === 'dish' ? unplaced(things) : [];
+  const also = others.length ? t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) }) : undefined;
+
+  return (
+    <>
+      {/* On iOS and Android the page ends at the keyboard; a browser sees to that itself */}
+      <KeyboardAvoidingView style={styles.page} behavior="padding">
+        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
+          <ToTop step={step} />
+          <View>
+            <StepHead step={step} also={also} buttons={buttons} />
+            <Appear key={step} distance={0} duration={motion.snap}>
+              {step === 'home' ? (
+                <HomeStep
+                  bought={bought}
+                  things={home}
+                  history={history}
+                  preferences={preferences}
+                  text={text}
+                  onChangeText={setText}
+                  onAdd={(written) => {
+                    setText('');
+                    change(withWritten(written));
+                  }}
+                  onToggle={(thing) => change(toggledAtHome(session, thing))}
+                  wide={wide}
+                  typing={knobs.state === 'typing'}
+                />
+              ) : step === 'dish' ? (
+                <DishStep
+                  things={things}
+                  preferences={preferences}
+                  wide={wide}
+                  closed={knobs.state === 'closed'}
+                  onToggle={(thing) => change(toggledInDish(session, thing))}
+                />
+              ) : (
+                <FlavourStep
+                  things={things}
+                  chosen={chosen}
+                  preferences={preferences}
+                  missing={sample?.missing ?? missing}
+                  wide={wide}
+                  onChoose={(key) => change({ flavour: key })}
+                  onToggleJar={(id) =>
+                    sample ? setSample({ ...sample, missing: sample.missing.includes(id) ? sample.missing.filter((each) => each !== id) : [...sample.missing, id] }) : toggleJar(id)
+                  }
+                />
+              )}
+              {/* What is docked over the tabs keeps its room at the end */}
+              {docked ? <View style={{ height: controlHeight + floating.gap }} /> : null}
+            </Appear>
+          </View>
+        </Screen>
+      </KeyboardAvoidingView>
+      {docked ? <AnswerDock steps="overTabs" no={previous} yes={next} /> : null}
+    </>
+  );
+}
+
+/** Each step starts at its top. */
+function ToTop({ step }: { step: Step }) {
+  const page = usePageScroll();
+  const shown = useRef(step);
+  useLayoutEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    page?.scrollTo(0);
+  }, [step, page]);
+  return null;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
+});

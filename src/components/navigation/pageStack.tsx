@@ -39,7 +39,7 @@ export function useBarTitle() {
   return useCompact() ? undefined : noTitle;
 }
 
-const titles = { recipes: 'list.title', cookbooks: 'cookbooks.title', groceries: 'groceries.title', settings: 'settings.title' } as const;
+const titles = { recipes: 'list.title', cookbooks: 'cookbooks.title', justCook: 'justCook.title', groceries: 'groceries.title', settings: 'settings.title' } as const;
 
 /** A tab's name, by its group (`(home)`); Recipes before any tab is chosen. */
 export function tabTitle(t: ReturnType<typeof useLanguage>['t'], group: string | undefined) {

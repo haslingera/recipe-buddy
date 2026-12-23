@@ -9,9 +9,8 @@ import { Appear } from './Appear';
 import { CheckMark } from './CheckRow';
 import { MagnifierIcon, PencilLineIcon } from './icons';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
-import { Keycap } from './Keycap';
+import { GhostText } from './GhostText';
 import { controlMetrics, type ControlSize } from './size';
-import { Text } from './Text';
 
 /** The line's text field, to focus or blur it. */
 export type ListLineRef = ComponentRef<typeof TextInput>;
@@ -175,14 +174,7 @@ export function ListLine({
       </View>
       <View style={styles.text}>
         {ghost ? (
-          // Behind the field: what was typed, unseen, so the rest of the name starts where the typing ends
-          <View pointerEvents="none" style={styles.ghostRow} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Text style={styles.ghostText} numberOfLines={1}>
-              <Text style={styles.hidden}>{value}</Text>
-              {ghost}
-            </Text>
-            {tabLabel ? <Keycap label={tabLabel} /> : null}
-          </View>
+          <GhostText value={value} ghost={ghost} keyLabel={tabLabel} />
         ) : null}
         <TextInput
           ref={ref}
@@ -266,7 +258,4 @@ const styles = StyleSheet.create({
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
-  ghostRow: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ghostText: { ...textStyles.body, flexShrink: 1, color: colors.borderStrongPressed, includeFontPadding: false },
-  hidden: { color: 'transparent' },
 });

@@ -1,9 +1,10 @@
-import { Children, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, disabledOpacity, radius, spacing } from '@/theme';
+import { colors, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { FittingRoom, Fold, FoldArrow } from './Fold';
 import { Keycap } from './Keycap';
 import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
@@ -17,16 +18,19 @@ type GroupProps = {
   children: ReactNode;
   /** Set to "radiogroup" when the rows are a single choice. */
   accessibilityRole?: 'radiogroup';
+  /** As tall as the room it is given, for one beside a taller one. */
+  fill?: boolean;
 };
 
 /** A framed block of ListRows with dividers between them. */
-export function ListGroup({ children, accessibilityRole }: GroupProps) {
+export function ListGroup({ children, accessibilityRole, fill }: GroupProps) {
   return (
-    <View accessibilityRole={accessibilityRole} style={styles.group}>
+    <View accessibilityRole={accessibilityRole} style={[styles.group, fill && styles.fill]}>
       {/* Its rows take the card's lighter fills */}
       <SurfaceContext.Provider value="card">
         {Children.toArray(children).map((child, index) => (
-          <View key={index} style={index > 0 && styles.divider}>
+          // By the row's own key, so one that comes in between leaves the others as they are
+          <View key={isValidElement(child) ? child.key : index} style={index > 0 && styles.divider}>
             {child}
           </View>
         ))}
@@ -59,6 +63,16 @@ type RowProps = {
    * `onPress`: only the control takes presses.
    */
   trailing?: ReactNode;
+  /** How many of what the row holds are chosen, in a blueberry pill before the arrow. Not shown for none. */
+  count?: number;
+  /** The description stays on one line, cut with …. */
+  descriptionOneLine?: boolean;
+  /**
+   * A row that opens, with an arrow at its end: whether it is open now. What it holds (`children`) is uncovered under it
+   * (`Fold`). While it is open a description that gets shorter leaves the row as tall as it was, so what it holds stays put. */
+  expanded?: boolean;
+  /** What the row opens onto, inside its box: chips to choose from. */
+  children?: ReactNode;
   /** The keyboard shortcut that does what the row does, as a quiet keycap before the arrow, e.g. "⌘V". Only pass it where there is a real keyboard. */
   shortcut?: string;
 };
@@ -78,6 +92,10 @@ export function ListRow({
   disabled,
   trailing,
   shortcut,
+  count,
+  descriptionOneLine,
+  expanded,
+  children,
 }: RowProps) {
   const radio = accessory === 'radio';
   const fills = useFills();
@@ -85,7 +103,7 @@ export function ListRow({
   // its title and the control on their own
   const holder = trailing !== undefined && !onPress;
 
-  return (
+  const row = (
     <Pressable
       {...insetFocusRing}
       {...instantPress}
@@ -93,41 +111,93 @@ export function ListRow({
       accessibilityRole={holder ? undefined : radio ? 'radio' : 'button'}
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
       aria-checked={radio ? selected : undefined}
+      aria-expanded={expanded}
       disabled={disabled || !onPress}
       focusable={holder ? false : undefined}
       onPress={withTap(onPress)}
-      style={(state) => [styles.row, fillStyle(interaction(state), fills), disabled && styles.disabled]}
+      // Open, only its arrow answers the pointer: a fill over half of the open box would cut it in two
+      style={(state) => [styles.row, !expanded && fillStyle(interaction(state), fills), disabled && styles.disabled]}
     >
-      {avatar !== undefined ? (
-        <Avatar name={avatar} />
-      ) : IconComponent ? (
-        <View style={styles.icon}>
-          <IconComponent size={22} color={iconColor === 'green' ? colors.green : colors.accent} />
-        </View>
-      ) : null}
-      <View style={styles.text}>
-        <Text style={styles.title} color={destructive ? colors.danger : undefined}>
-          {title}
-        </Text>
-        {description ? (
-          <Text variant="hint" color={descriptionAlert ? colors.danger : undefined}>
-            {description}
-          </Text>
-        ) : null}
-      </View>
-      {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
-      {shortcut ? <Keycap label={shortcut} /> : null}
-      {trailing ?? (
+      {(state) => (
         <>
-          {radio ? <Radio selected={selected} /> : null}
-          {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
+          {avatar !== undefined ? (
+            <Avatar name={avatar} />
+          ) : IconComponent ? (
+            <View style={styles.icon}>
+              <IconComponent size={22} color={iconColor === 'green' ? colors.green : colors.accent} />
+            </View>
+          ) : null}
+          <View style={styles.text}>
+            <Text style={styles.title} color={destructive ? colors.danger : undefined}>
+              {title}
+            </Text>
+            {description && expanded !== undefined ? (
+              <KeptHeight keep={expanded}>
+                <Text variant="hint" numberOfLines={descriptionOneLine ? 1 : undefined}>
+                  {description}
+                </Text>
+              </KeptHeight>
+            ) : description ? (
+              <Text variant="hint" numberOfLines={descriptionOneLine ? 1 : undefined} color={descriptionAlert ? colors.danger : undefined}>
+                {description}
+              </Text>
+            ) : null}
+          </View>
+          {badge ? <Text variant="label" color={colors.muted} style={styles.badge}>{badge}</Text> : null}
+          {count ? (
+            <View style={styles.count}>
+              <Text color={colors.onAccent} style={styles.countLabel}>
+                {count}
+              </Text>
+            </View>
+          ) : null}
+          {shortcut ? <Keycap label={shortcut} /> : null}
+          {trailing ?? (
+            <>
+              {radio ? <Radio selected={selected} /> : null}
+              {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
+              {expanded === undefined ? null : <FoldArrow open={expanded} active={Boolean(interaction(state))} />}
+            </>
+          )}
         </>
       )}
     </Pressable>
   );
+  if (expanded === undefined) return row;
+  return (
+    <View>
+      {row}
+      <Fold open={expanded}>
+        <View style={styles.opened}>{children}</View>
+      </Fold>
+    </View>
+  );
+}
+
+/** While `keep`, never lower than it has been; let go, it glides to the height of what is in it. */
+function KeptHeight({ keep, children }: { keep: boolean; children: ReactNode }) {
+  const [now, setNow] = useState(0);
+  const [tallest, setTallest] = useState(0);
+  if (!keep && tallest) setTallest(0);
+  return (
+    <FittingRoom>
+      <View style={keep && { minHeight: Math.max(now, tallest) }}>
+        <View
+          onLayout={(event) => {
+            const height = event.nativeEvent.layout.height;
+            if (keep) setTallest(Math.max(now, tallest, height));
+            setNow(height);
+          }}
+        >
+          {children}
+        </View>
+      </View>
+    </FittingRoom>
+  );
 }
 
 const styles = StyleSheet.create({
+  fill: { flexGrow: 1 },
   group: {
     borderRadius: radius.medium,
     borderWidth: 1.5,
@@ -154,6 +224,10 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 17, lineHeight: 22 },
+  // Clear of the title's focus ring above it
+  opened: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: spacing.l },
+  count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  countLabel: { fontFamily: fonts.bodySemiBold, fontSize: 13, lineHeight: 18 },
   badge: { fontSize: 13 },
   disabled: { opacity: disabledOpacity + 0.1 },
 });

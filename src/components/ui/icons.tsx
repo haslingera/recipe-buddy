@@ -156,6 +156,11 @@ export const ForkKnifeIcon = icon(
   <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M2.25 1.75v3.5a2.75 2.75 0 0 0 5.5 0v-3.5M5 1.75v12.5M13.25 14.25V1.75C11.2 2.6 10.25 4.9 10.25 7.5C10.25 9.1 11.1 9.75 13.25 9.75" />,
 );
 
+/** Ours: Gravity has no cooking pot. The Just cook tab. */
+export const PotIcon = icon(
+  <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M2.75 6.25v5.25a2.75 2.75 0 0 0 2.75 2.75h5a2.75 2.75 0 0 0 2.75-2.75V6.25zM1 8.75h1.75M13.25 8.75h1.75M5.9 3.75c-.6-.7.6-1.4 0-2.1M10.1 3.75c-.6-.7.6-1.4 0-2.1" />,
+);
+
 /** Gravity "clock". */
 export const ClockIcon = icon(
   <Path fill="currentColor" fillRule="evenodd" d="M13.5 8a5.5 5.5 0 1 1-11 0a5.5 5.5 0 0 1 11 0M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0M8.75 4.5a.75.75 0 0 0-1.5 0V8a.75.75 0 0 0 .3.6l2 1.5a.75.75 0 1 0 .9-1.2l-1.7-1.275z" clipRule="evenodd" />,
@@ -342,6 +347,14 @@ export const ForkKnifeFilledIcon = icon(
     <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M2.25 1.75v3.5a2.75 2.75 0 0 0 5.5 0v-3.5M5 1.75v12.5" />
     <Path fill="currentColor" fillRule="evenodd" clipRule="evenodd" d="M2.25 4.75h5.5v.5a2.75 2.75 0 0 1-5.5 0z" />
     <Path fill="currentColor" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M13.25 14.25V1.75C11.2 2.6 10.25 4.9 10.25 7.5C10.25 9.1 11.1 9.75 13.25 9.75" />
+  </>,
+);
+
+/** The selected tab of Just cook: the pot solid, its steam as it was. */
+export const PotFilledIcon = icon(
+  <>
+    <Path fill="currentColor" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M2.75 6.25v5.25a2.75 2.75 0 0 0 2.75 2.75h5a2.75 2.75 0 0 0 2.75-2.75V6.25z" />
+    <Path fill="none" stroke="currentColor" strokeWidth={line} strokeLinecap="round" strokeLinejoin="round" d="M1 8.75h2M13 8.75h2M5.9 3.75c-.6-.7.6-1.4 0-2.1M10.1 3.75c-.6-.7.6-1.4 0-2.1" />
   </>,
 );
 

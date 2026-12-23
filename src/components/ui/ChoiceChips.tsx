@@ -1,7 +1,10 @@
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors, fonts, pagePadding, radius, spacing } from '@/theme';
 
+import { Button } from './Button';
+import { Presence } from './Presence';
 import { fillStyle } from './surface';
 import { haptics } from './haptics';
 import type { Icon } from './icons';
@@ -46,10 +49,45 @@ type Props = {
   quiet?: boolean;
   /** A tap on a chip leaves the keyboard up (chips over or under a text field being typed in). */
   keepKeyboard?: boolean;
+  /** More of them behind a small text button right after the last chip ("More"): pressed, it goes and they open their room below. */
+  more?: { label: string; options: ChoiceOption[] };
 };
 
 /** Options to pick from, as a row of pills that wraps. */
-export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false }: Props) {
+export function ChoiceChips({ more, ...props }: Props) {
+  return more?.options.length ? <WithMore {...props} more={more} /> : <Chips {...props} />;
+}
+
+function WithMore({ more, ...props }: Props & { more: NonNullable<Props['more']> }) {
+  const [open, setOpen] = useState(false);
+  // Alone on its line, the button takes that line with it: the room then opens from there, so nothing below jumps up first
+  const [alone, setAlone] = useState(false);
+  // The button that had the focus is gone: on to the first chip it brought
+  const room = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || document.activeElement !== document.body) return;
+    (room.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
+  }, [open]);
+  const button = (
+    <View style={styles.more} onLayout={(event) => setAlone(event.nativeEvent.layout.x <= 0)}>
+      <Button variant="text" size="small" label={more.label} onPress={() => setOpen(true)} />
+    </View>
+  );
+  return (
+    <View>
+      <Chips {...props} trailing={open ? undefined : button} />
+      <Presence
+        items={
+          open
+            ? [{ key: 'more', openFrom: alone ? quietHeight + quietGap : 0, node: <View ref={room} style={styles.moreRow}><Chips {...props} options={more.options} noneLabel={undefined} /></View> }]
+            : []
+        }
+      />
+    </View>
+  );
+}
+
+function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false, trailing }: Omit<Props, 'more'> & { trailing?: ReactNode }) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
   const choosing = selected !== undefined || selectedKeys !== undefined;
 
@@ -83,13 +121,14 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
         // A chosen chip held (a filter whose sheet opens) darkens like the blueberry does everywhere
         style={(state) => [
           styles.chip,
+          !scroll && styles.wrapping,
           quiet && styles.quiet,
           option.icon && styles.withIcon,
           isSelected ? [styles.selected, state.pressed && styles.selectedPressed] : quiet ? interaction(state) && styles.quietActive : fillStyle(interaction(state)),
         ]}
       >
         {option.icon ? <option.icon size={16} color={isSelected ? colors.onAccent : colors.muted} /> : null}
-        <Text variant="label" color={isSelected ? colors.onAccent : colors.text} style={[styles.label, quiet && styles.quietLabel, option.match !== undefined && styles.regular]}>
+        <Text variant="label" numberOfLines={scroll ? undefined : 1} color={isSelected ? colors.onAccent : colors.text} style={[styles.label, !scroll && styles.shrinks, quiet && styles.quietLabel, option.match !== undefined && styles.regular]}>
           {option.match
             ? [
                 option.label.slice(0, option.match[0]),
@@ -105,25 +144,35 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
     );
   });
 
+  // On the web a press would take the focus from the field, and the keyboard with it
+  const keepsFocus = keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {};
+
   return scroll ? (
     // Runs to the page's edges, so a chip cut off there shows the row goes on; its first chip is on the content's edge
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps={keepKeyboard ? 'always' : undefined}
-      style={styles.scroller} contentContainerStyle={[styles.row, styles.scrollRow]}>
-      {chips}
-    </ScrollView>
+    <View {...keepsFocus}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps={keepKeyboard ? 'always' : undefined}
+        style={styles.scroller}
+        contentContainerStyle={[styles.row, styles.scrollRow]}
+      >
+        {chips}
+      </ScrollView>
+    </View>
   ) : (
     <View
       style={[styles.row, quiet && styles.quietRow]}
-      // On the web a press would take the focus from the field, and the keyboard with it
-      {...(keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+      {...keepsFocus}
     >
       {chips}
+      {trailing}
     </View>
   );
 }
+
+const quietHeight = 32;
+const quietGap = 6;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
@@ -142,8 +191,15 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
-  quietRow: { gap: 6 },
-  quiet: { minHeight: 32, paddingHorizontal: 12, borderWidth: 0, backgroundColor: colors.track },
+  // A name longer than the line is cut with …
+  wrapping: { maxWidth: '100%' },
+  shrinks: { flexShrink: 1 },
+  quietRow: { gap: quietGap },
+  // The button is taller than a quiet chip; the line stays as tall as the chips
+  // Its words, not its padding, a gap after the last chip
+  more: { height: quietHeight, justifyContent: 'center', marginStart: -quietGap },
+  moreRow: { paddingTop: quietGap },
+  quiet: { minHeight: quietHeight, paddingHorizontal: 12, borderWidth: 0, backgroundColor: colors.track },
   quietActive: { backgroundColor: colors.trackPressed },
   quietLabel: { fontFamily: fonts.bodyMedium },
   withIcon: { paddingStart: 10 },

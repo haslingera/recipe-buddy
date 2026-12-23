@@ -5,7 +5,66 @@
 /** One thing to buy, in English and German; null where it isn't said in that language (most brands, a few things). */
 export type DictionaryEntry = { en: string | null; de: string | null };
 
-const entries: [en: string | null, de: string | null][] = [
+type Pair = [en: string | null, de: string | null];
+
+// Not food, and brands: on the grocery list, but nothing to cook with (`foodIn`)
+const household: Pair[] = [
+  // Household
+  ['Aluminium foil', 'Alufolie'], ['Baking paper', 'Backpapier'], ['Bin bags', 'Müllbeutel'], ['Cling film', 'Frischhaltefolie'], ['Dishwasher tablets', 'Spülmaschinentabs'],
+  ['Kitchen roll', 'Küchenrolle'], ['Laundry detergent', 'Waschmittel'], ['Napkins', 'Servietten'], ['Shampoo', 'Shampoo'], ['Soap', 'Seife'],
+  ['Sponges', 'Schwämme'], ['Tissues', 'Taschentücher'], ['Toilet paper', 'Toilettenpapier'], ['Toothpaste', 'Zahnpasta'], ['Washing-up liquid', 'Spülmittel'],
+];
+const householdMore: Pair[] = [
+  // Household
+  ['Air freshener', 'Lufterfrischer'], ['Disinfectant', 'Desinfektionsmittel'], ['Disinfecting wipes', 'Desinfektionstücher'], ['Cream cleaner', 'Scheuermilch'], ['Oven cleaner', 'Backofenreiniger'],
+  ['Drain cleaner', 'Abflussreiniger'], ['Furniture polish', 'Möbelpolitur'], ['Toilet blocks', 'WC-Steine'], ['Delicates detergent', 'Feinwaschmittel'], ['Colour detergent', 'Colorwaschmittel'],
+  ['Broom', 'Besen'], ['Mop', 'Wischmopp'], ['Wax paper', 'Butterbrotpapier'], ['Storage containers', 'Frischhaltedosen'], ['Plastic cutlery', 'Plastikbesteck'],
+  ['Paper cups', 'Pappbecher'],
+  // Personal care and health
+  ['Hair gel', 'Haargel'], ['Hairspray', 'Haarspray'], ['Hair dye', 'Haarfarbe'], ['Face cream', 'Gesichtscreme'], ['Razor blades', 'Rasierklingen'],
+  ['Nail polish remover', 'Nagellackentferner'], ['Panty liners', 'Slipeinlagen'], ['Incontinence pads', 'Inkontinenzeinlagen'], ['Nappy cream', 'Wundschutzcreme'], ['Cough syrup', 'Hustensaft'],
+  ['Cold medicine', 'Erkältungsmittel'], ['Allergy tablets', 'Allergietabletten'], ['Indigestion tablets', 'Mittel gegen Sodbrennen'], ['Condoms', 'Kondome'],
+  // Pets
+  ['Dog treats', 'Hundeleckerli'], ['Bird seed', 'Vogelfutter'],
+];
+const householdRest: Pair[] = [
+  // More household
+  ['Freezer bags', 'Gefrierbeutel'], ['Sandwich bags', 'Brotbeutel'], ['Muffin cases', 'Muffinförmchen'], ['Candles', 'Kerzen'], ['Birthday candles', 'Geburtstagskerzen'],
+  ['Matches', 'Streichhölzer'], ['Lighter', 'Feuerzeug'], ['Batteries', 'Batterien'], ['Light bulbs', 'Glühbirnen'], ['Charcoal', 'Grillkohle'],
+  ['Firelighters', 'Grillanzünder'], ['Skewers', 'Schaschlikspieße'], ['Toothpicks', 'Zahnstocher'], ['Straws', 'Strohhalme'], ['Paper plates', 'Pappteller'],
+  ['Plastic cups', 'Becher'], ['Dishcloths', 'Spültücher'], ['Scourers', 'Topfschwämme'], ['Rubber gloves', 'Gummihandschuhe'], ['All-purpose cleaner', 'Allzweckreiniger'],
+  ['Bathroom cleaner', 'Badreiniger'], ['Glass cleaner', 'Glasreiniger'], ['Toilet cleaner', 'Toilettenreiniger'], ['Descaler', 'Entkalker'], ['Bleach', 'Bleiche'],
+  ['Fabric softener', 'Weichspüler'], ['Stain remover', 'Fleckenentferner'], ['Dishwasher salt', 'Spülmaschinensalz'], ['Rinse aid', 'Klarspüler'], ['Hand soap', 'Handseife'],
+  ['Shower gel', 'Duschgel'], ['Conditioner', 'Spülung'], ['Deodorant', 'Deo'], ['Toothbrushes', 'Zahnbürsten'], ['Dental floss', 'Zahnseide'],
+  ['Mouthwash', 'Mundspülung'], ['Razors', 'Rasierer'], ['Shaving foam', 'Rasierschaum'], ['Sun cream', 'Sonnencreme'], ['Body lotion', 'Bodylotion'],
+  ['Hand cream', 'Handcreme'], ['Lip balm', 'Lippenpflege'], ['Cotton pads', 'Wattepads'], ['Cotton buds', 'Wattestäbchen'], ['Plasters', 'Pflaster'],
+  ['Painkillers', 'Schmerztabletten'], ['Tampons', 'Tampons'], ['Sanitary pads', 'Binden'], ['Nappies', 'Windeln'], ['Baby wipes', 'Feuchttücher'],
+  ['Cat food', 'Katzenfutter'], ['Dog food', 'Hundefutter'], ['Cat litter', 'Katzenstreu'], ['Flowers', 'Blumen'],
+  // The odd things for the house one picks up while there
+  ['Glue', 'Kleber'], ['Super glue', 'Sekundenkleber'], ['Sticky tape', 'Klebeband'], ['Duct tape', 'Gewebeband'], ['Kitchen string', 'Küchengarn'],
+  ['Rubber bands', 'Gummiringe'], ['Cable ties', 'Kabelbinder'], ['Hair ties', 'Haargummis'], ['Tea lights', 'Teelichter'], ['Wrapping paper', 'Geschenkpapier'],
+  ['Greeting card', 'Glückwunschkarte'], ['Envelopes', 'Briefumschläge'], ['Pens', 'Kugelschreiber'], ['Coffee filters', 'Kaffeefilter'], ['Water filter', 'Wasserfilter'],
+  ['Clothes pegs', 'Wäscheklammern'], ['Vacuum cleaner bags', 'Staubsaugerbeutel'], ['Washing-up brush', 'Spülbürste'], ['Hand sanitiser', 'Handdesinfektion'], ['Shoe polish', 'Schuhcreme'],
+  ['Potting soil', 'Blumenerde'], ['Plant food', 'Pflanzendünger'], ['Vitamins', 'Vitamine'], ['Cough sweets', 'Hustenbonbons'],
+];
+const brands: Pair[] = [
+  // Brands that people write for the thing itself, last, so the plain words come first ("tem" offers Tempeh before
+  // Tempo), each only in the language where it's said (Sellotape in English, Tixo in German). Never another name of a
+  // plain word, either way: "Frischkä" stays with cream cheese, "Q-tips" is not Cotton buds
+  ['Philadelphia', 'Philadelphia'], ['Nutella', 'Nutella'], [null, 'Tempo'], ['Kleenex', 'Kleenex'], [null, 'Tesa'],
+  [null, 'Uhu'], ['Post-its', 'Post-its'], [null, 'Labello'], [null, 'Hansaplast'],
+  [null, 'Zewa'], [null, 'Maggi'], ['Nesquik', 'Nesquik'], [null, 'Ovomaltine'], ['Haribo', 'Haribo'],
+  ['Pringles', 'Pringles'], ['Red Bull', 'Red Bull'], [null, 'Almdudler'], [null, 'Manner Schnitten'],
+  ['Coca-Cola', 'Coca-Cola'], [null, 'Milka'], ['Kinder', 'Kinder'], [null, 'Harry'], [null, 'Funny-Frisch'],
+  [null, 'Müllermilch'], ['Warburtons', null], ['Walkers', null], ['Lay\'s', null], ['Doritos', 'Doritos'],
+  ['Cheerios', null], ['Oreo', 'Oreo'], ['M&M\'s', 'M&M\'s'], ['Reese\'s', null], ['Sellotape', null],
+  ['Biro', null], ['Elastoplast', null], ['Tipp-Ex', 'Tipp-Ex'], ['Pritt Stick', null], ['Pot Noodle', null],
+  ['Band-Aid', null], ['Q-tips', null], ['Saran wrap', null], ['Ziploc', null], ['Jell-O', null],
+  ['Popsicle', null], ['Kool-Aid', null], ['ChapStick', null], ['Clorox', null], ['Lysol', null],
+  ['Scotch tape', null], ['Vaseline', 'Vaseline'], [null, 'Tixo'], [null, 'Edding'], [null, 'Wettex'],
+];
+
+const entries: Pair[] = [
   // Fruit
   ['Apples', 'Äpfel'], ['Apricots', 'Aprikosen'], ['Avocados', 'Avocados'], ['Bananas', 'Bananen'], ['Blackberries', 'Brombeeren'],
   ['Blueberries', 'Heidelbeeren'], ['Cherries', 'Kirschen'], ['Clementines', 'Clementinen'], ['Dates', 'Datteln'], ['Figs', 'Feigen'],
@@ -65,10 +124,7 @@ const entries: [en: string | null, de: string | null][] = [
   // Drinks
   ['Apple juice', 'Apfelsaft'], ['Beer', 'Bier'], ['Coffee', 'Kaffee'], ['Coffee beans', 'Kaffeebohnen'], ['Orange juice', 'Orangensaft'],
   ['Red wine', 'Rotwein'], ['Sparkling water', 'Sprudelwasser'], ['Tea', 'Tee'], ['Water', 'Wasser'], ['White wine', 'Weißwein'],
-  // Household
-  ['Aluminium foil', 'Alufolie'], ['Baking paper', 'Backpapier'], ['Bin bags', 'Müllbeutel'], ['Cling film', 'Frischhaltefolie'], ['Dishwasher tablets', 'Spülmaschinentabs'],
-  ['Kitchen roll', 'Küchenrolle'], ['Laundry detergent', 'Waschmittel'], ['Napkins', 'Servietten'], ['Shampoo', 'Shampoo'], ['Soap', 'Seife'],
-  ['Sponges', 'Schwämme'], ['Tissues', 'Taschentücher'], ['Toilet paper', 'Toilettenpapier'], ['Toothpaste', 'Zahnpasta'], ['Washing-up liquid', 'Spülmittel'],
+  ...household,
   // What the official price baskets name that wasn't here yet (ONS 2026, BLS CPI, Destatis, Statistik Austria 2026):
   // see the review linked in docs/features/grocery-list.md
   // Fruit and vegetables
@@ -103,17 +159,7 @@ const entries: [en: string | null, de: string | null][] = [
   ['Ginger ale', 'Ginger Ale'], ['Root beer', null], ['Multivitamin juice', 'Multivitaminsaft'], ['Vegetable juice', 'Gemüsesaft'], ['Lager', 'Helles'],
   ['Ale', null], ['Stout', null], ['Wheat beer', 'Weizenbier'], ['Malt beer', 'Malzbier'], ['Shandy', 'Radler'],
   ['Cream liqueur', 'Sahnelikör'], ['Pre-mixed drinks', 'Mixgetränke'], ['Tequila', 'Tequila'],
-  // Household
-  ['Air freshener', 'Lufterfrischer'], ['Disinfectant', 'Desinfektionsmittel'], ['Disinfecting wipes', 'Desinfektionstücher'], ['Cream cleaner', 'Scheuermilch'], ['Oven cleaner', 'Backofenreiniger'],
-  ['Drain cleaner', 'Abflussreiniger'], ['Furniture polish', 'Möbelpolitur'], ['Toilet blocks', 'WC-Steine'], ['Delicates detergent', 'Feinwaschmittel'], ['Colour detergent', 'Colorwaschmittel'],
-  ['Broom', 'Besen'], ['Mop', 'Wischmopp'], ['Wax paper', 'Butterbrotpapier'], ['Storage containers', 'Frischhaltedosen'], ['Plastic cutlery', 'Plastikbesteck'],
-  ['Paper cups', 'Pappbecher'],
-  // Personal care and health
-  ['Hair gel', 'Haargel'], ['Hairspray', 'Haarspray'], ['Hair dye', 'Haarfarbe'], ['Face cream', 'Gesichtscreme'], ['Razor blades', 'Rasierklingen'],
-  ['Nail polish remover', 'Nagellackentferner'], ['Panty liners', 'Slipeinlagen'], ['Incontinence pads', 'Inkontinenzeinlagen'], ['Nappy cream', 'Wundschutzcreme'], ['Cough syrup', 'Hustensaft'],
-  ['Cold medicine', 'Erkältungsmittel'], ['Allergy tablets', 'Allergietabletten'], ['Indigestion tablets', 'Mittel gegen Sodbrennen'], ['Condoms', 'Kondome'],
-  // Pets
-  ['Dog treats', 'Hundeleckerli'], ['Bird seed', 'Vogelfutter'],
+  ...householdMore,
   // More fruit
   ['Blood oranges', 'Blutorangen'], ['Cranberries', 'Cranberrys'], ['Currants', 'Johannisbeeren'], ['Gooseberries', 'Stachelbeeren'], ['Elderberries', 'Holunderbeeren'],
   ['Lychees', 'Litschis'], ['Papaya', 'Papaya'], ['Passion fruit', 'Maracujas'], ['Persimmons', 'Kakis'], ['Physalis', 'Physalis'],
@@ -234,24 +280,7 @@ const entries: [en: string | null, de: string | null][] = [
   ['Green tea', 'Grüner Tee'], ['Herbal tea', 'Kräutertee'], ['Peppermint tea', 'Pfefferminztee'], ['Chamomile tea', 'Kamillentee'], ['Rooibos', 'Rooibostee'],
   ['Matcha', 'Matcha'], ['Ground coffee', 'Gemahlener Kaffee'], ['Instant coffee', 'Instantkaffee'], ['Coffee capsules', 'Kaffeekapseln'], ['Decaf coffee', 'Entkoffeinierter Kaffee'],
   ['Hot chocolate', 'Trinkschokolade'], ['Oat drink barista', 'Barista-Haferdrink'],
-  // More household
-  ['Freezer bags', 'Gefrierbeutel'], ['Sandwich bags', 'Brotbeutel'], ['Muffin cases', 'Muffinförmchen'], ['Candles', 'Kerzen'], ['Birthday candles', 'Geburtstagskerzen'],
-  ['Matches', 'Streichhölzer'], ['Lighter', 'Feuerzeug'], ['Batteries', 'Batterien'], ['Light bulbs', 'Glühbirnen'], ['Charcoal', 'Grillkohle'],
-  ['Firelighters', 'Grillanzünder'], ['Skewers', 'Schaschlikspieße'], ['Toothpicks', 'Zahnstocher'], ['Straws', 'Strohhalme'], ['Paper plates', 'Pappteller'],
-  ['Plastic cups', 'Becher'], ['Dishcloths', 'Spültücher'], ['Scourers', 'Topfschwämme'], ['Rubber gloves', 'Gummihandschuhe'], ['All-purpose cleaner', 'Allzweckreiniger'],
-  ['Bathroom cleaner', 'Badreiniger'], ['Glass cleaner', 'Glasreiniger'], ['Toilet cleaner', 'Toilettenreiniger'], ['Descaler', 'Entkalker'], ['Bleach', 'Bleiche'],
-  ['Fabric softener', 'Weichspüler'], ['Stain remover', 'Fleckenentferner'], ['Dishwasher salt', 'Spülmaschinensalz'], ['Rinse aid', 'Klarspüler'], ['Hand soap', 'Handseife'],
-  ['Shower gel', 'Duschgel'], ['Conditioner', 'Spülung'], ['Deodorant', 'Deo'], ['Toothbrushes', 'Zahnbürsten'], ['Dental floss', 'Zahnseide'],
-  ['Mouthwash', 'Mundspülung'], ['Razors', 'Rasierer'], ['Shaving foam', 'Rasierschaum'], ['Sun cream', 'Sonnencreme'], ['Body lotion', 'Bodylotion'],
-  ['Hand cream', 'Handcreme'], ['Lip balm', 'Lippenpflege'], ['Cotton pads', 'Wattepads'], ['Cotton buds', 'Wattestäbchen'], ['Plasters', 'Pflaster'],
-  ['Painkillers', 'Schmerztabletten'], ['Tampons', 'Tampons'], ['Sanitary pads', 'Binden'], ['Nappies', 'Windeln'], ['Baby wipes', 'Feuchttücher'],
-  ['Cat food', 'Katzenfutter'], ['Dog food', 'Hundefutter'], ['Cat litter', 'Katzenstreu'], ['Flowers', 'Blumen'],
-  // The odd things for the house one picks up while there
-  ['Glue', 'Kleber'], ['Super glue', 'Sekundenkleber'], ['Sticky tape', 'Klebeband'], ['Duct tape', 'Gewebeband'], ['Kitchen string', 'Küchengarn'],
-  ['Rubber bands', 'Gummiringe'], ['Cable ties', 'Kabelbinder'], ['Hair ties', 'Haargummis'], ['Tea lights', 'Teelichter'], ['Wrapping paper', 'Geschenkpapier'],
-  ['Greeting card', 'Glückwunschkarte'], ['Envelopes', 'Briefumschläge'], ['Pens', 'Kugelschreiber'], ['Coffee filters', 'Kaffeefilter'], ['Water filter', 'Wasserfilter'],
-  ['Clothes pegs', 'Wäscheklammern'], ['Vacuum cleaner bags', 'Staubsaugerbeutel'], ['Washing-up brush', 'Spülbürste'], ['Hand sanitiser', 'Handdesinfektion'], ['Shoe polish', 'Schuhcreme'],
-  ['Potting soil', 'Blumenerde'], ['Plant food', 'Pflanzendünger'], ['Vitamins', 'Vitamine'], ['Cough sweets', 'Hustenbonbons'],
+  ...householdRest,
   // The plain words, for when the kind doesn't matter ("cheese", not which one)
   ['Cheese', 'Käse'], ['Meat', 'Fleisch'], ['Fish', 'Fisch'], ['Cold cuts', 'Wurst'], ['Juice', 'Saft'], ['Wine', 'Wein'],
   ['Fruit', 'Obst'], ['Vegetables', 'Gemüse'], ['Salad', 'Salat'], ['Beef', 'Rindfleisch'], ['Nuts', 'Nüsse'],
@@ -263,20 +292,7 @@ const entries: [en: string | null, de: string | null][] = [
   ['Morels', 'Morcheln'], ['Truffle', 'Trüffel'], ['Clotted cream', 'Clotted Cream'], ['Mint sauce', 'Minzsauce'], ['Golden syrup', 'Zuckerrübensirup'],
   ['Rice syrup', 'Reissirup'], ['Date syrup', 'Dattelsirup'], ['Shiso', 'Shiso'], ['Guanciale', 'Guanciale'], ['Wild boar', 'Wildschwein'],
   ['Caviar', 'Kaviar'],
-  // Brands that people write for the thing itself, last, so the plain words come first ("tem" offers Tempeh before
-  // Tempo), each only in the language where it's said (Sellotape in English, Tixo in German). Never another name of a
-  // plain word, either way: "Frischkä" stays with cream cheese, "Q-tips" is not Cotton buds
-  ['Philadelphia', 'Philadelphia'], ['Nutella', 'Nutella'], [null, 'Tempo'], ['Kleenex', 'Kleenex'], [null, 'Tesa'],
-  [null, 'Uhu'], ['Post-its', 'Post-its'], [null, 'Labello'], [null, 'Hansaplast'],
-  [null, 'Zewa'], [null, 'Maggi'], ['Nesquik', 'Nesquik'], [null, 'Ovomaltine'], ['Haribo', 'Haribo'],
-  ['Pringles', 'Pringles'], ['Red Bull', 'Red Bull'], [null, 'Almdudler'], [null, 'Manner Schnitten'],
-  ['Coca-Cola', 'Coca-Cola'], [null, 'Milka'], ['Kinder', 'Kinder'], [null, 'Harry'], [null, 'Funny-Frisch'],
-  [null, 'Müllermilch'], ['Warburtons', null], ['Walkers', null], ['Lay\'s', null], ['Doritos', 'Doritos'],
-  ['Cheerios', null], ['Oreo', 'Oreo'], ['M&M\'s', 'M&M\'s'], ['Reese\'s', null], ['Sellotape', null],
-  ['Biro', null], ['Elastoplast', null], ['Tipp-Ex', 'Tipp-Ex'], ['Pritt Stick', null], ['Pot Noodle', null],
-  ['Band-Aid', null], ['Q-tips', null], ['Saran wrap', null], ['Ziploc', null], ['Jell-O', null],
-  ['Popsicle', null], ['Kool-Aid', null], ['ChapStick', null], ['Clorox', null], ['Lysol', null],
-  ['Scotch tape', null], ['Vaseline', 'Vaseline'], [null, 'Tixo'], [null, 'Edding'], [null, 'Wettex'],
+  ...brands,
 ];
 
 export const groceryDictionary: DictionaryEntry[] = entries.map(([en, de]) => ({ en, de }));
@@ -375,8 +391,15 @@ const otherNames: Record<'en' | 'de', Record<string, string[]>> = {
 export type DictionaryWord = { name: string; also: string[] };
 
 /** The dictionary in one language, each name with its other names. */
-export function dictionaryIn(language: 'en' | 'de'): DictionaryWord[] {
-  return groceryDictionary.flatMap((entry) => {
+export const dictionaryIn = (language: 'en' | 'de') => words(groceryDictionary, language);
+
+const notFood = new Set([...household, ...householdMore, ...householdRest, ...brands].map(([en, de]) => `${en}|${de}`));
+
+/** Only what one cooks with or eats and drinks, for Just cook. */
+export const foodIn = (language: 'en' | 'de') => words(groceryDictionary.filter(({ en, de }) => !notFood.has(`${en}|${de}`)), language);
+
+function words(entries: DictionaryEntry[], language: 'en' | 'de'): DictionaryWord[] {
+  return entries.flatMap((entry) => {
     const name = entry[language];
     return name === null ? [] : [{ name, also: otherNames[language][name] ?? [] }];
   });
