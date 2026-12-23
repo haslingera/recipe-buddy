@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
+import { KeyboardLift } from './KeyboardLift';
 import { TabsAwayView } from './TabsAwayView';
 import { Text } from './Text';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -35,7 +36,7 @@ type Props = {
   /**
    * The two are the way through a page's steps (Back and Next) on a page with the tab bar, in the same place on every
    * step. `overTabs` docks them on a phone over the tabs, where a `DockedLine` would be: Back a third, Next the rest (all
-   * of it on the first step), dropping into the tabs' place with it. `inHeading` is for the row of the step's heading
+   * of it on the first step), dropping into the tabs' place with it, and on the on-screen keyboard while one types. `inHeading` is for the row of the step's heading
    * from 640px: part of the page, each as wide as its label.
    */
   steps?: 'overTabs' | 'inHeading';
@@ -113,7 +114,7 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
   );
 }
 
-/** Back and Next over the tab bar, on the page's fade, following the tabs as they step away. */
+/** Back and Next over the tab bar, on the page's fade, following the tabs as they step away and riding on the on-screen keyboard. */
 function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
@@ -124,20 +125,23 @@ function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
       return () => setFloatingDockRoom(0);
     }, []),
   );
-  const chips = useFloatingChipsShown();
-  // Steps aside with the tabs for the on-screen keyboard, or it would ride up on it over what is typed
+  // While one types the tabs step aside and the buttons ride on the on-screen keyboard
   const keyboardUp = useKeyboardShown();
+  const chips = useFloatingChipsShown() && !keyboardUp;
   const beside = { left: -layout.left, right: -layout.right };
-  if (keyboardUp) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.overTabs, { paddingBottom: layout.bottom + layout.barHeight + floating.gap }]}>
+    <KeyboardLift rest={layout.bottom + layout.barHeight + floating.gap} on={keyboardUp}>
       <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
         <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
           {chips ? <DockBand /> : <DockFade />}
         </View>
-        <StepsRow no={no} yes={yes} />
+        {/* In a browser a press would take the focus from the field first, and the button would drop with the keyboard from
+            under the finger before the press arrived */}
+        <View pointerEvents="box-none" {...(keyboardUp && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}>
+          <StepsRow no={no} yes={yes} />
+        </View>
       </TabsAwayView>
-    </View>
+    </KeyboardLift>
   );
 }
 
@@ -168,7 +172,6 @@ const styles = StyleSheet.create({
   answer: { flex: 1, minWidth: 0 },
   // A long German label (“Zusammenlegen”) fits half a narrow phone
   label: { paddingHorizontal: spacing.s },
-  overTabs: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, as a docked line's
   toBottom: { position: 'absolute', top: 0, bottom: -400 },
   next: { flex: 2, minWidth: 0, borderRadius: radius.pill, backgroundColor: colors.background },

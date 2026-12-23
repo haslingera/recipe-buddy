@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 
 import { Button, ChoiceChips, FittingRoom, Presence, Text, TextField, useKeyboardKind, type TextFieldRef } from '@/components/ui';
 import { PlusIcon } from '@/components/ui/icons';
+import { useKeyboardShown } from '@/components/ui/floating';
 import { KeyboardEvents } from '@/components/ui/keyboard';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { controlMetrics } from '@/components/ui/size';
@@ -12,7 +13,7 @@ import { lineSuggestions, type BoughtBefore } from '@/lib/groceries';
 import { foodIn } from '@/lib/groceryDictionary';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { maySuggest, thingFor, thingKey, thingName, type Thing } from '@/lib/justCook/dish';
-import { spacing } from '@/theme';
+import { controlHeight, floating, motion, spacing } from '@/theme';
 
 import { Halves } from './Halves';
 
@@ -34,6 +35,8 @@ type Props = {
   typing?: boolean;
 };
 
+/** What the field keeps free under it while one types on the screen: the names, and Next on the keyboard. */
+const underField = spacing.s + controlMetrics('small').height + spacing.s + controlHeight + floating.keyboardGap;
 /** The most names offered under the field on a touch screen. */
 const offeredNames = 3;
 
@@ -62,18 +65,43 @@ export function HomeStep({ bought, things, history, preferences, text, onChangeT
     if (source !== 'typed' && !offered.has(key) && offered.size < offeredNames) offered.set(key, named(name));
   }
 
-  // On iOS and Android the page keeps the field above the keyboard, and with it the row of names under it
+  // The page keeps the field above Next on the keyboard, and with it the row of names under it
   const page = usePageScroll();
+  const keyboardUp = useKeyboardShown();
+  const block = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
-    if (Platform.OS === 'web' || !touch || !writing) return;
-    page?.coverBottom(controlMetrics('small').height + spacing.s);
+    if (!touch || !writing) return;
+    if (Platform.OS === 'web') {
+      // A browser only keeps the field itself in sight. Once the window has its new height, and again as the keyboard grows
+      if (!keyboardUp) return;
+      let timer: ReturnType<typeof setTimeout>;
+      const reveal = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          block.current?.measureInWindow((_x, top, _width, height) => {
+            const seen = window.visualViewport ? window.visualViewport.height + window.visualViewport.offsetTop : window.innerHeight;
+            const below = top + height - (seen - underField);
+            if (page && below > 0) page.scrollTo(page.offset() + below);
+          });
+        }, motion.fast);
+      };
+      reveal();
+      window.addEventListener('resize', reveal);
+      window.visualViewport?.addEventListener('resize', reveal);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('resize', reveal);
+        window.visualViewport?.removeEventListener('resize', reveal);
+      };
+    }
+    page?.coverBottom(underField);
     // Android's back puts the keyboard away but leaves the cursor in the field: the writing ends
     const hide = KeyboardEvents.addListener('keyboardDidHide', () => field.current?.blur());
     return () => {
       page?.coverBottom(0);
       hide.remove();
     };
-  }, [page, touch, writing]);
+  }, [page, touch, writing, keyboardUp]);
 
   const add = (written: string) => {
     onAdd(written);
@@ -89,7 +117,7 @@ export function HomeStep({ bought, things, history, preferences, text, onChangeT
   };
   return (
     <View>
-      <View style={wide ? styles.wideBlock : styles.block}>
+      <View ref={block} style={wide ? styles.wideBlock : styles.block}>
         <Halves
           wide={wide}
           left={

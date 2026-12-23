@@ -181,3 +181,29 @@ test('with the keyboard the focus stays on Next from step to step', async ({ pag
   await expect(heading(page, 'Build your dish')).toBeVisible();
   await expect(next).toBeFocused();
 });
+
+test('Next rides on the on-screen keyboard, and the names stay above it', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'an on-screen keyboard');
+  await page.goto('/just-cook');
+  const field = page.getByRole('textbox', { name: 'Type an ingredient' });
+  await field.tap();
+  // The keyboard takes the window's lower part, as a phone's browser does; what is left is as little as on a small phone
+  const size = page.viewportSize()!;
+  const left = 340;
+  await page.setViewportSize({ width: size.width, height: left });
+  await page.keyboard.type('tom');
+  const next = page.getByRole('button', { name: /^Next/ });
+  await expect(async () => {
+    const box = (await next.boundingBox())!;
+    expect(Math.round(left - box.y - box.height)).toBe(8);
+    const name = (await page.getByRole('button', { name: 'tomatoes', exact: true }).boundingBox())!;
+    expect(name.y + name.height).toBeLessThanOrEqual(box.y);
+    expect((await field.boundingBox())!.y).toBeGreaterThan(0);
+  }).toPass();
+  // One tap takes what is typed along
+  await next.tap();
+  await expect(heading(page, 'Build your dish')).toBeVisible();
+  await page.setViewportSize(size);
+  await page.getByRole('button', { name: 'Back', exact: true }).tap();
+  await expect(page.getByRole('button', { name: 'tom', exact: true })).toBeVisible();
+});

@@ -14,7 +14,7 @@ The page (`src/app/(tabs)/(kitchen)/just-cook.tsx`) keeps its title and its butt
 
 **Step 1 holds only what the person says is at home.** What is chosen in step 2 belongs to the dish and is not shown in step 1 (`Session.home` says what was). Things from step 1 show as chosen in step 2; taken out there, they are out of step 1 too, and put straight back they are in it again.
 
-**Back and Next** are in the same place in every step: from 640px in the row of the step's heading, at the sheet's right edge, part of the page (`AnswerDock steps="inHeading"`), on a phone, or with the system's text much larger, over the tabs (`steps="overTabs"`). Next is greyed out while there is nothing to go on with, never hidden. ⌘/Ctrl+Enter goes on (`useSubmitKey`); the button names the keys from 900px. Pressing the tab while it shows goes to step 1; Android's back goes one step back first.
+**Back and Next** are in the same place in every step: from 640px in the row of the step's heading, at the sheet's right edge, part of the page (`AnswerDock steps="inHeading"`), on a phone, or with the system's text much larger, over the tabs (`steps="overTabs"`), and on the on-screen keyboard while one types, with the field and the names under it kept above them. Next is greyed out while there is nothing to go on with, never hidden. ⌘/Ctrl+Enter goes on (`useSubmitKey`); the button names the keys from 900px. Pressing the tab while it shows goes to step 1; Android's back goes one step back first.
 
 ## The table
 

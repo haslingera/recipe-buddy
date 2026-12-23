@@ -1,12 +1,13 @@
 import { Redirect, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DishStep } from '@/components/justCook/DishStep';
 import { FlavourStep } from '@/components/justCook/FlavourStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
 import { StepHead } from '@/components/justCook/StepHead';
 import { AnswerDock, Appear, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
@@ -18,7 +19,7 @@ import { justCookShown } from '@/lib/justCook/ready';
 import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
-import { controlHeight, floating, motion } from '@/theme';
+import { colors, controlHeight, floating, motion } from '@/theme';
 
 /** What a line names. An amount says nothing here: it is about what there is. */
 const nameIn = (line: string) => parseIngredientLine(line).name.trim();
@@ -122,53 +123,56 @@ function JustCook() {
 
   return (
     <>
-      <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
-        <ToTop step={step} />
-        <View>
-          <StepHead step={step} also={also} buttons={buttons} />
-          <Appear key={step} distance={0} duration={motion.snap}>
-            {step === 'home' ? (
-              <HomeStep
-                bought={bought}
-                things={home}
-                history={history}
-                preferences={preferences}
-                text={text}
-                onChangeText={setText}
-                onAdd={(written) => {
-                  setText('');
-                  change(withWritten(written));
-                }}
-                onToggle={(thing) => change(toggledAtHome(session, thing))}
-                wide={wide}
-                typing={knobs.state === 'typing'}
-              />
-            ) : step === 'dish' ? (
-              <DishStep
-                things={things}
-                preferences={preferences}
-                wide={wide}
-                closed={knobs.state === 'closed'}
-                onToggle={(thing) => change(toggledInDish(session, thing))}
-              />
-            ) : (
-              <FlavourStep
-                things={things}
-                chosen={chosen}
-                preferences={preferences}
-                missing={sample?.missing ?? missing}
-                wide={wide}
-                onChoose={(key) => change({ flavour: key })}
-                onToggleJar={(id) =>
-                  sample ? setSample({ ...sample, missing: sample.missing.includes(id) ? sample.missing.filter((each) => each !== id) : [...sample.missing, id] }) : toggleJar(id)
-                }
-              />
-            )}
-            {/* What is docked over the tabs keeps its room at the end */}
-            {docked ? <View style={{ height: controlHeight + floating.gap }} /> : null}
-          </Appear>
-        </View>
-      </Screen>
+      {/* On iOS and Android the page ends at the keyboard; a browser sees to that itself */}
+      <KeyboardAvoidingView style={styles.page} behavior="padding">
+        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
+          <ToTop step={step} />
+          <View>
+            <StepHead step={step} also={also} buttons={buttons} />
+            <Appear key={step} distance={0} duration={motion.snap}>
+              {step === 'home' ? (
+                <HomeStep
+                  bought={bought}
+                  things={home}
+                  history={history}
+                  preferences={preferences}
+                  text={text}
+                  onChangeText={setText}
+                  onAdd={(written) => {
+                    setText('');
+                    change(withWritten(written));
+                  }}
+                  onToggle={(thing) => change(toggledAtHome(session, thing))}
+                  wide={wide}
+                  typing={knobs.state === 'typing'}
+                />
+              ) : step === 'dish' ? (
+                <DishStep
+                  things={things}
+                  preferences={preferences}
+                  wide={wide}
+                  closed={knobs.state === 'closed'}
+                  onToggle={(thing) => change(toggledInDish(session, thing))}
+                />
+              ) : (
+                <FlavourStep
+                  things={things}
+                  chosen={chosen}
+                  preferences={preferences}
+                  missing={sample?.missing ?? missing}
+                  wide={wide}
+                  onChoose={(key) => change({ flavour: key })}
+                  onToggleJar={(id) =>
+                    sample ? setSample({ ...sample, missing: sample.missing.includes(id) ? sample.missing.filter((each) => each !== id) : [...sample.missing, id] }) : toggleJar(id)
+                  }
+                />
+              )}
+              {/* What is docked over the tabs keeps its room at the end */}
+              {docked ? <View style={{ height: controlHeight + floating.gap }} /> : null}
+            </Appear>
+          </View>
+        </Screen>
+      </KeyboardAvoidingView>
       {docked ? <AnswerDock steps="overTabs" no={previous} yes={next} /> : null}
     </>
   );
@@ -185,3 +189,7 @@ function ToTop({ step }: { step: Step }) {
   }, [step, page]);
   return null;
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
+});
