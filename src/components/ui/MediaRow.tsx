@@ -138,16 +138,20 @@ export function MediaRow({
         {inner}
       </Pressable>
       {/* The control and the mark share one place at the end, so a row looks the same while selecting; then the mark is
-          part of the row to press (its own press, hidden from a screen reader, for which the row is the checkbox) */}
+          part of the row to press (its own press, hidden from a screen reader, for which the row is the checkbox).
+          Otherwise it only holds the control: it takes no presses itself and is neither hidden nor `disabled`, which a
+          screen reader would take to be true of the control in it too */}
       <Pressable
         {...instantPress}
         accessible={false}
-        importantForAccessibility="no-hide-descendants"
+        importantForAccessibility={selecting ? 'no-hide-descendants' : 'auto'}
         aria-hidden={selecting ? true : undefined}
         tabIndex={-1}
-        disabled={!selecting || !onPress}
-        onPress={selecting && onPress ? withSelectTick(onPress) : undefined}
-        onPressIn={selecting ? () => setPressed(true) : undefined}
+        disabled={selecting && !onPress}
+        pointerEvents={selecting ? 'auto' : 'box-none'}
+        // Not while the row's menu still fades out: a tap on the menu's backdrop arrives here too, as the menu is in it
+        onPress={selecting && onPress && !menuOpen ? withSelectTick(onPress) : undefined}
+        onPressIn={selecting && !menuOpen ? () => setPressed(true) : undefined}
         onPressOut={selecting ? () => setPressed(false) : undefined}
         style={styles.end}
       >

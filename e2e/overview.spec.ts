@@ -324,11 +324,41 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
           look();
         }),
     );
-    // With the mouse itself, as `click()` waits for the row's end around the button, which says it is disabled
-    const place = (await button.boundingBox())!;
-    await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+    await button.click();
     await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
     if (reducedMotion === 'reduce') expect(await smallest).toBe(1);
     else expect(await smallest).toBeLessThan(0.8);
   });
 }
+
+test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while selecting its place ticks the row', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await writeRecipe(page, { title: 'Lemon pasta', ingredients: ['1 lemon'], steps: ['Cook the pasta.'] });
+  await page.goto('/');
+  const more = page.getByRole('button', { name: `Actions for “${curry.title}”` });
+  // Enabled counts what is around it as well (aria-disabled), as a screen reader does
+  await expect(more).toBeEnabled();
+  const other = page.getByRole('button', { name: 'Actions for “Lemon pasta”' });
+  await other.hover();
+  const place = (await other.boundingBox())!;
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Select multiple' }).click();
+
+  // The rows are checkboxes now, and their ⋯ are gone for a screen reader
+  await expect(other).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: curry.title })).toBeChecked();
+  const row = page.getByRole('checkbox', { name: 'Lemon pasta' });
+  await expect(row).not.toBeChecked();
+  // The menu fades out first, and a tap until then does nothing
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await page.waitForTimeout(100);
+  for (const ticked of [true, false]) {
+    await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
+    await expect(row).toBeChecked({ checked: ticked });
+  }
+
+  await page.getByRole('button', { name: 'Cancel' }).first().click();
+  await expect(more).toBeEnabled();
+  expect(errors).toEqual([]);
+});
