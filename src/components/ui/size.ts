@@ -2,6 +2,9 @@ import { controlHeight } from '@/theme';
 
 export type ControlSize = 'default' | 'small';
 
+/** The outline of a secondary button, and of an icon button beside one. */
+export const outlineWidth = 1.5;
+
 /**
  * What a size means in pixels. Default is the shared control height. Small is 36px, for dense lists. A control looks
  * the same on every device; a small one gets a larger touch area (`hitSlop`) instead of a larger look, so a finger

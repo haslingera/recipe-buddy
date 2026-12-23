@@ -10,7 +10,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, smallCheckRow, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, smallCheckRow, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
@@ -388,6 +388,29 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       )}
     </>
   );
+  const sharing = {
+    // A touch device hands the list to the share sheet; a computer copies it
+    icon: hasTouch ? ShareIcon : CopyIcon,
+    label: hasTouch ? t('detail.share') : t('detail.copy'),
+    confirmed: copied,
+    onPress: async () => {
+      const outcome = await shareText({
+        sheet: hasTouch,
+        title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
+        text: ingredientListText(cookedWith, language, factor, unitSystem),
+      });
+      if (outcome === 'copied') {
+        setCopied(true);
+        setToastText({
+          title:
+            cookedWith.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: cookedWith.length }),
+          text: t('detail.copiedHint'),
+        });
+        setToast(true);
+        setCopies((count) => count + 1);
+      }
+    },
+  };
   const ingredients = (
     <View>
       {list}
@@ -412,42 +435,22 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         {/* To any app: a shopping list, a note, a message. For the servings shown; nothing to share once all were left out */}
         {cookedWith.length ? (
         <View style={[styles.share, canAsk && styles.shareAfterAsk]}>
-          <Button
-            variant="secondary"
-            size="small"
-            fit
-            // A touch device hands the list to the share sheet; a computer copies it
-            icon={hasTouch ? ShareIcon : CopyIcon}
-            confirmed={copied}
-            label={hasTouch ? t('detail.share') : t('detail.copy')}
-            onPress={async () => {
-              const outcome = await shareText({
-                sheet: hasTouch,
-                title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
-                text: ingredientListText(cookedWith, language, factor, unitSystem),
-              });
-              if (outcome === 'copied') {
-                setCopied(true);
-                setToastText({
-                  title:
-                    cookedWith.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: cookedWith.length }),
-                  text: t('detail.copiedHint'),
-                });
-                setToast(true);
-                setCopies((count) => count + 1);
-              }
-            }}
-          />
           {groceries ? (
-            <Button
-              variant="secondary"
-              size="small"
-              fit
-              icon={BasketIcon}
-              label={t('detail.addToGroceries')}
-              onPress={() => setShopping(true)}
-            />
-          ) : null}
+            <>
+              <Button
+                variant="secondary"
+                size="small"
+                fit
+                icon={BasketIcon}
+                label={t('detail.addToGroceries')}
+                onPress={() => setShopping(true)}
+              />
+              <IconButton framed size="small" {...sharing} />
+            </>
+          ) : (
+            // On its own it says what it does
+            <Button variant="secondary" size="small" fit {...sharing} />
+          )}
         </View>
         ) : null}
         </View>

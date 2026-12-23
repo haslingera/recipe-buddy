@@ -1987,8 +1987,12 @@ const ignorePage = () => {};
 function ConfirmedButton() {
   const { t } = useLanguage();
   const [confirmed, setConfirmed] = useState(false);
+  const confirm = () => {
+    setConfirmed(true);
+    setTimeout(() => setConfirmed(false), 2000);
+  };
   return (
-    <Specimen name="Button confirmed (press it: the icon turns into a check for two seconds)">
+    <Specimen name="Button confirmed · IconButton framed confirmed (press one: the icon turns into a check for two seconds)">
       <Button
         variant="secondary"
         size="small"
@@ -1996,11 +2000,9 @@ function ConfirmedButton() {
         icon={CopyIcon}
         confirmed={confirmed}
         label={t('detail.copy')}
-        onPress={() => {
-          setConfirmed(true);
-          setTimeout(() => setConfirmed(false), 2000);
-        }}
+        onPress={confirm}
       />
+      <IconButton framed size="small" icon={CopyIcon} confirmed={confirmed} label={t('detail.copy')} onPress={confirm} />
     </Specimen>
   );
 }
@@ -2087,11 +2089,12 @@ function IconButtonPlayground() {
   const [size, setSize] = useState<ControlSize | 'row'>('default');
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
+  const [framed, setFramed] = useState(false);
   const [held, setHeld] = useState(false);
   const [on, setOn] = useState(false);
   const [inField, setInField] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', held && 'held', on && 'on', inField && 'inField']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', framed && 'framed', held && 'held', on && 'on', inField && 'inField']
     .filter(Boolean)
     .join(' ');
 
@@ -2101,7 +2104,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} held={held} on={on} inField={inField} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} framed={framed} held={held} on={on} inField={inField} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -2117,6 +2120,7 @@ function IconButtonPlayground() {
         <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
         <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
         <Toggle label={t('catalog.held')} value={held} onChange={setHeld} />
+        <Toggle label="framed" value={framed} onChange={setFramed} />
         <Toggle label="on" value={on} onChange={setOn} />
         <Toggle label="inField" value={inField} onChange={setInField} />
       </Card>
