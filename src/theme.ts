@@ -241,18 +241,28 @@ export const backLine = {
 
 /**
  * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
- * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md). At rest it starts right under where the bar
- * ends, with the page's side room (`pageSide`) under it: where a page deeper than a tab has its title under its back-to
- * line, so the title and the sheet stay where they are going from one to the other.
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md). At rest it is where a page deeper than a tab
+ * has its title under its back-to line (`titlePlace`), so the title and the sheet stay where they are going from one to
+ * the other.
  */
 export const shrinkingTitle = {
-  /** The bar it shrinks into, under the status bar, and the title's room above at rest: on a phone… */
+  /** The bar it shrinks into, under the status bar: on a phone… */
   bar: 52,
   /** …and from 640px. */
   wideBar: 64,
   /** Its size in that bar, the same as every other page's bar title. */
   smallTitle: 20,
 };
+
+/**
+ * Where a page's large title is at rest, on a tab and under a back-to line alike: its line box starts `top` under the
+ * status bar and has `under` between it and the sheet's edge. Seen from the letters, the room above the back-to line
+ * and the room under the title are equal (21 on a phone, 27 from 640px), and the two are a little closer together
+ * (20, 24). `underHint` is the same room under a description, whose letters are smaller.
+ */
+export function titlePlace(width: number) {
+  return width < compactBelow ? { top: 44, under: 12, underHint: 15 } : { top: 54, under: 18, underHint: 21 };
+}
 
 export const radius = {
   small: 12,

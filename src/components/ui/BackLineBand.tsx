@@ -54,8 +54,8 @@ export function BackLineBand({
   joinedMenu?: ReactNode;
   width: number;
   /**
-   * The bar covers nothing until the page has scrolled this far, when its title has faded: a button on the title's
-   * line, taller than it, reaches a little into the bar at rest. 0 covers from the start (a photo under the line).
+   * The bar covers nothing until the page has scrolled this far, when its title has faded: at rest the title, and
+   * a button on its line, reach a little into the bar. 0 covers from the start (a photo under the line).
    */
   clearUntil: number;
   scrollY: Animated.Value;

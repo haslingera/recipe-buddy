@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, contentEdge, controlHeight, pageSide, shrinkingTitle, spacing, textStyles } from '@/theme';
+import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles, titlePlace } from '@/theme';
 
 import { useAlongScroll } from './alongScroll';
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
@@ -25,8 +25,8 @@ export type ShrinkingTitleProps = {
 };
 
 /**
- * Where the shrinking title is. At rest the large title starts right under the bar's height, with the page's side room
- * under it (`band` in all), as a title under a back-to line; scrolling by `fold` takes the band down to the bar, the
+ * Where the shrinking title is. At rest the large title is where a title under a back-to line is (`titlePlace`; `band` in
+ * all); scrolling by `fold` takes the band down to the bar, the
  * title rising by `rise` as it shrinks, so it ends centred in the bar.
  */
 export function useShrinkingTitleSize() {
@@ -34,10 +34,11 @@ export function useShrinkingTitleSize() {
   const compact = useCompact();
   const width = useWindowWidth();
   const bar = compact ? shrinkingTitle.bar : shrinkingTitle.wideBar;
-  const band = bar + textStyles.title.lineHeight + pageSide(width);
+  const place = titlePlace(width);
+  const band = place.top + textStyles.title.lineHeight + place.under;
   // The title's middle, from where it is at rest to the middle of the bar
-  const rise = (bar + textStyles.title.lineHeight) / 2;
-  return { safe, bar, band, fold: band - bar, rise, top: safe + band };
+  const rise = place.top + (textStyles.title.lineHeight - bar) / 2;
+  return { safe, titleTop: place.top, band, fold: band - bar, rise, top: safe + band };
 }
 
 /**
@@ -93,7 +94,7 @@ export function ShrinkingTitle({
   timeline,
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
-  const { safe, bar, band, fold, rise } = useShrinkingTitleSize();
+  const { safe, titleTop, band, fold, rise } = useShrinkingTitleSize();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
@@ -128,7 +129,7 @@ export function ShrinkingTitle({
         ref={rowRef}
         style={[
           styles.row,
-          { top: safe + bar + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
+          { top: safe + titleTop + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
           !css && { transform: [{ translateY: along(-rise) }] },
         ]}
         pointerEvents="box-none"

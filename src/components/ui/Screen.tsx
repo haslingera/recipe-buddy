@@ -13,7 +13,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
+import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles, titlePlace } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
@@ -84,7 +84,7 @@ type Props = ScrollViewProps & {
    * A page deeper than a tab: the back-to line at its top instead of a navigation bar (`BackLineBand`), the page's
    * large title (`LargeTitle`, in `above`) on the frame under it, and once the title has scrolled under the line, its
    * name in the line. The route hides the navigation bar. `steps` is the way back (`usePageTrail`); `photoFirst` when
-   * the page starts with a photo rather than its title (a recipe with one).
+   * the page starts with a photo or a card rather than its title (a recipe with a photo, one someone sent).
    */
   header?: {
     steps: BackStep[];
@@ -119,8 +119,12 @@ export function Screen({
   const layout = useFloatingLayout();
   const line = useBackLineSize();
   const headed = Boolean(header) && !shrinkingTitle;
-  // The page's title has gone under the back-to line once its letters meet the line's bar
-  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0, meetsBar: headed });
+  // A page that starts with its title has it closer to the back-to line than the line's bar is tall (`titlePlace`), so
+  // the bar is clear at rest, and the title fades out over the first of the scroll. A photo starts right under the bar
+  const titleFirst = headed && Boolean(above) && !header?.photoFirst;
+  const raise = titleFirst ? line.bar - titlePlace(width).top : 0;
+  // The page's title has gone under the back-to line once its letters meet the line's bar, less that
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar - raise : 0, meetsBar: headed });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
   // The page's top follows its scroll (a shrinking title, a large title fading under the back-to line)
@@ -158,7 +162,7 @@ export function Screen({
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
   // Under the back-to line the large title fades out as it reaches the line's bar (`LargeTitle`)
-  const fade = useMemo(() => ({ scrollY, timeline, bar: line.safe + line.bar }), [scrollY, timeline, line.safe, line.bar]);
+  const fade = useMemo(() => ({ scrollY, timeline, bar: line.safe + line.bar - raise }), [scrollY, timeline, line.safe, line.bar, raise]);
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
@@ -279,7 +283,7 @@ export function Screen({
             {introduced ? (
               // On the frame, in the content's column; the sheet's edge `aboveGap` under it
               <View
-                style={[styles.columnBox, sides, styles.intro, { paddingTop: topPadding, marginBottom: aboveGap }]}
+                style={[styles.columnBox, sides, styles.intro, { paddingTop: topPadding, marginTop: -raise, marginBottom: aboveGap }]}
                 onLayout={(event) => {
                   introHeight.current = event.nativeEvent.layout.height;
                 }}
@@ -312,7 +316,7 @@ export function Screen({
               // it is centred on the title's first line rather than starting with it
               style={[
                 styles.topLayer,
-                headed && { top: line.safe + line.bar + topPadding - pageTopPadding(width) - (controlHeight - textStyles.title.lineHeight) / 2 },
+                headed && { top: line.safe + line.bar - raise + topPadding - pageTopPadding(width) - (controlHeight - textStyles.title.lineHeight) / 2 },
               ]}
             >
               <View pointerEvents="box-none" style={[styles.columnBox, sides]}>
@@ -355,7 +359,7 @@ export function Screen({
               joinedMenu={header.joinedMenu}
               width={column}
               // With its title first, the bar covers only once that has faded
-              clearUntil={introduced && !header.photoFirst ? backLine.titleInk : 0}
+              clearUntil={titleFirst ? backLine.titleInk : 0}
               scrollY={scrollY}
               timeline={timeline}
             />

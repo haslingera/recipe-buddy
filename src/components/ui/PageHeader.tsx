@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { controlHeight, spacing, textStyles, titleGap } from '@/theme';
+import { controlHeight, pageSide, spacing, textStyles, titleGap, titlePlace } from '@/theme';
 
 import { FadeUnderLine, LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { Text } from './Text';
@@ -44,8 +44,11 @@ export function PageHeader({ title, titleMenu, forceShow, trailing, action, intr
     </Text>
   ) : null;
   if (introduced) {
+    // The page leaves its side room above the sheet's edge; under a title it is `titlePlace`'s
+    const place = titlePlace(width);
+    const under = (description ? place.underHint : place.under) - pageSide(width);
     return (
-      <View>
+      <View style={{ marginBottom: under }}>
         <View style={[styles.header, styles.introduced]}>
           <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
           {/* Fades out with the title under the back-to line, so the bar never cuts it */}
