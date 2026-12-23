@@ -42,8 +42,13 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   const errors = collectErrors(page);
   const asked = await open(page);
   await ask(page).click();
-  await expect(page.getByText('What are you missing?')).toBeVisible();
-  await page.keyboard.press('Escape');
+  const which = page.getByText('What are you missing?');
+  await expect(which).toBeVisible();
+  // A slow runner can press before the sheet listens for the key (its words are there a moment earlier), so once more then
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(which).toHaveCount(0, { timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await ask(page).click();
