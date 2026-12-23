@@ -94,6 +94,7 @@ export function useCollapsingTitle({
   const content = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const covered = useRef(0);
+  const held = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The pages behind (other tabs, the stack) stay mounted: only the one in front moves the tabs
   const inFront = useRef(false);
   useFocusEffect(
@@ -126,6 +127,15 @@ export function useCollapsingTitle({
     coveredBottom: () => covered.current,
     coverBottom: (height) => {
       covered.current = height;
+    },
+    holdStill: (ms) => {
+      if (Platform.OS !== 'web') return;
+      const view = scroll.current as unknown as (HTMLElement & { getNativeScrollRef?: () => HTMLElement | null }) | null;
+      const node = view?.getNativeScrollRef?.() ?? view;
+      if (!node?.style) return;
+      node.style.setProperty('overflow-anchor', 'none');
+      clearTimeout(held.current);
+      held.current = setTimeout(() => node.style.removeProperty('overflow-anchor'), ms);
     },
   });
   const [watched, setWatched] = useState<Watched | null>(null);

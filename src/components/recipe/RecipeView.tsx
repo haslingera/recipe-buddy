@@ -10,6 +10,7 @@ import { StepRow } from './StepRow';
 import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
+import { usePageScroll } from '@/components/ui/scrollContext';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useOnKnob } from '@/lib/knobs';
@@ -218,6 +219,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'nutritionBlock',
+                  roomAtOnce: true,
                   node: (
                     <View style={styles.nutritionBlock}>
                       <Divider />
@@ -304,6 +306,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'share',
+                  // Back as the steps beside it get smaller again: the page keeps its place (as `edit` and `nutritionBlock` below)
+                  roomAtOnce: true,
                   node: (
         // To any app: a shopping list, a note, a message. For the servings shown
         <View style={styles.share}>
@@ -417,6 +421,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'edit',
+                  roomAtOnce: true,
                   node: (
         <View style={styles.notesEdit}>
           <Button
@@ -669,6 +674,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
  */
 function CookingSwitch({ cooking, onChange }: { cooking: boolean; onChange: (cooking: boolean) => void }) {
   const { t } = useLanguage();
+  const page = usePageScroll();
   // What was just pressed, until the page has it
   const [pressed, setPressed] = useState<boolean | null>(null);
   const latest = useRef(onChange);
@@ -681,6 +687,8 @@ function CookingSwitch({ cooking, onChange }: { cooking: boolean; onChange: (coo
     let after: ReturnType<typeof setTimeout> | undefined;
     const frame = requestAnimationFrame(() => {
       after = setTimeout(() => {
+        // The switch stays under the finger, whatever comes and goes around it
+        page?.holdStill(2 * motion.base);
         latest.current(pressed);
         setPressed(null);
       }, 0);
@@ -689,7 +697,7 @@ function CookingSwitch({ cooking, onChange }: { cooking: boolean; onChange: (coo
       cancelAnimationFrame(frame);
       clearTimeout(after);
     };
-  }, [pressed]);
+  }, [pressed, page]);
   return <Toggle size="small" icon={ChefHatFaceIcon} label={t('cook.mode')} value={pressed ?? cooking} onChange={setPressed} />;
 }
 

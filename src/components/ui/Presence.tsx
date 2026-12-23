@@ -48,6 +48,12 @@ export type PresenceItem = {
   leavingBox?: StyleProp<ViewStyle>;
   /** The room starts this many pixels open, taking over from something that went at the same moment. */
   openFrom?: number;
+  /**
+   * Arriving, its whole room is there at once and it only fades in: for what comes back just as the page
+   * gets shorter elsewhere (cooking mode turned off). A room opening slowly would leave the page too short for where it is scrolled, so it
+   * would jump up and glide back. It goes like any other.
+   */
+  roomAtOnce?: boolean;
 };
 
 type Leaving = PresenceItem & {
@@ -174,8 +180,10 @@ type ItemProps = { item: PresenceItem; enters: boolean; leaving: boolean; time: 
 function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
   const reduce = useInstant(moves);
   const start = enters ? 0 : 1;
+  // Fixed when it arrives
+  const [roomAtOnce] = useState(() => enters && Boolean(item.roomAtOnce));
   // How far the room is open, and how solid the content is
-  const [room] = useState(() => new Animated.Value(start));
+  const [room] = useState(() => new Animated.Value(roomAtOnce ? 1 : start));
   const [solid] = useState(() => new Animated.Value(start));
   const [height, setHeight] = useState(0);
   const [entered, setEntered] = useState(!enters);
@@ -187,7 +195,8 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
   // Known to the items leaving in the same update before their effects run (layout effects run first)
   const [token] = useState(() => ({}));
   useLayoutEffect(() => {
-    if (!enters || reduce || entered || leaving) return;
+    // One with its room at once has nothing to measure first
+    if (!enters || roomAtOnce || reduce || entered || leaving) return;
     unmeasured.add(token);
     // Never holds the others up for long: one that isn't measured in time lets them go
     const late = setTimeout(() => arrivalStarted(token), 2 * roomTime);
@@ -195,7 +204,7 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
       clearTimeout(late);
       arrivalStarted(token);
     };
-  }, [enters, reduce, entered, leaving, token]);
+  }, [enters, roomAtOnce, reduce, entered, leaving, token]);
 
   // What waits for the room to be open (a field to focus), run once it is
   const open = entered || reduce;
@@ -229,7 +238,7 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
       solid.setValue(1);
       return;
     }
-    if (!measured) {
+    if (!measured && !roomAtOnce) {
       // Never stays closed: an item whose height isn't known in time just shows (on Android a new row once never
       // opened, which left Add ingredient doing nothing)
       const late = setTimeout(() => setEntered(true), 2 * roomTime);
@@ -237,15 +246,17 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
     }
     const timing = (value: Animated.Value, duration: number, delay: number, easing: (t: number) => number) =>
       Animated.timing(value, { toValue: 1, duration, delay, easing, useNativeDriver: false });
+    // Also after coming back while it was on its way out
+    if (roomAtOnce) room.setValue(1);
     const arrive = Animated.parallel([
-      timing(room, time, 0, roomCurve),
+      ...(roomAtOnce ? [] : [timing(room, time, 0, roomCurve)]),
       // The content waits until there is somewhere to go
       timing(solid, Math.min(fadeTime, time), 40 * (time / roomTime), Easing.out(Easing.quad)),
     ]);
     arrive.start(({ finished }) => finished && setEntered(true));
     arrivalStarted(token);
     return () => arrive.stop();
-  }, [leaving, entered, reduce, measured, room, solid, time, token]);
+  }, [leaving, entered, reduce, measured, room, solid, time, token, roomAtOnce]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -268,6 +279,7 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
 
   // At rest it is a plain box without a fixed height or a transform, so the content can grow and text stays crisp
   const moving = (!entered && !reduce) || leaving;
+  const roomMoves = moving && (leaving || !roomAtOnce);
 
   return (
     <Animated.View
@@ -282,8 +294,8 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
       // (`useArrival`), so the clip never cuts off a focus ring
       style={[
         item.raised ? styles.raised : null,
-        moving ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
-        moving ? clip : null,
+        roomMoves ? { height: room.interpolate({ inputRange: [0, 1], outputRange: [leaving ? 0 : openFrom, height] }) } : null,
+        roomMoves ? clip : null,
       ]}
     >
       <Animated.View
