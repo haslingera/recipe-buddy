@@ -26,7 +26,7 @@ type TagRecipes = {
 
 /**
  * The recipes whose tags are managed: those of the set the overview shows (with two sets, the one chosen; signed out,
- * every recipe), the same set the overview's tag chips come from. `shown` false counts the tags as stored, without
+ * every recipe), the same set the tags in the overview's filters come from. `shown` false counts the tags as stored, without
  * asking for translations (the Settings row only says how many there are); `'kept'` shows the translations already
  * there without asking for more (a page that asks for its own, the overview and a recipe page, so they aren't asked
  * twice). `of` takes the set of that recipe instead (a recipe page, whose recipe may be in another set than the one the

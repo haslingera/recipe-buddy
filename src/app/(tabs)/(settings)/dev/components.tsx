@@ -6,6 +6,8 @@ import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
 import { LinkImportField } from '@/components/recipe/LinkImportField';
 import { StepField } from '@/components/recipe/StepField';
+import { FilterSentence } from '@/components/recipe/FilterSentence';
+import { RecipeFilterRows } from '@/components/recipe/RecipeFilterRows';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { ScaleAmountsLine } from '@/components/recipe/ScaleAmountsLine';
 import { StepIngredientsLine } from '@/components/recipe/StepIngredientsLine';
@@ -127,6 +129,7 @@ import { pastesWithSystemButton } from '@/lib/copiedPicture';
 import { atlasPage } from '@/lib/atlas/webPages';
 import { confirmDestructive } from '@/lib/confirm';
 import { showDevTools } from '@/lib/devTools';
+import { noFilters, type RecipeFilters } from '@/lib/recipeFilters';
 import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
@@ -536,6 +539,16 @@ function Catalog() {
         </Specimen>
         <Specimen name="ChoiceChips selectedKeys (several to choose, e.g. tag filters)">
           <TagFiltersCatalog />
+        </Specimen>
+        <Specimen name="ChoiceChips selectedKeys quiet (several sets on one white surface, as in the recipe filters)">
+          <TagFiltersCatalog quiet />
+        </Specimen>
+        <Specimen name="FilterSentence (the overview's filters: nothing chosen, then what is)">
+          <RecipeFiltersCatalog />
+          <RecipeFiltersCatalog chosen={{ stars: 4, minutes: 60, tags: sampleTags.slice(0, 3), ingredients: [] }} />
+        </Specimen>
+        <Specimen name="RecipeFilterRows (in the RecipeFiltersSheet)">
+          <RecipeFiltersCatalog rows />
         </Specimen>
         <Specimen name="ChoiceChips selectedKeys scroll (one row that scrolls sideways, on a phone)">
           <TagFiltersCatalog scroll />
@@ -1215,11 +1228,24 @@ const controlSizes: ControlSize[] = ['default', 'small'];
 
 const sampleTags = ['quick', 'vegetarian', 'brunch', 'baking', 'pasta', 'soup', 'bread'];
 
-function TagFiltersCatalog({ scroll }: { scroll?: boolean }) {
+/** The overview's sentence and what it opens, working on made-up ingredients. */
+function RecipeFiltersCatalog({ rows, chosen = noFilters }: { rows?: boolean; chosen?: RecipeFilters }) {
+  const { t } = useLanguage();
+  const [filters, setFilters] = useState(chosen);
+  const ingredients = [t('catalog.sampleIngredient'), t('catalog.sampleLongIngredient')].map((name) => ({ key: name, name }));
+  return rows ? (
+    <RecipeFilterRows filters={filters} onChange={setFilters} tags={sampleTags} ingredients={ingredients} />
+  ) : (
+    <FilterSentence filters={filters} ingredientNames={[]} onPress={noop} />
+  );
+}
+
+function TagFiltersCatalog({ scroll, quiet }: { scroll?: boolean; quiet?: boolean }) {
   const [chosen, setChosen] = useState<string[]>(['vegetarian']);
   return (
     <ChoiceChips
       scroll={scroll}
+      quiet={quiet}
       options={sampleTags.map((tag) => ({ key: tag, label: tag }))}
       selectedKeys={chosen}
       onSelect={(tag) => setChosen((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag]))}
@@ -2319,7 +2345,6 @@ function ListWritingPlayground() {
   // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
   const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search'>('off');
   const [searchText, setSearchText] = useState('');
-  const [searchTags, setSearchTags] = useState<string[]>([]);
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
   const ghost = typed && name.toLowerCase().startsWith(typed.toLowerCase()) && name.length > typed.length ? name.slice(typed.length) : undefined;
@@ -2408,7 +2433,7 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it and filter chips over it while it is used; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
@@ -2426,11 +2451,6 @@ function ListWritingPlayground() {
             label={t('list.search')}
             clearLabel={t('list.clearSearch')}
             action={{ label: t('list.add'), onPress: noop }}
-            filters={{
-              options: ['baking', 'vegetarian', 'weeknight'].map((tag) => ({ key: tag, label: tag })),
-              selectedKeys: searchTags,
-              onSelect: (tag) => setSearchTags((current) => (current.includes(tag) ? current.filter((other) => other !== tag) : [...current, tag])),
-            }}
           />
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}
