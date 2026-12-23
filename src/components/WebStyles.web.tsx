@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
+import { breaths } from '@/components/ui/breaths';
 import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
 import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
@@ -221,6 +222,13 @@ textarea[data-list-line="true"]:hover {
 [data-tabs-away] [data-tabs-move="drop"] {
   transform: translateY(${overTabsDrop}px);
 }
+/* What breathes for as long as it is there (Breathing.web.tsx): opacity alone, played by the browser */
+${Object.entries(breaths)
+  .map(
+    ([name, { from, to, half }]) => `@keyframes breath-${name} { from { opacity: ${from}; } to { opacity: ${to}; } }
+[data-breath="${name}"] { animation: breath-${name} ${half}ms cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }`,
+  )
+  .join('\n')}
 /* A sheet coming in and going (Sheet.tsx), played by the browser in the same way. The fade is shorter than the move: the
    sheet is there while it still moves, and going it only fades at the end */
 [data-sheet-part] {

@@ -6,7 +6,8 @@
 //   npm run ui:perf -- --out <folder>                                  the baseline: every scenario, 3 runs each
 //   npm run ui:perf -- --scenarios tick,fold --against <folder>/results.json --out <folder2>
 //
-// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add, sheetNew, sheetPick
+// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add, sheetNew, sheetPick,
+//              cook, ingredient, timerUp
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
 // --profile    also save a CPU profile of each run (<scenario>-<run>.cpuprofile, opens in Chrome's DevTools)
@@ -79,10 +80,10 @@ const scenarios = {
     state: 'groceries.list',
     after: 900,
     prepare: async (page) => {
-      await page.getByRole('switch', { name: /ticked off/ }).scrollIntoViewIfNeeded({ timeout: 5000 });
+      await page.getByRole('button', { name: 'Recently ticked off' }).scrollIntoViewIfNeeded({ timeout: 5000 });
     },
     act: async (page) => {
-      const fold = page.getByRole('switch', { name: /ticked off/ });
+      const fold = page.getByRole('button', { name: 'Recently ticked off' });
       await fold.tap({ timeout: 5000 });
       await page.waitForTimeout(900);
       await fold.tap({ timeout: 5000 });
@@ -151,6 +152,34 @@ const scenarios = {
       await page.waitForTimeout(900);
       await closeSheet(page);
     },
+  },
+  cook: {
+    about: 'A long recipe: cooking mode switched on, then off again',
+    state: 'recipe.long',
+    after: 900,
+    act: async (page) => {
+      const cooking = page.getByRole('switch', { name: 'Cooking mode' }).first();
+      await cooking.tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await cooking.tap({ timeout: 5000 });
+    },
+  },
+  ingredient: {
+    about: 'A long recipe: ticking off three ingredients one after another',
+    state: 'recipe.long',
+    after: 900,
+    act: async (page) => {
+      for (let index = 0; index < 3; index += 1) {
+        await page.getByRole('checkbox', { checked: false }).first().tap({ timeout: 5000 });
+        await page.waitForTimeout(700);
+      }
+    },
+  },
+  timerUp: {
+    about: 'A recipe with a timer that is up, left alone for two seconds: what its pulse costs while nobody does anything',
+    state: 'recipe.timerUp',
+    after: 2000,
+    act: async () => {},
   },
 };
 

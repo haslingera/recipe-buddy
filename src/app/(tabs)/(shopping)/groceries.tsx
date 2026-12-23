@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents } from '@/components/ui/keyboard';
@@ -64,38 +64,15 @@ export default function GroceriesScreen() {
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
-  const [focused, setFocused] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => {
-        setFocused(false);
-        setKept(new Set());
-      };
-    }, []),
-  );
-  // Kept on while shopping: only while this page is the one in front
-  useStayAwake(focused);
-  // The tab bar, drawn outside the page, goes without motion here too
-  useRegisterFloatingStill(focused && stillLayout);
+  // Only when there are any, so leaving the list doesn't render it for nothing
+  useFocusEffect(useCallback(() => () => setKept((now) => (now.size ? new Set() : now)), []));
 
   const { items, rows: listed, add, tick, edit, remove, restore, removeStale } = useGroceries({ order: 'newestLast', keepInPlace: kept });
-  // Each time the list is opened, what was ticked off more than a week ago (or past the 30 most recent) goes by itself
-  const tidied = useRef(false);
-  useEffect(() => {
-    if (!focused) {
-      tidied.current = false;
-      return;
-    }
-    if (tidied.current || !items) return;
-    tidied.current = true;
-    removeStale(kept);
-  }, [focused, items, kept, removeStale]);
   // A row's key holds its name, so a changed line would come back as a different row: the old one fading out and a new
   // one in. A changed row keeps the key it had for the rest of the visit, so it stays the same row (unless the change
   // made it part of a row that was there already, which keeps its own)
   const [renamed, setRenamed] = useState<readonly { id: string; key: string; others: ReadonlySet<string> }[]>([]);
-  useFocusEffect(useCallback(() => () => setRenamed([]), []));
+  useFocusEffect(useCallback(() => () => setRenamed((now) => (now.length ? [] : now)), []));
   const rows = useMemo(() => {
     if (!listed || !renamed.length) return listed;
     // Never a key another row has now (one added later under the old name)
@@ -816,6 +793,7 @@ export default function GroceriesScreen() {
         // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
         shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}
       >
+        <WhileInFront items={items} kept={kept} removeStale={removeStale} />
         {/* With nothing on the list, the card is centred on the sheet (`EmptyState` takes the page's room); it goes as the
             first row arrives. One block of the page, without the page's gap between blocks, so nothing is left as the card
             goes */}
@@ -900,6 +878,32 @@ const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name
     </SwipeAway>
   );
 });
+
+type WhileInFrontProps = Pick<ReturnType<typeof useGroceries>, 'items' | 'removeStale'> & { kept: ReadonlySet<string> };
+
+/**
+ * What the list does only while its page is the one in front. It draws nothing, and is a component of its own so that
+ * coming to the list and leaving it doesn't render the page, just as the tabs change.
+ */
+function WhileInFront({ items, kept, removeStale }: WhileInFrontProps) {
+  const focused = useIsFocused();
+  // Kept on while shopping
+  useStayAwake(focused);
+  // The tab bar, drawn outside the page, goes without motion here too
+  useRegisterFloatingStill(focused && stillLayout);
+  // Each time the list is opened, what was ticked off more than a week ago (or past the 30 most recent) goes by itself
+  const tidied = useRef(false);
+  useEffect(() => {
+    if (!focused) {
+      tidied.current = false;
+      return;
+    }
+    if (tidied.current || !items) return;
+    tidied.current = true;
+    removeStale(kept);
+  }, [focused, items, kept, removeStale]);
+  return null;
+}
 
 /**
  * The docked line's room at the list's end: it changes (the chips over the line coming and going) like a row's room.

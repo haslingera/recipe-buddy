@@ -15,6 +15,12 @@ export type PageScroll = {
    */
   coveredBottom: () => number;
   coverBottom: (height: number) => void;
+  /**
+   * Has the page stay where it is scrolled for `ms`, while a control on it changes what is around it. Chrome scrolls a
+   * page by itself to keep a text it shows in place as something above that text comes or goes, which would move the
+   * control from under the pointer. Nothing to do on iOS and Android.
+   */
+  holdStill: (ms: number) => void;
 };
 
 export const PageScrollContext = createContext<PageScroll | null>(null);

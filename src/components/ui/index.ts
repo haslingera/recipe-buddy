@@ -1,7 +1,7 @@
 // The app's UI kit. Screens build on these instead of styling raw React Native views.
 // Every component is shown in all its variants in the catalog (src/app/dev/components.tsx).
 export { AddButton } from './AddButton';
-export { Appear, MotionUnseen, StillLayout, motionOverride, useLayoutReduceMotion, useReduceMotion } from './Appear';
+export { Appear, MotionUnseen, StillLayout, motionOverride, useLayoutReduceMotion, useReduceMotion, useReduceMotionNow } from './Appear';
 export { AnswerDock } from './AnswerDock';
 export { Avatar, AvatarStack, PeopleLine } from './Avatar';
 export { BackLine, type BackStep } from './BackLine';

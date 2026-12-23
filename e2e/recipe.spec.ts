@@ -261,3 +261,35 @@ test('a recipe goes into cookbooks from its menu: found by name, or started with
   await expect(boxes.last()).toHaveAccessibleName('Summer');
   expect(errors).toEqual([]);
 });
+
+test('turning cooking mode off at the end of the page leaves the page where it is', async ({ page }) => {
+  await writeRecipe(page, { ...curry, tags: ['weeknight'] });
+  const cooking = page.getByRole('switch', { name: 'Cooking mode' });
+  const edit = page.getByRole('button', { name: 'Add a note' });
+  // The switch in view with the page scrolled to its end, whatever the window's width
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await edit.scrollIntoViewIfNeeded();
+  await cooking.hover();
+  await page.mouse.wheel(0, 3000);
+  await page.waitForTimeout(400);
+  await cooking.click();
+  await expect(edit).toHaveCount(0);
+  // What goes with cooking mode has closed its room (a click on a page still moving scrolls it)
+  await page.waitForTimeout(600);
+
+  // Where the switch is on every frame from here until everything has come back
+  await cooking.evaluate((element) => {
+    const tops: number[] = [];
+    const follow = () => {
+      tops.push(Math.round(element.getBoundingClientRect().top));
+      if (tops.length < 40) requestAnimationFrame(follow);
+    };
+    follow();
+    (window as unknown as { tops: number[] }).tops = tops;
+  });
+  await cooking.click();
+  await expect(edit).toBeVisible();
+  const tops = () => page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+  await expect.poll(async () => (await tops()).length).toBe(40);
+  expect(Math.max(...(await tops())) - Math.min(...(await tops()))).toBeLessThanOrEqual(1);
+});

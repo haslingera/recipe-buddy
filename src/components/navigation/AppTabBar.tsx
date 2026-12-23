@@ -1,5 +1,5 @@
 import { router, useNavigationContainerRef, useRootNavigationState } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
 import { TabBar, TimerChips, useCompact, type Tab } from '@/components/ui';
@@ -18,7 +18,7 @@ import { useLanguage } from '@/i18n';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
-import { byStep, formatLeft, isDone, progress, remaining, useNow, useTimers, useTimersInView } from '@/lib/timers';
+import { byStep, formatLeft, isDone, progress, remaining, useTimerNow, useTimers, useTimersInView } from '@/lib/timers';
 import { hasFloatingAdd, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
 
@@ -80,8 +80,9 @@ export function AppTabBar() {
   useEffect(() => onTimerAlertOpened(({ recipeId, step }) => openRecipeAt(recipeId, step)), [openRecipeAt]);
   const timers = useTimers();
   const inView = useTimersInView();
-  const now = useNow(timers.some((timer) => timer.endsAt !== null));
-  const chips = visible ? byStep(timers.filter((timer) => !inView.has(timer.id))) : [];
+  const chips = useMemo(() => (visible ? byStep(timers.filter((timer) => !inView.has(timer.id))) : []), [visible, timers, inView]);
+  // Only for the timers shown here: one in view on its page doesn't render the bar with it
+  const now = useTimerNow(chips);
   useEffect(() => {
     setFloatingChips(chips.length > 0);
   }, [chips.length]);
@@ -90,9 +91,8 @@ export function AppTabBar() {
   const [shownTab, setShownTab] = useState<TabKey>('recipes');
   if (place.tab && place.tab !== shownTab) setShownTab(place.tab);
 
-  if (!top) return null;
-
-  const items: Tab[] = [
+  // The same while nothing in them changes, so the bar's tabs that stay as they are don't render as it does
+  const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
     {
@@ -103,9 +103,9 @@ export function AppTabBar() {
       badge: groceries || undefined,
     },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
-  ];
+  ], [t, groceries]);
 
-  const choose = (key: string) => {
+  const choose = useCallback((key: string) => {
     const now = placeOf(navigation.getRootState());
     // The tab already shown goes back to its start
     if (now.tab === key) {
@@ -113,7 +113,9 @@ export function AppTabBar() {
       return;
     }
     showTab(navigation, now, key as TabKey);
-  };
+  }, [navigation]);
+
+  if (!top) return null;
 
   return (
     <TabBar

@@ -2,9 +2,9 @@
 // (`localStorage`) by when they end, so they keep counting while the app is closed and are right when it opens again.
 // Each running one has an alert at its end (src/lib/timerAlerts.ts) for when the app isn't open; while it is, the
 // alarm (src/components/recipe/TimerAlarm.tsx) rings.
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
-import { addMinute, addRest, pause, resume, type CookingTimer } from './cookingTimer';
+import { addMinute, addRest, pause, remaining, resume, type CookingTimer } from './cookingTimer';
 import { cancelTimerAlert, scheduleTimerAlert } from './timerAlerts';
 
 export * from './cookingTimer';
@@ -88,13 +88,14 @@ export const timerActions = {
   stop: stopTimer,
 };
 
-// The time now, for what shows a running timer: one shared clock that ticks four times a second while anything
-// listens, and not at all otherwise
+// The clock of the running timers: one for the whole app, looking four times a second while anything listens, and not at
+// all otherwise. What shows a timer renders only when what it shows changes: a new second, or the timer being up
 let now = Date.now();
 const tickers = new Set<() => void>();
 let ticking: ReturnType<typeof setInterval> | undefined;
 
-function subscribeNow(listener: () => void) {
+/** Calls `listener` four times a second. For what has to look at the time without showing it; see `useTimerNow`. */
+export function subscribeNow(listener: () => void) {
   tickers.add(listener);
   if (!ticking) {
     now = Date.now();
@@ -114,9 +115,28 @@ function subscribeNow(listener: () => void) {
 
 const still = () => () => {};
 
-/** The time now (ms), moving while `active` (a running timer is shown); without, the last tick, which is enough for timers that are paused or up. */
-export function useNow(active: boolean): number {
-  return useSyncExternalStore(active ? subscribeNow : still, () => now, () => 0);
+/** The clock as these running timers show it: the same time until one of them shows another second. */
+function clockFor(running: readonly CookingTimer[]) {
+  let shown: string | null = null;
+  let at = 0;
+  return () => {
+    const seconds = running.map((timer) => Math.ceil(remaining(timer, now) / 1000)).join();
+    if (seconds !== shown) {
+      shown = seconds;
+      at = now;
+    }
+    return at;
+  };
+}
+
+/**
+ * The time (ms) to show these timers at. It moves on when one of them shows another second or is up, not in between: a
+ * timer that is up, or paused, renders nothing however long it stays. `timers` stays the same object between renders.
+ */
+export function useTimerNow(timers: CookingTimer | readonly CookingTimer[] | undefined): number {
+  const running = useMemo(() => (timers === undefined ? [] : 'id' in timers ? [timers] : timers).filter((timer) => timer.endsAt !== null), [timers]);
+  const read = useMemo(() => clockFor(running), [running]);
+  return useSyncExternalStore(running.length ? subscribeNow : still, read, () => 0);
 }
 
 // Which timers can be seen where they are (in their step, on the recipe page), so no chip stands for them too
