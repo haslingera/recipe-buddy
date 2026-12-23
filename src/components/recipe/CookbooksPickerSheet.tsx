@@ -36,7 +36,7 @@ const searchFrom = 6;
  */
 export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 1, made, initialQuery = '', onChange, onNew, onClose }: Props) {
   const { t } = useLanguage();
-  const [ticked, setTicked] = useState(selected);
+  const [ticked, setTicked] = useState(made && !selected.includes(made) ? [...selected, made] : selected);
   const [partly, setPartly] = useState(mixed);
   // What was ticked as the sheet opened: that sets the order, so ticking never moves a row
   const [opened] = useState({ ticked: selected, mixed });
