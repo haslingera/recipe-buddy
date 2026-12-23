@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { controlHeight, pagePadding, spacing } from '@/theme';
 
 import { Button } from './Button';
-import { Scrim } from './Scrim';
+import { DockBand } from './DockBand';
+import { DockFade } from './DockFade';
 import { useKeyboardShown } from './floating';
 import { usePageScroll, type PageScroll } from './scrollContext';
 import { Text } from './Text';
@@ -29,8 +30,8 @@ type Props = {
 
 /**
  * The one Save button of a form page, always in reach, like a page's add button: on a phone docked at the bottom of the
- * window, full width, floating over the page, with a translucent fade behind it (`Scrim`, from
- * the window's bottom edge to the button's top) so the page scrolls on behind it, and above the keyboard while it is up;
+ * window, full width, floating over the page, which fades out behind it over the button's own height and is solid below (`DockFade`;
+ * with an error over the button a solid band reaches up to the error, `DockBand`), and above the keyboard while it is up;
  * from 640px part of the page, on the title's line at the content's right edge, scrolling away with the title (the page
  * puts it in its `PageHeader`'s `action`; ⌘/Ctrl+Enter saves from anywhere), and once the title has gone under the
  * back-to line a small copy of it is at the line's end (`LineCopy` in the page's `Screen header` `joinedTrailing`). On a phone the page leaves room for it
@@ -50,7 +51,7 @@ export function PageSubmit({ label, onPress, busy, hint, error, placement = 'pag
     return (
       <View pointerEvents="box-none" style={inline ? styles.dockInline : styles.dock}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Scrim id="pageSubmitScrim" />
+          {error ? <DockBand /> : <DockFade />}
         </View>
         <View
           pointerEvents="box-none"
