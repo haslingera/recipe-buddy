@@ -28,7 +28,7 @@ Read `report.md` first (console errors, anything that sticks out of the window s
 What to look for, every time:
 - Alignment: do edges line up with the page title and with each other? Is the spacing the theme's (4, 8, 12, 16, 20, 24, 32)?
 - Type: the right `Text` variant, nothing clipped, no awkward wraps, no orphaned single words in buttons.
-- Color roles: eucalyptus (`accent`) only for what can be pressed, cherry (`danger`) only for errors and destructive actions, blueberry (`green`) only for selected or done, honey (`mustard`) only for what the app filled in and ratings.
+- Color roles: eucalyptus (`accent`) only for what can be pressed, cherry (`danger`) only for errors and destructive actions, blueberry (`green`) only for selected or done, plum (`filled`) only for what RecipeBuddy filled in or estimated itself, honey (`mustard`) only for ratings, the grocery count and the timer ring.
 - Every width: phone (tab bar at the bottom, the add button above it), 640–899 and from 900 (columns).
 - Both languages, long content, empty states.
 - Compared with the mock, if there is one (step 2).

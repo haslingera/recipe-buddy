@@ -56,7 +56,6 @@ import {
   FloatingAction,
   LineCopy,
   PageSubmit,
-  FilledMark,
   FormSection,
   Grid,
   GridCell,
@@ -119,7 +118,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -879,14 +878,13 @@ function Catalog() {
         <Specimen name="TagSheet (one tag on every recipe: a new name renames it, another tag's name merges them, with a note under the field; Delete takes it off) · MediaRow with TagIcon (a row of the Tags page)">
           <TagSheetCatalog />
         </Specimen>
-        <Specimen name="TextField marked mark · FilledMark · FormSection mark (filled in by RecipeBuddy, to check)">
+        <Specimen name="TextField marked mark · FormSection mark (filled in by RecipeBuddy, to check; plum in focus until it is changed)">
           <>
             <TextField label={t('form.description')} multiline marked mark={t('fill.filledIn')} defaultValue={t('catalog.sampleStep')} />
             <TextField label={t('form.cookTime')} numeric suffix="min" marked mark={t('fill.estimate')} defaultValue="25" />
             <FormSection title={t('form.ingredients')} mark={t('fill.servingsEstimate')}>
               <Divider />
             </FormSection>
-            <FilledMark label={t('fill.filledIn')} />
           </>
         </Specimen>
         <Specimen name="Skeleton lines label (text that is on its way, e.g. being translated)">
@@ -2659,7 +2657,8 @@ function FillNoticeCatalog() {
   const [on, setOn] = useState(true);
   return (
     <Notice
-      icon={StarsIcon}
+      icon={ChefHatFaceIcon}
+      filled
       title={on ? t('fill.titleMany', { count: 3 }) : t('fill.offTitle')}
       text={on ? `${t('fill.partDescription')}, ${t('fill.partCook')} ${t('fill.and')} ${t('fill.partIngredientOne')}. ${t('fill.markedBelow')}` : t('fill.offText', { count: 3 })}
     >
