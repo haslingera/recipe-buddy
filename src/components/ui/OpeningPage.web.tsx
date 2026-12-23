@@ -1,7 +1,10 @@
-import { colors, compactBelow, floating, radius, shrinkingTitle, textStyles } from '@/theme';
+import { colors, compactBelow, floating, radius, textStyles, titlePlace } from '@/theme';
 
 // Where the sheet starts on a tab's page, as `useShrinkingTitleSize` has it once the app runs
-const sheetTop = (pad: number) => `calc(${2 * pad + textStyles.title.lineHeight}px + env(safe-area-inset-top, 0px))`;
+const sheetTop = (windowWidth: number) => {
+  const { top, under } = titlePlace(windowWidth);
+  return `calc(${top + textStyles.title.lineHeight + under}px + env(safe-area-inset-top, 0px))`;
+};
 
 /** The mark in each tab's place, about its icon's size. */
 const mark = { width: 44, height: 32 };
@@ -10,11 +13,11 @@ const mark = { width: 44, height: 32 };
 // has to pick the measures itself
 const css = `
 .opening { position: absolute; inset: 0; overflow: hidden; background-color: ${colors.frame}; }
-.opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(shrinkingTitle.pad)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
+.opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(0)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
 .opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + env(safe-area-inset-bottom, 0px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: ${floating.tabGap}px; }
 .opening-tab { width: ${floating.tabWidth}px; display: flex; justify-content: center; }
 .opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.frame}; }
-@media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(shrinkingTitle.widePad)}; } }
+@media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(compactBelow)}; } }
 `;
 
 /**

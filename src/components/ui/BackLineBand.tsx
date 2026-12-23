@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { backLine, colors, contentEdge, shrinkingTitle } from '@/theme';
 
+import { useAlongScroll } from './alongScroll';
+import { Animated } from './animated';
 import { BackLine, type BackStep } from './BackLine';
 import { SheetCorners } from './SheetCorners';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -21,8 +23,6 @@ export function useBackLineSize() {
     safe,
     top,
     bar,
-    /** Under the bar at rest: the page's title. */
-    title: compact ? backLine.title : backLine.wideTitle,
   };
 }
 
@@ -42,6 +42,9 @@ export function BackLineBand({
   joinedTrailing,
   joinedMenu,
   width,
+  clearUntil,
+  scrollY,
+  timeline,
 }: {
   steps: BackStep[];
   current: string;
@@ -50,7 +53,18 @@ export function BackLineBand({
   joinedTrailing?: ReactNode;
   joinedMenu?: ReactNode;
   width: number;
+  /**
+   * The bar covers nothing until the page has scrolled this far, when its title has faded: at rest the title, and
+   * a button on its line, reach a little into the bar. 0 covers from the start (a photo under the line).
+   */
+  clearUntil: number;
+  scrollY: Animated.Value;
+  timeline: string | null;
 }) {
+  const fillRef = useRef<ComponentRef<typeof View>>(null);
+  useAlongScroll(fillRef, clearUntil ? timeline : null, 'line-fill', 'from { opacity: 0; } to { opacity: 1; }', clearUntil, clearUntil + 4);
+  // Along the browser's timeline it is clear from the start too: on a page too short to scroll the timeline never runs
+  const clear = timeline ? 0 : scrollY.interpolate({ inputRange: [clearUntil, clearUntil + 4], outputRange: [0, 1], extrapolate: 'clamp' });
   const { safe, top, bar } = useBackLineSize();
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
@@ -60,9 +74,9 @@ export function BackLineBand({
 
   return (
     <View style={[styles.top, { height: safe + bar }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
-      <View style={[styles.fill, { height: safe + bar }]}>
+      <Animated.View ref={fillRef} pointerEvents="none" style={[styles.fill, { height: safe + bar }, clearUntil > 0 && { opacity: clear }]}>
         <SheetCorners top={safe + bar} />
-      </View>
+      </Animated.View>
       <View pointerEvents="box-none" style={[styles.row, { top: safe + top, left: edge, right: edge }]}>
         <BackLine steps={steps} current={current} joined={joined} trailing={trailing} joinedTrailing={joinedTrailing} joinedMenu={joinedMenu} />
       </View>
