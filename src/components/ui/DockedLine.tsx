@@ -42,6 +42,8 @@ type Props = {
    * the line. It floats over the `bar` while it shows: nothing moves for it.
    */
   above?: ReactNode;
+  /** Whether `above` shows now: the gap between it and the line is then filled, so no sliver of a row shows in it. */
+  aboveShown?: boolean;
   /**
    * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like
    * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.chip`, the stronger shadow a
@@ -73,14 +75,14 @@ type Props = {
  * A page's add line docked at the bottom of the window, on every device: a `ListLine` on a paper of its own (surface,
  * pill, `shadow.floatingBar`), floating `floating.gap` above the tabs (the window less its sides on a phone,
  * `floating.lineWidth` from 640px, centered). While an on-screen keyboard is up it rides on it, the chips' row above the
- * line coming with it, on the same solid band; the tab bar steps aside. With a real keyboard nothing moves, and any
+ * line coming with it, on a solid band; the tab bar steps aside. With a real keyboard nothing moves, and any
  * chips open above the line where it is. On iOS it
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function DockedLine({ children, onKeyboard, chips, bar, above, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
+export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown = false, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -102,9 +104,12 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
     }, [room]),
   );
 
-  // The band starts at the top edge of everything docked (the bar, the chips, the line), so no row shows beside or
-  // between them; with the timers' chips over the dock (the tab bar's `above`), at the top of those
+  // On a phone the line alone has a solid backdrop that follows its outline (see `lineRow`). From 640px the page's rows go
+  // on beside the line, which would cut them in half, so there it has the band with its fade. With something over it (the bar, the
+  // chips, the timers' chips of the tab bar's `above`) a band reaches up to the top edge of the topmost, so no row shows
+  // beside or between them
   const timerChips = useFloatingChipsShown() && !onKeyboard;
+  const banded = !layout.compact || showBar || hasChips || timerChips;
   const bandTop = timerChips ? -(floating.lineGap + floating.chipHeight) : 0;
   // On a phone the window less its sides, from 640px `floating.lineWidth`, centered over the tabs
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
@@ -117,6 +122,9 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
   const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
+  // The band fades in and out with the chips
+  const band = useToggleValue(banded, motion.fast, banded, true);
+  const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
     <TabsAwayView moves={followsTabs ? 'drop' : undefined} pointerEvents="box-none" style={{ width: lineWidth, alignSelf: 'center' }}>
@@ -128,13 +136,11 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
           transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
         }}
       >
-        {/* A solid band in the page's color behind all of it, down past the window's bottom (or behind the keyboard), with
-            a short fade on top where the page scrolls on behind. The tab bar leaves its own out while a line is docked (it is
-            drawn over the page, so it would cover the line), and the line's shadow falls on this one. It is
-            always there: as the tabs step away it drops with the line */}
-        <View style={[styles.band, beside, { top: bandTop }]} pointerEvents="none">
+        {/* Behind what stands over the line, and from 640px behind the line too: a solid band in the page's color with a short fade on top, where the page
+            scrolls on behind */}
+        <Animated.View style={[styles.band, beside, { top: bandTop, opacity: band }]} pointerEvents="none">
           <DockBand />
-        </View>
+        </Animated.View>
         {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
         <View pointerEvents="box-none">
           {showBar ? (
@@ -144,6 +150,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
           ) : null}
           {above ? (
             <View pointerEvents="box-none" style={styles.above}>
+              <Animated.View pointerEvents="none" style={[styles.gapFill, { opacity: filled }]} />
               {above}
             </View>
           ) : null}
@@ -179,6 +186,16 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, action, ac
         />
         {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
         <View style={styles.lineRow}>
+        {/* The line's own backdrop, solid in the page's color and without a fade: from the line's middle down past the
+            window's bottom (or behind the keyboard) across the page, and up around the line and its add action along their
+            round ends. The tab bar leaves its own band out while a line is docked (it is drawn over the page, so it would
+            cover the line). As the tabs step away it drops with the line */}
+        {layout.compact ? (
+          <>
+            <View style={[styles.shoulder, beside]} pointerEvents="none" />
+            <View style={styles.cap} pointerEvents="none" />
+          </>
+        ) : null}
         <AnimatedPressable
           accessible={false}
           onPress={onPressPaper}
@@ -372,16 +389,22 @@ const wideChips = 3;
 /** The room the paper keeps after the words. */
 export const paperEnd = 18;
 
+/** The room the chips' row takes over the line, its gap included: a page keeps it on the keyboard even while there are none. */
+export const dockedChipsRoom = controlMetrics('small').height + floating.lineGap;
+
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
   band: { position: 'absolute', bottom: -400 },
+  shoulder: { position: 'absolute', top: '50%', bottom: -400, backgroundColor: colors.background },
+  cap: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, backgroundColor: colors.background },
   // The bar keeps the dock's one gap to the line
   bar: { paddingBottom: floating.lineGap },
   // What rises above the line (Undo) keeps the same gap, over the bar where there is one, so nothing moves for it
   above: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: floating.lineGap },
-  // While given, the row keeps a chip's height even with none in it, so what rests on it doesn't move as they come and go
-  chips: { paddingBottom: floating.lineGap, minHeight: controlMetrics('small').height + floating.lineGap },
+  // From behind the lower half of what rises to behind the line's upper half
+  gapFill: { position: 'absolute', left: 0, right: 0, bottom: -controlHeight / 2, height: controlHeight + floating.lineGap, backgroundColor: colors.background },
+  chips: { paddingBottom: floating.lineGap },
   chipsWide: { overflow: 'hidden' },
   // The line's paper: surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {

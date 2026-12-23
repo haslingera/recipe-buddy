@@ -50,3 +50,27 @@ test('a tab page that fits does not scroll, and its title stays large', async ({
   expect(await title.boundingBox()).toEqual(before);
   expect(errors).toEqual([]);
 });
+
+test('the grocery list’s ⋯ stays right beside the title as it shrinks, also when it came after the title', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/groceries');
+  // Empty: there is no ⋯ yet
+  await page.getByPlaceholder('What do you need?').click();
+  for (let index = 1; index <= 24; index += 1) {
+    await page.keyboard.type(`thing ${index}`);
+    await page.keyboard.press('Enter');
+  }
+  await page.keyboard.press('Escape');
+  // The list glides to its top for each line added
+  await page.waitForTimeout(1000);
+  const title = page.getByRole('heading', { name: 'Grocery list', level: 1 });
+  const menu = page.getByRole('button', { name: 'More actions' }).first();
+  const gap = async () => {
+    const box = (await title.boundingBox())!;
+    return Math.round((await menu.boundingBox())!.x - box.x - box.width);
+  };
+  const rest = await gap();
+  await scrollPage(page, 300);
+  expect(Math.abs((await gap()) - rest)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});

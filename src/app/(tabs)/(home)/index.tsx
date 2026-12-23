@@ -345,6 +345,7 @@ export default function RecipeListScreen() {
           filter={recipes?.length === 0 ? undefined : filterButton}
           away={Boolean(selected)}
           above={<Toast {...toast} inBar="row" />}
+          aboveShown={toast.visible}
           onHeight={setDock}
         />
       ) : (

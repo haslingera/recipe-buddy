@@ -58,7 +58,7 @@ type Props = {
   compact?: boolean;
   /**
    * Floating only, on a phone: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
-   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, and the band behind it all with it: it is always there.
+   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, and the band behind it with it; with nothing there the band goes with the tabs.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;
@@ -187,6 +187,9 @@ export function TabBar({
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight : 0);
+  // As the tabs step away it drops with what floats over them. With nothing there it goes with the tabs: a drop alone left
+  // its fade over the page at the window's bottom
+  const bandMove = highest > 0 ? 'drop' : 'sink';
   // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them
   const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
@@ -220,8 +223,9 @@ export function TabBar({
   return (
     <>
       {/* The band: moved down so its edge is at `reach` (natively), and faded with the bar (natively too). As the tabs step
-          away it only drops with what floats over them; with nothing there, its fade stays at the window's bottom */}
-      <TabsAwayView moves="drop" pointerEvents="none" style={StyleSheet.absoluteFill}>
+          away it drops with what floats over them, or sinks out of sight with them when nothing does (`bandMove`). Keyed, as
+          a native view keeps the opacity it was last animated to when the move that set it is taken off */}
+      <TabsAwayView key={bandMove} moves={bandMove} pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
           style={[

@@ -266,6 +266,7 @@ export default function CookbooksScreen() {
           action={{ label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
           away={Boolean(selected)}
           above={<Toast visible={deleted > 0} inBar="row" title={deletedTitle} />}
+          aboveShown={deleted > 0}
           onHeight={setDock}
         />
       ) : null}

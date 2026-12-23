@@ -107,7 +107,6 @@ export function ShrinkingTitle({
   const fillRef = useRef<ComponentRef<typeof View>>(null);
   const rowRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
-  const trailingRef = useRef<ComponentRef<typeof View>>(null);
   // What follows the title moves left as the title shrinks towards its start, so it stays right beside it
   const [titleWidth, setTitleWidth] = useState(0);
   const shift = alwaysSmall || trailingAtEnd ? 0 : -Math.round((1 - small) * titleWidth);
@@ -116,7 +115,6 @@ export function ShrinkingTitle({
   useAlongScroll(rowRef, timeline, `shrink-row-${f}-${Math.round(rise)}`, `to { transform: translateY(${-rise}px); }`, 0, fold);
   const s = Math.round(small * 1000);
   useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
-  useAlongScroll(trailingRef, alwaysSmall ? null : timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, 0, fold);
   const css = timeline !== null;
 
   return (
@@ -152,15 +150,46 @@ export function ShrinkingTitle({
           )}
         </Animated.View>
         {trailing ? (
-          <Animated.View
-            ref={trailingRef}
-            style={[trailingAtEnd && styles.atEnd, !css && shift !== 0 && { transform: [{ translateX: along(shift) }] }]}
-          >
+          <Trailing shift={shift} fold={fold} scrollY={scrollY} timeline={alwaysSmall ? null : timeline} css={css} atEnd={trailingAtEnd}>
             {trailing}
-          </Animated.View>
+          </Trailing>
         ) : null}
       </Animated.View>
     </View>
+  );
+}
+
+/**
+ * What follows the title, moving by `shift` along the scroll. A component of its own, so it takes up the movement
+ * whenever it comes: the grocery list's "⋯" is only there once something is on the list, after the title.
+ */
+function Trailing({
+  shift,
+  fold,
+  scrollY,
+  timeline,
+  css,
+  atEnd,
+  children,
+}: {
+  shift: number;
+  fold: number;
+  scrollY: Animated.Value;
+  timeline: string | null;
+  css: boolean;
+  atEnd: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useAlongScroll(ref, timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, 0, fold);
+  const moves = !css && shift !== 0;
+  return (
+    <Animated.View
+      ref={ref}
+      style={[atEnd && styles.atEnd, moves && { transform: [{ translateX: scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, shift], extrapolate: 'clamp' }) }] }]}
+    >
+      {children}
+    </Animated.View>
   );
 }
 

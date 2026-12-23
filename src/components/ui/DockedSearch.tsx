@@ -34,6 +34,8 @@ type Props = {
   away?: boolean;
   /** Rises above the line, e.g. a `Toast inBar="row"`. */
   above?: ReactNode;
+  /** Whether `above` shows now (`DockedLine`). */
+  aboveShown?: boolean;
   /** The line's height, for the page's end room. Keep it the same function between renders (a state setter). */
   onHeight?: (height: number) => void;
 };
@@ -44,7 +46,7 @@ type Props = {
  * round plus at the end. Return or Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up
  * for it, it rides on the keyboard, and the tab bar steps aside.
  */
-export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filter, away, above, onHeight }: Props) {
+export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filter, away, above, aboveShown, onHeight }: Props) {
   const line = useRef<ListLineRef>(null);
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
@@ -73,6 +75,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
       actionAway={focused}
       away={away}
       above={above}
+      aboveShown={aboveShown}
       onPressPaper={() => line.current?.focus()}
       onHeight={reportHeight}
     >
