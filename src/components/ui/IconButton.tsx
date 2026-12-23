@@ -18,8 +18,9 @@ type Props = {
   /** muted: for secondary actions such as removing a row. */
   tone?: 'default' | 'muted';
   /**
-   * small: for dense lists. As tall as a small Button. row: 28px, inside a 36px list row (a grocery) with 4px around it;
-   * its hover is a rounded square whose corners follow the row's (the row's 15 less the 4 between), not a circle.
+   * small: for dense lists. As tall as a small Button. row: 28px, inside a list row with the same room on every
+   * side (4px in a 36px row, 10px in a 48px one, a grocery); its hover is a rounded square whose corners follow the
+   * row's (15 less 4, or 21 less 10), not a circle.
    */
   size?: ControlSize | 'row';
   /** A raised round button for sitting on top of a photo, where a frameless one would not show. */

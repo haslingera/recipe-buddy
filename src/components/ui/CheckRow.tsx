@@ -46,7 +46,7 @@ type Props = {
   trailing?: ReactNode;
   /**
    * How big the trailing control is. small (default): a small control, in a 44px row. row: an `IconButton size="row"`
-   * (28px), so the row stays as tall as a small one (36px), e.g. the grocery list's pencil and cross.
+   * (28px), so the row stays as tall as its `size`, e.g. the grocery list's pencil and cross.
    */
   trailingSize?: 'small' | 'row';
   /**
@@ -197,6 +197,8 @@ export function CheckRow({
           { minHeight: trail.height, paddingVertical: (trail.height - lineHeight) / 2, paddingStart: trail.room, marginStart: -trail.room,
             // A row of buttons reaches as far past the content's edge as a plain row does, so both end together
             marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
+          // As much room after the last button as above and below it, in a row of either size (4 in a 36px row, 10 in 48)
+          trailingSize === 'row' && { paddingEnd: (trail.height - rowButton) / 2 },
         ]}
       >
         <Pressable

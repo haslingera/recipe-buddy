@@ -1587,6 +1587,25 @@ function CookingCatalog() {
           />
         </View>
       </Specimen>
+      <Specimen name="CheckRow, default size, trailingSize=&quot;row&quot; with IconButton size=&quot;row&quot; (28px buttons in a 48px row, 10px on every side)">
+        <View>
+          <CheckRow
+            valueWeight="regular"
+            value="2"
+            label={t('catalog.sampleIngredient')}
+            checked={checked}
+            onChange={setChecked}
+            trailingSize="row"
+            trailing={
+              // Shown while the row is hovered, as on the grocery list with a mouse
+              <View {...hoverGroup.reveal} style={styles.rowButtons}>
+                <IconButton size="row" tone="muted" icon={PencilSimpleIcon} label={t('groceries.edit', { name: t('catalog.sampleIngredient') })} onPress={noop} />
+                <IconButton size="row" tone="muted" icon={XIcon} label={t('groceries.removeItem')} onPress={noop} />
+              </View>
+            }
+          />
+        </View>
+      </Specimen>
       <Specimen name="CheckRow with a long label (the mark stays beside the first line)">
         <View style={styles.narrow}>
           <CheckRow size="small" valueWeight="regular" value="1" label={t('catalog.sampleLongIngredient')} checked={checked} onChange={setChecked} />
