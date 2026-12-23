@@ -38,7 +38,7 @@ export function withLines(recipe: Pick<Recipe, 'ingredients' | 'nutrition'>, ans
     const entry = answers[ingredient.id] ?? known[ingredient.id];
     if (entry && entry.stamp === lineStamp(ingredient)) ingredients[ingredient.id] = entry;
   }
-  return { ...(recipe.nutrition?.page ? { page: recipe.nutrition.page } : {}), ingredients };
+  return { ...(recipe.nutrition?.page ? { page: recipe.nutrition.page } : {}), ingredients, ...(recipe.nutrition?.diet ? { diet: recipe.nutrition.diet } : {}) };
 }
 
 function add(a: NutritionValues, b: NutritionValues): NutritionValues {

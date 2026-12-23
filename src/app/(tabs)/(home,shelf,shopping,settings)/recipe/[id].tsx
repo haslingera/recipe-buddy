@@ -19,6 +19,9 @@ import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/coll
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { startOver, useStarted } from '@/lib/cookingProgress';
 import { useGroceries } from '@/lib/useGroceries';
+import { dietHints } from '@/lib/diet/diet';
+import { sampledPreferences } from '@/lib/atlas/foodPreferences';
+import { useFoodPreferences } from '@/lib/foodPreferences';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
 import { useNutrition } from '@/lib/useNutrition';
 import { markChecked } from '@/lib/uncheckedRecipes';
@@ -74,7 +77,11 @@ export default function RecipeDetailScreen() {
   // Only where the person may change the recipe: storing it is a change, which in a collection they may only view
   // would come back as a copy of their own. A recipe in a collection not known yet waits for it
   const workedOn = recipe?.collectionId ? collections?.find((collection) => collection.id === recipe.collectionId) : null;
-  const nutritionWorking = useNutrition(recipe && (!recipe.collectionId || (workedOn && canEdit(workedOn))) ? recipe : null);
+  const { working: nutritionWorking, diet } = useNutrition(recipe && (!recipe.collectionId || workedOn) ? recipe : null, !workedOn || canEdit(workedOn));
+  // Where an ingredient may not fit what the person eats, going by the recipe as written, like the nutrition
+  const ownPreferences = useFoodPreferences();
+  const preferences = sampledPreferences(knobs.diet, language) ?? ownPreferences;
+  const hints = useMemo(() => (recipe ? dietHints(recipe, diet ?? recipe.nutrition?.diet, preferences, language, t) : undefined), [recipe, diet, preferences, language, t]);
   const knobNutrition = shown ? knobbedNutrition(shown, knobs) : undefined;
   const nutrition = knobNutrition ? knobNutrition.shown : recipe ? shownNutrition(recipe) : null;
   // Each ingredient's calories, from the menu: only while the page is open, like cooking mode
@@ -156,6 +163,7 @@ export default function RecipeDetailScreen() {
         version={version}
         progressKey={recipe.id}
         nutrition={{ shown: nutrition, working: knobNutrition ? knobNutrition.working : nutritionWorking, perIngredient }}
+        dietHints={hints}
         knobs={knobs}
         mine={{ editable, onSave: saveMine }}
         // On a phone at the back-to line's end; from 640px beside the title, and on the line once the title is under it

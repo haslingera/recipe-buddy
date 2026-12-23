@@ -7,6 +7,7 @@ import type { Recipe } from '@/types/recipe';
 
 import { useAccount } from './account';
 import { blobBytes } from './blobBytes';
+import { onPreferencesChanged, releaseFoodPreferences, startFoodPreferences, syncFoodPreferences } from './foodPreferences';
 import { canEdit, fetchCollections, homeCollection, forgetCollections, knownCollectionIds, shownCollection } from './collections';
 import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
@@ -525,7 +526,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             // Whatever went up, the others in its collections fetch it now rather than at their next look
             live.ping(touched);
           }
-          await allDone([downloadCookbooks(store, userId), download(store, userId), downloadGroceries(store, userId)]);
+          await allDone([downloadCookbooks(store, userId), download(store, userId), downloadGroceries(store, userId), syncFoodPreferences(userId)]);
           await store.dropOutside(known);
           live.listen(known);
           if (held) {
@@ -572,6 +573,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       return;
     }
     setStatus({ lastSynced: read(lastSyncedKey(userId)), problem: null });
+    startFoodPreferences(userId);
     syncNow();
   }, [userId, syncNow]);
 
@@ -579,14 +581,19 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const soon = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(syncNow, changeDelayMs);
+    };
     const unsubscribe = repository.subscribe(() => {
       if (applying.current) return;
       countWaiting();
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(syncNow, changeDelayMs);
+      soon();
     });
+    const stopPreferences = onPreferencesChanged(soon);
     return () => {
       unsubscribe();
+      stopPreferences();
       if (timer) clearTimeout(timer);
     };
   }, [userId, repository, syncNow, countWaiting]);
@@ -670,5 +677,6 @@ export async function deleteAccount(forget: SyncContext['forget'], userId: strin
   }
   await supabase().auth.signOut({ scope: 'local' });
   await forget(userId);
+  releaseFoodPreferences();
   return true;
 }

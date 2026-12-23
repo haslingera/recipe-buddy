@@ -3,7 +3,7 @@
 // in step with the app: a new screen needs a box here and the arrow that leads to it.
 import type { FlowBand, FlowEdge, FlowNode } from '@/components/ui';
 
-export const flowSize = { width: 1000, height: 1082 };
+export const flowSize = { width: 1000, height: 1126 };
 
 const w = 150;
 const h = 46;
@@ -33,9 +33,10 @@ const places: Record<string, Place> = {
   grocerySuggestions: { x: 420, y: 796, height: small },
   components: { x: 420, y: 840, height: small },
   credits: { x: 420, y: 884, height: small },
-  invite: { x: 220, y: 972, dashed: true },
-  join: { x: 420, y: 972 },
-  sent: { x: 620, y: 972, dashed: true },
+  foodPreferences: { x: 420, y: 928, height: small },
+  invite: { x: 220, y: 1016, dashed: true },
+  join: { x: 420, y: 1016 },
+  sent: { x: 620, y: 1016, dashed: true },
 };
 
 /** The boxes, with a line under each title from `sub` (its key → text), e.g. how many states it has. */
@@ -56,7 +57,7 @@ export const flowKeys = Object.keys(places);
 
 /** The arrows' labels are the names of the actions that lead on, so they are given in the active language. */
 export function flowEdges(labels: Record<'add' | 'photo' | 'writeLink' | 'read' | 'save' | 'open' | 'edit' | 'book' | 'recipe' | 'groceries' | 'settings' | 'join' | 'afterJoining' | 'saveThenOpen', string>): FlowEdge[] {
-  const children = ['signIn', 'sharing', 'importRecipes', 'tags', 'sentRecipes', 'grocerySuggestions', 'components', 'credits'];
+  const children = ['signIn', 'sharing', 'importRecipes', 'tags', 'sentRecipes', 'grocerySuggestions', 'components', 'credits', 'foodPreferences'];
   return [
     { points: [[99, 250], [99, 113], [220, 113]], label: labels.add, labelAt: [150, 106] },
     { points: [[174, 273], [420, 273]], label: labels.open, labelAt: [300, 266] },
@@ -71,12 +72,12 @@ export function flowEdges(labels: Record<'add' | 'photo' | 'writeLink' | 'read' 
     { points: [[370, 403], [420, 403]] },
     { points: [[495, 380], [495, 296]], label: labels.recipe, labelAt: [458, 346] },
     { points: [[370, 663], [400, 663]], arrow: false },
-    { points: [[400, 594], [400, 902]], arrow: false },
+    { points: [[400, 594], [400, 946]], arrow: false },
     ...children.map((key): FlowEdge => ({ points: [[400, places[key].y + 18], [420, places[key].y + 18]] })),
     { points: [[570, 726], [620, 726]] },
-    { points: [[370, 995], [420, 995]], label: labels.join, labelAt: [395, 988] },
-    { points: [[495, 1018], [495, 1038], [10, 1038], [10, 273], [24, 273]], label: labels.afterJoining, labelAt: [140, 1032] },
-    { points: [[695, 972], [695, 320], [540, 320], [540, 296]], label: labels.saveThenOpen, labelAt: [790, 560] },
+    { points: [[370, 1039], [420, 1039]], label: labels.join, labelAt: [395, 1032] },
+    { points: [[495, 1062], [495, 1082], [10, 1082], [10, 273], [24, 273]], label: labels.afterJoining, labelAt: [140, 1076] },
+    { points: [[695, 1016], [695, 320], [540, 320], [540, 296]], label: labels.saveThenOpen, labelAt: [790, 560] },
   ];
 }
 
@@ -87,7 +88,7 @@ export function flowBands(labels: Record<'adding' | 'reading' | 'cookbooks' | 'g
     { top: 210, bottom: 330, label: labels.reading, shaded: false },
     { top: 340, bottom: 460, label: labels.cookbooks },
     { top: 470, bottom: 550, label: labels.groceries, shaded: false },
-    { top: 560, bottom: 932, label: labels.account },
-    { top: 942, bottom: 1062, label: labels.links },
+    { top: 560, bottom: 976, label: labels.account },
+    { top: 986, bottom: 1106, label: labels.links },
   ];
 }

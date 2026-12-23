@@ -101,6 +101,11 @@ type Props = {
    * as written; while it is being worked out (`working`), lines stand in for it. Without either, there is no sentence.
    */
   nutrition?: { shown: ShownNutrition | null; working: boolean; perIngredient?: boolean };
+  /**
+   * Where an ingredient may not fit what the person eats, by its id: "(not vegan, try oat milk)", quietly after it
+   * (src/lib/diet/diet.ts). None after one that was swapped.
+   */
+  dietHints?: Record<string, string>;
   /** Holding one of its tags (as shown) opens that tag's sheet, to change it on every recipe. Left out where it can't. */
   onHoldTag?: (tag: string) => void;
   /** Another toast of the page's (a tag changed, with Undo), in the same place as the page's own: the newer shows. */
@@ -114,7 +119,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, knobs = noKnobs, onHoldTag, otherToast }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, dietHints, knobs = noKnobs, onHoldTag, otherToast }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -341,6 +346,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
               value={line.value}
               label={line.label}
               hint={line.hint}
+              aside={swaps[index] ? null : (dietHints?.[ingredient.id] ?? null)}
               checked={Boolean(ticks[index])}
               // Left out, there is nothing to tick: pressing it opens its sheet, where it can come back
               onOutPress={swaps[index]?.without ? askAbout : undefined}
@@ -853,6 +859,8 @@ type IngredientLineProps = {
   checked: boolean;
   /** What it stands in for, for a substitute. */
   hint: string | null;
+  /** Where it may not fit what the person eats. */
+  aside: string | null;
   detail: string | null;
   onTick: (index: number, checked: boolean) => void;
   /** It is left out of the dish; what pressing it does then. */
@@ -867,7 +875,7 @@ type IngredientLineProps = {
  * One ingredient to tick off. Memoized on what it shows, like `RecipeStep`: a tick, the servings or cooking mode then
  * render what they change and not the whole recipe, so the motion they start isn't held up.
  */
-const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onOutPress, onAsk, onBuy }: IngredientLineProps) {
+const IngredientLine = memo(function IngredientLine({ index, value, label, hint, aside, checked, detail, onTick, onOutPress, onAsk, onBuy }: IngredientLineProps) {
   const { t } = useLanguage();
   const hasTouch = useHasTouch();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -878,6 +886,7 @@ const IngredientLine = memo(function IngredientLine({ index, value, label, hint,
       value={value}
       label={label}
       hint={hint}
+      aside={aside}
       checked={checked}
       onChange={(next) => onTick(index, next)}
       onOutPress={onOutPress ? () => onOutPress(index) : undefined}

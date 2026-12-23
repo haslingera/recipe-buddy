@@ -40,6 +40,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Import from a link or photos, the model on every import, links while offline | `docs/features/import.md` |
 | The browser extension: its popup and build, the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |
+| Food preferences (diet, always without, dislikes) and the hints after ingredients | `docs/features/food-preferences.md` |
 | Translations | `docs/features/translations.md` |
 | Notes and rating | `docs/features/notes-and-rating.md` |
 | Search, filters and tags, tidying up tags | `docs/features/search-and-tags.md` |

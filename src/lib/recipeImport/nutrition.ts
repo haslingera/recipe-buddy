@@ -4,6 +4,7 @@
 import { foods } from '../nutrition/foods';
 import type { NutritionValues } from '@/types/recipe';
 
+import { dietLines, type DietLine } from './diet';
 import { askModel, type Options } from './llm';
 
 /** Ingredient lines per request. */
@@ -19,16 +20,17 @@ function isText(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max;
 }
 
-/** The request's title and lines, or null if they aren't what the app sends. */
-export function nutritionBody(body: unknown): { title: string; lines: NutritionLine[] } | null {
-  const { title, lines } = (body ?? {}) as { title?: unknown; lines?: unknown };
+/** The request's title, lines and ingredients to look at for the diet hints, or null if they aren't what the app sends. */
+export function nutritionBody(body: unknown): { title: string; lines: NutritionLine[]; diet: DietLine[] } | null {
+  const { title, lines, diet: dietAsked = [] } = (body ?? {}) as { title?: unknown; lines?: unknown; diet?: unknown };
   if (typeof title !== 'string' || title.length > 300) return null;
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > maxLines) return null;
+  const diet = dietLines(dietAsked);
+  if (!diet || !Array.isArray(lines) || lines.length > maxLines || !(lines.length || diet.length)) return null;
   const valid = lines.every((item) => {
     const { id, line, grams } = (item ?? {}) as Partial<NutritionLine>;
     return isText(id, 80) && isText(line, 300) && (grams === undefined || (typeof grams === 'number' && grams >= 0 && grams < 100_000));
   });
-  return valid ? { title, lines: lines as NutritionLine[] } : null;
+  return valid ? { title, lines: lines as NutritionLine[], diet } : null;
 }
 
 function prompt(): string {

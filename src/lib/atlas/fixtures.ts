@@ -13,8 +13,9 @@ import { samplePhoto } from '@/lib/samplePhoto';
 import { sampleRecipe } from '@/lib/sampleRecipe';
 import { remember } from '@/lib/useGroceries';
 import type { SentRecipe } from '@/lib/sendRecipe';
+import { dietStamp } from '@/lib/diet/diet';
 import { lineStamp, pageStamp } from '@/lib/nutrition/nutrition';
-import type { NutritionValues, RecipeInput } from '@/types/recipe';
+import type { IngredientDiet, NutritionValues, RecipeInput } from '@/types/recipe';
 
 // `few` is `some` with a short grocery list (five rows), for a list that rests on the docked line
 export type AtlasData = 'none' | 'few' | 'some' | 'many';
@@ -73,6 +74,25 @@ function estimated(recipe: RecipeInput, lines: Line[], names: Record<number, { d
   return { ...recipe, nutrition: { ingredients } };
 }
 
+/** What some lines contain and could be swapped for, as the model would say, by line; the others contain nothing. */
+function withContents(recipe: RecipeInput, lines: Record<number, Omit<IngredientDiet, 'stamp'>>): RecipeInput {
+  const diet = recipe.ingredients.map((each, index) => [each.id, { ...(lines[index] ?? { contains: [] }), stamp: dietStamp(each) }]);
+  return { ...recipe, nutrition: { ingredients: {}, ...recipe.nutrition, diet: Object.fromEntries(diet) } };
+}
+
+const margarine = { en: 'margarine', de: 'Margarine', contains: [] };
+const cakeContents: Record<number, Omit<IngredientDiet, 'stamp'>> = {
+  0: { contains: ['gluten'], instead: [{ en: 'gluten-free flour mix', de: 'glutenfreie Mehlmischung', contains: [] }] },
+  1: { contains: ['dairy'], instead: [margarine] },
+  3: { contains: ['eggs'], instead: [{ en: 'apple sauce', de: 'Apfelmus', contains: [] }] },
+  6: { contains: ['dairy'], instead: [{ en: 'almond milk', de: 'Mandelmilch', contains: ['nuts'] }, { en: 'oat milk', de: 'Hafermilch', contains: ['gluten'] }] },
+  12: { contains: ['dairy'], instead: [margarine] },
+  13: { contains: ['dairy'] },
+  14: { contains: [], maybe: ['animal'] },
+  15: { contains: ['dairy'], instead: [{ en: 'oat cream', de: 'Hafersahne', contains: ['gluten'] }] },
+  17: { contains: ['nuts'], fine: true },
+};
+
 /** The figures a recipe's page gave, per serving. */
 function fromPage(recipe: RecipeInput, perServing: NutritionValues): RecipeInput {
   return { ...recipe, nutrition: { page: { stamp: pageStamp(recipe), perServing }, ingredients: {} } };
@@ -80,11 +100,11 @@ function fromPage(recipe: RecipeInput, perServing: NutritionValues): RecipeInput
 
 /** Everything filled in: photo, notes, rating, tags, steps linked to their ingredients. */
 function full(language: Language, imagePath: string): RecipeInput {
-  const recipe = estimated(
+  const recipe = withContents(estimated(
     sampleRecipe(language, 'curry'),
     [[239, 0, 0, 27], [60, 2, 14, 0], [9, 0, 2, 0], [13, 1, 2, 1], [552, 37, 100, 2], [788, 8, 11, 85], [68, 6, 13, 1], [44, 1, 10, 0], null],
     { 4: { de: 'den Riesenbohnen', en: 'the butter beans' }, 5: { de: 'der Kokosmilch', en: 'the coconut milk' } },
-  );
+  ), { 8: { contains: ['dairy'], instead: [{ en: 'soy yoghurt', de: 'Sojajoghurt', contains: ['soy'] }] } });
   return {
     ...recipe,
     imagePath,
@@ -101,7 +121,7 @@ function full(language: Language, imagePath: string): RecipeInput {
 function long(language: Language): RecipeInput {
   const de = language === 'de';
   // Partly counted: the vanilla pod has no weight the model could give
-  return estimated(input(
+  return withContents(estimated(input(
     {
       title: de
         ? 'Omas sonntäglicher Apfel-Zimt-Schichtkuchen mit Nussbutterglasur und gerösteten Haselnüssen'
@@ -128,7 +148,7 @@ function long(language: Language): RecipeInput {
     [1456, 41, 305, 4], [1793, 2, 0, 203], [774, 0, 200, 0], [286, 25, 1, 19], [8, 0, 4, 0], [0, 0, 0, 0], [122, 6, 10, 7], [7, 0, 2, 0],
     [562, 3, 149, 2], [7, 0, 2, 0], [228, 0, 59, 0], null, [215, 0, 0, 24],
     [860, 1, 0, 97], [778, 0, 200, 0], [155, 1, 1, 16], [0, 0, 0, 0], [503, 12, 13, 49],
-  ]);
+  ]), cakeContents);
 }
 
 /** A recipe as an import would bring it, for the form's draft. */

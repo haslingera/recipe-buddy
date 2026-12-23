@@ -28,6 +28,7 @@ export const pagesWithTabBar: ReadonlySet<string> = new Set([
   'sharing',
   'sent-recipes',
   'grocery-suggestions',
+  'food-preferences',
   'tags',
   'credits',
   'dev/components',

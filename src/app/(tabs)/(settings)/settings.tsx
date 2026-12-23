@@ -9,9 +9,12 @@ import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
+import { sampledPreferences } from '@/lib/atlas/foodPreferences';
 import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
 import { useTagRecipes } from '@/lib/useTags';
 import { confirmDestructive } from '@/lib/confirm';
+import { preferencesLine } from '@/lib/diet/diet';
+import { useFoodPreferences } from '@/lib/foodPreferences';
 import { useKnobs } from '@/lib/knobs';
 import { formatSyncedTime } from '@/lib/format';
 import { useMyName } from '@/lib/sharing';
@@ -28,7 +31,9 @@ import { spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const { t, language, preference, setPreference } = useLanguage();
-  const titleKnob = useKnobs('settings').title;
+  const { title: titleKnob, diet: dietKnob } = useKnobs('settings');
+  const ownPreferences = useFoodPreferences();
+  const preferences = sampledPreferences(dietKnob, language) ?? ownPreferences;
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const unitSystem = useUnitSystem();
@@ -51,6 +56,18 @@ export default function SettingsScreen() {
     <Screen key={titleKnob ?? 'real'} floating="bar" shrinkingTitle={{ title: t('settings.title'), startShrunk: titleKnob === 'shrunk' }}>
       <AccountSection />
       <SharingSection />
+
+      <Text variant="groupTitle" style={styles.section}>
+        {t('foodPreferences.title')}
+      </Text>
+      <ListGroup>
+        <ListRow
+          title={t('foodPreferences.row')}
+          description={preferencesLine(preferences, t) ?? t('foodPreferences.none')}
+          accessory="chevron"
+          onPress={() => router.push('/food-preferences')}
+        />
+      </ListGroup>
 
       <Text variant="groupTitle" style={styles.section}>
         {t('settings.language')}
