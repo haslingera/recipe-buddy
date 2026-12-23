@@ -7,11 +7,18 @@
 export const tabs = [
   { key: 'recipes', group: '(home)', route: 'index' },
   { key: 'cookbooks', group: '(shelf)', route: 'cookbooks' },
+  { key: 'justCook', group: '(kitchen)', route: 'just-cook' },
   { key: 'groceries', group: '(shopping)', route: 'groceries' },
   { key: 'settings', group: '(settings)', route: 'settings' },
 ] as const satisfies readonly { key: string; group: string; route: string }[];
 
 export type TabKey = (typeof tabs)[number]['key'];
+
+/**
+ * Just cook is being built: until its ideas and recipes are there, only the developer tools show its tab (`shown` in
+ * `src/lib/justCook/ready.ts`), and its page leads to Recipes.
+ */
+export const tabsShown = (justCook: boolean) => tabs.filter((tab) => justCook || tab.key !== 'justCook');
 
 /** Each tab's own page, the start of its stack: no back button and no swipe back. */
 export const tabRoutes: ReadonlySet<string> = new Set(tabs.map((tab) => tab.route));

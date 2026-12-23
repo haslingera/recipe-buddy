@@ -118,7 +118,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, PotFilledIcon, PotIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -819,6 +819,20 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name="ListRow mark · expanded (a row that opens its room onto what it holds; Just cook's parts of a dish)">
+          <ListGroup>
+            <ListRow mark title={t('justCook.dish.parts.vegetable')} description={t('justCook.dish.why.vegetable')} expanded={false} onPress={noop} />
+            <ListRow mark={false} title={t('justCook.dish.parts.protein')} description={t('justCook.dish.why.protein')} expanded onPress={noop}>
+              <ChoiceChips
+                quiet
+                options={['a', 'b', 'c'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['eggs', 'soy', 'fish'] as const)[index]}`) }))}
+                selectedKeys={['a']}
+                onSelect={noop}
+                trailing={<Button variant="text" size="small" label={t('justCook.dish.more')} onPress={noop} />}
+              />
+            </ListRow>
+          </ListGroup>
+        </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
           <ListGroup>
             <ListRow icon={CloudUploadIcon} title={t('account.syncTitle')} description={t('account.syncHint')} accessory="chevron" onPress={noop} />
@@ -1044,7 +1058,7 @@ function Catalog() {
         <Specimen name="Icons drawn by us, as the set has none: the tabs' line and filled icons, the clipboard, adding a photo; at 22 and 32">
           {[22, 32].map((size) => (
             <View key={size} style={styles.iconRow}>
-              {[ForkKnifeIcon, ForkKnifeFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, FilterIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
+              {[ForkKnifeIcon, ForkKnifeFilledIcon, PotIcon, PotFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, FilterIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
                 <IconComponent key={index} size={size} color={colors.text} />
               ))}
             </View>
@@ -1758,6 +1772,9 @@ function QuestionCatalog() {
             }}
           />
         ) : null}
+      </Specimen>
+      <Specimen name='AnswerDock steps="title" (Back and Next on the title line from 640px; on a phone steps="overTabs" docks them over the tabs, a third and two thirds: see Just cook)'>
+        <AnswerDock steps="title" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
         <AnswerDock placement="inline" compact no={{ label: t('tagTidy.mergeNo'), onPress: noop }} yes={{ label: t('tagTidy.mergeYes'), onPress: noop }} />
@@ -2584,6 +2601,7 @@ function TabBarPlayground() {
   const tabs = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon },
     { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];

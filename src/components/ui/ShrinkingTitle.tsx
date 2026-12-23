@@ -18,7 +18,7 @@ export type ShrinkingTitleProps = {
   menu?: TitleMenu;
   /** Right after the title (the grocery list's "⋯", the add button); it follows the title's end as the title shrinks. */
   trailing?: ReactNode;
-  /** `trailing` stands at the line's far end instead and stays there (the selection's Select all and Cancel). */
+  /** `trailing` stands at the line's far end instead and stays there (the selection's Select all and Cancel, Just cook's Back and Next). */
   trailingAtEnd?: boolean;
   /** Shown at the bar's size whatever the scroll (a phone while selecting: the count beside Select all and Cancel). */
   small?: boolean;

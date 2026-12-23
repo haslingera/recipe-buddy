@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors, fonts, pagePadding, radius, spacing } from '@/theme';
@@ -46,10 +47,12 @@ type Props = {
   quiet?: boolean;
   /** A tap on a chip leaves the keyboard up (chips over or under a text field being typed in). */
   keepKeyboard?: boolean;
+  /** Right after the last chip, on its line: a small text button that shows more of them. */
+  trailing?: ReactNode;
 };
 
 /** Options to pick from, as a row of pills that wraps. */
-export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false }: Props) {
+export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false, trailing }: Props) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
   const choosing = selected !== undefined || selectedKeys !== undefined;
 
@@ -121,6 +124,7 @@ export function ChoiceChips({ options, selected, selectedKeys, onSelect, noneLab
       {...(keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
     >
       {chips}
+      {trailing}
     </View>
   );
 }

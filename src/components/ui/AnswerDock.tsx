@@ -1,16 +1,25 @@
-import { useEffect } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, pagePadding, radius, spacing } from '@/theme';
+import { colors, controlHeight, floating, pagePadding, radius, shadow, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
+import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
+import { TabsAwayView } from './TabsAwayView';
 import { Text } from './Text';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
-type Answer = { label: string; onPress: () => void; disabled?: boolean };
+type Answer = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  /** The keyboard shortcut that gives it, shown in the button ("⌘ Enter", `useSubmitKey`). */
+  hint?: string;
+};
 
 type Props = {
   /** The answer that leaves things as they are, on the left. */
@@ -23,6 +32,12 @@ type Props = {
   arrows?: boolean;
   /** Where it sits. A page puts it after its scroll view on a phone (`Screen over`) and under the card from 640px; the catalog shows it in place. */
   placement?: 'page' | 'inline';
+  /**
+   * The two are the way through a page's steps (Back and Next) on a page with the tab bar: Back takes a third and Next
+   * the rest, the same on every step. `overTabs` docks them on a phone over the tabs, where a `DockedLine` would be, and
+   * they drop into the tabs' place with it; `title` is the row for the title's line from 640px (`Screen shrinkingTitle` `trailing`).
+   */
+  steps?: 'overTabs' | 'title';
   /** Forces the phone or the wider shape (the catalog). */
   compact?: boolean;
 };
@@ -32,12 +47,23 @@ type Props = {
  * with the thumb: half the width each, on a phone docked at the bottom of the window over the same fade as a form's
  * `PageSubmit` (whose `usePageSubmitRoom` leaves the page's end free), from 640px part of the page.
  */
-export function AnswerDock({ no, yes, error, arrows = false, placement = 'page', compact: forceCompact }: Props) {
+export function AnswerDock({ no, yes, error, arrows = false, placement = 'page', steps, compact: forceCompact }: Props) {
   const layoutCompact = useCompact();
   const compact = forceCompact ?? layoutCompact;
   const insets = useSafeAreaInsets();
   const inline = placement === 'inline';
   useArrows(arrows, no, yes);
+  if (steps === 'title') {
+    return (
+      <View style={styles.answers}>
+        <View style={styles.solid}>
+          <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} />
+        </View>
+        <Button fit label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} />
+      </View>
+    );
+  }
+  if (steps) return <StepsDock no={no} yes={yes} />;
 
   const answers = (
     <View style={styles.block}>
@@ -62,6 +88,38 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
       <View pointerEvents="box-none" style={[styles.band, { paddingBottom: pagePadding + (inline ? 0 : insets.bottom) }]}>
         {answers}
       </View>
+    </View>
+  );
+}
+
+/** Back and Next over the tab bar, on the page's fade, following the tabs as they step away. */
+function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
+  const layout = useFloatingLayout();
+  const width = useWindowWidth();
+  // The tab bar leaves its own band out and puts what it shows over itself (timer chips) above the buttons
+  useFocusEffect(
+    useCallback(() => {
+      setFloatingDockRoom(controlHeight + floating.lineGap);
+      return () => setFloatingDockRoom(0);
+    }, []),
+  );
+  const chips = useFloatingChipsShown();
+  const beside = { left: -layout.left, right: -layout.right };
+  return (
+    <View pointerEvents="box-none" style={[styles.overTabs, { paddingBottom: layout.bottom + layout.barHeight + floating.gap }]}>
+      <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
+        <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
+          {chips ? <DockBand /> : <DockFade />}
+        </View>
+        <View style={styles.answers}>
+          <View style={[styles.answer, styles.solid, styles.raised]}>
+            <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={[styles.label, styles.frameless]} />
+          </View>
+          <View style={styles.next}>
+            <Button floating={!yes.disabled} label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
+          </View>
+        </View>
+      </TabsAwayView>
     </View>
   );
 }
@@ -93,5 +151,12 @@ const styles = StyleSheet.create({
   answer: { flex: 1, minWidth: 0 },
   // A long German label (“Zusammenlegen”) fits half a narrow phone
   label: { paddingHorizontal: spacing.s },
+  overTabs: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
+  // Down past the window's bottom, as a docked line's
+  toBottom: { position: 'absolute', top: 0, bottom: -400 },
+  next: { flex: 2, minWidth: 0, borderRadius: radius.pill, backgroundColor: colors.background },
+  raised: { ...shadow.floatingBar },
+  // Its shadow is its edge
+  frameless: { borderColor: 'transparent' },
   solid: { backgroundColor: colors.surface, borderRadius: radius.pill },
 });

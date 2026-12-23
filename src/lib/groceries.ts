@@ -340,7 +340,8 @@ export type GrocerySuggestion = {
 };
 
 // Without case or accents, so "apfel" finds "Äpfel"
-const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+/** A name for comparing: accents, case and spaces around it don't count. */
+export const loose = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
 
 /**
  * Suggestions for what is being typed. Nothing typed: what was bought before, the last first, then staples (so the

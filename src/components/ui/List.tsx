@@ -1,15 +1,17 @@
 import { Children, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, disabledOpacity, radius, spacing } from '@/theme';
+import { colors, disabledOpacity, fonts, radius, spacing } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { CheckMark } from './CheckRow';
 import { Keycap } from './Keycap';
 import { insetFocusRing } from './focusRing';
 import { CaretRightIcon, type Icon } from './icons';
 import { fillStyle, SurfaceContext, useFills } from './surface';
 import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
+import { Presence } from './Presence';
 import { Radio } from './Radio';
 import { Text } from './Text';
 
@@ -59,6 +61,12 @@ type RowProps = {
    * `onPress`: only the control takes presses.
    */
   trailing?: ReactNode;
+  /** A tick in the icon's place, ticked or not (`CheckMark`): it only shows that something is there, the row is what is pressed. */
+  mark?: boolean;
+  /** A row that opens: whether it is open now, for screen readers too. What it holds (`children`) then opens its room under it. */
+  expanded?: boolean;
+  /** What the row opens onto, inside its box: chips to choose from. */
+  children?: ReactNode;
   /** The keyboard shortcut that does what the row does, as a quiet keycap before the arrow, e.g. "⌘V". Only pass it where there is a real keyboard. */
   shortcut?: string;
 };
@@ -78,6 +86,9 @@ export function ListRow({
   disabled,
   trailing,
   shortcut,
+  mark,
+  expanded,
+  children,
 }: RowProps) {
   const radio = accessory === 'radio';
   const fills = useFills();
@@ -85,7 +96,7 @@ export function ListRow({
   // its title and the control on their own
   const holder = trailing !== undefined && !onPress;
 
-  return (
+  const row = (
     <Pressable
       {...insetFocusRing}
       {...instantPress}
@@ -93,6 +104,7 @@ export function ListRow({
       accessibilityRole={holder ? undefined : radio ? 'radio' : 'button'}
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
       aria-checked={radio ? selected : undefined}
+      aria-expanded={radio ? undefined : expanded}
       disabled={disabled || !onPress}
       focusable={holder ? false : undefined}
       onPress={withTap(onPress)}
@@ -100,13 +112,15 @@ export function ListRow({
     >
       {avatar !== undefined ? (
         <Avatar name={avatar} />
+      ) : mark !== undefined ? (
+        <CheckMark checked={mark} />
       ) : IconComponent ? (
         <View style={styles.icon}>
           <IconComponent size={22} color={iconColor === 'green' ? colors.green : colors.accent} />
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text style={styles.title} color={destructive ? colors.danger : undefined}>
+        <Text style={[styles.title, mark !== undefined && styles.markedTitle]} color={destructive ? colors.danger : undefined}>
           {title}
         </Text>
         {description ? (
@@ -124,6 +138,13 @@ export function ListRow({
         </>
       )}
     </Pressable>
+  );
+  if (expanded === undefined) return row;
+  return (
+    <View>
+      {row}
+      <Presence items={expanded ? [{ key: 'open', node: <View style={styles.opened}>{children}</View> }] : []} />
+    </View>
   );
 }
 
@@ -154,6 +175,8 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 17, lineHeight: 22 },
+  markedTitle: { fontFamily: fonts.bodyMedium },
+  opened: { paddingHorizontal: 18, paddingBottom: 14, gap: spacing.s },
   badge: { fontSize: 13 },
   disabled: { opacity: disabledOpacity + 0.1 },
 });

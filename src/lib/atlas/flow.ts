@@ -22,6 +22,7 @@ const places: Record<string, Place> = {
   editRecipe: { x: 620, y: 250 },
   cookbooks: { x: 220, y: 380 },
   cookbook: { x: 420, y: 380 },
+  justCook: { x: 420, y: 490 },
   groceries: { x: 220, y: 490 },
   settings: { x: 220, y: 640 },
   signIn: { x: 420, y: 576, height: small },
@@ -56,12 +57,13 @@ export function flowNodes(titles: Record<string, string>, subs: Record<string, s
 export const flowKeys = Object.keys(places);
 
 /** The arrows' labels are the names of the actions that lead on, so they are given in the active language. */
-export function flowEdges(labels: Record<'add' | 'photo' | 'writeLink' | 'read' | 'save' | 'open' | 'edit' | 'book' | 'recipe' | 'groceries' | 'settings' | 'join' | 'afterJoining' | 'saveThenOpen', string>): FlowEdge[] {
+export function flowEdges(labels: Record<'add' | 'photo' | 'writeLink' | 'read' | 'save' | 'open' | 'edit' | 'book' | 'recipe' | 'justCook' | 'groceries' | 'settings' | 'join' | 'afterJoining' | 'saveThenOpen', string>): FlowEdge[] {
   const children = ['signIn', 'sharing', 'importRecipes', 'tags', 'sentRecipes', 'grocerySuggestions', 'components', 'credits', 'foodPreferences'];
   return [
     { points: [[99, 250], [99, 113], [220, 113]], label: labels.add, labelAt: [150, 106] },
     { points: [[174, 273], [420, 273]], label: labels.open, labelAt: [300, 266] },
     { points: [[99, 296], [99, 403], [220, 403]], label: labels.book, labelAt: [150, 396] },
+    { points: [[99, 465], [495, 465], [495, 490]], label: labels.justCook, labelAt: [300, 460] },
     { points: [[99, 403], [99, 513], [220, 513]], label: labels.groceries, labelAt: [160, 506], arrow: true },
     { points: [[99, 513], [99, 663], [220, 663]], label: labels.settings, labelAt: [160, 656] },
     { points: [[370, 113], [620, 113]], label: labels.writeLink, labelAt: [490, 106] },

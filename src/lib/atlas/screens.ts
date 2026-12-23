@@ -284,6 +284,24 @@ export const atlasGroups: AtlasGroup[] = [
     ],
   },
   {
+    key: 'justCook',
+    screens: [
+      {
+        key: 'justCook',
+        route: 'just-cook',
+        knobs: [{ key: 'state', options: ['first', 'chosen', 'typing', 'dish', 'full', 'flavour'] }],
+        states: [
+          { key: 'start', label: 'cookStart', path: '/just-cook', knobs: { state: 'chosen' } },
+          { key: 'startFirst', label: 'cookFirst', path: '/just-cook', knobs: { state: 'first' } },
+          { key: 'startTyping', label: 'cookTyping', path: '/just-cook', knobs: { state: 'typing' } },
+          { key: 'dish', label: 'cookDish', path: '/just-cook', knobs: { state: 'dish' } },
+          { key: 'dishFull', label: 'cookDishFull', path: '/just-cook', knobs: { state: 'full' } },
+          { key: 'flavour', label: 'cookFlavour', path: '/just-cook', knobs: { state: 'flavour' } },
+        ],
+      },
+    ],
+  },
+  {
     key: 'groceries',
     screens: [
       {

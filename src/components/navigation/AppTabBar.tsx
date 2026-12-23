@@ -11,10 +11,14 @@ import {
   BookIcon,
   ForkKnifeFilledIcon,
   ForkKnifeIcon,
+  PotFilledIcon,
+  PotIcon,
   SlidersFilledIcon,
   SlidersHorizontalIcon,
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
+import { justCookShown } from '@/lib/justCook/ready';
+import { changeSession } from '@/lib/justCook/session';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
@@ -95,6 +99,7 @@ export function AppTabBar() {
   const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    ...(justCookShown ? [{ key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon }] : []),
     {
       key: 'groceries',
       label: t('tabs.groceries'),
@@ -110,6 +115,8 @@ export function AppTabBar() {
     // The tab already shown goes back to its start
     if (now.tab === key) {
       if (now.depth > 1 && now.stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: now.stackKey });
+      // Just cook's start is its first step, with what is chosen still there
+      else if (key === 'justCook') changeSession({ step: 'home' });
       return;
     }
     showTab(navigation, now, key as TabKey);
