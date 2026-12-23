@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { DockBand } from './DockBand';
 import { ActionButton } from './FloatingAction';
 import {
   useFloatingAddState,
@@ -58,7 +59,7 @@ type Props = {
   compact?: boolean;
   /**
    * Floating only, on a phone: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
-   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, the fade goes with them.
+   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, and the band behind it all with it: it is always there.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;
@@ -87,7 +88,7 @@ const rowBottom = floating.barHeight + floating.gap;
 
 /**
  * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on a solid band in the page's
- * color that ends in a hard edge `floating.edge` above them, where the page scrolling on behind is cut off. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
+ * color with a short fade on top (`DockBand`), where the page scrolling on behind fades out. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
  * moves nothing: the icon is filled and the pill is there at once.
  *
@@ -181,7 +182,7 @@ export function TabBar({
     if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && windowShrinksForKeyboard()) });
   }, [placed, mayHide, jumps, instantAside]);
 
-  // How far up the band goes: `floating.edge` over what floats above the tabs (the add button, the timers' chips), so no row
+  // How far up the band goes: to the top edge of what floats above the tabs (the add button, the timers' chips), so no row
   // shows beside or between them. A docked line brings its own, also behind the chips above it (`DockedLine`): the bar's is drawn
   // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
@@ -189,8 +190,8 @@ export function TabBar({
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight : 0);
-  // Alone, the tabs have as much of it above them as there is room below them, so they sit in the middle of it
-  const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight + floating.bottom, highest + floating.edge));
+  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them
+  const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
   const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
@@ -221,8 +222,9 @@ export function TabBar({
 
   return (
     <>
-      {/* The band: moved down so its edge is at `reach` (natively), and faded with the bar (natively too) */}
-      <TabsAwayView moves="dropFade" pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* The band: moved down so its edge is at `reach` (natively), and faded with the bar (natively too). As the tabs step
+          away it only drops with what floats over them; with nothing there, its fade stays at the window's bottom */}
+      <TabsAwayView moves="drop" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
           style={[
@@ -230,7 +232,9 @@ export function TabBar({
             { opacity: Animated.multiply(shown, ownBand), transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }] },
             gone && styles.hidden,
           ]}
-        />
+        >
+          <DockBand />
+        </Animated.View>
       </TabsAwayView>
       <Animated.View
         pointerEvents={visible ? 'box-none' : 'none'}
@@ -486,7 +490,7 @@ const styles = StyleSheet.create({
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
-  band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandHeight, backgroundColor: colors.background },
+  band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandHeight },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },

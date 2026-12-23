@@ -222,13 +222,6 @@ textarea[data-list-line="true"]:hover {
 [data-tabs-away] [data-tabs-move="drop"] {
   transform: translateY(${overTabsDrop}px);
 }
-[data-tabs-away] [data-tabs-move="fade"] {
-  opacity: 0;
-}
-[data-tabs-away] [data-tabs-move="dropFade"] {
-  transform: translateY(${overTabsDrop}px);
-  opacity: 0;
-}
 /* What breathes for as long as it is there (Breathing.web.tsx): opacity alone, played by the browser */
 ${Object.entries(breaths)
   .map(
