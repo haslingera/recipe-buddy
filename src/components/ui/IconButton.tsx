@@ -1,4 +1,4 @@
-import type { ComponentRef, Ref } from 'react';
+import { useRef, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, type PressableStateCallbackType, type View } from 'react-native';
 
 import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
@@ -9,6 +9,7 @@ import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
 import { controlMetrics, outlineWidth, type ControlSize } from './size';
+import { SqueezeIcon, type Squeeze } from './SqueezeIcon';
 
 type Props = {
   icon: Icon;
@@ -44,6 +45,8 @@ type Props = {
   on?: boolean;
   /** A small one at the end of a text field: a rounded square whose corners follow the field's, not a circle. */
   inField?: boolean;
+  /** The icon shrinks while pressed and comes back, the button staying as it is: the ⋯ of a `Menu`, nothing else. */
+  squeeze?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
@@ -63,11 +66,13 @@ export function IconButton({
   held = false,
   on = false,
   inField = false,
+  squeeze = false,
   ref,
 }: Props) {
   const inRow = size === 'row';
   const metrics = inRow ? rowMetrics : controlMetrics(size);
   const fills = useFills();
+  const squeezing = useRef<Squeeze>(null);
   const shade = (state: PressableStateCallbackType) => interaction(state) ?? (held ? 'hovered' : null);
 
   return (
@@ -77,6 +82,8 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={withTap(onPress)}
+      onPressIn={squeeze ? () => squeezing.current?.squeeze() : undefined}
+      onPressOut={squeeze ? () => squeezing.current?.release() : undefined}
       // A row button reaches past its 28px to the row's edges and a little beyond, so a finger finds it
       hitSlop={inRow ? rowInset + 6 : 6}
       style={(state) => [
@@ -99,24 +106,27 @@ export function IconButton({
               : fillStyle(shade(state), fills),
       ]}
     >
-      {(state) =>
-        confirmed !== undefined ? (
-          <ConfirmIcon icon={IconComponent} size={framed ? metrics.inlineIcon : metrics.icon} color={colors.text} confirmed={confirmed} />
-        ) : (
-        <IconComponent
-          size={framed ? metrics.inlineIcon : metrics.icon}
-          color={
-            filled || inverse
-              ? colors.onAccent
-              : on
-                ? colors.greenHover
-              : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
-                tone === 'muted' && !(inRow && shade(state))
-                ? colors.muted
-                : colors.text
-          }
-        />
-      )}
+      {(state) => {
+        if (confirmed !== undefined) {
+          return <ConfirmIcon icon={IconComponent} size={framed ? metrics.inlineIcon : metrics.icon} color={colors.text} confirmed={confirmed} />;
+        }
+        const drawn = (
+          <IconComponent
+            size={framed ? metrics.inlineIcon : metrics.icon}
+            color={
+              filled || inverse
+                ? colors.onAccent
+                : on
+                  ? colors.greenHover
+                : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
+                  tone === 'muted' && !(inRow && shade(state))
+                  ? colors.muted
+                  : colors.text
+            }
+          />
+        );
+        return squeeze ? <SqueezeIcon ref={squeezing}>{drawn}</SqueezeIcon> : drawn;
+      }}
     </Pressable>
   );
 }

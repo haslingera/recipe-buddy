@@ -345,6 +345,8 @@ export const motion = {
   dock: 140,
   /** Something going away, which nobody should wait for. */
   quick: 90,
+  /** An icon squeezed by a press, and coming back as it is let go (the ⋯ of a menu). */
+  press: 100,
   /** Something going back to how it was, a little quicker than it arrived (ticking off, then undoing it). */
   back: 200,
   /** A switch's thumb: quick enough to feel like it follows the finger. */
