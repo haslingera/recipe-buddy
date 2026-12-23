@@ -76,7 +76,7 @@ export default function CookbookScreen() {
 
   const shown = useMemo(() => {
     const words = searchWords(query);
-    return (recipes ?? []).filter((recipe) => matchesRecipe(recipe, words, []));
+    return (recipes ?? []).filter((recipe) => matchesRecipe(recipe, words));
   }, [recipes, query]);
   // Selecting several recipes: only where there is more than one to choose from
   const ids = useMemo(() => (recipes ?? []).map((recipe) => recipe.id), [recipes]);
@@ -194,6 +194,7 @@ export default function CookbookScreen() {
       ) : null}
       {shown.length ? (
         <RowList
+          columns
           // Its first picture the sheet's room under its edge, when nothing comes before it
           flushTop={inIt.length <= 5}
           items={shown}

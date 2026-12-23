@@ -32,7 +32,7 @@ export function AddRecipesSheet({ recipes, onAdd, onNew, onClose }: Props) {
   const pressed = useRef(false);
   const shown = useMemo(() => {
     const words = searchWords(query);
-    return recipes.filter((recipe) => matchesRecipe(recipe, words, []));
+    return recipes.filter((recipe) => matchesRecipe(recipe, words));
   }, [recipes, query]);
 
   async function add() {

@@ -25,7 +25,6 @@ import {
 import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
-import { Scrim } from './Scrim';
 import { fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
@@ -79,24 +78,20 @@ type Props = {
 
 const icon = 23;
 const badgeSize = 18;
-// How far the bar sinks when a page has none (its fade only fades)
+// How far the bar sinks when a page has none (its band only fades)
 const sink = 96;
-// The fade is whole this far above the tabs' top (and the timers' chips'), so nothing of the page shows behind or between them
-const overTabs = 8;
-// The fade's view: tall enough for what can float over the tabs, moved down to where its fade should start
-const scrimReach = 480;
-const scrimHeight = scrimReach + floating.fade;
+// The band's view: tall enough for what can float over the tabs, moved down to where its edge should be
+const bandHeight = 480;
 // From the dock's bottom edge (the tabs') to the bottom of what floats over them
 const rowBottom = floating.barHeight + floating.gap;
 
 /**
- * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on the page itself, with a fade in
- * the page's color behind it that is whole behind the tabs and eases out above them, so the page scrolls on behind
- * without an edge. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
+ * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on a solid band in the page's
+ * color that ends in a hard edge `floating.edge` above them, where the page scrolling on behind is cut off. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
  * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
  * moves nothing: the icon is filled and the pill is there at once.
  *
- * What floats over the tabs sits `floating.gap` above them, the fade reaching up behind it: a page's docked line
+ * What floats over the tabs sits `floating.gap` above them, the band reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
  * (adding a recipe) has them slide down and fade out. A page without an add button (Settings) has the button slide out
  * of sight off the right edge. With `hideOnScroll` the tabs step away on a phone while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
@@ -138,8 +133,8 @@ export function TabBar({
   const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base, undefined, false, still);
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
-  // Changing tab or page moves nothing: for a moment after it the fade takes its new shape at once rather than gliding
-  // or washing in (the new page's line or button arrive with it, a frame later)
+  // Changing tab or page moves nothing: for a moment after it the band takes its new height at once rather than gliding
+  // or fading in (the new page's line or button arrive with it, a frame later)
   const shownPage = `${selected}/${page ?? ''}`;
   const [lastTab, setLastTab] = useState(shownPage);
   const [switching, setSwitching] = useState(false);
@@ -186,19 +181,18 @@ export function TabBar({
     if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && windowShrinksForKeyboard()) });
   }, [placed, mayHide, jumps, instantAside]);
 
-  // How far up the fade is whole: just over the tabs, or over what floats above them: up to the add button's top, so no row
-  // shows beside it, or just over the timers' chips, as the page would show between them. A docked line brings
-  // its own, also over the chips above it (`DockedLine`): the bar's is drawn
+  // How far up the band goes: `floating.edge` over what floats above the tabs (the add button, the timers' chips), so no row
+  // shows beside or between them. A docked line brings its own, also behind the chips above it (`DockedLine`): the bar's is drawn
   // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
   const overRow = addShown ? controlHeight + floating.gap : dockRoom;
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
-  const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight + overTabs : 0);
-  // Alone, the tabs have as much of it whole above them as there is room below them, so they sit in the middle of it
-  const whole = Math.min(scrimReach, layout.bottom + Math.max(floating.barHeight + floating.bottom, highest));
-  const reach = useGlide(whole, still || switching);
-  const ownFade = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
+  const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight : 0);
+  // Alone, the tabs have as much of it above them as there is room below them, so they sit in the middle of it
+  const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight + floating.bottom, highest + floating.edge));
+  const reach = useGlide(top, still || switching);
+  const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
 
   // The tabs are `tabGap` apart, closer where the window is too narrow for that: never closer to its edges than to each other
   const windowWidth = useWindowWidth();
@@ -227,18 +221,16 @@ export function TabBar({
 
   return (
     <>
-      {/* The fade: moved down so it is whole up to `reach` (natively), and faded with the bar (natively too) */}
+      {/* The band: moved down so its edge is at `reach` (natively), and faded with the bar (natively too) */}
       <TabsAwayView moves="dropFade" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Animated.View
           pointerEvents="none"
           style={[
-            styles.scrim,
-            { opacity: Animated.multiply(shown, ownFade), transform: [{ translateY: reach.interpolate({ inputRange: [0, scrimReach], outputRange: [scrimReach, 0] }) }] },
+            styles.band,
+            { opacity: Animated.multiply(shown, ownBand), transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }] },
             gone && styles.hidden,
           ]}
-        >
-          <Scrim id="floatingScrim" fade={floating.fade / scrimHeight} />
-        </Animated.View>
+        />
       </TabsAwayView>
       <Animated.View
         pointerEvents={visible ? 'box-none' : 'none'}
@@ -309,8 +301,8 @@ export function TabBar({
 }
 
 /**
- * A number that glides to each new value over a room's time (`motion.base`), on the native driver: how far up the fade
- * behind the bar is whole, so it follows what comes and goes over the tabs instead of jumping. Jumps when `still` and
+ * A number that glides to each new value over a room's time (`motion.base`), on the native driver: how far up the band
+ * behind the bar goes, so it follows what comes and goes over the tabs instead of jumping. Jumps when `still` and
  * with reduced motion.
  */
 function useGlide(to: number, still: boolean) {
@@ -494,7 +486,7 @@ const styles = StyleSheet.create({
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
-  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: scrimHeight },
+  band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandHeight, backgroundColor: colors.background },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },

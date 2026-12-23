@@ -53,7 +53,7 @@ const replaceDelay = 90;
  * (`motion.toast`). Place it in the screen's own view, after its content: it floats over everything at the bottom.
  */
 export function Toast(props: Props) {
-  // Over the floating controls the tab bar draws it, above the fade behind the bar that covers the page
+  // Over the floating controls the tab bar draws it, above the band behind the bar that covers the page
   const handedOver = Boolean(props.floating) && !props.inBar;
   useShowRowToast(
     handedOver && props.visible && props.floating ? { title: props.title, text: props.text, kind: props.floating, action: props.action } : null,
