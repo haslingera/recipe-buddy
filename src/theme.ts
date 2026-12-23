@@ -291,10 +291,10 @@ export const shadow = {
   /** A docked line (search, the grocery list's), floating over the page: just enough to lift it off, its hairline does the rest. */
   floatingBar: {
     shadowColor: colors.text,
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    shadowOpacity: 0.105,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
   sheet: {
@@ -318,10 +318,10 @@ export const shadow = {
    */
   floatingAction: {
     shadowColor: colors.text,
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   /** The knob of a switch: a hairline of depth, no more. */
   thumb: {
