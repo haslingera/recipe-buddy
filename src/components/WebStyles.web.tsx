@@ -66,10 +66,10 @@ body {
 }
 /* A row of a list that ticks as a whole, with buttons in it (CheckRow with trailing): the ring goes round the whole
    row, its rounded corners and its buttons included, not round the part that ticks */
-[data-hover-row="pill"] > [role="checkbox"]:focus-visible {
+[data-hover-row="pill"] > :is([role="checkbox"], [data-row-press="true"]):focus-visible {
   outline: none;
 }
-[data-hover-row="pill"]:has(> [role="checkbox"]:focus-visible) {
+[data-hover-row="pill"]:has(> :is([role="checkbox"], [data-row-press="true"]):focus-visible) {
   outline: ${ring.width}px solid ${colors.accent};
   outline-offset: ${ring.offset}px;
 }
@@ -94,8 +94,8 @@ html[data-reordering] body, html[data-reordering] body * {
 }
 /* The same for rows to tick that sit close together without a Presence (a recipe's ingredients, CheckRow): the hover or
    the ring's room of the next row would cut off the ring */
-[role="checkbox"]:focus-visible,
-[data-hover-row="pill"]:has(> [role="checkbox"]:focus-visible) {
+[role="checkbox"]:focus-visible, [data-row-press="true"]:focus-visible,
+[data-hover-row="pill"]:has(> :is([role="checkbox"], [data-row-press="true"]):focus-visible) {
   z-index: 1;
 }
 /* A control that shows its state on one part only (FoldLabel: the caret's round mark): the ring goes round that part */

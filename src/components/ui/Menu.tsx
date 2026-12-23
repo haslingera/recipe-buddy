@@ -41,6 +41,8 @@ type Props = {
   size?: ControlSize | 'row';
   /** muted: quieter, for a menu on every row of a list. */
   tone?: 'default' | 'muted';
+  /** At the end of a row: the card ends where its trigger does and lies over the row, wherever on the page the row is. */
+  atRowEnd?: boolean;
   /** Opens once it has been laid out, without a press: for the screen atlas (`recipe.menu`). */
   startOpen?: boolean;
 };
@@ -56,9 +58,11 @@ export const MenuOpenContext = createContext<((open: boolean) => void) | null>(n
  * the browser only finds out a frame or two later that the mouse is over them again. Without it their hover would blink.
  */
 const hoverReturns = 50;
+/** The room a card needs before its trigger's end to open that way. */
+const rowEndRoom = 320;
 
 /** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
-export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Props) {
+export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false, startOpen }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
   const [position, setPosition] = useState<MenuPlace | null>(null);
@@ -83,7 +87,7 @@ export function Menu({ label, closeLabel, actions, size, tone, startOpen }: Prop
       const top = y + h + 4;
       // Open towards the side with room, so a trigger near the left edge doesn't push the menu off screen
       setPosition(
-        x + w / 2 < width / 2 ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
+        x + w / 2 < width / 2 && !(atRowEnd && x + w >= rowEndRoom) ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
       );
     });
   }

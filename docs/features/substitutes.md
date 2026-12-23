@@ -5,15 +5,15 @@ Under the ingredients of a recipe: "Missing something? Swap it out". It explains
 ## On the page (`RecipeView`)
 
 - The link opens a sheet, "What are you missing?" (`MissingSheet`): the ingredients as they stand on the page, as rows with arrows, under their groups. Pressing one opens its own sheet in its place; closing either leads back to the page. The list on the page never changes for it: turning it into the one to choose from was tried, but its rows didn't look pressable and the "Never mind" that ended it said too little on its own.
-- Holding an ingredient opens its sheet directly. With a mouse there is no holding: a ⋯ shows while the row is hovered (`Menu size="row"`, kept while its menu is open), with "Swap it out" and "Add to grocery list", which puts that one (or what it was swapped for; one left out itself) on the list at once.
+- Holding an ingredient opens its sheet directly. With a mouse there is no holding: a ⋯ shows while the row is hovered (`Menu size="row"`, the row keeps its hover while its menu is open, which lies over the row, `atRowEnd`), with "Swap it out" and "Add to grocery list", which puts that one (or what it was swapped for; one left out itself) on the list at once.
 - Not offered while the recipe is still being translated (the answer is written into the steps as they read), nor while cooking from 900px, where the buttons under the ingredients are away too.
 
 ## The sheet (`IngredientSheet`)
 
 - What it does and what the dish is like without it, in two sentences with the key words in semibold. Then up to five substitutes, the closest first: what is needed as the title ("Double cream and stock"), the amounts and how it compares under it. Water is never in the title: everyone has it.
 - "I have none of these" is always the last choice: a way around it with what is there, leaving it out, or (`needed`) that the dish can't do without it. Then the button puts the ingredient on the grocery list instead.
-- The chosen row opens a line with what to do differently (`ListRow more`); the button comes with the choice and stays while the list scrolls. Opened again for something swapped, its choice is selected and "I have it after all" undoes it.
-- On a wide screen the card hangs from a fixed place (`Sheet steady`): only its lower edge moves as the answer arrives or a line opens.
+- Everything is said from the start: each substitute's amounts, how it compares and what to do differently, and how to do without. The button is there from the start too, greyed until something is chosen, under a hairline where the scrolling list ends, with the same room (24) on every side. So choosing moves nothing: a line that opened under the chosen row, and the button arriving with it, were too much moving at once. Opened again for something swapped, its choice is selected and "I have it after all" undoes it.
+- On a wide screen the card hangs from a fixed place (`Sheet steady`): only its lower edge moves as the answer arrives.
 - The last line names the country the substitutes were picked for, and says to check allergies oneself. The app never says something is safe for an allergy.
 
 ## What a choice changes

@@ -820,9 +820,6 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
-        <Specimen name='ListRow accessory="radio" more (a line that opens under the chosen one)'>
-          <MoreCatalog />
-        </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
           <ListGroup>
             <ListRow icon={CloudUploadIcon} title={t('account.syncTitle')} description={t('account.syncHint')} accessory="chevron" onPress={noop} />
@@ -1469,26 +1466,6 @@ const catalogIngredients: Ingredient[] = [
   { id: 'c-onion', amount: 1, unit: '', name: 'Onion' },
   { id: 'c-tomatoes', amount: 400, unit: 'g', name: 'Chopped tomatoes' },
 ];
-
-function MoreCatalog() {
-  const { t } = useLanguage();
-  const [chosen, setChosen] = useState(0);
-  return (
-    <ListGroup accessibilityRole="radiogroup">
-      {[0, 1].map((index) => (
-        <ListRow
-          key={index}
-          title={t('catalog.sampleTitle')}
-          description={t('settings.systemHint')}
-          more={t('catalog.sampleStep')}
-          accessory="radio"
-          selected={chosen === index}
-          onPress={() => setChosen(index)}
-        />
-      ))}
-    </ListGroup>
-  );
-}
 
 function CookingCatalog() {
   const { t, language } = useLanguage();

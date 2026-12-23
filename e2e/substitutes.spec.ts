@@ -52,7 +52,7 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   expect(asked[0].index).toBe(2);
   expect(asked[0].ingredients).toEqual(curry.ingredients);
   // Nothing to press before something is chosen; having none of them is the last choice
-  await expect(page.getByRole('button', { name: 'Use this instead' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Use this instead' })).toBeDisabled();
   await expect(page.getByRole('radio').last()).toHaveAccessibleName(/I have none of these/);
   await choice(page, /Double cream and stock/).click();
   await decide(page, 'Use this instead');
@@ -96,6 +96,10 @@ test('with a mouse, an ingredient has a menu to swap it or put it on the grocery
   const more = page.getByRole('button', { name: 'More for coconut milk' });
   await page.getByRole('checkbox', { name: /coconut milk/ }).hover();
   await more.click();
+  // The card lies over the row: it ends where the ⋯ does
+  const card = (await page.getByRole('menuitem', { name: 'Swap it out' }).boundingBox())!;
+  const dots = (await more.boundingBox())!;
+  expect(card.x + card.width).toBeLessThanOrEqual(dots.x + dots.width + 1);
   await page.getByRole('menuitem', { name: 'Add to grocery list' }).click();
   await expect(page.getByText('1 item added')).toBeVisible();
   await more.click();
@@ -123,9 +127,14 @@ test('on a computer the sheet stays where it is as its content changes', async (
   await expect(choice(page, /Cashew butter/)).toBeVisible();
   await page.waitForTimeout(500);
   expect(await top()).toBe(before);
+  // Everything is said before anything is chosen, and choosing moves nothing
+  await expect(page.getByText(/Stir in the cream at the end/)).toBeVisible();
+  const last = async () => Math.round((await choice(page, /I have none of these/).boundingBox())!.y);
+  const lastBefore = await last();
   await choice(page, /Double cream and stock/).click();
   await page.waitForTimeout(500);
   expect(await top()).toBe(before);
+  expect(await last()).toBe(lastBefore);
 });
 
 test('a dish that can’t do without it offers the grocery list', async ({ page }) => {

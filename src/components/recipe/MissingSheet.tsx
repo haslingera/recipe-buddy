@@ -51,7 +51,8 @@ export function MissingSheet({ lines, onPick, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  groups: { gap: spacing.l },
+  // Runs on to the sheet's edges: a long list isn't cut off over an empty strip
+  scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -spacing.xl, marginBottom: -spacing.xl },
+  groups: { gap: spacing.l, paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
   group: { gap: labelGap },
 });

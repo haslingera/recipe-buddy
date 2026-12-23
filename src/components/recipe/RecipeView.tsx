@@ -887,12 +887,14 @@ const IngredientLine = memo(function IngredientLine({ index, value, label, hint,
       // With a mouse nobody holds a row: a menu shows while the row is hovered. Its room stays while there is none
       // (cooking), so no text moves
       trailingSize="row"
+      held={menuOpen}
       trailing={
         hasTouch ? undefined : onAsk ? (
           <View {...(menuOpen ? {} : hoverGroup.reveal)}>
             <MenuOpenContext.Provider value={setMenuOpen}>
               <Menu
                 size="row"
+                atRowEnd
                 tone="muted"
                 label={t('swap.more', { name: label })}
                 closeLabel={t('common.close')}
