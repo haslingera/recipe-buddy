@@ -39,7 +39,7 @@ type Props = {
   /** A secondary or text button as wide as the space it is in, like the stacked choices of a sheet (a primary one always is). */
   wide?: boolean;
   /**
-   * Floats over the page, above the tab bar (a cookbook's add button on a phone): lifted with `shadow.chip`, the stronger
+   * Floats over the page, above the tab bar (a cookbook's add button on a phone): lifted with `shadow.floatingAction`, the slightly stronger
    * shadow a dark fill needs to show it floats beside the docked line's softer one.
    */
   floating?: boolean;
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   fit: { alignSelf: 'flex-start' },
-  floating: { ...shadow.chip },
+  floating: { ...shadow.floatingAction },
   wide: { alignSelf: 'stretch' },
   label: { fontFamily: fonts.bodyMedium },
   shrinkLabel: { flexShrink: 1 },

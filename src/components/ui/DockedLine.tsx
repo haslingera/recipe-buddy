@@ -47,7 +47,7 @@ type Props = {
   aboveShown?: boolean;
   /**
    * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like
-   * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.chip`, the stronger shadow a
+   * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.floatingAction`, the slightly stronger shadow a
    * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook").
    */
   action?: { label: string; onPress: () => void };
@@ -424,8 +424,8 @@ const styles = StyleSheet.create({
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
   // The add action beside the line, at the row's end over the room the line leaves it: a round accent plus of the
-  // line's height, raised like the line (a hairline edge a shade darker than its fill, and the stronger shadow a dark
-  // fill needs, `shadow.chip`)
+  // line's height, raised like the line (a hairline edge a shade darker than its fill, and the slightly stronger shadow a dark
+  // fill needs, `shadow.floatingAction`)
   action: {
     position: 'absolute',
     end: 0,
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.accentPressed,
-    ...shadow.chip,
+    ...shadow.floatingAction,
   },
   line: { flex: 1 },
 });

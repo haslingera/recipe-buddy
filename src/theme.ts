@@ -288,13 +288,13 @@ export const shadow = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  /** The tab bar, floating over the page: soft and wide, so it lifts off without a hard edge. */
+  /** A docked line (search, the grocery list's), floating over the page: just enough to lift it off, its hairline does the rest. */
   floatingBar: {
     shadowColor: colors.text,
-    shadowOpacity: 0.13,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
   sheet: {
@@ -304,10 +304,7 @@ export const shadow = {
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
   },
-  /**
-   * A timer's chip above the tab bar: a small dark pill lifted off the page. Also what a eucalyptus button floating there
-   * has (`Button floating`, the plus beside a docked line): a dark fill swallows a softer shadow.
-   */
+  /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
   chip: {
     shadowColor: colors.text,
     shadowOpacity: 0.24,
@@ -315,11 +312,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  /** The floating add button: just enough to sit above the page, quieter than the bar it floats over. */
+  /**
+   * A eucalyptus button floating above the tab bar (`Button floating`, the plus beside a docked line): a little stronger
+   * than the line's, as a dark fill swallows a softer shadow.
+   */
   floatingAction: {
     shadowColor: colors.text,
-    shadowOpacity: 0.11,
-    shadowRadius: 8,
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 3 },
     elevation: 3,
   },
