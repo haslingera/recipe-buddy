@@ -1418,8 +1418,8 @@ ul{padding-left:20px;margin:6px 0 0;max-width:76ch}li{margin:4px 0}
 
 <h2 class="text-heading">Motion in numbers</h2>
 <div class="scroll"><table><tr><th>What</th><th>From, to</th><th>How long, curve</th><th>Why it earns its place</th></tr>
-<tr><td>Card leaves</td><td>sideways 0 to 96 (yes right, no left), opacity 1 to 0</td><td>200 (<code>back</code>), in quad</td><td>The answer has a direction, the same as the buttons</td></tr>
-<tr><td>Next card comes up</td><td>scale 0.96 to 1, down 7 to 0, opacity 0 to 1</td><td>250 (<code>base</code>), out cubic</td><td>There is another one</td></tr>
+<tr><td>Card leaves</td><td>sideways 0 to 96 (yes right, no left), opacity 1 to 0</td><td>150 (<code>fast</code>), in quad</td><td>The answer has a direction, the same as the buttons</td></tr>
+<tr><td>Next card comes up</td><td>down 12 to 0, opacity 0 to 1</td><td>200 (<code>back</code>), out cubic</td><td>There is another one</td></tr>
 <tr><td>Go back</td><td>the last card comes in from the side it left, 96 to 0, opacity 0 to 1</td><td>200 (<code>back</code>), out cubic</td><td>It is the same card</td></tr>
 <tr><td>Haptics</td><td>a tap on each answer, <code>success</code> on the last page</td><td></td><td></td></tr></table></div>
 <p>Only transform and opacity move (native driver); nothing on the page changes its place, and the answers never move. Presses are ignored until the next card starts coming up (200), so a double tap doesn’t answer twice. With reduced motion the next card is simply there.</p>
@@ -1432,7 +1432,7 @@ ul{padding-left:20px;margin:6px 0 0;max-width:76ch}li{margin:4px 0}
 <tr><td>Question card</td><td><code>QuestionCard</code>: one <code>Card</code>, with the motion above when its question changes</td><td><b>New, kit and catalog</b></td><td><code>.remove</code>, <code>.last</code></td><td>Sliding out must not make the page scroll sideways</td></tr>
 <tr><td>Question, reason</td><td><code>Text heading</code>, <code>Text hint</code></td><td>No</td><td>all</td><td></td></tr>
 <tr><td>Recipes to tick</td><td><code>CheckRow size="small" done={false}</code></td><td>No</td><td><code>.add</code>, <code>.newTag</code></td><td>The page scrolls when a finger starts on a row</td></tr>
-<tr><td>Two answers</td><td><code>AnswerDock</code>: secondary and primary <code>Button wide</code>, 8 apart, on <code>PageSubmit</code>’s <code>Scrim</code>; under the card from 640</td><td><b>New, kit and catalog</b></td><td>all</td><td>Half the width each: check “Zusammenlegen” and “Beide behalten” at 360</td></tr>
+<tr><td>Two answers</td><td><code>AnswerDock</code>: secondary and primary <code>Button wide</code>, 8 apart, on <code>PageSubmit</code>’s <code>Scrim</code>; under the card from 640</td><td><b>New, kit and catalog</b></td><td>all</td><td>Half the width each: check “Ersetzen” and “Beide behalten” at 360</td></tr>
 <tr><td>Empty first card</td><td><code>Skeleton</code></td><td>No</td><td><code>.reading</code></td><td></td></tr>
 <tr><td>End, nothing, offline</td><td><code>EmptyState</code> with <code>CardsDoneDrawing</code>, <code>ChefHatDrawing</code>, <code>SpillDrawing</code>; “Undo everything” as a secondary button</td><td><b>New prop:</b> a quiet <code>action</code></td><td><code>.done</code>, <code>.kept</code>, <code>.nothing</code>, <code>.offline</code></td><td></td></tr></table></div>
 
@@ -1453,16 +1453,16 @@ const W={en:{title:'Tidy up tags',back:'Tags',go:'Go back',more:n=>n===0?'The la
  de:{title:'Tags aufräumen',back:'Tags',go:'Zurück',more:n=>n===0?'Die letzte Frage':n===1?'Danach noch 1':`Danach noch ${n}`,and:n=>`und ${n} weitere`,
  reading:'Deine 45 Rezepte werden gelesen…',doneT:'Alles aufgeräumt',doneX:'Deine Rezepte haben ihre neuen Tags.',none:'Es bleibt alles, wie es war.',undo:'Alles rückgängig'}};
 const Q={en:[
- {k:'remove',tags:['dinner'],q:'Take “dinner” off?',w:'It is on 14 recipes and fits most of what you cook, so it doesn’t help you find one.',r:['Fish tacos','Lemon chicken','Chili sin carne'],n:11,no:'Keep it',yes:'Take it off'},
- {k:'merge',tags:['veggie','vegetarian'],q:'Are “veggie” and “vegetarian” the same?',w:'“veggie” is on 1 recipe, “vegetarian” on 9. They would all be “vegetarian”.',r:['Shakshuka with feta'],no:'Keep both',yes:'Join them'},
- {k:'add',tags:['vegetarian'],q:'Are these vegetarian too?',w:'There is no meat or fish in them.',c:['Greek salad','Lentil soup','Pea soup with mint','Vegetable lasagne'],no:'No, thanks',yes:'Add the tag'},
- {k:'add',fresh:1,tags:['one pot'],q:'A new tag, “one pot”?',w:'These cook in a single pot from start to end.',c:['Chili sin carne','Lentil soup','Minestrone','Pasta e fagioli'],no:'No, thanks',yes:'Add the tag'},
- {k:'remove',tags:['easy'],q:'Take “easy” off?',w:'It is on 11 recipes, but doesn’t say what the dish is.',r:['Cucumber salad','Pancakes','Tomato soup'],n:8,no:'Keep it',yes:'Take it off'}],
+ {k:'remove',tags:['dinner'],q:'Remove the tag “dinner”?',w:'It is on 14 recipes and fits most of what you cook, so it doesn’t help you find one.',r:['Fish tacos','Lemon chicken','Chili sin carne'],n:11,no:'Keep it',yes:'Remove'},
+ {k:'merge',tags:['veggie','vegetarian'],q:'Replace “veggie” with “vegetarian”?',w:'Both mean the same. This recipe gets “vegetarian” instead of “veggie”:',r:['Shakshuka with feta'],no:'Keep both',yes:'Replace'},
+ {k:'add',tags:['vegetarian'],q:'Add “vegetarian” to these recipes?',w:'There is no meat or fish in them.',c:['Greek salad','Lentil soup','Pea soup with mint','Vegetable lasagne'],no:'No, thanks',yes:'Add'},
+ {k:'add',fresh:1,tags:['one pot'],q:'Add the new tag “one pot” to these recipes?',w:'These cook in a single pot from start to end.',c:['Chili sin carne','Lentil soup','Minestrone','Pasta e fagioli'],no:'No, thanks',yes:'Add'},
+ {k:'remove',tags:['easy'],q:'Remove the tag “easy”?',w:'It is on 11 recipes, but doesn’t say what the dish is.',r:['Cucumber salad','Pancakes','Tomato soup'],n:8,no:'Keep it',yes:'Remove'}],
  de:[
- {k:'remove',tags:['abendessen'],q:'„abendessen“ entfernen?',w:'Der Tag ist bei 14 Rezepten und passt auf fast alles, was du kochst. Beim Suchen hilft er dir nicht.',r:['Fischtacos','Hähnchen mit Zitrone','Chili sin Carne'],n:11,no:'Behalten',yes:'Entfernen'},
- {k:'merge',tags:['veggie','vegetarisch'],q:'Sind „veggie“ und „vegetarisch“ dasselbe?',w:'„veggie“ ist bei 1 Rezept, „vegetarisch“ bei 9. Alle wären dann „vegetarisch“.',r:['Shakshuka mit Feta'],no:'Beide behalten',yes:'Zusammenlegen'},
- {k:'add',fresh:1,tags:['ein topf'],q:'Ein neuer Tag, „ein topf“?',w:'Diese Gerichte kochen von Anfang bis Ende in einem Topf.',c:['Chili sin Carne','Linsensuppe','Minestrone','Pasta e fagioli'],no:'Nein, danke',yes:'Tag hinzufügen'}]};
-const long={k:'add',tags:['for a long sunday afternoon with the whole family'],q:'Does “for a long sunday afternoon with the whole family” fit these too?',w:'They take their time and are enough for many people.',c:['Grandma’s Sunday apple and cinnamon layer cake with brown butter glaze and toasted hazelnuts','Apple strudel','Cinnamon rolls','Lemon cake','Mushroom sauce with dumplings','Potato gratin','Schnitzel with potato salad','Stuffed peppers','Vegetable lasagne'],no:'No, thanks',yes:'Add the tag'};
+ {k:'remove',tags:['abendessen'],q:'Den Tag „abendessen“ entfernen?',w:'Der Tag ist bei 14 Rezepten und passt auf fast alles, was du kochst. Beim Suchen hilft er dir nicht.',r:['Fischtacos','Hähnchen mit Zitrone','Chili sin Carne'],n:11,no:'Behalten',yes:'Entfernen'},
+ {k:'merge',tags:['veggie','vegetarisch'],q:'„veggie“ durch „vegetarisch“ ersetzen?',w:'Beide bedeuten dasselbe. Dieses Rezept bekommt „vegetarisch“ statt „veggie“:',r:['Shakshuka mit Feta'],no:'Beide behalten',yes:'Ersetzen'},
+ {k:'add',fresh:1,tags:['ein topf'],q:'Den neuen Tag „ein topf“ zu diesen Rezepten hinzufügen?',w:'Diese Gerichte kochen von Anfang bis Ende in einem Topf.',c:['Chili sin Carne','Linsensuppe','Minestrone','Pasta e fagioli'],no:'Nein, danke',yes:'Hinzufügen'}]};
+const long={k:'add',tags:['for a long sunday afternoon with the whole family'],q:'Add “for a long sunday afternoon with the whole family” to these recipes?',w:'They take their time and are enough for many people.',c:['Grandma’s Sunday apple and cinnamon layer cake with brown butter glaze and toasted hazelnuts','Apple strudel','Cinnamon rolls','Lemon cake','Mushroom sauce with dumplings','Potato gratin','Schnitzel with potato salad','Stuffed peppers','Vegetable lasagne'],no:'No, thanks',yes:'Add'};
 const card=(q,off)=>`<div class="qc"><h3 class="text-heading">${esc(q.q)}</h3><p class="text-hint why">${esc(q.w)}</p><div class="recs">${q.c?q.c.map((x,i)=>`<div data-i="${i}">${t(off.has(i)?'off':'on',{L:x})}</div>`).join(''):q.r.map(x=>`<p class="one">${esc(x)}</p>`).join('')+(q.n?`<p class="text-hint">${W[q.l||'en'].and(q.n)}</p>`:'')}</div></div>`;
 const dock=(no,yes,busy)=>`<div class="dock ${busy?'busy':''}"><div class="ans">${t('sec',{L:no})}${t('prim',{L:yes})}</div></div>`;
 const shell=(l,body,end='',wide)=>`<div class="bk">${t('back',{L:W[l].back})}</div><div class="tt text-title">${W[l].title}</div><div class="sheet"><div class="col">${body}${wide?end:''}</div></div>${wide?'':end}`;
@@ -1501,10 +1501,10 @@ const draw=()=>{const last=at>=Q.en.length;
  const g=el.querySelector('.line button');if(g)g.onclick=()=>{if(lock)return;at--;const p=gone.pop();off=p.off;draw();run(el.querySelector('.qc'),[{transform:`translateX(${p.yes?96:-96}px)`,opacity:0},{transform:'none',opacity:1}],200,outC)};
  el.querySelectorAll('[data-i]').forEach(r=>{const flip=()=>{const i=+r.dataset.i;off.has(i)?off.delete(i):off.add(i);r.innerHTML=t(off.has(i)?'off':'on',{L:Q.en[at].c[i]});const y=el.querySelectorAll('.ans button')[1],none=off.size===Q.en[at].c.length;y.disabled=none;y.style.opacity=none?.45:1;r.firstElementChild.focus({preventScroll:true})};r.onclick=flip;r.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}}})};
 const answer=async yes=>{if(lock)return;lock=true;
- await run(el.querySelector('.qc'),[{transform:'none',opacity:1},{transform:`translateX(${yes?96:-96}px)`,opacity:0}],200,inQ);
+ await run(el.querySelector('.qc'),[{transform:'none',opacity:1},{transform:`translateX(${yes?96:-96}px)`,opacity:0}],150,inQ);
  gone.push({yes,off});off=new Set;at++;draw();lock=false;
  const n=el.querySelectorAll('.ans button')[yes?1:0]||el.querySelector('.fill button')||el.querySelector('.bk button');n.focus({preventScroll:true});
- run(el.querySelector('.qc'),[{transform:'translateY(7px) scale(.96)',opacity:0},{transform:'none',opacity:1}],250,outC)};
+ run(el.querySelector('.qc'),[{transform:'translateY(12px)',opacity:0},{transform:'none',opacity:1}],200,outC)};
 draw();
 }
 </script></body></html>

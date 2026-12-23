@@ -48,28 +48,29 @@ test('tags are tidied one question at a time, with a way back, and a no is remem
   const asked: Asked[] = [];
   await openTidy(page, { asked });
   // What changes the most comes first
-  await expect(question(page, 'Take “dinner” off?')).toBeVisible();
+  await expect(question(page, 'Remove the tag “dinner”?')).toBeVisible();
   expect(asked[0].recipes[0]).toEqual({ title: 'Pancakes', tags: ['breakfast'], ingredients: ['onion'] });
   await expect(page.getByText('It is on 4 recipes. It fits most of what you cook.')).toBeVisible();
   await expect(page.getByText('and 1 more', { exact: true })).toBeVisible();
   await expect(page.getByText('2 more after this')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
-  await answer(page, 'Take it off');
+  await answer(page, 'Remove');
 
   // One recipe left out, and the ticks are still there after going back
-  await expect(question(page, 'Does “soup” fit these too?')).toBeVisible();
+  await expect(question(page, 'Add “soup” to these recipes?')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Lemon chicken' }).click();
-  await answer(page, 'Add the tag');
-  await expect(question(page, 'Are “veggie” and “vegetarian” the same?')).toBeVisible();
+  await answer(page, 'Add');
+  await expect(question(page, 'Replace “veggie” with “vegetarian”?')).toBeVisible();
+  await expect(page.getByText('Both mean the same. This recipe gets “vegetarian” instead of “veggie”:')).toBeVisible();
   await expect(page.getByText('The last one')).toBeVisible();
   await answer(page, 'Go back');
-  await expect(question(page, 'Does “soup” fit these too?')).toBeVisible();
+  await expect(question(page, 'Add “soup” to these recipes?')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Lemon chicken' })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'Tomato soup' }).click();
-  await expect(page.getByRole('button', { name: 'Add the tag' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add' })).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Tomato soup' }).click();
-  await answer(page, 'Add the tag');
-  await expect(question(page, 'Are “veggie” and “vegetarian” the same?')).toBeVisible();
+  await answer(page, 'Add');
+  await expect(question(page, 'Replace “veggie” with “vegetarian”?')).toBeVisible();
   await answer(page, 'Keep both');
   await expect(page.getByText('All tidy')).toBeVisible();
 
@@ -87,11 +88,11 @@ test('tags are tidied one question at a time, with a way back, and a no is remem
 test('a whole round is undone at its end', async ({ page }) => {
   test.slow();
   await openTidy(page);
-  await expect(question(page, 'Take “dinner” off?')).toBeVisible();
-  await answer(page, 'Take it off');
-  await expect(question(page, 'Does “soup” fit these too?')).toBeVisible();
+  await expect(question(page, 'Remove the tag “dinner”?')).toBeVisible();
+  await answer(page, 'Remove');
+  await expect(question(page, 'Add “soup” to these recipes?')).toBeVisible();
   // In a low window the card is scrolled to its end; the next question starts at the page's top again
-  await page.setViewportSize({ width: 390, height: 420 });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
   const line = async (text: string) => (await page.getByText(text, { exact: true }).boundingBox())!.y;
   const top = await line('1 more after this');
   await page.mouse.move(200, 250);
@@ -99,7 +100,7 @@ test('a whole round is undone at its end', async ({ page }) => {
   await expect.poll(() => line('1 more after this')).toBeLessThan(top - 20);
   // The arrow keys answer on the buttons' sides
   await page.keyboard.press('ArrowRight');
-  await expect(question(page, 'Are “veggie” and “vegetarian” the same?')).toBeInViewport();
+  await expect(question(page, 'Replace “veggie” with “vegetarian”?')).toBeInViewport();
   await expect.poll(() => line('The last one')).toBeGreaterThan(top - 2);
   await page.keyboard.press('ArrowRight');
   await answer(page, 'Undo everything');
@@ -108,6 +109,21 @@ test('a whole round is undone at its end', async ({ page }) => {
   await expect(row(page, 'dinner')).toContainText('4 recipes');
   await expect(row(page, 'soup')).toContainText('1 recipe');
   await expect(row(page, 'veggie')).toContainText('1 recipe');
+});
+
+test('an answer counts when the page is left right after it, and one taken back at once does not', async ({ page }) => {
+  test.slow();
+  await openTidy(page);
+  await answer(page, 'Remove');
+  await expect(question(page, 'Add “soup” to these recipes?')).toBeVisible();
+  await answer(page, 'Go back');
+  await expect(question(page, 'Remove the tag “dinner”?')).toBeVisible();
+  await answer(page, 'Keep it');
+  await expect(question(page, 'Add “soup” to these recipes?')).toBeVisible();
+  await answer(page, 'Add');
+  await page.getByRole('button', { name: 'Back to Tags' }).click({ timeout: 10_000 });
+  await expect(row(page, 'soup')).toContainText('3 recipes');
+  await expect(row(page, 'dinner')).toContainText('4 recipes');
 });
 
 test('without a connection the page says so, and tries again', async ({ page }) => {

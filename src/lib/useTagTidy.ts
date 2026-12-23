@@ -1,11 +1,12 @@
 // A round of tidying up the tags (/tidy-tags): the questions the server suggests, asked one at a time, each answer
-// written straight away and taken back with "Go back". What is asked and written is worked out in `tagTidy.ts`.
+// written a moment after it is given and taken back with "Go back". What is asked and written is worked out in `tagTidy.ts`.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import type { AppliedTagChange } from '@/lib/tags';
-import { minRecipes, openRecipes, questionKeys, questionsFor, tidyChanges, tidyRecipe, tidyRecipes, type TidyAnswer, type TidyQuestion } from '@/lib/tagTidy';
+import { minRecipes, openRecipes, questionKeys, questionsFor, tidyChanges, tidyRecipe, tidyRecipes, withChanges, type TidyAnswer, type TidyQuestion } from '@/lib/tagTidy';
 import { shownIn, type AppLanguage } from '@/lib/translation';
 import type { Recipe } from '@/types/recipe';
 
@@ -17,8 +18,7 @@ export type TidyCard = {
   question: TidyQuestion;
   /** The recipes it is about, by title. */
   recipes: { id: string; title: string }[];
-  /** For a merge, how many recipes have the tag that stays. For an add, whether nobody uses the tag yet. */
-  toCount: number;
+  /** For an add, whether nobody uses the tag yet. */
   fresh: boolean;
   /** Recipes whose tick was taken away, when it is asked again. */
   leftOut: ReadonlySet<string>;
@@ -32,7 +32,20 @@ export type TidyStage =
   | { name: 'done'; changed: boolean }
   | { name: 'undone' | 'nothing' | 'offline' | 'limit' };
 
-type Given = { index: number; yes: boolean; leftOut: ReadonlySet<string>; applied: AppliedTagChange[]; keys: string[] };
+/** An answer. `before` are the round's recipes as they were; `applied` what was written, null until it is. */
+type Given = {
+  index: number;
+  yes: boolean;
+  leftOut: ReadonlySet<string>;
+  keys: string[];
+  before: Recipe[];
+  changes: boolean;
+  state: 'waiting' | 'writing' | 'written';
+  applied: AppliedTagChange[];
+};
+
+// An answer is written once the next card is in its place and nothing moves
+const writeDelay = 500;
 
 // Questions answered with no, on this device
 const declinedKey = 'tagTidy.declined';
@@ -53,6 +66,12 @@ function writeDeclined(keys: string[]) {
   } catch {
     // Without storage a question may be asked again
   }
+}
+
+function forget(keys: string[]) {
+  if (!keys.length) return;
+  const gone = new Set(keys);
+  writeDeclined(readDeclined().filter((key) => !gone.has(key)));
 }
 
 async function suggestions(recipes: Recipe[], language: AppLanguage): Promise<TidyAnswer[] | 'offline' | 'limit'> {
@@ -79,23 +98,20 @@ async function suggestions(recipes: Recipe[], language: AppLanguage): Promise<Ti
   return 'limit';
 }
 
-/** `paused` asks nothing (the screen atlas shows made-up questions). */
-export function useTagTidy({ paused = false }: { paused?: boolean } = {}) {
+/**
+ * `paused` asks nothing (the screen atlas shows made-up questions). The next question never waits for the answer to be
+ * stored: it is worked out from the round's own copy of the recipes, and the answer is written a moment later, on all
+ * its recipes at once. `onFailed` is told when that didn't work; the question is then asked again.
+ */
+export function useTagTidy({ paused = false, onFailed }: { paused?: boolean; onFailed: () => void }) {
   const { language } = useLanguage();
   const repository = useRecipeRepository();
   const { recipes, collection, editable } = useTagRecipes({ shown: 'kept' });
   const { write, undo } = useTagChanges(null, null);
   const [stage, setStage] = useState<TidyStage>({ name: 'reading' });
-  const round = useRef<{ ids: Set<string>; questions: TidyQuestion[]; fresh: Set<string>; given: Given[] }>({ ids: new Set(), questions: [], fresh: new Set(), given: [] });
+  const round = useRef<{ ids: Set<string>; recipes: Recipe[]; questions: TidyQuestion[]; fresh: Set<string>; given: Given[] }>({ ids: new Set(), recipes: [], questions: [], fresh: new Set(), given: [] });
   const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-
-  /** The set's recipes as they are now, so an answer never writes over a sync or the answer before it. */
+  /** The set's recipes as they are stored now, so an answer never writes over a sync or the answer before it. */
   const now = useCallback(async () => (await repository.list()).filter((recipe) => round.current.ids.has(recipe.id)), [repository]);
 
   /** The question at `index` or the next one still open, as its card; null when none is left. */
@@ -111,7 +127,6 @@ export function useTagTidy({ paused = false }: { paused?: boolean } = {}) {
         card: {
           question,
           recipes: about.map((recipe) => ({ id: recipe.id, title: shownIn(recipe, language).title })),
-          toCount: question.kind === 'merge' ? current.filter((recipe) => shownIn(recipe, language).tags.includes(question.to)).length : 0,
           fresh: question.kind === 'add' && fresh.has(question.tag),
           leftOut: given.find((answer) => answer.index === at)?.leftOut ?? new Set(),
           left: open.length - 1,
@@ -140,12 +155,15 @@ export function useTagTidy({ paused = false }: { paused?: boolean } = {}) {
       const questions = questionsFor(answer, asked, language, new Set(readDeclined()));
       round.current = {
         ids: new Set(all.map((recipe) => recipe.id)),
+        recipes: all,
         questions,
         fresh: new Set(questions.flatMap((question) => (question.kind === 'add' && !used.has(question.tag) ? [question.tag] : []))),
         given: [],
       };
-      const first = cardFrom(0, await now());
+      const stored = await now();
       if (!alive.current) return;
+      round.current.recipes = stored;
+      const first = cardFrom(0, stored);
       if (first) show(first);
       else setStage({ name: 'nothing' });
     },
@@ -161,53 +179,117 @@ export function useTagTidy({ paused = false }: { paused?: boolean } = {}) {
     Promise.resolve(editable ? recipes : []).then(read);
   }, [paused, recipes, editable, read]);
 
-  /** Writes the answer; the returned function shows what comes next, once the card is gone, and says which. */
+  // One after the other: what is written and taken back
+  const jobs = useRef(Promise.resolve());
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  /** Writes the answers still waiting, each worked out again from the recipes as they are stored by now. */
+  const save = useCallback(() => {
+    clearTimeout(timer.current);
+    jobs.current = jobs.current.then(async () => {
+      const { given, questions } = round.current;
+      for (let each = given.find(({ state }) => state === 'waiting'); each; each = given.find(({ state }) => state === 'waiting')) {
+        each.state = 'writing';
+        try {
+          const before = await now();
+          each.applied = await write(tidyChanges(questions[each.index], before, language, each.leftOut), before);
+          each.state = 'written';
+        } catch (error) {
+          console.warn('Storing an answer failed', error);
+          const place = given.indexOf(each);
+          // Taken back meanwhile: nothing to store anyway
+          if (place < 0) continue;
+          // Asked again, and so are the ones after it
+          given.splice(place).forEach(({ keys }) => forget(keys));
+          round.current.recipes = each.before;
+          const again = cardFrom(each.index, each.before);
+          if (!alive.current || !again) return;
+          show({ ...again, card: { ...again.card, leftOut: each.leftOut } });
+          return onFailed();
+        }
+      }
+    });
+    return jobs.current;
+  }, [cardFrom, language, now, onFailed, show, write]);
+
+  // Left or put away, nothing waits any longer
+  const latest = useRef(save);
+  useEffect(() => {
+    latest.current = save;
+  }, [save]);
+  useEffect(() => {
+    alive.current = true;
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') latest.current();
+    });
+    return () => {
+      alive.current = false;
+      appState.remove();
+      latest.current();
+    };
+  }, []);
+
+  /** Takes the answer; the returned function shows what comes next, once the card is gone, and says which. */
   const answer = useCallback(
-    async (yes: boolean, leftOut: ReadonlySet<string>): Promise<() => 'asking' | 'done'> => {
-      const { questions, given } = round.current;
+    (yes: boolean, leftOut: ReadonlySet<string>): (() => 'asking' | 'done') => {
+      const { questions, given, recipes: before } = round.current;
       const question = questions[at.current];
-      const before = await now();
-      const applied = yes ? await write(tidyChanges(question, before, language, leftOut), before) : [];
+      const changes = yes ? tidyChanges(question, before, language, leftOut) : [];
       // A no, and each recipe left out of a yes, isn't asked about again
       const keys = !yes ? questionKeys(question) : question.kind === 'add' ? questionKeys({ ...question, recipes: question.recipes.filter((id) => leftOut.has(id)) }) : [];
       if (keys.length) writeDeclined([...readDeclined(), ...keys]);
-      given.push({ index: at.current, yes, leftOut, applied, keys });
-      const next = cardFrom(at.current + 1, await now());
+      const own: Given = { index: at.current, yes, leftOut, keys, before, changes: changes.length > 0, state: changes.length ? 'waiting' : 'written', applied: [] };
+      given.push(own);
+      round.current.recipes = withChanges(before, changes);
+      const next = cardFrom(at.current + 1, round.current.recipes);
+      clearTimeout(timer.current);
+      // The last one at once: "All tidy" is only said of what is stored or about to be
+      if (next) timer.current = setTimeout(save, writeDelay);
+      else save();
       return () => {
+        // An answer before it couldn't be stored, and that question is there again
+        if (!given.includes(own)) return 'asking';
         if (next) show(next);
-        else setStage({ name: 'done', changed: given.some((each) => each.applied.length > 0) });
+        else setStage({ name: 'done', changed: given.some((each) => each.changes) });
         return next ? 'asking' : 'done';
       };
     },
-    [cardFrom, language, now, show, write],
+    [cardFrom, language, save, show],
   );
 
-  /** Takes the last answer back and asks again. `onShow` is told which it was as its card is shown, for the side it comes back from. */
-  const goBack = useCallback(async (onShow: (yes: boolean) => void) => {
-    const last = round.current.given[round.current.given.length - 1];
-    if (!last) return;
-    await undo({ applied: last.applied });
-    if (last.keys.length) {
-      const gone = new Set(last.keys);
-      writeDeclined(readDeclined().filter((key) => !gone.has(key)));
+  /** Takes the last answer back and asks again. Returns the answer it was, for the side its card comes back from. */
+  const goBack = useCallback((): boolean | null => {
+    const last = round.current.given.pop();
+    if (!last) return null;
+    forget(last.keys);
+    round.current.recipes = last.before;
+    if (last.state !== 'waiting') {
+      jobs.current = jobs.current.then(async () => {
+        try {
+          if (last.applied.length) await undo({ applied: last.applied });
+        } catch (error) {
+          console.warn('Taking an answer back failed', error);
+          if (alive.current) onFailed();
+        }
+      });
     }
-    const again = cardFrom(last.index, await now());
-    round.current.given.pop();
-    if (!again) return;
-    onShow(last.yes);
-    show({ ...again, card: { ...again.card, leftOut: last.leftOut } });
-  }, [cardFrom, now, show, undo]);
+    const again = cardFrom(last.index, last.before);
+    if (again) show({ ...again, card: { ...again.card, leftOut: last.leftOut } });
+    return last.yes;
+  }, [cardFrom, onFailed, show, undo]);
 
   /** Every answer of the round taken back, the last one first. What was kept stays remembered. */
   const undoAll = useCallback(async () => {
+    await save();
     const { given } = round.current;
     // Each is let go only once it is undone, so a failure can be tried again
     while (given.length) {
-      await undo({ applied: given[given.length - 1].applied });
+      const { applied } = given[given.length - 1];
+      if (applied.length) await undo({ applied });
       given.pop();
     }
     setStage({ name: 'undone' });
-  }, [undo]);
+  }, [save, undo]);
 
   return {
     stage,

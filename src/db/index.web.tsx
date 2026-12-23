@@ -326,16 +326,20 @@ const repository: RecipeRepository = {
     if (stored) notify();
     return stored;
   },
-  setTags: async (id, basedOn, tags, translations) => {
+  setTags: async (changes) => {
     const recipes = getDatabase().recipes;
     const stored = await getDatabase().transaction('rw', recipes, async () => {
-      const recipe = await recipes.get(id);
-      if (!recipe || recipe.deletedAt || recipe.updatedAt !== basedOn) return false;
-      // One millisecond later, so sync passes it on, without moving the recipe in the list
-      await recipes.update(id, { tags, translations, updatedAt: new Date(Date.parse(basedOn) + 1).toISOString(), changed: 1 });
-      return true;
+      const ids: string[] = [];
+      for (const { id, basedOn, tags, translations } of changes) {
+        const recipe = await recipes.get(id);
+        if (!recipe || recipe.deletedAt || recipe.updatedAt !== basedOn) continue;
+        // One millisecond later, so sync passes it on, without moving the recipe in the list
+        await recipes.update(id, { tags, translations, updatedAt: new Date(Date.parse(basedOn) + 1).toISOString(), changed: 1 });
+        ids.push(id);
+      }
+      return ids;
     });
-    if (stored) notify();
+    if (stored.length) notify();
     return stored;
   },
   setCookbooks: async (id, cookbookIds) => {

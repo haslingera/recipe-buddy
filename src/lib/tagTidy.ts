@@ -100,6 +100,15 @@ export function tidyChanges(question: TidyQuestion, recipes: Recipe[], language:
   return addTag(open, recipes, language, question.tag, question.other);
 }
 
+/** The recipes as they are once the changes are written. */
+export function withChanges(recipes: Recipe[], changes: TagChange[]): Recipe[] {
+  const byId = new Map(changes.map((change) => [change.id, change]));
+  return recipes.map((recipe) => {
+    const change = byId.get(recipe.id);
+    return change ? { ...recipe, tags: change.tags, translations: change.translations } : recipe;
+  });
+}
+
 /**
  * Puts a tag on recipes, in the language each is written in and on its translated cards, which are stamped anew so they
  * stay in use. `other` is the tag in the app's other language; one that `all` the recipes already use for it wins, so a

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { usePageTrail } from '@/components/navigation/pageTrail';
@@ -13,13 +13,10 @@ import { contentWidth, spacing } from '@/theme';
 
 // A question names this many of its recipes, then how many more there are
 const namedRecipes = 3;
-// Tags that are said of a dish rather than being a kind of one: "Are these vegetarian too?"
-const diets = new Set(['vegetarian', 'vegan', 'vegetarisch', 'gluten-free', 'glutenfrei', 'dairy-free', 'laktosefrei']);
 
 /**
  * Tidying up the tags (Settings › Tags › Tidy up): the model reads the recipes and suggests what to take off, join and
- * add, and each suggestion is a card with one question. Each answer is written straight away, "Go back" takes the last
- * one back, and "Undo everything" at the end all of them. Approved in docs/mocks/tag-tidy.html.
+ * add, and each suggestion is a card with one question. "Go back" takes the last answer back, and "Undo everything" at the end all of them. Approved in docs/mocks/tag-tidy.html.
  */
 export default function TidyTagsScreen() {
   const { t, language } = useLanguage();
@@ -28,7 +25,10 @@ export default function TidyTagsScreen() {
   const room = usePageSubmitRoom();
   // A made-up question or end, switched from the dev panel or the screen atlas
   const { show } = useKnobs('tidyTags');
-  const tidy = useTagTidy({ paused: show !== undefined });
+  // An answer, or taking one back, couldn't be stored
+  const [wentWrong, setFailed] = useState(false);
+  const onFailed = useCallback(() => setFailed(true), []);
+  const tidy = useTagTidy({ paused: show !== undefined, onFailed });
   const stage = show !== undefined ? tidyStage(show, language) : tidy.stage;
   const others = show === 'shared' ? ['Lena'] : tidy.others;
 
@@ -36,8 +36,6 @@ export default function TidyTagsScreen() {
   const [from, setFrom] = useState<'below' | CardSide>('below');
   // One answer at a time: a second press while a card leaves isn't an answer to the next one
   const working = useRef(false);
-  // An answer, or taking one back, couldn't be stored
-  const [wentWrong, setFailed] = useState(false);
   const failed = wentWrong || show === 'failed';
   const [undoing, setUndoing] = useState(false);
 
@@ -59,33 +57,16 @@ export default function TidyTagsScreen() {
 
   const answer = (yes: boolean) =>
     once(async () => {
-      const leaving = cardView.current?.leave(yes ? 'right' : 'left');
-      let next: Awaited<ReturnType<typeof tidy.answer>>;
-      try {
-        next = await tidy.answer(yes, leftOut);
-      } catch (error) {
-        // Not stored: the question stays, and says so
-        console.warn('Storing an answer failed', error);
-        await leaving;
-        setFailed(true);
-        return cardView.current?.stay();
-      }
-      await leaving;
+      const next = tidy.answer(yes, leftOut);
+      await cardView.current?.leave(yes ? 'right' : 'left');
       setFrom('below');
       if (next() === 'done') haptics.success();
     });
   const goBack = () =>
     once(async () => {
-      try {
-        // The side is set along with the card, which reads it as it comes in
-        await tidy.goBack((yes) => {
-          cardView.current?.hide();
-          setFrom(yes ? 'right' : 'left');
-        });
-      } catch (error) {
-        console.warn('Taking an answer back failed', error);
-        setFailed(true);
-      }
+      cardView.current?.hide();
+      // The side is set along with the card, which reads it as it comes in
+      setFrom(tidy.goBack() ? 'right' : 'left');
     });
   const undoAll = () =>
     once(async () => {
@@ -221,12 +202,12 @@ function wordsOf(card: TidyCard, t: ReturnType<typeof useLanguage>['t']): { ques
     const { from, to } = question;
     return {
       question: t('tagTidy.mergeQuestion', { from, to }),
-      reason: t(count === 1 ? 'tagTidy.mergeReasonOne' : 'tagTidy.mergeReasonMany', { from, to, fromCount: count, count: card.toCount }),
+      reason: t(count === 1 ? 'tagTidy.mergeReasonOne' : 'tagTidy.mergeReasonMany', { from, to, count }),
       no: t('tagTidy.mergeNo'),
       yes: t('tagTidy.mergeYes'),
     };
   }
-  const asks = card.fresh ? 'newQuestion' : `add${diets.has(question.tag) ? 'Diet' : 'Question'}${count === 1 ? 'One' : 'Many'}`;
+  const asks = card.fresh ? 'newQuestion' : count === 1 ? 'addQuestionOne' : 'addQuestionMany';
   return { question: t(`tagTidy.${asks}`, { tag: question.tag }), reason: question.why, no: t('tagTidy.addNo'), yes: t('tagTidy.addYes') };
 }
 

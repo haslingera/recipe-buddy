@@ -1,3 +1,4 @@
+import type { TagChange } from '@/lib/tags';
 import type { Cookbook, CookbookInput, GroceryInput, GroceryItem, GroceryPlace, Recipe, RecipeInput } from '@/types/recipe';
 
 /** A picked photo, already cropped to 4:3: a file on iOS and Android, a blob address on the web. */
@@ -40,12 +41,12 @@ export type RecipeRepository = {
    */
   setNutrition: (id: string, basedOn: string, nutrition: Recipe['nutrition']) => Promise<boolean>;
   /**
-   * Stores a recipe's tags after a tag was renamed, merged or deleted on every recipe (`changeTag` in
-   * `src/lib/tags.ts`), with its translations (the card follows the tags). Only if the recipe is still the version
-   * `basedOn`; answers whether it was stored. Like a translation, a change for sync that leaves the recipe where it is
-   * in the list: changing a tag isn't editing the recipe.
+   * Stores recipes' tags after a tag was renamed, merged, deleted or added on them (`src/lib/tags.ts`), with their
+   * translations (the card follows the tags): all of them or, when it fails, none, and the listeners hear of it once.
+   * A recipe that is no longer the version `basedOn` is left as it is; answers the ids of those stored. Like a
+   * translation, a change for sync that leaves the recipe where it is in the list: changing a tag isn't editing it.
    */
-  setTags: (id: string, basedOn: string, tags: string[], translations: Recipe['translations']) => Promise<boolean>;
+  setTags: (changes: TagChange[]) => Promise<string[]>;
   /** The cookbooks a recipe is in (replacing the ones it was in). */
   setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
   /** Every cookbook, by name. */

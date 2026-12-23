@@ -1960,7 +1960,7 @@ test('files for the photo page', () => {
   assert.deepEqual(toPages([{ ...pdf, uri: 'file:///a.pdf' }], 4, 0, (file) => file.uri).pages, [{ uri: 'file:///a.pdf', pdf: { name: 'Pancakes.pdf', size: 500_000 } }]);
 });
 
-const { addTag, maxQuestions, openRecipes, questionKeys, questionsFor, tidyChanges, tidyRecipe, tidyRecipes } = await import('../src/lib/tagTidy.ts');
+const { addTag, maxQuestions, openRecipes, questionKeys, questionsFor, tidyChanges, tidyRecipe, tidyRecipes, withChanges } = await import('../src/lib/tagTidy.ts');
 const { tidyAnswers, tidyBody } = await import('../src/lib/recipeImport/tidyTags.ts');
 
 const tidied = (id, tags, extra = {}) => ({ id, title: id, tags, ingredients: [], description: 'a note', notes: 'private', steps: [{ id: 's', text: 'Stir.' }], language: 'en', translations: {}, createdAt: `2026-01-0${id.length}`, updatedAt: `2026-12-0${id.length}T10:00:00.000Z`, ...extra });
@@ -2024,6 +2024,10 @@ test('tidying tags: the round’s questions, and what a yes writes', () => {
   assert.deepEqual(tidyChanges(remove, recipes, 'en').map((change) => [change.id, change.tags]), [['a', ['veggie']], ['bb', []]]);
   const question = { ...add, recipes: ['a', 'bb'] };
   assert.deepEqual(tidyChanges(question, recipes, 'en', new Set(['a'])).map((change) => [change.id, change.tags]), [['bb', ['dinner', 'vegetarian']]], 'not the one left out');
+  // The next question is worked out from the recipes as they will be, before anything is stored
+  const ahead = withChanges(recipes, tidyChanges(remove, recipes, 'en'));
+  assert.equal(openRecipes(remove, ahead, 'en').length, 0, 'the tag is off');
+  assert.ok(openRecipes(remove, recipes, 'en').length > 0, 'the recipes before it are untouched');
   const [joined] = tidyChanges(merge, [germanRecipe('dddd', ['vegi'], ['veggie']), germanRecipe('eeeee', ['vegetarisch'], ['vegetarian'])], 'en');
   assert.deepEqual([joined.tags, joined.translations.en.card.tags], [['vegetarisch'], ['vegetarian']], 'a German recipe gets the German word');
   assert.deepEqual(openRecipes(merge, recipes.slice(0, 2), 'en'), [], 'nothing to join once the other tag is gone');

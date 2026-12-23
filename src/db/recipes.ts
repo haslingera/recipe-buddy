@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { TagChange } from '@/lib/tags';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
 import type { SyncRecipe } from './repository';
@@ -163,16 +164,23 @@ export async function setRecipeTranslations(
  * if the recipe is still the version it was read at. One millisecond later, like a translation, so sync passes it on
  * without moving the recipe in the list.
  */
-export async function setRecipeTags(db: SQLiteDatabase, id: string, basedOn: string, tags: string[], translations: Recipe['translations']): Promise<boolean> {
-  const result = await db.runAsync(
-    'UPDATE recipes SET tags = ?, translations = ?, updated_at = ?, changed = 1 WHERE id = ? AND updated_at = ? AND deleted_at IS NULL',
-    JSON.stringify(tags),
-    JSON.stringify(translations),
-    new Date(Date.parse(basedOn) + 1).toISOString(),
-    id,
-    basedOn,
-  );
-  return result.changes > 0;
+export async function setRecipeTags(db: SQLiteDatabase, changes: TagChange[]): Promise<string[]> {
+  const stored: string[] = [];
+  if (!changes.length) return stored;
+  await db.withTransactionAsync(async () => {
+    for (const { id, basedOn, tags, translations } of changes) {
+      const result = await db.runAsync(
+        'UPDATE recipes SET tags = ?, translations = ?, updated_at = ?, changed = 1 WHERE id = ? AND updated_at = ? AND deleted_at IS NULL',
+        JSON.stringify(tags),
+        JSON.stringify(translations),
+        new Date(Date.parse(basedOn) + 1).toISOString(),
+        id,
+        basedOn,
+      );
+      if (result.changes > 0) stored.push(id);
+    }
+  });
+  return stored;
 }
 
 /**

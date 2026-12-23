@@ -2,7 +2,7 @@
 import type { TidyCard, TidyStage } from '@/lib/useTagTidy';
 import type { AppLanguage } from '@/lib/translation';
 
-type Made = Pick<TidyCard, 'question' | 'left'> & { titles: string[]; more?: number; toCount?: number; fresh?: boolean; leftOut?: number[]; first?: boolean };
+type Made = Pick<TidyCard, 'question' | 'left'> & { titles: string[]; more?: number; fresh?: boolean; leftOut?: number[]; first?: boolean };
 
 const made: Record<AppLanguage, Record<string, Made>> = {
   en: {
@@ -13,7 +13,7 @@ const made: Record<AppLanguage, Record<string, Made>> = {
       left: 4,
       first: true,
     },
-    merge: { question: { kind: 'merge', from: 'veggie', to: 'vegetarian' }, titles: ['Shakshuka with feta'], toCount: 9, left: 3 },
+    merge: { question: { kind: 'merge', from: 'veggie', to: 'vegetarian' }, titles: ['Shakshuka with feta'], left: 3 },
     add: {
       question: { kind: 'add', tag: 'vegetarian', other: 'vegetarisch', why: 'There is no meat or fish in them.', recipes: [] },
       titles: ['Greek salad', 'Lentil soup', 'Pea soup with mint', 'Vegetable lasagne'],
@@ -41,7 +41,7 @@ const made: Record<AppLanguage, Record<string, Made>> = {
       left: 4,
       first: true,
     },
-    merge: { question: { kind: 'merge', from: 'veggie', to: 'vegetarisch' }, titles: ['Shakshuka mit Feta'], toCount: 9, left: 3 },
+    merge: { question: { kind: 'merge', from: 'veggie', to: 'vegetarisch' }, titles: ['Shakshuka mit Feta'], left: 3 },
     add: {
       question: { kind: 'add', tag: 'vegetarisch', other: 'vegetarian', why: 'Es ist kein Fleisch und kein Fisch darin.', recipes: [] },
       titles: ['Griechischer Salat', 'Linsensuppe', 'Erbsensuppe mit Minze', 'Gemüselasagne'],
@@ -76,7 +76,7 @@ export function tidyStage(show: string, language: AppLanguage): TidyStage {
 function makeStage(show: string, language: AppLanguage): TidyStage {
   if (show === 'done' || show === 'kept') return { name: 'done', changed: show === 'done' };
   if (show === 'undone' || show === 'nothing' || show === 'offline' || show === 'limit' || show === 'reading') return { name: show };
-  const { question, titles, more = 0, toCount = 0, fresh = false, leftOut = [], left, first = false } = made[language][show] ?? made[language].remove;
+  const { question, titles, more = 0, fresh = false, leftOut = [], left, first = false } = made[language][show] ?? made[language].remove;
   const recipes = [...titles, ...Array.from({ length: more }, () => '')].map((title, index) => ({ id: String(index), title }));
-  return { name: 'asking', first, card: { question, recipes, toCount, fresh, leftOut: new Set(leftOut.map(String)), left } };
+  return { name: 'asking', first, card: { question, recipes, fresh, leftOut: new Set(leftOut.map(String)), left } };
 }

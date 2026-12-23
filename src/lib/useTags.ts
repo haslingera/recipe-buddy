@@ -75,22 +75,12 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
 
   const write = useCallback(
     async (changes: TagChange[], before: Recipe[]) => {
-      const applied: AppliedTagChange[] = [];
-      for (const change of changes) {
+      // A recipe changed meanwhile (a sync) is left as it is
+      const stored = new Set(await repository.setTags(changes));
+      return changes.flatMap((change): AppliedTagChange[] => {
         const recipe = before.find((other) => other.id === change.id);
-        // A recipe changed meanwhile (a sync) is left as it is
-        try {
-          if (recipe && (await repository.setTags(change.id, change.basedOn, change.tags, change.translations))) {
-            applied.push({ ...change, before: { tags: recipe.tags, translations: recipe.translations } });
-          }
-        } catch (error) {
-          // Stopped half way: what was changed is handed back, so it can be undone
-          if (!applied.length) throw error;
-          console.warn('Changing the tags stopped half way', error);
-          break;
-        }
-      }
-      return applied;
+        return recipe && stored.has(change.id) ? [{ ...change, before: { tags: recipe.tags, translations: recipe.translations } }] : [];
+      });
     },
     [repository],
   );
@@ -111,9 +101,7 @@ export function useTagChanges(recipes: Recipe[] | null, tags: TagCount[] | null)
   const undo = useCallback(
     async (outcome: Pick<TagOutcome, 'applied'>) => {
       const current = await repository.list();
-      for (const change of revertTagChanges(current, outcome.applied)) {
-        await repository.setTags(change.id, change.basedOn, change.tags, change.translations);
-      }
+      await repository.setTags(revertTagChanges(current, outcome.applied));
     },
     [repository],
   );
