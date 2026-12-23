@@ -118,6 +118,10 @@ test('the cross after the sentence clears the filters at once', async ({ page })
 });
 
 test('the tabs stay where they are as a sheet comes and goes', async ({ page }) => {
+  await writeRecipe(page, curry);
+  await page.goto('/');
+  await expect(button(page, openButton)).toBeVisible();
+  await page.waitForTimeout(500);
   // Every place and opacity the tabs are drawn at, frame by frame
   await page.evaluate(() => {
     const seen = new Set<string>();
