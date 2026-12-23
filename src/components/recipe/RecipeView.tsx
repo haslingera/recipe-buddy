@@ -10,7 +10,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { Appear, type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, smallCheckRow, StarRating, TakeList, Text, TextLink, Toast, Toggle, useReduceMotionNow, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, smallCheckRow, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
@@ -168,12 +168,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   );
   // "Swap it out": the list asks which ingredient (`picking`), then its sheet is open (`asked`, its place in the list)
   const [picking, setPicking] = useState(false);
-  // Which of the two lists stands there: it fades out first, then the other fades in
-  const [listed, setListed] = useState(false);
   const [asked, setAsked] = useState<number | null>(null);
   useOnKnob(knobs.swap, () => {
     setPicking(swapKnob?.picking ?? false);
-    setListed(swapKnob?.picking ?? false);
     setAsked(swapKnob?.asked ?? null);
   });
   const askAbout = useCallback((index: number) => setAsked(index), []);
@@ -233,10 +230,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // Its row as it is cooked: what stands in for it, and what for
   const lineOf = (index: number) => {
     const swap = swaps[index];
-    if (!swap) return { value: quantities[index].text, label: shownIngredientName(names[index], Boolean(quantities[index].text)), hint: null };
-    const advised = swap.changes.find((change) => change.advice);
-    const hint = !swap.without ? t('swap.insteadOf', { name: swap.name }) : advised ? t('swap.stepSays', { number: advised.step + 1 }) : null;
-    return { ...swapRow(swap, shown), hint };
+    const written = { value: quantities[index].text, label: shownIngredientName(names[index], Boolean(quantities[index].text)), hint: null };
+    if (!swap) return written;
+    // Left out, it stays where it was, crossed out, with how to do without it: gone from the list it would seem lost
+    if (swap.without) return { ...written, hint: [t('swap.left'), swap.note ? swapSentence(swap.note, shown) : ''].filter(Boolean).join(' ') };
+    return { ...swapRow(swap, shown), hint: t('swap.insteadOf', { name: swap.name }) };
   };
   // Not while its text is still being translated: the answer is written into the steps as they read
   const canAsk = recipe.ingredients.length > 0 && !translating;
@@ -253,17 +251,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       return () => back.remove();
     }, [choosing]),
   );
-  const still = useReduceMotionNow();
-  useEffect(() => {
-    if (listed === choosing) return;
-    const timer = setTimeout(() => setListed(choosing), still() ? 0 : motion.fast / 2);
-    return () => clearTimeout(timer);
-  }, [listed, choosing, still]);
-  // Under the sheet that leaves, the list is as it was at once: what was chosen is the news, not the list
   const endAsking = () => {
     setAsked(null);
     setPicking(false);
-    setListed(false);
   };
   const setSwap = (index: number, swap: Swap | null) => {
     const { [index]: _gone, ...others } = progress.swaps;
@@ -338,13 +328,13 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const list = (
     <>
       <Text variant="heading" style={styles.section}>
-        {listed ? t('swap.which') : t('detail.ingredients')}
+        {choosing ? t('swap.which') : t('detail.ingredients')}
       </Text>
       {/* The servings say what the amounts are for, so without any (or without ingredients) there is nothing to say */}
       {recipe.servings && recipe.ingredients.length ? (
         <View style={styles.controls}>
           {/* What choosing is for stands in the servings' place, halfway between the heading and the list */}
-          {listed ? (
+          {choosing ? (
             <View style={styles.whichHint}>
               <Text variant="hint">{t('swap.whichHint')}</Text>
             </View>
@@ -355,7 +345,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       ) : null}
       {tryIt && recipe.ingredients.length ? (
         // Keeps its room while choosing, so no row moves
-        <Text variant="hint" style={[styles.controls, listed && styles.unseen]} aria-hidden={listed}>
+        <Text variant="hint" style={[styles.controls, choosing && styles.unseen]} aria-hidden={choosing}>
           {recipe.servings ? t('tryIt.ingredients') : t('tryIt.ticks')}
         </Text>
       ) : null}
@@ -368,11 +358,13 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           return (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
-          {listed ? (
+          {choosing || swaps[index]?.without ? (
+            // One that is left out has nothing to tick: pressing it opens its sheet, where it can come back
             <IngredientChoice
               label={[line.value, line.label].filter(Boolean).join(' ')}
               hint={line.hint}
-              last={index === recipe.ingredients.length - 1 || startsGroup(recipe.ingredients, index + 1)}
+              out={swaps[index]?.without}
+              besideChecks={!choosing}
               onPress={() => setAsked(index)}
             />
           ) : (
@@ -398,9 +390,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   );
   const ingredients = (
     <View>
-      <Appear arrived leaving={listed !== choosing} distance={0} duration={motion.fast / 2}>
-        {list}
-      </Appear>
+      {list}
       {/* Not while cooking beside the steps: what is at the stove is the list itself. One below the other they stay, as
           they are above the cooking-mode switch, and closing them would move it from under the finger */}
       <Presence

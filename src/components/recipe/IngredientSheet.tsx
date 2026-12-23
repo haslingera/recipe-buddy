@@ -100,7 +100,7 @@ export function IngredientSheet({ name, request, swap, factor, unitSystem, onSwa
   ];
 
   return (
-    <Sheet onClose={onClose} closeLabel={t('common.close')} shrinks>
+    <Sheet onClose={onClose} closeLabel={t('common.close')} shrinks steady>
       <View style={styles.shrinks}>
         <View ref={frame} collapsable={false} style={styles.shrinks}>
           <ScrollView

@@ -4,7 +4,7 @@ Under the ingredients of a recipe: "Missing something? Swap it out". It explains
 
 ## On the page (`RecipeView`)
 
-- The link turns the list into "What are you missing?" (`IngredientChoice` rows: no ticks, hairlines between, each exactly where its row was, so nothing moves; the hint stands in the servings' place). "Never mind", or Android's back, ends it. The one list fades out and the other in (150 ms together), never as the page arrives nor under a sheet that leaves.
+- The link turns the list into "What are you missing?" (`IngredientChoice` rows: no ticks and no lines between, each exactly where its row was, so nothing moves; the hint stands in the servings' place). "Never mind", or Android's back, ends it. The lists switch at once: a fade between them was tried and looked odd.
 - Holding an ingredient opens its sheet directly.
 - Not offered while the recipe is still being translated (the answer is written into the steps as they read), nor while cooking from 900px, where the buttons under the ingredients are away too.
 
@@ -13,13 +13,14 @@ Under the ingredients of a recipe: "Missing something? Swap it out". It explains
 - What it does and what the dish is like without it, in two sentences with the key words in semibold. Then up to five substitutes, the closest first: what is needed as the title ("Double cream and stock"), the amounts and how it compares under it. Water is never in the title: everyone has it.
 - "I have none of these" is always the last choice: a way around it with what is there, leaving it out, or (`needed`) that the dish can't do without it. Then the button puts the ingredient on the grocery list instead.
 - The chosen row opens a line with what to do differently (`ListRow more`); the button comes with the choice and stays while the list scrolls. Opened again for something swapped, its choice is selected and "I have it after all" undoes it.
+- On a wide screen the card hangs from a fixed place (`Sheet steady`): only its lower edge moves as the answer arrives or a line opens.
 - The last line names the country the substitutes were picked for, and says to check allergies oneself. The app never says something is safe for an allergy.
 
 ## What a choice changes
 
 Only this time cooking: it is kept with the ticks (`swaps` in `src/lib/cookingProgressRules.ts`, by the ingredient's place in the list) and goes with them (three hours, Start over, an edited recipe). Shown in another language, the recipe has other words, so a swap waits until it is back in the one it was made in (`texts`). The saved recipe, the notes and the nutrition stay as they are.
 
-- The ingredient's row: the substitute with "instead of coconut milk", or "No coconut milk" with the step that says what to do.
+- The ingredient's row: the substitute with "instead of coconut milk", or, left out, the ingredient itself crossed out with "Left out." and how to do without it. It has no mark to tick; pressing it opens its sheet, where "I have it after all" brings it back.
 - The steps (`changedStep` in `src/lib/substitutes.ts`): the words crossed out each time they are named, what takes their place and the advice in semibold (`Text mark`). While cooking, the ingredients under a step follow, with the step's share.
 - Sharing the ingredients and the grocery list use what is cooked with (`swappedIngredients`), without the water.
 - All amounts follow the servings and the unit view, also those inside the sentences: the model writes them in braces (`{350 ml}`), the app fills them in (`src/lib/swapText.ts`).

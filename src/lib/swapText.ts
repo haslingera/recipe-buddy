@@ -26,9 +26,8 @@ export function swapItems({ lines, water }: Pick<Substitute, 'lines' | 'water'>,
   });
 }
 
-/** The ingredient's row on the page: "250 ml" and "double cream and 150 ml stock". */
+/** The row of what stands in for an ingredient: "250 ml" and "double cream and 150 ml stock". */
 export function swapRow(swap: Swap, shown: Shown): { value: string; label: string } {
-  if (swap.without) return { value: '', label: shown.t('swap.left', { name: swap.name }) };
   const [first, ...rest] = swapItems(swap, shown);
   const label = together([first.name, ...rest.map(({ amount, name }) => [amount, name].filter(Boolean).join(' '))], shown.t);
   return { value: first.amount, label: shownIngredientName(label, Boolean(first.amount)) };

@@ -1681,7 +1681,7 @@ test('substitutes: what they change on the page', async () => {
   assert.deepEqual(strongParts('**A** b'), [{ text: 'A', strong: true }, { text: ' b', strong: false }]);
   assert.equal(writeAmounts('Use {1 l} and {2 l}.', (amount) => `<${amount}>`), 'Use <1 l> and <2 l>.');
 
-  const t = (key, values = {}) => ({ 'swap.and': `${values.first} and ${values.last}`, 'swap.inWater': `${values.amount}, in ${values.water}`, 'swap.left': `No ${values.name}` })[key];
+  const t = (key, values = {}) => ({ 'swap.and': `${values.first} and ${values.last}`, 'swap.inWater': `${values.amount}, in ${values.water}`})[key];
   const shown = { t, language: 'en', factor: 2, system: 'metric' };
   const cream = { lines: ['250 ml double cream', '150 ml stock'], note: 'Creamy.', changes: [] };
   const cashew = { lines: ['3 tbsp cashew butter'], water: '350 ml water', note: 'Nutty.', changes: [] };
@@ -1691,7 +1691,8 @@ test('substitutes: what they change on the page', async () => {
   assert.equal(substituteTexts({ lines: ['200 g smoked (or plain) tofu'] }, { ...shown, factor: 1 }).amounts, '200 g, smoked (or plain) tofu.');
   // For the servings shown, and a step's share of it
   assert.deepEqual(swapRow(swapWith('coconut milk', cream), shown), { value: '500 ml', label: 'double cream and 300 ml stock' });
-  assert.equal(swapRow(swapOut('coconut milk', { needed: false, note: '', changes: [] }), shown).label, 'No coconut milk');
+  // Left out, its row says how to do without it
+  assert.equal(swapOut('coconut milk', { needed: false, note: 'Use water.', changes: [] }).note, 'Use water.');
   assert.equal(swapItems(cream, { ...shown, factor: 1 }, 0.5)[0].amount, '125 ml');
   assert.equal(swapSentence('Use {350 ml} water.', shown), 'Use 700 ml water.');
 

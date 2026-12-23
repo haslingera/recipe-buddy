@@ -81,9 +81,39 @@ test('having none of the substitutes, the step says what to do', async ({ page }
   await press(page, '400 ml coconut milk');
   await choice(page, /I have none of these/).click();
   await decide(page, 'Make it without');
-  await expect(page.getByText('No coconut milk')).toBeVisible();
-  await expect(page.getByText('Step 2 says what to do')).toBeVisible();
-  await expect(page.getByText('Use 350 ml water.')).toBeVisible();
+  // It stays in the list, crossed out, with what to do; nothing to tick, but pressing it brings it back
+  const out = page.getByRole('button', { name: '400 ml coconut milk, Left out. Use 350 ml water.', exact: true });
+  await expect(out).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /coconut milk/ })).toHaveCount(0);
+  await expect(page.getByText('Use 350 ml water.', { exact: true })).toBeVisible();
+  await out.click();
+  await decide(page, 'I have it after all');
+  await expect(page.getByRole('checkbox', { name: /400 ml coconut milk/ })).toBeVisible();
+});
+
+test('on a computer the sheet stays where it is as its content changes', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 600, 'a sheet from the bottom on a phone');
+  let answerNow = () => {};
+  const held = new Promise<void>((done) => (answerNow = done));
+  await page.route('**/substitutes', async (route) => {
+    await held;
+    await route.fulfill({ json: { answer } });
+  });
+  await writeRecipe(page, curry);
+  await ask(page).click();
+  await press(page, '400 ml coconut milk');
+  const title = page.getByRole('dialog').getByText('Coconut milk', { exact: true });
+  await expect(title).toBeVisible();
+  await page.waitForTimeout(600);
+  const top = async () => Math.round((await title.boundingBox())!.y);
+  const before = await top();
+  answerNow();
+  await expect(choice(page, /Cashew butter/)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(before);
+  await choice(page, /Double cream and stock/).click();
+  await page.waitForTimeout(500);
+  expect(await top()).toBe(before);
 });
 
 test('a dish that can’t do without it offers the grocery list', async ({ page }) => {

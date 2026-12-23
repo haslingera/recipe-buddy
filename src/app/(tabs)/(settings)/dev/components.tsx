@@ -968,10 +968,11 @@ function Catalog() {
             }
           />
         </Specimen>
-        <Specimen name="IngredientChoice · hint · last (an ingredient to choose, in the place of its row; IngredientSheet is in the atlas)">
+        <Specimen name="IngredientChoice · hint · out · besideChecks (an ingredient to choose, in the place of its row; IngredientSheet is in the atlas)">
           <View>
             <IngredientChoice label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} onPress={noop} />
-            <IngredientChoice last label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} hint={t('swap.insteadOf', { name: t('catalog.sampleIngredient') })} onPress={noop} />
+            <IngredientChoice label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} hint={t('swap.insteadOf', { name: t('catalog.sampleIngredient') })} onPress={noop} />
+            <IngredientChoice out besideChecks label={`${t('catalog.sampleAmount')} ${t('catalog.sampleIngredient')}`} hint={t('swap.left')} onPress={noop} />
           </View>
         </Specimen>
         <Specimen name="StepRow">

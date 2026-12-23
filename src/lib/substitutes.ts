@@ -56,10 +56,12 @@ export type Swap = {
   without: boolean;
   /** The recipe's texts it was made for (`textKey`): shown in another language, its words are others. */
   texts?: string;
+  /** Left out: how the dish is made without it. */
+  note?: string;
 } & Pick<Substitute, 'lines' | 'water' | 'changes'>;
 
 export const swapWith = (name: string, { lines, water, changes }: Substitute): Swap => ({ name, without: false, lines, ...(water ? { water } : {}), changes });
-export const swapOut = (name: string, { changes }: Without): Swap => ({ name, without: true, lines: [], changes });
+export const swapOut = (name: string, { note, changes }: Without): Swap => ({ name, without: true, note, lines: [], changes });
 
 /** Which of an answer's choices a swap is, so the sheet opens again with it chosen. */
 export function chosenIn(answer: SubstituteAnswer, swap: Swap | undefined): number | 'none' | null {
