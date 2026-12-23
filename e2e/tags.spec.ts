@@ -121,8 +121,7 @@ test('holding a tag on a recipe page opens its sheet, and the change is made on 
   expect(errors).toEqual([]);
 });
 
-test('holding a tag in the overview’s filters opens its sheet, a chosen one follows the new name, and Undo puts it back', async ({ page }, testInfo) => {
-  const phone = testInfo.project.name !== 'computer';
+test('holding a tag in the overview’s filters opens its sheet, a chosen one follows the new name, and Undo puts it back', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page, { ...curry, tags: ['veggie'] });
   await writeRecipe(page, pasta);
@@ -130,7 +129,7 @@ test('holding a tag in the overview’s filters opens its sheet, a chosen one fo
 
   await page.getByRole('button', { name: 'What do you feel like?' }).click();
   await page.getByRole('button', { name: 'veggie', exact: true }).click();
-  if (phone) await expect(page.getByRole('button', { name: 'Show 1 recipe' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show 1 recipe' })).toBeVisible();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
 
   // The filters go, and the tag's sheet comes
@@ -143,13 +142,13 @@ test('holding a tag in the overview’s filters opens its sheet, a chosen one fo
   await expect(page.getByText('Tags merged')).toBeVisible();
 
   // Still filtering, now by the tag it became: both recipes have it
-  await expect(page.getByRole('button', { name: 'Something tagged vegetarian.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Showing recipes tagged vegetarian.' })).toBeVisible();
   await expect(page.getByText(pasta.title).first()).toBeVisible();
   await expect(page.getByText(curry.title).first()).toBeVisible();
 
   // Undo puts the tags and the chosen filter back as they were
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: 'Something tagged veggie.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Showing recipes tagged veggie.' })).toBeVisible();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });

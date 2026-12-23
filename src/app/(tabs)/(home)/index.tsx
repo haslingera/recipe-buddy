@@ -1,10 +1,9 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { FilterSentence } from '@/components/recipe/FilterSentence';
 import type { RecipeFilterRowsProps } from '@/components/recipe/RecipeFilterRows';
-import { RecipeFiltersCard } from '@/components/recipe/RecipeFiltersCard';
 import { RecipeFiltersSheet } from '@/components/recipe/RecipeFiltersSheet';
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
@@ -16,8 +15,6 @@ import {
   EmptyState,
   IconButton,
   Menu,
-  MenuPopup,
-  type MenuPlace,
   RowList,
   Screen,
   type SelectionProps,
@@ -45,7 +42,7 @@ import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, motion, recipeFiltersCard, spacing } from '@/theme';
+import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
@@ -123,73 +120,27 @@ export default function RecipeListScreen() {
         (matchesRecipe(recipe, words) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words))),
     );
   }, [translated, recipes, query, filters, ingredients]);
-  // The filters open in a sheet on a phone, and from 640px in a card under the sentence, or the sheet too where there is
-  // no room for the card. Crossing 640px while they are open closes them
-  const { height: windowHeight } = useWindowDimensions();
+  // The filters open in the same sheet at every width (in the middle of a wide window)
   const sentence = useRef<ComponentRef<typeof View>>(null);
-  const [filterSheet, setFilterSheet] = useState(false);
-  const [filterCard, setFilterCard] = useState<MenuPlace | null>(null);
-  // Where the card starts, kept while it fades out, so its height doesn't change on the way
-  const [cardTop, setCardTop] = useState(0);
-  // Opened on a scrolled page, the page stays this long until the card has closed: with only a few recipes left it would
-  // scroll back, and the sentence slide in under the card
-  const [heldHeight, setHeldHeight] = useState(0);
-  const restTop = useRef(0);
-  const [wasCompact, setWasCompact] = useState(compact);
-  if (wasCompact !== compact) {
-    setWasCompact(compact);
-    setFilterSheet(false);
-    setFilterCard(null);
-  }
-  const openFilters = useCallback(() => {
-    if (compact) setFilterSheet(true);
-    else {
-      sentence.current?.measureInWindow((x, y, _width, height) => {
-        const top = y + height + spacing.xs;
-        // A low window, or one a keyboard on the screen will take about half of
-        if (windowHeight * (Platform.OS === 'web' ? 1 : 0.55) - top < recipeFiltersCard.leastRoom) {
-          setFilterSheet(true);
-          return;
-        }
-        const scrolled = restTop.current - y;
-        setHeldHeight(scrolled > 0 ? windowHeight + 2 * scrolled : 0);
-        setCardTop(top);
-        setFilterCard({ top, left: x });
-      });
-    }
-  }, [compact, windowHeight]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(refocus.current ?? undefined), []);
   const closeFilters = () => {
-    setFilterSheet(false);
-    setFilterCard(null);
-  };
-  // Closing the card gives the keyboard's focus back to the button that opened it. Once something was chosen the sentence
-  // is another button than the question was, so the browser finds nothing to go back to
-  const onCardShown = useCallback((cardShown: boolean) => {
-    if (cardShown) return;
-    setHeldHeight(0);
+    setFiltersOpen(false);
     if (Platform.OS !== 'web') return;
-    setTimeout(() => {
+    // The keyboard's focus goes back to the button that opened them once the sheet has gone. Once something was chosen
+    // the sentence is another button than the question was, so the browser finds nothing to go back to
+    refocus.current = setTimeout(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
       (sentence.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
-    });
-  }, []);
+    }, motion.sheet);
+  };
   // The atlas opens them, with made-up choices
   const samples = useMemo(() => filterSamples(language), [language]);
-  const [opening, setOpening] = useState(false);
   useOnKnob(knobs.filter, (value) => {
     setChosen(value === 'chosen' || value === 'filtered' ? samples.chosen : value === 'noFit' ? samples.noFit : value === 'zero' ? samples.zero : noFilters);
-    closeFilters();
-    setOpening(value === 'open' || value === 'chosen' || value === 'typing' || value === 'zero' || value === 'nothing');
+    setFiltersOpen(value === 'open' || value === 'chosen' || value === 'typing' || value === 'zero' || value === 'nothing');
   });
-  useEffect(() => {
-    if (!opening) return;
-    // Once the sentence has its place on the page
-    const timer = setTimeout(() => {
-      openFilters();
-      setOpening(false);
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [opening, openFilters]);
   // Saved from the browser extension and not opened since
   const unchecked = useUncheckedRecipes();
   // Links added without a connection, read once there is one
@@ -302,7 +253,7 @@ export default function RecipeListScreen() {
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room
-        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock + floatingSizes.lineGap } : heldHeight ? { minHeight: heldHeight } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock + floatingSizes.lineGap } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
@@ -325,20 +276,12 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes?.length ? (
-          <View
-            style={compact ? styles.sentence : styles.sentenceWide}
-            // Laid out as the page opens, before it can be scrolled
-            onLayout={() => sentence.current?.measureInWindow((_x, y) => {
-              restTop.current = Math.max(restTop.current, y);
-            })}
-          >
+          <View style={compact ? styles.sentence : styles.sentenceWide}>
             <FilterSentence
               ref={sentence}
               filters={filters}
               ingredientNames={chosenNames}
-              onPress={openFilters}
-              onClear={() => setChosen(noFilters)}
-              oneLine={!compact}
+              onPress={() => setFiltersOpen(true)}
             />
           </View>
         ) : null}
@@ -390,10 +333,7 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
-      <SheetPresence>{filterSheet ? <RecipeFiltersSheet {...filterRows} count={shown.length} onClose={closeFilters} /> : null}</SheetPresence>
-      <MenuPopup place={filterCard} onClose={closeFilters} closeLabel={t('common.close')} role="dialog" label={t('filters.ask')} onShownChange={onCardShown} style={styles.filterCard}>
-        <RecipeFiltersCard {...filterRows} top={cardTop} />
-      </MenuPopup>
+      <SheetPresence>{filtersOpen ? <RecipeFiltersSheet {...filterRows} count={shown.length} onClose={closeFilters} /> : null}</SheetPresence>
       {tagSheet.sheet}
       {docked ? (
         <DockedSearch
@@ -431,5 +371,4 @@ const styles = StyleSheet.create({
   // rather than apart from it: the page's gap between blocks is 16
   sentence: { marginBottom: -spacing.m },
   sentenceWide: { marginTop: -spacing.s, marginBottom: -spacing.m },
-  filterCard: { padding: 0 },
 });

@@ -532,7 +532,7 @@ function Catalog() {
           <RecipeFiltersCatalog />
           <RecipeFiltersCatalog chosen={{ stars: 4, minutes: 60, tags: sampleTags.slice(0, 3), ingredients: [] }} />
         </Specimen>
-        <Specimen name="RecipeFilterRows (in a Sheet on a phone, in a MenuPopup from 640px)">
+        <Specimen name="RecipeFilterRows (in the RecipeFiltersSheet)">
           <RecipeFiltersCatalog rows />
         </Specimen>
         <Specimen name="ChoiceChips selectedKeys scroll (one row that scrolls sideways, on a phone)">
@@ -1221,7 +1221,7 @@ function RecipeFiltersCatalog({ rows, chosen = noFilters }: { rows?: boolean; ch
   return rows ? (
     <RecipeFilterRows filters={filters} onChange={setFilters} tags={sampleTags} ingredients={ingredients} />
   ) : (
-    <FilterSentence filters={filters} ingredientNames={[]} onPress={noop} onClear={() => setFilters(noFilters)} oneLine={false} />
+    <FilterSentence filters={filters} ingredientNames={[]} onPress={noop} />
   );
 }
 

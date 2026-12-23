@@ -150,12 +150,12 @@ const de = {
     none: 'Kein passendes Rezept',
     noneHint: 'Mit weniger Filtern findest du mehr.',
     clear: 'Filter löschen',
-    // The sentence over the recipes; %{what} is what was chosen: „Lust auf Knoblauch, in höchstens einer Stunde, ab 4 Sternen.“
-    something: 'Lust auf etwas',
-    somethingWith: 'Lust auf %{what}',
-    within: 'in %{what}',
-    halfHour: 'höchstens 30\u00a0Minuten',
-    hour: 'höchstens einer Stunde',
+    // The sentence over the recipes; %{what} is what was chosen: „Zeigt Rezepte, die Knoblauch enthalten, bis 1 Stunde, ab 4 Sternen.“ Ingredients stand as they are written, so in no case that changes them (never „mit Eier“)
+    showing: 'Zeigt Rezepte',
+    showingWith: 'Zeigt Rezepte, die %{what} enthalten',
+    within: 'bis %{what}',
+    halfHour: '30\u00a0Minuten',
+    hour: '1\u00a0Stunde',
     atLeast: 'ab %{what}',
     exactly: 'mit %{what}',
     starsOne: '1\u00a0Stern',
@@ -1409,10 +1409,10 @@ const en: Translations = {
     none: 'No recipes like that',
     noneHint: 'Fewer filters find more.',
     clear: 'Clear filters',
-    // The sentence over the recipes; %{what} is what was chosen: "Something with garlic, in an hour or less."
-    something: 'Something',
-    somethingWith: 'Something with %{what}',
-    within: 'in %{what}',
+    // The sentence over the recipes; %{what} is what was chosen: "Showing recipes with garlic, ready in an hour or less."
+    showing: 'Showing recipes',
+    showingWith: 'Showing recipes with %{what}',
+    within: 'ready in %{what}',
     halfHour: '30\u00a0minutes or less',
     hour: 'an hour or less',
     atLeast: 'with %{what}',

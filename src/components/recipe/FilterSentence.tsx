@@ -1,8 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, Tappable, Text } from '@/components/ui';
-import { XIcon } from '@/components/ui/icons';
+import { Button, Tappable, Text } from '@/components/ui';
 import { controlMetrics } from '@/components/ui/size';
 import { useLanguage } from '@/i18n';
 import { anyFilter, filterSentence, slot, type RecipeFilters } from '@/lib/recipeFilters';
@@ -14,19 +13,16 @@ type Props = {
   ingredientNames: string[];
   /** Opens the filters. */
   onPress: () => void;
-  onClear: () => void;
-  /** Stays on one line, cut with … (from 640px, so the card under it and the list never move). It wraps otherwise. */
-  oneLine: boolean;
-  /** The line, to open a card under it. */
+  /** The line, to give its button the focus back. */
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
 /**
- * The line over the recipes that filters them: "What do you feel like?" while nothing is chosen, then a sentence with
- * what is ("Something with garlic, in an hour or less"), the chosen words in blueberry. Pressing it opens the filters
- * (`RecipeFilterRows`), the cross clears them.
+ * The line over the recipes that filters them: "What do you feel like?" while nothing is chosen, then a sentence that
+ * says what the list shows ("Showing recipes with garlic, ready in an hour or less"), the chosen words in blueberry. Pressing it opens the filters
+ * (`RecipeFiltersSheet`), where they are also cleared.
  */
-export function FilterSentence({ filters, ingredientNames, onPress, onClear, oneLine, ref }: Props) {
+export function FilterSentence({ filters, ingredientNames, onPress, ref }: Props) {
   const { t } = useLanguage();
   if (!anyFilter(filters)) {
     return (
@@ -36,8 +32,8 @@ export function FilterSentence({ filters, ingredientNames, onPress, onClear, one
     );
   }
   const parts = filterSentence(filters, ingredientNames, {
-    something: t('filters.something'),
-    somethingWith: t('filters.somethingWith', { what: slot }),
+    showing: t('filters.showing'),
+    showingWith: t('filters.showingWith', { what: slot }),
     within: t('filters.within', { what: slot }),
     halfHour: t('filters.halfHour'),
     hour: t('filters.hour'),
@@ -52,7 +48,7 @@ export function FilterSentence({ filters, ingredientNames, onPress, onClear, one
   return (
     <View ref={ref} collapsable={false} style={styles.line}>
       <Tappable size="small" label={parts.map((part) => part.text).join('')} onPress={onPress} style={styles.sentence}>
-        <Text numberOfLines={oneLine ? 1 : undefined}>
+        <Text>
           {parts.map((part, index) =>
             part.chosen ? (
               <Text key={index} variant="bodyStrong" color={colors.green}>
@@ -64,9 +60,6 @@ export function FilterSentence({ filters, ingredientNames, onPress, onClear, one
           )}
         </Text>
       </Tappable>
-      <View style={styles.clear}>
-        <IconButton size="small" tone="muted" icon={XIcon} label={t('filters.clear')} onPress={onClear} />
-      </View>
     </View>
   );
 }
@@ -79,5 +72,4 @@ const styles = StyleSheet.create({
   // Pulled out by the room around their text, so the text lines up with the page
   ask: { marginStart: -Tappable.inset },
   sentence: { flexShrink: 1, marginStart: -Tappable.inset, paddingVertical: lineRoom, borderRadius: radius.medium },
-  clear: { marginStart: 'auto', marginEnd: -lineRoom },
 });

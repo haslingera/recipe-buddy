@@ -22,11 +22,6 @@ export type RecipeFilterRowsProps = {
   onHoldTag?: (tag: string) => void;
   /** Told as the ingredient field takes and loses the focus, for a sheet to keep it in view over the keyboard. */
   onFinding?: (finding: boolean) => void;
-  /**
-   * What is found keeps the most room it has had, so what is over it stays still where the rows stand on their end (the
-   * sheet, at the bottom of the window).
-   */
-  keepsRoom?: boolean;
   /** What the ingredient field starts with (the atlas). */
   initialTyped?: string;
 };
@@ -35,12 +30,14 @@ const flip = (items: string[], item: string) => (items.includes(item) ? items.fi
 
 /**
  * What the recipes can be filtered by: stars, time, tags and ingredients, each under its heading. Every choice counts at
- * once. The ingredients are last, as that row grows and shrinks while one types: nothing above it moves. In a sheet on a
- * phone (`RecipeFiltersSheet`) and in a card under the sentence from 640px.
+ * once. The ingredients are last, as that row grows and shrinks while one types: nothing above it moves. In
+ * `RecipeFiltersSheet`.
  */
-export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldTag, onFinding, keepsRoom, initialTyped = '' }: RecipeFilterRowsProps) {
+export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldTag, onFinding, initialTyped = '' }: RecipeFilterRowsProps) {
   const { t, language } = useLanguage();
   const [typed, setTyped] = useState(initialTyped);
+  // What is found keeps the most room it has had, so the rows over it stay still while one types (the sheet stands on the
+  // window's bottom, or in its middle)
   const [foundRoom, setFoundRoom] = useState(0);
   const [allTags, setAllTags] = useState(false);
   const shownTags = allTags || tags.length <= tagRoom.most ? tags : tags.filter((tag, index) => index < tagRoom.first || filters.tags.includes(tag));
@@ -102,8 +99,8 @@ export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldT
             trailing={typed ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setTyped('')} /> : undefined}
           />
           <View
-            style={[styles.found, keepsRoom && { minHeight: foundRoom }]}
-            onLayout={keepsRoom ? (event) => setFoundRoom(Math.max(foundRoom, event.nativeEvent.layout.height)) : undefined}
+            style={[styles.found, { minHeight: foundRoom }]}
+            onLayout={(event) => setFoundRoom(Math.max(foundRoom, event.nativeEvent.layout.height))}
           >
             {typed.trim() && !found.length ? (
               <Text variant="hint" accessibilityLiveRegion="polite">

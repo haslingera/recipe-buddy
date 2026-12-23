@@ -378,14 +378,17 @@ test('filtering recipes', () => {
 
 test('the sentence for the filters', () => {
   const words = {
-    something: 'Something', somethingWith: 'Something with %', within: 'in %', halfHour: '30 minutes or less', hour: 'an hour or less', atLeast: 'with %', exactly: 'just %',
+    showing: 'Showing recipes', showingWith: 'Showing recipes with %', within: 'ready in %', halfHour: '30 minutes or less', hour: 'an hour or less', atLeast: 'with %', exactly: 'just %',
     stars: (count) => `${count} stars`, tag: 'tagged %', tags: 'tags %', and: ' and ', more: (count) => `${count} more`,
   };
   const say = (filters, names = []) => filterSentence({ ...noFilters, ...filters }, names, words).map(({ text, chosen }) => (chosen ? `[${text}]` : text)).join('');
-  assert.equal(say({ stars: 4, minutes: 60 }, ['garlic', 'lemon']), 'Something with [garlic] and [lemon], in [an hour or less], with [4 stars].');
-  assert.equal(say({ minutes: 30, tags: ['cake'] }), 'Something in [30 minutes or less], tagged [cake].');
-  assert.equal(say({ stars: 5 }), 'Something just [5 stars].');
-  assert.equal(say({ tags: ['a', 'b', 'c', 'd'] }), 'Something tags [a], [b] and [2 more].');
+  assert.equal(say({ stars: 4, minutes: 60 }, ['garlic', 'lemon']), 'Showing recipes with [garlic] and [lemon], ready in [an hour or less], with [4 stars].');
+  assert.equal(say({ minutes: 30, tags: ['cake'] }), 'Showing recipes ready in [30 minutes or less], tagged [cake].');
+  assert.equal(say({ stars: 5 }), 'Showing recipes just [5 stars].');
+  // German puts its verb after the ingredients
+  words.showingWith = 'Zeigt Rezepte, die % enthalten';
+  assert.equal(say({ stars: 5 }, ['Eier']), 'Zeigt Rezepte, die [Eier] enthalten, just [5 stars].');
+  assert.equal(say({ tags: ['a', 'b', 'c', 'd'] }), 'Showing recipes tags [a], [b] and [2 more].');
 });
 
 test('searching cookbooks', () => {

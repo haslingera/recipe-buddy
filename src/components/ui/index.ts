@@ -49,7 +49,6 @@ export { ListGroup, ListRow } from './List';
 export { FilledMark } from './FilledMark';
 export { MediaRow } from './MediaRow';
 export { Menu, type MenuAction } from './Menu';
-export { MenuPopup, type MenuPlace } from './MenuPopup';
 export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';
 export { PageHeader } from './PageHeader';
