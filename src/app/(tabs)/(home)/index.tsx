@@ -1,14 +1,16 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
+import { FilterSentence } from '@/components/recipe/FilterSentence';
+import type { RecipeFilterRowsProps } from '@/components/recipe/RecipeFilterRows';
+import { RecipeFiltersSheet } from '@/components/recipe/RecipeFiltersSheet';
 import { CollectionSheet } from '@/components/recipe/CollectionSheet';
 import { QueuedLinkRow } from '@/components/recipe/QueuedLinkRow';
 import { RecipeRow } from '@/components/recipe/RecipeRow';
 import { useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import {
-  ChoiceChips,
   DockedSearch,
   EmptyState,
   IconButton,
@@ -33,6 +35,7 @@ import { setPendingCookbook } from '@/lib/cookbooks';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
+import { activeFilters, anyFilter, fitsFilters, indexIngredients, ingredientKey, noFilters, type RecipeFilters } from '@/lib/recipeFilters';
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
@@ -41,6 +44,18 @@ import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
 import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
+
+/** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
+function filterSamples(language: 'de' | 'en') {
+  const garlic = ingredientKey(language === 'de' ? 'Knoblauch' : 'garlic', language);
+  const chosen: RecipeFilters = { stars: 4, minutes: 60, tags: [], ingredients: [garlic] };
+  return {
+    chosen,
+    zero: { ...chosen, minutes: 30, stars: 5 } as RecipeFilters,
+    noFit: { ...chosen, tags: language === 'de' ? ['kuchen', 'für gäste', 'backen'] : ['cake', 'for guests', 'baking'] },
+    typed: language === 'de' ? 'kno' : 'ga',
+  };
+}
 
 export default function RecipeListScreen() {
   const compact = useCompact();
@@ -89,19 +104,43 @@ export default function RecipeListScreen() {
   // The atlas opens it searching for the curry, or for something that isn't there
   const [query, setQuery] = useState('');
   useOnKnob(knobs.search, (value) => setQuery(value === 'typing' ? 'cur' : value === 'noMatch' ? 'lasagne' : ''));
-  const [chosenTags, setChosenTags] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<RecipeFilters>(noFilters);
   // In the app's language: what is translated in place of what is written (the search cards it lacks are asked for)
   const translated = useShownRecipes(recipes);
   const tags = useMemo(() => allTags(translated ?? []), [translated]);
-  // A tag no recipe has any more (its last one was changed) no longer filters
-  const filterTags = useMemo(() => chosenTags.filter((tag) => tags.includes(tag)), [chosenTags, tags]);
+  const ingredients = useMemo(() => indexIngredients(translated ?? [], language), [translated, language]);
+  // A tag or ingredient no recipe has any more (its last one was changed) no longer filters
+  const filters = useMemo(() => activeFilters(chosen, tags, ingredients.all), [chosen, tags, ingredients]);
   const shown = useMemo(() => {
     const words = searchWords(query);
     // A search finds a recipe in its translation and as it is written
     return (translated ?? []).filter(
-      (recipe, index) => matchesRecipe(recipe, words, filterTags) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words, filterTags)),
+      (recipe, index) =>
+        fitsFilters(recipe, filters, ingredients.byRecipe) &&
+        (matchesRecipe(recipe, words) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words))),
     );
-  }, [translated, recipes, query, filterTags]);
+  }, [translated, recipes, query, filters, ingredients]);
+  // The filters open in the same sheet at every width (in the middle of a wide window)
+  const sentence = useRef<ComponentRef<typeof View>>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(refocus.current ?? undefined), []);
+  const closeFilters = () => {
+    setFiltersOpen(false);
+    if (Platform.OS !== 'web') return;
+    // The keyboard's focus goes back to the button that opened them once the sheet has gone. Once something was chosen
+    // the sentence is another button than the question was, so the browser finds nothing to go back to
+    refocus.current = setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      (sentence.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
+    }, motion.sheet);
+  };
+  // The atlas opens them, with made-up choices
+  const samples = useMemo(() => filterSamples(language), [language]);
+  useOnKnob(knobs.filter, (value) => {
+    setChosen(value === 'chosen' || value === 'filtered' ? samples.chosen : value === 'noFit' ? samples.noFit : value === 'zero' ? samples.zero : noFilters);
+    setFiltersOpen(value === 'open' || value === 'chosen' || value === 'typing' || value === 'zero' || value === 'nothing');
+  });
   // Saved from the browser extension and not opened since
   const unchecked = useUncheckedRecipes();
   // Links added without a connection, read once there is one
@@ -120,22 +159,31 @@ export default function RecipeListScreen() {
       return () => clearTimeout(timer);
     }, []),
   );
-  // Holding a filter chip opens the tag's sheet; a chosen tag follows its new name (a deleted one stops filtering by
+  // Holding a tag in the filters opens its sheet; a chosen tag follows its new name (a deleted one stops filtering by
   // itself, and filters again if Undo brings it back). The atlas holds the first.
   const chosenBefore = useRef<string[]>([]);
   const tagSheet = useTagSheet({
     kept: true,
     onRenamed: (from, to) => {
-      chosenBefore.current = chosenTags;
-      if (to !== null) setChosenTags((chosen) => (chosen.includes(from) ? [...new Set(chosen.map((tag) => (tag === from ? to : tag)))] : chosen));
+      chosenBefore.current = chosen.tags;
+      if (to !== null) {
+        setChosen((current) => (current.tags.includes(from) ? { ...current, tags: [...new Set(current.tags.map((tag) => (tag === from ? to : tag)))] } : current));
+      }
     },
     // Undo brings back the filters as they were chosen, a merged one apart again
-    onUndone: () => setChosenTags(chosenBefore.current),
-    // The `tag` knob holds the first chip
+    onUndone: () => setChosen((current) => ({ ...current, tags: chosenBefore.current })),
+    // The `tag` knob holds one
     knobs: { sheet: knobs.tag },
     knobTag: language === 'de' ? 'vegetarisch' : 'vegetarian',
   });
-  const holdTag = (tag: string) => (tagSheet.editable ? () => tagSheet.open(tag) : undefined);
+  // The filters go first, then the tag's sheet comes: never one sheet over another (and iOS shows no modal while one is
+  // still closing)
+  const holding = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(holding.current ?? undefined), []);
+  const holdTag = (tag: string) => {
+    closeFilters();
+    holding.current = setTimeout(() => tagSheet.open(tag), Platform.OS === 'ios' ? motion.sheet : motion.back);
+  };
   // One toast at a time where the toasts go: a tag's change, or a link put on the list; the one that showed last keeps
   // its words while it goes
   const queuedToastProps = { visible: queuedToast, title: t('queue.savedTitle'), text: t('queue.savedText') };
@@ -163,17 +211,18 @@ export default function RecipeListScreen() {
     cancelLabel: t('common.cancel'),
   };
 
-  // On a phone the search is docked above the tab bar with the add button at its end; its height (and the tags' over
-  // it) is kept free at the list's end
-  const [dock, setDock] = useState({ line: 0, chips: 0 });
-  const tagFilters = tags.length
-    ? {
-        options: tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') })),
-        selectedKeys: filterTags,
-        onSelect: (tag: string) =>
-          setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag]),
-      }
-    : undefined;
+  // On a phone the search is docked above the tab bar with the add button at its end; its height is kept free at the
+  // list's end
+  const [dock, setDock] = useState(0);
+  const filterRows: RecipeFilterRowsProps = {
+    filters,
+    onChange: setChosen,
+    tags,
+    ingredients: ingredients.all,
+    onHoldTag: tagSheet.editable ? holdTag : undefined,
+    initialTyped: knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined,
+  };
+  const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
   const load = useCallback(() => {
     // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
@@ -203,41 +252,37 @@ export default function RecipeListScreen() {
         action={docked ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
-        // On a phone the docked line's room, and its tags' over it
-        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        // On a phone the docked line's room
+        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock + floatingSizes.lineGap } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
         {recipes?.length && !compact ? (
-          <View style={styles.finding}>
-            <TextField
-              accessibilityLabel={t('list.search')}
-              placeholder={t('list.search')}
-              icon={MagnifierIcon}
-              value={query}
-              onChangeText={setQuery}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              inputMode="search"
-              trailing={
-                query ? (
-                  <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
-                ) : undefined
-              }
+          <TextField
+            accessibilityLabel={t('list.search')}
+            placeholder={t('list.search')}
+            icon={MagnifierIcon}
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            inputMode="search"
+            trailing={
+              query ? (
+                <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
+              ) : undefined
+            }
+          />
+        ) : null}
+        {recipes?.length ? (
+          <View style={compact ? styles.sentence : styles.sentenceWide}>
+            <FilterSentence
+              ref={sentence}
+              filters={filters}
+              ingredientNames={chosenNames}
+              onPress={() => setFiltersOpen(true)}
             />
-            {tags.length ? (
-              <View accessibilityRole="toolbar" accessibilityLabel={t('list.tagFilters')}>
-                <ChoiceChips
-                  scroll={compact}
-                  options={tags.map((tag) => ({ key: tag, label: tag, onLongPress: holdTag(tag), longPressLabel: t('tags.holdAction') }))}
-                  selectedKeys={filterTags}
-                  onSelect={(tag) =>
-                    setChosenTags(filterTags.includes(tag) ? filterTags.filter((other) => other !== tag) : [...filterTags, tag])
-                  }
-                />
-              </View>
-            ) : null}
           </View>
         ) : null}
         {/* The links waiting to be imported first, then the recipes: one list, so a hairline parts them as it parts
@@ -275,8 +320,8 @@ export default function RecipeListScreen() {
           <View accessibilityLiveRegion="polite">
             <EmptyState
               drawing={SearchPlateDrawing}
-              title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('list.noMatchTags')}
-              text={!query.trim() ? t('list.noMatchTagsHint') : filterTags.length ? t('list.noMatchHint') : t('list.noMatchWordHint')}
+              title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('filters.none')}
+              text={!query.trim() ? t('filters.noneHint') : anyFilter(filters) ? t('list.noMatchHint') : t('list.noMatchWordHint')}
             />
           </View>
         ) : null}
@@ -289,6 +334,7 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
+      <SheetPresence>{filtersOpen ? <RecipeFiltersSheet {...filterRows} count={shown.length} onClose={closeFilters} /> : null}</SheetPresence>
       {tagSheet.sheet}
       {docked ? (
         <DockedSearch
@@ -298,7 +344,6 @@ export default function RecipeListScreen() {
           label={t('list.search')}
           clearLabel={t('list.clearSearch')}
           action={{ label: t('list.add'), onPress: addRecipe }}
-          filters={tagFilters}
           away={Boolean(selected)}
           above={<Toast {...toast} inBar="row" />}
           onHeight={setDock}
@@ -323,8 +368,8 @@ export default function RecipeListScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.frame },
-  // The search and its chips 16 apart, and the first row's photo 32 under them, as far as the search is under the sheet's
-  // edge (`sheetTopRoom` from 640px, the only widths with this field): the page's gap between blocks (16) and the room
-  // the row keeps around its photo (`MediaRow`, 8) make 24 of it
-  finding: { gap: spacing.l, marginBottom: spacing.xxl - spacing.l - spacing.s },
+  // Close to the first row, which keeps 8 around its photo itself (`MediaRow`), and under the search field (from 640px)
+  // rather than apart from it: the page's gap between blocks is 16
+  sentence: { marginBottom: -spacing.m },
+  sentenceWide: { marginTop: -spacing.s, marginBottom: -spacing.m },
 });
