@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { colors, radius } from '@/theme';
+import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
+import { colors, motion, radius } from '@/theme';
 
 /** The styled scrollbar's width where there is a mouse. */
 const scrollbarWidth = 12;
@@ -194,6 +195,29 @@ textarea[data-list-line="true"]:hover {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform and opacity alone, each on a
+   layer of its own, so the browser plays them beside the page's scripts */
+[data-tabs-move] {
+  will-change: transform, opacity;
+  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')}), opacity ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
+}
+[data-tabs-still] [data-tabs-move] {
+  transition: none;
+}
+[data-tabs-away] [data-tabs-move="sink"] {
+  transform: translateY(${tabsSink}px);
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="drop"] {
+  transform: translateY(${overTabsDrop}px);
+}
+[data-tabs-away] [data-tabs-move="fade"] {
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="dropFade"] {
+  transform: translateY(${overTabsDrop}px);
+  opacity: 0;
+}
 `;
 
 const styleHref = 'recipe-buddy-web-styles';
@@ -216,10 +240,17 @@ export function WebStyles() {
       document.head.appendChild(theme);
     }
     theme.setAttribute('content', colors.text);
+    // The body never scrolls, but a browser scrolls it anyway to show something focused outside the window (the tabs,
+    // reached with the keyboard while they are away): take that back, as they come back into the window themselves
+    const body = document.body;
+    const stay = () => {
+      if (body.scrollTop || body.scrollLeft) body.scrollTo(0, 0);
+    };
+    body.addEventListener('scroll', stay);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport) return () => body.removeEventListener('scroll', stay);
     const root = document.documentElement;
     const follow = () => {
       root.style.setProperty('--visible-height', `${viewport.height}px`);
@@ -230,6 +261,7 @@ export function WebStyles() {
     viewport.addEventListener('resize', follow);
     viewport.addEventListener('scroll', follow);
     return () => {
+      body.removeEventListener('scroll', stay);
       viewport.removeEventListener('resize', follow);
       viewport.removeEventListener('scroll', follow);
     };

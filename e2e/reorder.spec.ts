@@ -7,11 +7,15 @@ import { collectErrors } from './helpers';
  * as the page scrolls, which moves everything for a moment, and a press then would land on the next row's handle.
  */
 async function steadyBox(page: Page, handle: Locator) {
-  await handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  // Again at every look: while rooms are still opening the page may be too short to scroll that far yet, which left a
+  // handle under the window's bottom edge
+  const center = () => handle.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await center();
   // Still for three looks in a row (150ms): one slow frame in the middle of a room opening isn't standing still
   let box = (await handle.boundingBox())!;
   for (let tries = 0, still = 0; tries < 60 && still < 3; tries += 1) {
     await page.waitForTimeout(50);
+    await center();
     const now = (await handle.boundingBox())!;
     still = now.y === box.y && now.x === box.x ? still + 1 : 0;
     box = now;

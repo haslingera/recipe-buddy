@@ -300,12 +300,6 @@ function Catalog() {
         <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row, floating with the stronger shadow a dark fill needs, Button floating)'>
           <FloatingAction placement="inline" fullSize label={t('list.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='FloatingAction placement="inline" condensed (while the page scrolls down: a small filled IconButton, the label is its accessible name)'>
-          <FloatingAction placement="inline" condensed label={t('list.add')} onPress={noop} />
-        </Specimen>
-        <Specimen name='FloatingAction placement="inline" fullSize condensed (on a phone, above the tab bar, once the page scrolls: a plus of the default size; the label is its accessible name)'>
-          <FloatingAction placement="inline" fullSize condensed label={t('list.add')} onPress={noop} />
-        </Specimen>
         <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom, floating over the page with the tab bar&apos;s fade behind it, a problem with saving above it)'>
           <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />
           <PageSubmit placement="inline" compact label={t('form.save')} error={t('form.saveFailed')} onPress={noop} />
@@ -2364,7 +2358,7 @@ function ListWritingPlayground() {
             action={{ label: t('list.add'), onPress: noop }}
           />
         ) : dock !== 'off' ? (
-          <DockedLine
+          <DockedLine followsTabs={false}
             onKeyboard={dock === 'chips'}
             action={{ label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}

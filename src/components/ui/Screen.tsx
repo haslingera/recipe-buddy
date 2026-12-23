@@ -119,11 +119,11 @@ export function Screen({
   const layout = useFloatingLayout();
   const line = useBackLineSize();
   const headed = Boolean(header) && !shrinkingTitle;
-  // The page's title has gone under the back-to line once it is above the line's band, grown into the bar
-  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0, band: headed ? { rest: line.safe + line.rest, grow: line.grow } : undefined });
+  // The page's title has gone under the back-to line once its letters meet the line's bar
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar : 0, meetsBar: headed });
   const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
-  // The page's top follows its scroll (a shrinking title, the back-to line's band)
+  // The page's top follows its scroll (a shrinking title, a large title fading under the back-to line)
   const tracked = shrinking || headed;
   // A tab's stand-in sheet behind it goes once the page is drawn
   useReportPageShown();
@@ -157,8 +157,8 @@ export function Screen({
   const scope = useRef<ComponentRef<typeof View>>(null);
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
-  // Under the back-to line the large title fades out as it reaches the line's band (`LargeTitle`)
-  const fade = useMemo(() => ({ scrollY, timeline, rest: line.safe + line.rest, grow: line.grow }), [scrollY, timeline, line.safe, line.rest, line.grow]);
+  // Under the back-to line the large title fades out as it reaches the line's bar (`LargeTitle`)
+  const fade = useMemo(() => ({ scrollY, timeline, bar: line.safe + line.bar }), [scrollY, timeline, line.safe, line.bar]);
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
@@ -168,7 +168,7 @@ export function Screen({
     ? size.top + sheetPad
     : headed
       ? header?.photoFirst
-        ? line.photo
+        ? 0
         : line.title
       : pageTopPadding(width, titleInContent);
   // The content's column on the sheet: the page's blocks, with the room kept at its end
@@ -184,7 +184,7 @@ export function Screen({
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
   const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
-  const barRoom = layout.room('bar');
+  const barRoom = layout.room('docked');
   const blocksRoom = useMemo(
     () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt) }),
     [blocksHeight, viewport, topPadding, barRoom],
@@ -267,7 +267,7 @@ export function Screen({
             contentContainerStyle={[
               styles.content,
               shrinking && { paddingTop: size.top },
-              headed && { paddingTop: line.safe + line.rest },
+              headed && { paddingTop: line.safe + line.bar },
               shrinking && overflows && { minHeight: viewport + size.fold },
             ]}
             {...pageScroll}
@@ -289,8 +289,8 @@ export function Screen({
                 {above}
               </View>
             ) : null}
-            {/* Under the back-to line with nothing introducing the page (a page that is gone), the frame's room before it */}
-            <View style={[styles.sheet, { paddingTop: sheetPadTop }, headed && !introduced && { marginTop: aboveGap }]}>
+            {/* Under the back-to line with nothing introducing the page (a page that is gone), a little of the frame before it */}
+            <View style={[styles.sheet, { paddingTop: sheetPadTop }, headed && !introduced && { marginTop: line.top }]}>
               {/* On iOS it reaches on past the content's end, so the page bouncing there shows the sheet, not the frame */}
               {Platform.OS === 'ios' ? <View pointerEvents="none" style={styles.sheetBeyond} /> : null}
               <View style={columnStyle}>
@@ -314,7 +314,7 @@ export function Screen({
               // it is centred on the title's first line rather than starting with it
               style={[
                 styles.topLayer,
-                headed && { top: line.safe + line.rest + topPadding - pageTopPadding(width) - (controlHeight - textStyles.title.lineHeight) / 2 },
+                headed && { top: line.safe + line.bar + topPadding - pageTopPadding(width) - (controlHeight - textStyles.title.lineHeight) / 2 },
               ]}
             >
               <View pointerEvents="box-none" style={[styles.columnBox, sides]}>
@@ -355,8 +355,6 @@ export function Screen({
                 action && !compact && !selection ? <LineCopy label={action.label} onPress={action.onPress} icon={PlusIcon} last /> : header.joinedTrailing
               }
               joinedMenu={header.joinedMenu}
-              scrollY={scrollY}
-              timeline={timeline}
               width={column}
             />
           ) : null}
