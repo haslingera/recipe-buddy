@@ -53,7 +53,7 @@ export default function SettingsScreen() {
   // Switched to its title shrunk (the page scrolled down) from the dev panel or the screen atlas (src/lib/knobs.ts),
   // which opens the page again so it starts that way
   return (
-    <Screen key={titleKnob ?? 'real'} floating="bar" shrinkingTitle={{ title: t('settings.title'), startShrunk: titleKnob === 'shrunk' }}>
+    <Screen key={titleKnob ?? 'real'} floating="bar" sideRoomAbove shrinkingTitle={{ title: t('settings.title'), startShrunk: titleKnob === 'shrunk' }}>
       <AccountSection />
       <SharingSection />
 
