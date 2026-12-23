@@ -1317,12 +1317,12 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 .phone [data-scroll]{scrollbar-width:none}
 .phone [data-scroll]::-webkit-scrollbar{display:none}
 .phone textarea,.phone input{pointer-events:none}
-/* What moves: the tabs sink and fade, what floats over them follows into their place */
-.m{transition:transform 400ms cubic-bezier(.4,0,.2,1),opacity 400ms cubic-bezier(.4,0,.2,1)}
-.away .m-tabs{transform:translateY(62px);opacity:0;pointer-events:none}
+/* What moves: the tabs sink (they never fade), what floats over them follows into their place */
+.m{transition:transform 400ms cubic-bezier(.4,0,.2,1)}
+.away .m-tabs{transform:translateY(86px);pointer-events:none}
 .away .m-over{transform:translateY(62px)!important}
 .m-chip{transition:transform 400ms cubic-bezier(.4,0,.2,1),opacity 200ms}
-.away .m-fade{opacity:0}
+.away .m-fade{transform:translateY(86px)!important}
 .nochip .m-chip{opacity:0;pointer-events:none}
 .now .m,.now .m-chip{transition:none}
 @media(max-width:900px){
@@ -1349,9 +1349,9 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <section style="padding-bottom:0"><h2>Every state</h2><p>Real screens of the app, at phone width unless noted.</p></section>
 <div class="strip" id="strip" tabindex="0" role="group" aria-label="States"></div>
 <div class="paper"><section><h2>The motion</h2><div class="scroll"><table><tr><th>What moves</th><th>From and to</th><th>How long, which curve</th></tr>
-<tr><td>The tabs</td><td>Down 62px, as far as what floats over them, so the 16px between them stay the same all the way; opacity 1 to 0; back the same way (it was 96px, which made the tabs lag behind the search on the way back)</td><td>400ms (<code>motion.slow</code>), a gentle in-out curve (0.4, 0, 0.2, 1) both ways</td></tr>
+<tr><td>The tabs</td><td>Down 62px, as far as what floats over them, so the 16px between them stay the same all the way; no fading, they only move (the owner asked after the build); with nothing over them 24px further, and further by the height of a safe area, so they are out of the window; back the same way (it was 96px, which made the tabs lag behind the search on the way back)</td><td>400ms (<code>motion.slow</code>), a gentle in-out curve (0.4, 0, 0.2, 1) both ways</td></tr>
 <tr><td>Search or grocery line, Undo, timer chips, add button</td><td>Down 62px (46 tabs + 16 gap), so they end 14px over the window’s safe area</td><td>The same 400ms and curve, in one piece with the tabs</td></tr>
-<tr><td>The fade behind them</td><td>Down 62px, opacity 1 to 0: gone with the tabs, also behind the search and grocery line, the chips and the add button</td><td>The same</td></tr>
+<tr><td>The fade behind them</td><td>Down with the tabs, out of the window, its opacity unchanged; with something over the tabs it drops 62px with that and stays</td><td>The same</td></tr>
 <tr><td>Turning round midway</td><td>From wherever it is, never from the start</td><td>A new 400ms</td></tr>
 <tr><td>Reduced motion</td><td>Straight to the end</td><td>0ms</td></tr></table></div>
 <p style="margin-top:14px">The page itself never moves, and keeps the same room at its end as today.</p></section>

@@ -175,17 +175,19 @@ export function useTabsHeldAway(on: boolean) {
 // How far the tabs and what floats over them move: into the tabs' place. The same for both, so the room between them stays
 // as it is all the way: with the tabs sinking further in the same time they lagged behind on the way back (the owner)
 export const tabsAwayDrop = floating.barHeight + floating.gap;
-// Over a safe area (iOS's home indicator) that leaves the faded tabs in the window. Once they can't be seen any more they
-// go on out of it, so nothing unseen can be pressed there. On the web `WebStyles` keeps them from being pressed instead
-const outOfWindow = 96;
-const unseenFrom = 0.99;
-
-/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink and what floats over them (and the band) drops, in step, and the tabs' own fade. */
-export const tabsAwayMotion = {
-  sink: tabsAway.interpolate({ inputRange: [0, unseenFrom, 1], outputRange: [0, unseenFrom * tabsAwayDrop, outOfWindow] }),
-  drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsAwayDrop] }),
-  fade: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-};
+/**
+ * iOS and Android: how far a `TabsAwayView` has moved as the tabs step away. They never fade, so the tabs (and the band
+ * behind them, with nothing over them) go `further` than what floats over them drops: over the safe area and out of the
+ * window. In step with it for most of the way, and further only towards its end, where the curve is slow and they are
+ * nearly out: going faster all the way they lagged behind on the way back (see `tabsAwayDrop`).
+ */
+export function tabsAwayMove(further: number) {
+  const at = [0, 0.6, 0.7, 0.8, 0.9, 1];
+  return tabsAway.interpolate({
+    inputRange: at,
+    outputRange: at.map((part) => part * tabsAwayDrop + further * (Math.max(0, part - 0.6) / 0.4) ** 2),
+  });
+}
 
 /** Web: whether the browser makes its window smaller for the on-screen keyboard (Chrome on Android) rather than covering it (iOS Safari). */
 export function windowShrinksForKeyboard(): boolean {
