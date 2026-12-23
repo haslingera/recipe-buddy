@@ -19,6 +19,8 @@ native library is tried on Android before the change is handed over: the owner t
 - **Nothing with an `elevation` fades.** Android draws the shadow under the whole view, and a parent's opacity goes to
   each layer by itself, so while a card is half transparent its shadow shows through it as a grey frame. A card that
   fades has a `boxShadow` instead, which is only drawn around it (`raisedAround` in the theme, used by `menuCard.ts`).
+  Where the `elevation` also keeps it above its neighbours (a toast over the tab bar) it stays, with a shadow that can't
+  be seen: `fadingRaised` (`fadingShadow.ts`), which `Toast` and `Sheet` have.
 - **Alarms aren't exact by themselves.** Without the "Alarms & reminders" permission a timer's notification comes
   minutes late with the screen off. See Timers in `docs/features/cooking-mode.md`.
 - **Hermes and regular expressions.** Lookbehind (`(?<=…)`, `(?<!…)`) and named groups (`(?<name>…)`) aren't safe on
