@@ -584,7 +584,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       <Screen
         titleInContent={!header}
         // A recipe with a photo starts with it under the line, one without with its title
-        header={header ? { ...header, photoFirst: Boolean(cover) && !top } : undefined}
+        header={header ? { ...header, photoFirst: Boolean(cover) || Boolean(top) } : undefined}
         floating={tabBar ? 'bar' : undefined}
         contentContainerStyle={styles.content}
         // What the recipe is sits on the frame; how to cook it on the sheet, which sets the two apart
