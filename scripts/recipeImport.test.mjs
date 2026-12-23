@@ -281,7 +281,7 @@ test('cups of dry foods in grams', () => {
   assert.equal(gramsPerCup('Reismilch'), null);
 });
 
-const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
+const { cookbooksInOrder, fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, changeTag, cleanTag, revertTagChanges, tagCounts, tagSuggestions, tagsIn } = await import('../src/lib/tags.ts');
 const { cardStamp, shownIn } = await import('../src/lib/translation.ts');
 
@@ -310,6 +310,14 @@ test('searching cookbooks', () => {
   assert.ok(!matchesCookbook(cookbook, searchWords('menü suppe')), 'one word missing');
   assert.ok(matchesCookbook({ name: 'Soups' }, []), 'no search');
   assert.ok(matchesCookbook({ name: 'Soups', description: null }, searchWords('soup')), 'no description');
+});
+
+test('the order of the cookbooks in "Add to cookbook"', () => {
+  const books = ['Bread', 'Christmas', 'Easter', 'Soups', 'Summer'].map((id) => ({ id }));
+  const order = (opened, made) => cookbooksInOrder(books, opened, made).map(({ id }) => id);
+  assert.deepEqual(order({ ticked: [], mixed: [] }), ['Bread', 'Christmas', 'Easter', 'Soups', 'Summer'], 'by name');
+  assert.deepEqual(order({ ticked: ['Soups', 'Easter'], mixed: ['Christmas'] }), ['Easter', 'Soups', 'Christmas', 'Bread', 'Summer'], 'ticked, partly ticked, the rest');
+  assert.deepEqual(order({ ticked: ['Easter'], mixed: [] }, 'Summer'), ['Summer', 'Easter', 'Bread', 'Christmas', 'Soups'], 'the one just made first');
 });
 
 test('tags', () => {

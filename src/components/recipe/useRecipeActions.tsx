@@ -29,9 +29,14 @@ type Options = {
   list?: boolean;
 };
 
+/** The sheets the recipe page can open from outside its menu (its `sheet` knob). */
+export type RecipeSheet = 'send' | 'delete' | 'cookbooks' | 'cookbooksNoMatch' | 'cookbooksNone' | 'cookbooksSeveral';
+/** What the cookbooks sheet shows instead of what is there (the screen atlas). */
+type CookbooksSample = 'noMatch' | 'none';
+
 type Open =
-  | { kind: 'cookbooks'; recipes: Recipe[] }
-  | { kind: 'newCookbook'; recipes: Recipe[] }
+  | { kind: 'cookbooks'; recipes: Recipe[]; made?: string; sample?: CookbooksSample; opening?: number }
+  | { kind: 'newCookbook'; recipes: Recipe[]; name: string; opening: number }
   | { kind: 'move' | 'copy'; recipes: Recipe[] }
   | { kind: 'delete'; recipes: Recipe[] }
   | { kind: 'send'; recipe: Recipe };
@@ -50,6 +55,11 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
   const [open, setOpen] = useState<Open | null>(null);
   // What to do once the sheet of a selection's action is done (end the selection)
   const after = useRef<(() => void) | null>(null);
+  // The cookbook just made in the sheet for a new one, for the list it goes back to
+  const made = useRef<string | undefined>(undefined);
+  // The two sheets take turns, quicker than one is gone: each opening is a sheet of its own (its `key`), or the one
+  // still leaving would come back with what was in it, its Create already pressed
+  const openings = useRef(0);
   const [toast, setToast] = useState<{ title: string; text?: string } | null>(null);
   // How many recipes each collection has here, so an empty one left behind isn't offered as a place to move to
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
@@ -233,27 +243,48 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
   }
 
   // A sheet opened from outside the menu: the recipe page's sheet knob (src/lib/knobs.ts)
-  const openSheet = useCallback((kind: 'send' | 'delete' | 'cookbooks', recipe: Recipe) => {
+  const openSheet = useCallback((kind: RecipeSheet, recipe: Recipe) => {
     if (kind === 'send') setOpen({ kind: 'send', recipe });
+    else if (kind === 'cookbooksNoMatch') setOpen({ kind: 'cookbooks', recipes: [recipe], sample: 'noMatch' });
+    else if (kind === 'cookbooksNone') setOpen({ kind: 'cookbooks', recipes: [recipe], sample: 'none' });
+    // The recipe and one in no cookbook
+    else if (kind === 'cookbooksSeveral') setOpen({ kind: 'cookbooks', recipes: [recipe, { ...recipe, id: 'sample', cookbookIds: [] }] });
     else setOpen({ kind, recipes: [recipe] });
   }, []);
 
   const sheets: ReactNode = (
     <>
       <SheetPresence>
-        {open?.kind === 'cookbooks' ? <CookbooksSheet recipes={fresh(open.recipes)} cookbooks={cookbooksFor(open.recipes[0])} onNew={() => setOpen({ kind: 'newCookbook', recipes: open.recipes })} onClose={close} /> : null}
+        {/* Once the cookbooks are read: the sheet starts from what is ticked as it opens */}
+        {open?.kind === 'cookbooks' && allCookbooks ? (
+          <CookbooksSheet
+            key={open.opening}
+            recipes={fresh(open.recipes)}
+            cookbooks={open.sample === 'none' ? [] : cookbooksFor(open.recipes[0])}
+            made={open.made}
+            query={open.sample === 'noMatch' ? 'Pizza' : undefined}
+            onNew={(name) => {
+              made.current = undefined;
+              setOpen({ kind: 'newCookbook', recipes: open.recipes, name, opening: (openings.current += 1) });
+            }}
+            onClose={close}
+          />
+        ) : null}
       </SheetPresence>
       <SheetPresence>
         {open?.kind === 'newCookbook' ? (
           <CookbookSheet
+            key={open.opening}
+            initialName={open.name}
             onSave={async (input) => {
               const id = await repository.createCookbook(input, place(open.recipes[0].collectionId));
+              made.current = id;
               for (const recipe of open.recipes) {
                 const now = await repository.get(recipe.id);
                 if (now) await repository.setCookbooks(recipe.id, [...now.cookbookIds, id]);
               }
             }}
-            onClose={() => setOpen({ kind: 'cookbooks', recipes: open.recipes })}
+            onClose={() => setOpen({ kind: 'cookbooks', recipes: open.recipes, made: made.current, opening: (openings.current += 1) })}
           />
         ) : null}
       </SheetPresence>
@@ -303,11 +334,21 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
  * The cookbooks one recipe or several are in, ticked at once. With several, a cookbook only some of them are in shows a
  * dash; ticking it puts all of them in, unticking takes all of them out.
  */
-function CookbooksSheet({ recipes, cookbooks, onNew, onClose }: { recipes: Recipe[]; cookbooks: Cookbook[]; onNew: () => void; onClose: () => void }) {
+type CookbooksSheetProps = {
+  recipes: Recipe[];
+  cookbooks: Cookbook[];
+  /** The cookbook just made for them: they are in it, even if the recipes here don't know yet. */
+  made?: string;
+  query?: string;
+  onNew: (name: string) => void;
+  onClose: () => void;
+};
+
+function CookbooksSheet({ recipes, cookbooks, made, query, onNew, onClose }: CookbooksSheetProps) {
   const repository = useRecipeRepository();
   // Each recipe's cookbooks as the ticks leave them, so quick ticks in a row build on each other
-  const current = useRef(new Map(recipes.map((recipe) => [recipe.id, recipe.cookbookIds])));
-  const inAll = cookbooks.filter((cookbook) => recipes.every((recipe) => recipe.cookbookIds.includes(cookbook.id))).map((cookbook) => cookbook.id);
+  const current = useRef(new Map(recipes.map((recipe) => [recipe.id, made && !recipe.cookbookIds.includes(made) ? [...recipe.cookbookIds, made] : recipe.cookbookIds])));
+  const inAll = cookbooks.filter((cookbook) => cookbook.id === made || recipes.every((recipe) => recipe.cookbookIds.includes(cookbook.id))).map((cookbook) => cookbook.id);
   const inSome = cookbooks
     .filter((cookbook) => !inAll.includes(cookbook.id) && recipes.some((recipe) => recipe.cookbookIds.includes(cookbook.id)))
     .map((cookbook) => cookbook.id);
@@ -318,6 +359,8 @@ function CookbooksSheet({ recipes, cookbooks, onNew, onClose }: { recipes: Recip
       selected={inAll}
       mixed={inSome}
       count={recipes.length}
+      made={made}
+      initialQuery={query}
       onChange={(_, { id, on }) => {
         for (const recipe of recipes) {
           const ids = current.current.get(recipe.id) ?? [];

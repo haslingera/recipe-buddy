@@ -207,3 +207,57 @@ test("the menu shows each ingredient's calories for the servings shown, and hide
   await expect(page.getByText('1,182\u00a0kcal', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('a recipe goes into cookbooks from its menu: found by name, or started with the name searched for', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  const openSheet = async () => {
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Add to cookbook' }).click();
+  };
+  const search = page.getByRole('searchbox', { name: 'Search cookbooks' });
+  const boxes = page.getByRole('dialog').getByRole('checkbox');
+  await openSheet();
+  // With a few there is no search; each new one comes back ticked, on top
+  for (const name of ['Soups', 'Summer', 'Baking', 'Camping', 'Pasta', 'Christmas']) {
+    await expect(search).toHaveCount(0);
+    await page.getByRole('button', { name: 'New cookbook' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill(name);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(boxes.first()).toHaveAccessibleName(name);
+    await expect(boxes.first()).toBeChecked();
+  }
+
+  // From six on: found by name, and ticking moves nothing
+  // …while the sheet keeps its size
+  const done = page.getByRole('button', { name: 'Done' });
+  const top = async () => (await search.boundingBox())!.y;
+  // Once it has stopped rising
+  await expect.poll(async () => { const before = await top(); await page.waitForTimeout(100); return Math.abs((await top()) - before); }).toBeLessThan(0.1);
+  const [searchAt, doneAt] = [await top(), (await done.boundingBox())!.y];
+  await search.fill('su');
+  await expect(boxes).toHaveCount(1);
+  expect(await top()).toBeCloseTo(searchAt, 0);
+  expect((await done.boundingBox())!.y).toBeCloseTo(doneAt, 0);
+  await boxes.first().click();
+  await expect(boxes.first()).not.toBeChecked();
+  await page.getByRole('button', { name: 'Clear search' }).last().click();
+  await expect(boxes).toHaveCount(6);
+
+  // Nothing found: the button starts one with that name
+  await search.fill('Easter');
+  await expect(boxes).toHaveCount(0);
+  await page.getByRole('button', { name: 'New cookbook “Easter”' }).click();
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Easter');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(boxes.first()).toHaveAccessibleName('Easter');
+  await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('link', { name: 'Easter' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Summer' })).toHaveCount(0);
+
+  // Opened again: the ones it is in first, the rest after them
+  await openSheet();
+  await expect(boxes.last()).toHaveAccessibleName('Summer');
+  expect(errors).toEqual([]);
+});

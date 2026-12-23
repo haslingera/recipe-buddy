@@ -113,7 +113,7 @@ test('a cookbook opened from a recipe leads back to the cookbooks, not to the re
   // Into two cookbooks, from the recipe's own menu
   for (const name of ['Weeknight dinners', 'Christmas']) {
     await page.getByRole('button', { name: 'More actions' }).first().click();
-    await page.getByRole('menuitem', { name: 'Add to cookbooks' }).click();
+    await page.getByRole('menuitem', { name: 'Add to cookbook' }).click();
     await page.getByRole('button', { name: 'New cookbook' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill(name);
     await page.getByRole('button', { name: 'Create' }).click();
