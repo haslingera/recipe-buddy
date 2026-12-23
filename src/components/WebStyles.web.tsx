@@ -272,6 +272,12 @@ ${Object.entries(breaths)
   translate: 0 ${sheetTransitions.cardRise}px;
   scale: ${sheetTransitions.cardScale};
 }
+/* Flung down by a finger: the sheet's drag goes on (Sheet.tsx) until it is out of the window, still all there */
+[data-sheet-part="sheet"][data-sheet-move][data-sheet-flung] {
+  translate: none;
+  opacity: 1;
+  transition: none;
+}
 [data-sheet-still] {
   transition: none;
 }
