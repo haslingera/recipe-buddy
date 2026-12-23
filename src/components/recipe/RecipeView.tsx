@@ -7,7 +7,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, StillLayout, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { useHasTouch } from '@/components/ui/interaction';
 import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
@@ -164,11 +164,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   useEffect(() => {
     if (target && progressKey && !cooking) change({ cooking: true });
   }, [target, progressKey, cooking, change]);
-  // Below the steps on a phone, which change their size at once: what goes and comes there with cooking mode, out of
-  // sight, does the same rather than laying the page out again for each frame of its room closing
-  const [cooked, setCooked] = useState(cooking);
-  if (cooking && !cooked) setCooked(true);
-  const atOnce = !sideBySide && cooked;
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
@@ -223,7 +218,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'nutritionBlock',
-                  still: atOnce,
                   node: (
                     <View style={styles.nutritionBlock}>
                       <Divider />
@@ -423,7 +417,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             ? [
                 {
                   key: 'edit',
-                  still: atOnce,
                   node: (
         <View style={styles.notesEdit}>
           <Button
@@ -606,11 +599,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             {arrive(4, <Divider />)}
             {arrive(5, steps)}
             {/* Notes after the preparation, where a phone's long page ends */}
-            <StillLayout.Provider value={cooking}>
-              {mine ? arrive(6, <Divider />) : null}
-              {mine ? arrive(6, notes) : null}
-              {arrive(6, aboutFood)}
-            </StillLayout.Provider>
+            {mine ? arrive(6, <Divider />) : null}
+            {mine ? arrive(6, notes) : null}
+            {arrive(6, aboutFood)}
           </>
         )}
         {bottom ? arrive(7, bottom) : null}
