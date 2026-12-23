@@ -13,6 +13,7 @@ import { useLanguage } from '@/i18n';
 import { useAccount } from '@/lib/account';
 import { canEdit, type Collection, homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { useCookbooks } from '@/lib/cookbooks';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { motion } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
@@ -52,7 +53,9 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
   const account = useAccount();
   const { collections } = useCollections();
   const { all: allCookbooks } = useCookbooks();
-  const [open, setOpen] = useState<Open | null>(null);
+  // Not state of the page: opening a sheet would render the whole recipe or list again as it comes up
+  const opened = useOpened<Open>();
+  const setOpen = opened.set;
   // What to do once the sheet of a selection's action is done (end the selection)
   const after = useRef<(() => void) | null>(null);
   // The cookbook just made in the sheet for a new one, for the list it goes back to
@@ -250,9 +253,9 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
     // The recipe and one in no cookbook
     else if (kind === 'cookbooksSeveral') setOpen({ kind: 'cookbooks', recipes: [recipe, { ...recipe, id: 'sample', cookbookIds: [] }] });
     else setOpen({ kind, recipes: [recipe] });
-  }, []);
+  }, [setOpen]);
 
-  const sheets: ReactNode = (
+  const sheetsFor = (open: Open | null) => (
     <>
       <SheetPresence>
         {/* Once the cookbooks are read: the sheet starts from what is ticked as it opens */}
@@ -323,6 +326,12 @@ export function useRecipeActions({ cookbook, onDeleted, onCopied, onSelect, list
           <SendRecipeSheet userId={account.userId} recipe={open.recipe} onClose={() => setOpen(null)} />
         ) : null}
       </SheetPresence>
+    </>
+  );
+
+  const sheets: ReactNode = (
+    <>
+      <WhenOpened opened={opened}>{(open) => sheetsFor(open)}</WhenOpened>
       <Toast visible={toast !== null} title={toast?.title ?? ''} text={toast?.text} floating={list ? 'action' : 'bar'} />
     </>
   );

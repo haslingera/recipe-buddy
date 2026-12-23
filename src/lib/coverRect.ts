@@ -1,6 +1,9 @@
 // The part of a photo that becomes the cover when a recipe is read from a photo: the dish's box, widened or heightened to
 // the cover's shape (4:3) around its middle and kept inside the photo. Pure, so it is tested with `npm test`.
 
+/** The widest a cover photo is stored, however it came. */
+export const coverWidth = 1600;
+
 /** A box in fractions of the photo (0 to 1). */
 export type FractionBox = { top: number; left: number; bottom: number; right: number };
 export type Rect = { x: number; y: number; width: number; height: number };

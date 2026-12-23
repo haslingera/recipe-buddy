@@ -19,6 +19,9 @@ native library is tried on Android before the change is handed over: the owner t
   (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
   above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
   ref or `autoFocus`, never around the kit.
+- **The keyboard during a move.** The keyboard coming up lays out what sits above it on every frame, so a sheet whose
+  field takes the focus as it opens is laid out again and again while it moves. In a `Sheet` a field with `autoFocus` therefore waits until
+  the sheet is in (`useArrival`); never focus one around that.
 - **A drag that starts on a text field.** React Native's field asks the page not to take a touch as soon as a finger
   lands on it and lets go only if it can't scroll at all, so a field whose text was a little wider than itself kept the
   drag and the page didn't scroll. `TextField` wraps its input in `FieldTouch` (`modules/field-touch`, a local native

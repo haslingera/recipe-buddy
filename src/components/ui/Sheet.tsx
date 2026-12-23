@@ -18,6 +18,7 @@ import { colors, motion, radius, shadow, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useSheetUp } from './floating';
+import { ArrivalContext, type Arrival } from './Presence';
 import { PageScrollContext } from './scrollContext';
 import { Animated } from './animated';
 
@@ -56,6 +57,29 @@ const tallGap = 52;
 const tallCard = 0.88;
 /** How long a sheet from the bottom waits for the tab bar to start going. */
 const sheetAfterBar = 80;
+/** In case the system never says the sheet's window is up, it comes in anyway. */
+const windowPatience = 600;
+
+/**
+ * The sheet's move as CSS transitions, for a browser (`WebStyles`): it plays them beside the page's scripts, so the
+ * sheet stays smooth while the page is busy. They move `translate` and `scale`, which leaves `transform` to a finger
+ * dragging the sheet. The fade takes the part of the time in which the move is over its first 60% (coming) and its last
+ * (going), as `shown` does on iOS and Android.
+ */
+export const sheetTransitions = {
+  sheetRise,
+  cardRise,
+  cardScale: 0.97,
+  comes: [0.2, 0.8, 0.2, 1],
+  goes: [0.4, 0, 1, 1],
+  fadeIn: Math.round(motion.sheet * 0.17),
+  fadeOut: Math.round(motion.back * 0.44),
+} as const;
+
+type Move = 'below' | 'up' | 'leaving';
+/** Marks a view as one of the sheet's moving parts for the browser; nothing on iOS and Android. */
+const webMove = (part: 'backdrop' | 'sheet' | 'card', move: Move, still: boolean) =>
+  Platform.OS === 'web' ? ({ dataSet: { sheetPart: part, sheetMove: move, ...(still ? { sheetStill: '' } : null) } } as object) : {};
 
 /** The small bar at the top of everything that comes up from the bottom: it says it can be swiped back down. */
 export function SheetHandle() {
@@ -99,7 +123,9 @@ export function useSwipeDown(onClose: () => void) {
  * Content on top of the screen: a sheet from the bottom on a phone, a centered card on a wide screen. It comes in by
  * rising part of the way while it fades in, over a backdrop that fades in with it, and goes the same way back, a
  * little quicker. Put it inside `SheetPresence` (where the page decides whether it shows), so it can still play its
- * way out once the page has closed it.
+ * way out once the page has closed it. It starts to move once its window is up and drawn, never while it is still being
+ * built, and on iOS and Android a field in it takes the focus once it is in (`useArrival`): the keyboard coming up
+ * lays the sheet out again on every frame, in the middle of its move.
  */
 export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false, untitled = false }: Props) {
   const { width, height } = useWindowDimensions();
@@ -113,33 +139,93 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
   // The tab bar slides away first and comes back as the sheet goes, as if they changed places
   useSheetUp(sheet && !leaving);
 
+  // Its window is up and has been drawn once: only now does it start to move
+  const [ready, setReady] = useState(false);
+  const start = useRef<() => void>(() => {});
+  useEffect(() => {
+    const mounted = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    const go = () => setReady(true);
+    start.current = () => {
+      // Two frames: the first draws it where it starts from
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          clearTimeout(timer);
+          // Coming up from the bottom, it lets the tab bar leave first
+          const wait = (sheet ? sheetAfterBar : 0) - (Date.now() - mounted);
+          if (wait > 0) timer = setTimeout(go, wait);
+          else go();
+        });
+      });
+    };
+    timer = setTimeout(go, windowPatience);
+    // A browser has no window to wait for (and says `onShow` before this runs)
+    if (Platform.OS === 'web') start.current();
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+    // Once, as it comes up
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // What waits for it to be in: a field that takes the focus
+  const isIn = useRef(false);
+  const waiting = useRef(new Set<() => void>());
+  const [arrival] = useState<Arrival>(() => ({
+    whenOpen: (run) => {
+      if (isIn.current) {
+        run();
+        return () => {};
+      }
+      waiting.current.add(run);
+      return () => waiting.current.delete(run);
+    },
+  }));
+
   useEffect(() => {
     // The keyboard goes down together with the sheet, not after it
     if (leaving) Keyboard.dismiss();
+    const arrived = () => {
+      isIn.current = true;
+      const runs = [...waiting.current];
+      waiting.current.clear();
+      for (const run of runs) run();
+    };
     if (reduce) {
       shown.setValue(leaving ? 0 : 1);
       if (leaving) left?.();
+      else if (ready) arrived();
       return;
+    }
+    if (!leaving && !ready) return;
+    if (Platform.OS === 'web') {
+      // The browser moves it (`webMove`)
+      const timer = setTimeout(() => (leaving ? left?.() : arrived()), leaving ? motion.back : motion.sheet);
+      return () => clearTimeout(timer);
     }
     const animation = Animated.timing(shown, {
       toValue: leaving ? 0 : 1,
       // Out a little quicker than in; in eases out, so it settles softly, out eases in, so it leaves with intent
       duration: leaving ? motion.back : motion.sheet,
-      // Coming up from the bottom, it lets the tab bar leave first
-      delay: leaving || !sheet ? 0 : sheetAfterBar,
-      easing: leaving ? Easing.bezier(0.4, 0, 1, 1) : Easing.bezier(0.2, 0.8, 0.2, 1),
-      useNativeDriver: useNative,
+      easing: leaving ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
+      useNativeDriver: true,
     });
     animation.start(({ finished }) => {
-      if (finished && leaving) left?.();
+      if (!finished) return;
+      if (leaving) left?.();
+      else arrived();
     });
     return () => animation.stop();
-  }, [leaving, left, reduce, shown, sheet]);
+  }, [leaving, left, ready, reduce, shown]);
 
   const rise = sheet ? sheetRise : cardRise;
+  const web = Platform.OS === 'web';
+  const move: Move = leaving ? 'leaving' : ready || reduce ? 'up' : 'below';
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose} onShow={Platform.OS === 'web' ? undefined : () => start.current()}>
       {/* Above the page, not in it: what is in the sheet doesn't scroll the page behind it */}
       <PageScrollContext.Provider value={null}>
         <KeyboardAvoidingView
@@ -147,27 +233,30 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
           pointerEvents={leaving ? 'none' : 'auto'}
           style={[styles.container, sheet ? styles.bottom : styles.center]}
         >
-          <Animated.View style={[styles.backdrop, { opacity: shown }]}>
+          <Animated.View {...webMove('backdrop', move, reduce)} style={[styles.backdrop, web ? null : { opacity: shown }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
           </Animated.View>
           <Animated.View
+            {...webMove(sheet ? 'sheet' : 'card', move, reduce)}
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
               tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),
               shrinks && [styles.shrinks, sheet && { marginTop: insets.top + spacing.s }],
-              {
-                // Visible over the first part of the way, so it is there while it still moves
-                opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
-                transform: [
-                  { translateY: Animated.add(shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }), sheet ? swipe.drag : 0) },
-                  ...(sheet ? [] : [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }]),
-                ],
-              },
+              web
+                ? sheet && { transform: [{ translateY: swipe.drag }] }
+                : {
+                    // Visible over the first part of the way, so it is there while it still moves
+                    opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+                    transform: [
+                      { translateY: Animated.add(shown.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }), sheet ? swipe.drag : 0) },
+                      ...(sheet ? [] : [{ scale: shown.interpolate({ inputRange: [0, 1], outputRange: [sheetTransitions.cardScale, 1] }) }]),
+                    ],
+                  },
             ]}
           >
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
             <View style={[styles.panel, sheet ? styles.sheet : styles.card, untitled && !sheet && styles.untitledCard, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard, shrinks && styles.shrinks]}>
-              {children}
+              <ArrivalContext.Provider value={arrival}>{children}</ArrivalContext.Provider>
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
                 <View style={[styles.swipeZone, tall && styles.tallSwipeZone]} {...swipe.handlers}>

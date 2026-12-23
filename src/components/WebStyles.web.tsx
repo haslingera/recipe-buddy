@@ -2,6 +2,7 @@ import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
 import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
+import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, motion, radius } from '@/theme';
 
@@ -226,6 +227,42 @@ textarea[data-list-line="true"]:hover {
 [data-tabs-away] [data-tabs-move="dropFade"] {
   transform: translateY(${overTabsDrop}px);
   opacity: 0;
+}
+/* A sheet coming in and going (Sheet.tsx), played by the browser in the same way. The fade is shorter than the move: the
+   sheet is there while it still moves, and going it only fades at the end */
+[data-sheet-part] {
+  will-change: translate, opacity;
+  transition:
+    translate ${motion.sheet}ms cubic-bezier(${sheetTransitions.comes.join(', ')}),
+    scale ${motion.sheet}ms cubic-bezier(${sheetTransitions.comes.join(', ')}),
+    opacity ${sheetTransitions.fadeIn}ms linear;
+}
+[data-sheet-part="backdrop"] {
+  will-change: opacity;
+  transition: opacity ${motion.sheet}ms cubic-bezier(${sheetTransitions.comes.join(', ')});
+}
+[data-sheet-move="leaving"] {
+  transition:
+    translate ${motion.back}ms cubic-bezier(${sheetTransitions.goes.join(', ')}),
+    scale ${motion.back}ms cubic-bezier(${sheetTransitions.goes.join(', ')}),
+    opacity ${sheetTransitions.fadeOut}ms linear ${motion.back - sheetTransitions.fadeOut}ms;
+}
+[data-sheet-part="backdrop"][data-sheet-move="leaving"] {
+  transition: opacity ${motion.back}ms cubic-bezier(${sheetTransitions.goes.join(', ')});
+}
+[data-sheet-move="below"],
+[data-sheet-move="leaving"] {
+  opacity: 0;
+}
+[data-sheet-part="sheet"]:not([data-sheet-move="up"]) {
+  translate: 0 ${sheetTransitions.sheetRise}px;
+}
+[data-sheet-part="card"]:not([data-sheet-move="up"]) {
+  translate: 0 ${sheetTransitions.cardRise}px;
+  scale: ${sheetTransitions.cardScale};
+}
+[data-sheet-still] {
+  transition: none;
 }
 `;
 

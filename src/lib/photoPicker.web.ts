@@ -1,12 +1,12 @@
 import { photoAspectRatio } from '@/theme';
 
+import { coverWidth } from './coverRect';
+
 export type PhotoSource = 'camera' | 'library';
 export type PickResult = { uri: string } | 'cancelled' | 'denied';
 
 /** A browser can only ask the camera app directly on a device where a finger is the main way of pointing (a phone). */
 export const canTakePhoto = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-
-const maxWidth = 1600;
 
 /**
  * Opens the browser's file picker (or on a phone, the camera) and returns the photo cropped to 4:3 from the center and
@@ -42,7 +42,7 @@ async function coverFrom(file: File): Promise<string> {
   if (sourceWidth / sourceHeight > photoAspectRatio) sourceWidth = sourceHeight * photoAspectRatio;
   else sourceHeight = sourceWidth / photoAspectRatio;
 
-  const width = Math.min(maxWidth, Math.round(sourceWidth));
+  const width = Math.min(coverWidth, Math.round(sourceWidth));
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = Math.round(width / photoAspectRatio);
