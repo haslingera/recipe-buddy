@@ -63,8 +63,9 @@ export type AppliedTagChange = TagChange & { before: Pick<Recipe, 'tags' | 'tran
  * Renaming to a tag a recipe already has merges them: it keeps it once. A recipe shown in its translation is matched
  * by its card's tag, and the tag stored on it (in the same place) is changed; its card is changed along with it and
  * stamped anew, so it stays in use and isn't translated again. Recipes without the tag are left out.
+ * `other` is what `to` is called in the other language, for recipes written in it; without it they get `to` as well.
  */
-export function changeTag(recipes: Recipe[], language: AppLanguage, from: string, to: string | null): TagChange[] {
+export function changeTag(recipes: Recipe[], language: AppLanguage, from: string, to: string | null, other: string | null = null): TagChange[] {
   const target = to === null ? null : cleanTag(to);
   if (target === '' || target === from) return [];
   const changes: TagChange[] = [];
@@ -77,7 +78,7 @@ export function changeTag(recipes: Recipe[], language: AppLanguage, from: string
     // Each tag as stored and as shown, the changed one in its place, then each once
     const pairs: [string, string][] = [];
     recipe.tags.forEach((stored, index) => {
-      const pair: [string, string] | null = shown[index] === from ? (target ? [target, target] : null) : [stored, shown[index]];
+      const pair: [string, string] | null = shown[index] === from ? (target ? [translatedTags && other ? other : target, target] : null) : [stored, shown[index]];
       if (pair && !pairs.some(([own, seen]) => own === pair[0] || seen === pair[1])) pairs.push(pair);
     });
     const tags = pairs.map(([own]) => own);

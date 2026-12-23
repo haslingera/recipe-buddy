@@ -22,6 +22,7 @@ import {
   useShrinkingTitleSize,
   SelectionControls,
   AddButton,
+  AnswerDock,
   Appear,
   Avatar,
   AvatarStack,
@@ -84,6 +85,9 @@ import {
   PhotoTiles,
   PhotoViewer,
   ProgressBar,
+  QuestionCard,
+  type CardSide,
+  type QuestionCardRef,
   TagField,
   RowList,
   Screen,
@@ -114,7 +118,7 @@ import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
 import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
-import { allDrawings, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
+import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
 import { languageNames, useLanguage } from '@/i18n';
@@ -742,6 +746,10 @@ function Catalog() {
         </Specimen>
       </Section>
 
+      <Section title={t('catalog.questions')}>
+        <QuestionCatalog />
+      </Section>
+
       <Section title={t('catalog.grid')}>
         <Text variant="hint">{t('catalog.gridHint')}</Text>
         <Specimen name="Grid columns={12} middleGap · GridCell column span (the wide recipe form: title block 1/6 + photo 7/6 with stretch · description and source 1/12 · ingredients 1/6 + preparation 7/6 · save 1/6)">
@@ -1059,6 +1067,9 @@ function Catalog() {
         </Specimen>
         <Specimen name="EmptyState drawing title only">
           <EmptyState drawing={EmptyPlateDrawing} title={t('detail.missing')} />
+        </Specimen>
+        <Specimen name="EmptyState drawing text action quiet (a way back rather than on)">
+          <EmptyState drawing={CardsDoneDrawing} title={t('tagTidy.doneTitle')} text={t('tagTidy.doneText')} action={{ label: t('tagTidy.undo'), onPress: noop, quiet: true }} />
         </Specimen>
         <Specimen name="EmptyState drawing text action">
           <EmptyState
@@ -1640,6 +1651,57 @@ function CookingCatalog() {
         <StepRow cooking label={t('detail.step', { number: 1 })} text={t('catalog.sampleStep')} />
         <Divider tight />
         <StepRow cooking wide label={t('detail.step', { number: 2 })} text={t('catalog.sampleStep')} />
+      </Specimen>
+    </>
+  );
+}
+
+/** A question and its answers: answering brings the next card up, "Go back" the last one in from its side. */
+function QuestionCatalog() {
+  const { t } = useLanguage();
+  const card = useRef<QuestionCardRef>(null);
+  const [given, setGiven] = useState<CardSide[]>([]);
+  const [from, setFrom] = useState<'below' | CardSide>('below');
+  const [ticked, setTicked] = useState(true);
+  const answer = async (side: CardSide) => {
+    await card.current?.leave(side);
+    setFrom('below');
+    setGiven((before) => [...before, side]);
+  };
+  const adding = given.length % 2 === 1;
+  return (
+    <>
+      <Specimen name="QuestionCard question reason (answer it: it slides off to the answer's side and the next one comes up)">
+        <QuestionCard
+          ref={card}
+          cardKey={String(given.length)}
+          from={from}
+          question={adding ? t('tagTidy.newQuestion', { tag: 'one pot' }) : t('tagTidy.removeQuestion', { tag: 'dinner' })}
+          reason={t('tagTidy.removeMany', { count: 14 })}
+        >
+          {adding ? <CheckRow size="small" done={false} label={t('catalog.backLineRecipe')} checked={ticked} onChange={setTicked} /> : <Text numberOfLines={1}>{t('catalog.backLineRecipe')}</Text>}
+        </QuestionCard>
+        <AnswerDock placement="inline" compact={false} no={{ label: t('tagTidy.removeNo'), onPress: () => answer('left') }} yes={{ label: t('tagTidy.removeYes'), onPress: () => answer('right') }} />
+        {given.length ? (
+          <Button
+            variant="text"
+            size="small"
+            label={t('tagTidy.goBack')}
+            onPress={() => {
+              setFrom(given[given.length - 1]);
+              setGiven(given.slice(0, -1));
+            }}
+          />
+        ) : null}
+      </Specimen>
+      <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
+        <AnswerDock placement="inline" compact no={{ label: t('tagTidy.mergeNo'), onPress: noop }} yes={{ label: t('tagTidy.mergeYes'), onPress: noop }} />
+      </Specimen>
+      <Specimen name="AnswerDock error (an answer that couldn't be stored)">
+        <AnswerDock placement="inline" compact error={t('form.saveFailed')} no={{ label: t('tagTidy.removeNo'), onPress: noop }} yes={{ label: t('tagTidy.removeYes'), onPress: noop }} />
+      </Specimen>
+      <Specimen name="AnswerDock disabled (nothing to answer yet, or nothing ticked)">
+        <AnswerDock placement="inline" compact={false} no={{ label: t('tagTidy.addNo'), onPress: noop }} yes={{ label: t('tagTidy.addYes'), onPress: noop, disabled: true }} />
       </Specimen>
     </>
   );

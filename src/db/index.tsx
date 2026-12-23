@@ -136,9 +136,9 @@ export function useRecipeRepository(): RecipeRepository {
         if (stored) notify();
         return stored;
       },
-      setTags: async (id, basedOn, tags, translations) => {
-        const stored = await setRecipeTags(db, id, basedOn, tags, translations);
-        if (stored) notify();
+      setTags: async (changes) => {
+        const stored = await setRecipeTags(db, changes);
+        if (stored.length) notify();
         return stored;
       },
       setCookbooks: async (id, cookbookIds) => {
