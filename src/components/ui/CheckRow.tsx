@@ -66,6 +66,9 @@ type Props = {
 const AnimatedText = Animated.createAnimatedComponent(NativeText);
 
 const mark = 24;
+/** For what lines up with the marks and labels of a list (`AddButton besideChecks`). */
+export const checkMarkSize = mark;
+export const checkRowGap = spacing.m;
 const checkSize = 20;
 // A rounded square: soft corners like the rest of the kit, but clearly a box to tick
 const markRadius = 9;
@@ -343,7 +346,7 @@ const styles = StyleSheet.create({
   check: { width: checkSize, height: checkSize, alignItems: 'center', justifyContent: 'center' },
   // The dash of a partly ticked mark: as wide and as thick as the check's line
   dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
-  line: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.m },
+  line: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: checkRowGap },
   content: { flex: 1 },
   // Figures of one width, so a column of them reads evenly
   detail: { fontVariant: ['tabular-nums'] },

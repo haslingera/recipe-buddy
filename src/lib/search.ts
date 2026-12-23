@@ -36,3 +36,12 @@ export function matchesCookbook(cookbook: { name: string; description?: string |
   const text = fold([cookbook.name, cookbook.description ?? ''].join('\n'));
   return words.every((word) => text.includes(word));
 }
+
+/**
+ * The cookbooks in the order the "Add to cookbook" sheet lists them: the one just made, those the recipe was in when
+ * the sheet opened, those only some of the recipes were in, then the rest, each part in the order given.
+ */
+export function cookbooksInOrder<T extends { id: string }>(cookbooks: T[], opened: { ticked: string[]; mixed: string[] }, made?: string | null): T[] {
+  const rank = ({ id }: T) => (id === made ? 0 : opened.ticked.includes(id) ? 1 : opened.mixed.includes(id) ? 2 : 3);
+  return [...cookbooks].sort((a, b) => rank(a) - rank(b));
+}
