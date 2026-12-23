@@ -39,6 +39,7 @@ import {
   Composer,
   DockedLine,
   DockedSearch,
+  FittingRoom,
   FoldLabel,
   FoldLine,
   Keycap,
@@ -118,7 +119,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, PotFilledIcon, PotIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -164,6 +165,8 @@ const SectionContext = createContext('');
 const sectionKey = (section: string) => `s:${section}`;
 
 function Catalog() {
+  const [partOpen, setPartOpen] = useState(true);
+  const [roomChips, setRoomChips] = useState(2);
   const { t, language } = useLanguage();
   const [toast, setToast] = useState(false);
   const [actionToast, setActionToast] = useState(false);
@@ -819,6 +822,20 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name="ListRow expanded · count (a row that opens onto what it holds, and how many of it are chosen; Just cook's parts of a dish)">
+          <ListGroup>
+            <ListRow title={t('justCook.dish.parts.vegetable')} description={`${t('catalog.sampleLongIngredient')}, ${t('catalog.sampleLongIngredient')}`} descriptionOneLine count={3} expanded={false} onPress={noop} />
+            <ListRow title={t('justCook.dish.parts.protein')} description={t('justCook.dish.why.protein')} expanded={partOpen} onPress={() => setPartOpen((current) => !current)}>
+              <ChoiceChips
+                quiet
+                options={['a', 'b', 'c'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['eggs', 'soy', 'fish'] as const)[index]}`) }))}
+                selectedKeys={['a']}
+                onSelect={noop}
+                more={{ label: t('justCook.dish.more'), options: ['d', 'e'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['nuts', 'gluten'] as const)[index]}`) })) }}
+              />
+            </ListRow>
+          </ListGroup>
+        </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
           <ListGroup>
             <ListRow icon={CloudUploadIcon} title={t('account.syncTitle')} description={t('account.syncHint')} accessory="chevron" onPress={noop} />
@@ -898,6 +915,23 @@ function Catalog() {
         </Specimen>
         <Specimen name="Skeleton small (for hint text, e.g. nutrition being worked out)">
           <Skeleton small lines={3} label={t('nutrition.working')} />
+        </Specimen>
+        <Specimen name="FittingRoom (its height follows what is in it: chips that take one more line)">
+          <View style={{ gap: spacing.s }}>
+            <FittingRoom>
+              <ChoiceChips quiet options={Array.from({ length: roomChips }, (_, index) => ({ key: String(index), label: t('catalog.sampleLongIngredient') }))} onSelect={noop} />
+            </FittingRoom>
+            <Button variant="text" size="small" label={t('justCook.dish.more')} onPress={() => setRoomChips((count) => (count % 5) + 1)} />
+          </View>
+        </Specimen>
+        <Specimen name="TextField ghost · ghostKey (the rest of a name it could become and the key that takes it) with a text button in it that adds what is typed: Just cook">
+          <TextField
+            label={t('justCook.home.type')}
+            value="tom"
+            ghost="atoes"
+            ghostKey={t('groceries.keyTab')}
+            trailing={<Button variant="text" size="small" label={t('justCook.home.add')} onPress={noop} />}
+          />
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
@@ -1044,7 +1078,7 @@ function Catalog() {
         <Specimen name="Icons drawn by us, as the set has none: the tabs' line and filled icons, the clipboard, adding a photo; at 22 and 32">
           {[22, 32].map((size) => (
             <View key={size} style={styles.iconRow}>
-              {[ForkKnifeIcon, ForkKnifeFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, FilterIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
+              {[ForkKnifeIcon, ForkKnifeFilledIcon, PotIcon, PotFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, FilterIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
                 <IconComponent key={index} size={size} color={colors.text} />
               ))}
             </View>
@@ -1758,6 +1792,11 @@ function QuestionCatalog() {
             }}
           />
         ) : null}
+      </Specimen>
+      <Specimen name='AnswerDock steps="inHeading" (Back and Next in the row of the heading of a step from 640px, the first step has only Next; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
+        <AnswerDock steps="inHeading" yes={{ label: t('justCook.next'), onPress: noop, disabled: true }} />
+        <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
+        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
         <AnswerDock placement="inline" compact no={{ label: t('tagTidy.mergeNo'), onPress: noop }} yes={{ label: t('tagTidy.mergeYes'), onPress: noop }} />
@@ -2584,6 +2623,7 @@ function TabBarPlayground() {
   const tabs = [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
+    { key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon },
     { key: 'groceries', label: t('tabs.groceries'), icon: BasketIcon, selectedIcon: BasketFilledIcon, badge: 12 },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
   ];

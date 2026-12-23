@@ -32,6 +32,9 @@ const leftOutBy: Record<Diet, FoodContent[]> = {
   vegan: ['meat', 'fish', 'dairy', 'eggs', 'animal'],
 };
 
+/** Everything the person doesn't eat: by their diet, and what is always left out. */
+export const leftOut = ({ diet, without }: Pick<FoodPreferences, 'diet' | 'without'>): FoodContent[] => [...leftOutBy[diet], ...without];
+
 export const maxDislikes = 50;
 const maxDislikeLength = 40;
 
@@ -106,7 +109,7 @@ export function dietHint(entry: IngredientDiet, preferences: FoodPreferences): D
   if (!reason) return null;
   if (!sure) return { reason, sure: false, instead: null, fine: false };
   // The substitute has to fit everything set, not only this reason
-  const left = [...leftOutBy[diet], ...without];
+  const left = leftOut(preferences);
   const disliked = (name: string) => dislikes.some((each) => name.toLocaleLowerCase().includes(each.toLocaleLowerCase()));
   const instead = entry.instead?.find((each) => !has(each.contains, left) && !disliked(each.de) && !disliked(each.en));
   return { reason, sure: true, instead: instead ? { de: instead.de, en: instead.en } : null, fine: !instead && Boolean(entry.fine) };
@@ -135,11 +138,23 @@ export function dietHints(recipe: Pick<Recipe, 'ingredients'>, known: Known, pre
   return texts;
 }
 
+/** Names as a sentence lists them: "tomatoes, eggs and feta". */
+export const listed = (names: string[], t: Translate) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('foodPreferences.and')} ${names[names.length - 1]}` : (names[0] ?? '');
+
+/** What Just cook's suggestions leave out, in one line: "Suggestions are vegetarian and without nuts." Null when nothing is set. */
+export function suggestionsLine({ diet, without, dislikes }: FoodPreferences, t: Translate): string | null {
+  const names = [...(diet === 'pescetarian' ? [t('justCook.suggestions.meat')] : []), ...without.map((each) => t(`foodPreferences.without.${each}`))];
+  if (diet === 'vegetarian' || diet === 'vegan') return names.length ? t(`justCook.suggestions.dietWithout.${diet}`, { names: listed(names, t) }) : t(`justCook.suggestions.diet.${diet}`);
+  if (names.length) return t('justCook.suggestions.without', { names: listed(names, t) });
+  return dislikes.length ? t('justCook.suggestions.dislikes') : null;
+}
+
 const shownDislikes = 3;
 
 /** What is set, in a line for the settings: "Vegan, always without nuts". Null when nothing is. */
 export function preferencesLine({ diet, without, dislikes }: FoodPreferences, t: Translate): string | null {
-  const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('foodPreferences.and')} ${names[names.length - 1]}` : (names[0] ?? ''));
+  const list = (names: string[]) => listed(names, t);
   const left = without.length ? list(without.map((each) => t(`foodPreferences.without.${each}`))) : null;
   const eats = diet === 'everything' ? null : t(`foodPreferences.diets.${diet}`);
   if (eats && left) return `${eats}, ${t('foodPreferences.alsoWithout', { names: left })}`;

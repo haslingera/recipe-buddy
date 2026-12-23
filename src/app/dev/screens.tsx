@@ -259,6 +259,7 @@ export default function ScreenAtlas() {
           edit: t('atlas.flow.edit'),
           book: t('atlas.flow.book'),
           recipe: t('atlas.flow.recipe'),
+          justCook: t('atlas.flow.justCook'),
           groceries: t('atlas.flow.groceries'),
           settings: t('atlas.flow.settings'),
           join: t('atlas.flow.join'),

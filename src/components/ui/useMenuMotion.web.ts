@@ -22,6 +22,8 @@ export function useMenuMotion(above: boolean) {
 
   return {
     cardStyle: { height: Animated.multiply(full, along(menuMotion.startHeight, 1)), opacity: Animated.multiply(progress, shown) },
+    // A browser lays the rows out at their own height whatever the card's, so the clip can simply fill it
+    clipStyle: { flex: 1 },
     rowsStyle: {
       opacity: along(menuMotion.startRows, 1),
       transform: [{ translateY: along(above ? menuMotion.rowShift : -menuMotion.rowShift, 0) }],

@@ -1,11 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import { usePreventRemove } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 
-import { AddButton, DragHandle, Lifted, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
+import { AddButton, DragHandle, Lifted, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, useSubmitKey, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { Animated } from '@/components/ui/animated';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
@@ -413,23 +413,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   }
 
   // Cmd+Enter (Ctrl+Enter) saves from anywhere in the form. Typed fields keep their own Enter.
-  const latestSubmit = useRef(submit);
-  useLayoutEffect(() => {
-    latestSubmit.current = submit;
-  });
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault();
-        latestSubmit.current();
-      }
-    }
-    // Capture phase: a web text input stops key events before they bubble up, so the bubbling phase never sees them
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, []);
-  const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+  const submitKey = useSubmitKey(submit);
 
   const photoField = (
     <CoverPhotoField
@@ -770,7 +754,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
     <PageSubmit
       ref={saveButton}
       label={saving ? t('form.saving') : submitLabel}
-      hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'}
+      hint={submitKey}
       onPress={submit}
       busy={saving}
       error={compact ? error : null}
@@ -799,7 +783,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           header={{
             steps: trail,
             joinedTrailing: compact ? undefined : (
-              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={hasTouch ? undefined : isMac ? '⌘ Enter' : 'Ctrl+Enter'} onPress={submit} busy={saving} last />
+              <LineCopy label={saving ? t('form.saving') : submitLabel} hint={submitKey} onPress={submit} busy={saving} last />
             ),
             startScrolled: knobs.scroll === 'scrolled',
           }}

@@ -8,6 +8,7 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextInputSelectionChangeEvent,
   type ViewStyle,
 } from 'react-native';
 import { KeyboardEvents } from './keyboard';
@@ -17,6 +18,7 @@ import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme
 import { useReduceMotion } from './Appear';
 import { focusedFieldRemoved } from './floating';
 import { FocusHalo, focusedFilledFrame, focusedFrame } from './FocusHalo';
+import { GhostText } from './GhostText';
 import { haptics } from './haptics';
 import { Divider } from './Divider';
 import type { Icon } from './icons';
@@ -107,6 +109,14 @@ type Props = TextInputProps & {
   autofill?: 'email' | 'one-time-code';
   /** A one-time code: digits only, large and spaced out, for a code from an email. Use with `maxLength`. */
   code?: boolean;
+  /**
+   * Single-line, where there is a real keyboard: the rest of the name the text could become, faint after it, with the
+   * key that takes it (`ghostKey`, "tab"), as in a `ListLine`. Tab calls `onGhost('take')`, → at the text's end
+   * `onGhost('fill')`; without a ghost both keys do what they always do.
+   */
+  ghost?: string;
+  ghostKey?: string;
+  onGhost?: (how: 'take' | 'fill') => void;
   /** Enter calls this. In a multiline field Shift+Enter still starts a new line (web). */
   onEnter?: () => void;
   ref?: Ref<Input>;
@@ -159,7 +169,7 @@ function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   if (element.style.overflowY !== overflow) element.style.overflowY = overflow;
 }
 
-export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, onEnter, containerStyle, style, ref, onLayout, onKeyPress, onChangeText, onFocus, onBlur, autoFocus, ...props }: Props) {
+export function TextField({ label, hint, error, marked = false, mark, note, leading, icon: IconComponent, suffix, trailing, strong, footer, onFooterPress, beside, multiline, minLines = 1, maxLines, numeric: numericOnly, autofill, code, ghost, ghostKey, onGhost, onEnter, containerStyle, style, ref, onLayout, onKeyPress: onKey, onChangeText, onFocus, onBlur, autoFocus, ...props }: Props) {
   // iOS and Android draw the focus themselves (the web in CSS): the accent frame with the soft ring around it
   const [focused, setFocused] = useState(false);
   // An error is the more important thing to say
@@ -174,6 +184,16 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   const framed = single && Platform.OS === 'web';
   const changeText = numeric && onChangeText ? (text: string) => onChangeText(text.replace(/\D/g, '')) : onChangeText;
   const input = useRef<Input>(null);
+  // Where the caret is: → only takes the ghost from the end of the text, elsewhere it moves the caret
+  const [caretAtEnd, setCaretAtEnd] = useState(true);
+  const onKeyPress: Props['onKeyPress'] = (event) => {
+    const { key, shift, mod } = keyOf(event);
+    const how = !ghost || shift || mod ? null : key === 'Tab' ? 'take' : key === 'ArrowRight' && caretAtEnd ? 'fill' : null;
+    if (how && onGhost) {
+      event.preventDefault();
+      onGhost(how);
+    } else onKey?.(event);
+  };
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
   // How wide the controls at the end are (one small button until measured): the text keeps that room free
@@ -407,6 +427,14 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
         onBlur?.(event);
       }}
       onChangeText={changeText}
+      {...(ghost === undefined
+        ? {}
+        : {
+            onSelectionChange: (event: TextInputSelectionChangeEvent) => {
+              setCaretAtEnd(event.nativeEvent.selection.start >= (props.value ?? '').length);
+              props.onSelectionChange?.(event);
+            },
+          })}
       {...(numeric ? { keyboardType: 'number-pad' as const, inputMode: 'numeric' as const } : {})}
       {...(Platform.OS === 'web'
         ? { onKeyPress: webKeyPress }
@@ -439,6 +467,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
             // On Android a drag that starts on the field scrolls the page (the field alone keeps it, see FieldTouchView.kt)
             <FieldTouch>{field}</FieldTouch>
           )}
+          {ghost ? <GhostText value={props.value ?? ''} ghost={ghost} keyLabel={ghostKey} style={{ start: startPadding + border, end: endPadding, height: controlHeight }} /> : null}
           {leading ? (
             // Taps go through to the field
             <View pointerEvents="none" aria-hidden style={styles.leading}>

@@ -12,6 +12,7 @@ import { useLanguage } from '@/i18n';
 export const unstable_settings = {
   anchor: 'index',
   shelf: { anchor: 'cookbooks' },
+  kitchen: { anchor: 'just-cook' },
   shopping: { anchor: 'groceries' },
   settings: { anchor: 'settings' },
 };
@@ -34,6 +35,7 @@ export default function TabStack({ segment }: { segment: string }) {
             this bar. `title` also names "back" */}
         {segment === '(home)' && <Stack.Screen name="index" options={{ title: t('list.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(shelf)' && <Stack.Screen name="cookbooks" options={{ title: t('cookbooks.title'), headerTitle: barTitle, ...tabPage }} />}
+        {segment === '(kitchen)' && <Stack.Screen name="just-cook" options={{ title: t('justCook.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(shopping)' && <Stack.Screen name="groceries" options={{ title: t('groceries.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(settings)' && <Stack.Screen name="settings" options={{ title: t('settings.title'), headerTitle: barTitle, ...tabPage }} />}
         {segment === '(settings)' && <Stack.Screen name="sent-recipes" options={{ title: t('sentList.title'), headerShown: false }} />}

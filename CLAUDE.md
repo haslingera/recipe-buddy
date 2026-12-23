@@ -22,6 +22,7 @@ German and English. The default is the device language; it can be fixed in the s
 ## Tech stack
 
 - Expo (SDK 58) with TypeScript, Expo Router (routes in `src/app/`)
+- React Compiler (`experiments.reactCompiler` in `app.json`): it remembers what a component rendered, so what didn't change isn't rendered again. It leaves out a component it can't follow (an ESLint rule for React switched off in it, a `try` without `catch`), which then renders every time as before; `'use no memo'` at the top of one leaves it out on purpose. It is kept out of the native fingerprint (`fingerprint.config.js`), as it only changes the JavaScript
 - Local data: `expo-sqlite` on iOS and Android, IndexedDB via Dexie on the web (SQLite's browser storage locks the database to a single tab)
 - IDs: UUIDs via `expo-crypto`
 - Server code: Expo Router API routes (`src/app/*+api.ts`) on EAS Hosting, which is why `web.output` is `"server"`
@@ -40,6 +41,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Import from a link or photos, the model on every import, links while offline | `docs/features/import.md` |
 | The browser extension: its popup and build, the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |
+| Just cook: a dish from what is at home, step by step | `docs/features/just-cook.md` |
 | Food preferences (diet, always without, dislikes) and the hints after ingredients | `docs/features/food-preferences.md` |
 | Translations | `docs/features/translations.md` |
 | Notes and rating | `docs/features/notes-and-rating.md` |

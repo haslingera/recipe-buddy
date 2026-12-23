@@ -1,3 +1,5 @@
+import { justCookShown } from '@/lib/justCook/ready';
+import { tabsShown } from '@/lib/tabs';
 import { colors, compactBelow, floating, radius, textStyles, titlePlace } from '@/theme';
 
 // Where the sheet starts on a tab's page, as `useShrinkingTitleSize` has it once the app runs
@@ -9,12 +11,16 @@ const sheetTop = (windowWidth: number) => {
 /** The mark in each tab's place, about its icon's size. */
 const mark = { width: 44, height: 32 };
 
+const tabs = tabsShown(justCookShown);
+// Closer together in a window too narrow for them, by the tab bar's own rule (`tabGapFor`)
+const tabRoom = `(100vw - ${tabs.length * floating.tabWidth}px) / ${tabs.length + 1}`;
+
 // Plain CSS with media queries, not the kit's hooks: the server writes this before any window is known, so the browser
 // has to pick the measures itself
 const css = `
 .opening { position: absolute; inset: 0; overflow: hidden; background-color: ${colors.frame}; }
 .opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(0)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
-.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + env(safe-area-inset-bottom, 0px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: ${floating.tabGap}px; }
+.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + env(safe-area-inset-bottom, 0px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: clamp(0px, ${tabRoom}, ${floating.tabGap}px); gap: clamp(0px, round(down, ${tabRoom}, 1px), ${floating.tabGap}px); }
 .opening-tab { width: ${floating.tabWidth}px; display: flex; justify-content: center; }
 .opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.frame}; }
 @media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(compactBelow)}; } }
@@ -34,8 +40,8 @@ export function OpeningPage({ tab }: { tab: boolean }) {
         <>
           <div className="opening-sheet" />
           <div className="opening-tabs">
-            {[0, 1, 2, 3].map((index) => (
-              <div key={index} className="opening-tab" />
+            {tabs.map((each) => (
+              <div key={each.key} className="opening-tab" />
             ))}
           </div>
         </>
