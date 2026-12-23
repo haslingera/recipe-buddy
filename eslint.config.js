@@ -11,6 +11,26 @@ const nativeOnly = ['react-native-keyboard-controller', 'react-native-reanimated
   message: 'Import it from @/components/ui/keyboard (which has a small stand-in for the web), so the web app does not load it. See docs/features/keyboard.md.',
 }));
 
+// Which sheet is open belongs beside the page's state (`useOpened`): as state of the page, opening or closing the sheet
+// renders the whole page first, and on a phone the sheet stands still meanwhile
+const sheetsInOpened = {
+  selector: 'JSXElement[openingElement.name.name="SheetPresence"]:not(JSXElement[openingElement.name.name="WhenOpened"] JSXElement)',
+  message: 'Put SheetPresence inside WhenOpened and keep what is open in useOpened (src/lib/useOpened.tsx), so the page is not rendered as its sheet moves. See docs/design/motion.md.',
+};
+// Pages with little on them, where a render costs next to nothing, and useRecipeActions, whose sheets go into its WhenOpened
+const lightPages = [
+  'src/components/recipe/useRecipeActions.tsx',
+  'src/components/recipe/LinkImportField.tsx',
+  'src/components/recipe/CoverPhotoField.tsx',
+  'src/app/sent/*',
+  'src/app/from-photo.tsx',
+  'src/app/add.tsx',
+  'src/app/**/dev/**',
+  'src/app/**/sharing.tsx',
+  'src/app/**/settings.tsx',
+  'src/app/**/sent-recipes.tsx',
+];
+
 module.exports = defineConfig([
   expoConfig,
   {
@@ -40,5 +60,10 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/ui/**', ...lightPages],
+    rules: { 'no-restricted-syntax': ['error', sheetsInOpened] },
   },
 ]);

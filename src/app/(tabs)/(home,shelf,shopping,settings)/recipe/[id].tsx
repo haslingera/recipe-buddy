@@ -193,6 +193,8 @@ export default function RecipeDetailScreen() {
       />
       {actions.sheets}
       {tagSheet.sheet}
+      {/* Asked once, by the timers' own state */}
+      {/* eslint-disable-next-line no-restricted-syntax */}
       <SheetPresence>
         {knobAlarms || (alarms.asking && inFront) ? <AlarmSheet onAllow={() => answerAlarms(true)} onClose={() => answerAlarms(false)} /> : null}
       </SheetPresence>

@@ -11,6 +11,7 @@ import { Animated } from '@/components/ui/animated';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { usePhotoUri } from '@/db/usePhotoUri';
 import { useLanguage } from '@/i18n';
 import { parseCount } from '@/lib/format';
@@ -214,7 +215,8 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [newStepKey, setNewStepKey] = useState<string | null>(null);
   const [focusedStep, setFocusedStep] = useState<string | null>(null);
   // The step whose ingredients are being picked
-  const [linkingStep, setLinkingStep] = useState<string | null>(null);
+  // (not state of the form: opening or closing its sheet would render every field again just as it should move)
+  const linking = useOpened<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set by trying to save without a title, so an untouched form shows nothing wrong; typing takes it back
@@ -339,12 +341,13 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
   const [opened] = useState(snapshot);
   const dirty = draft || snapshot !== opened;
   // The way out that was held up, taken once the person decides to leave anyway
-  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const leaving = useOpened<{ go: () => void }>();
+  const askToLeave = leaving.set;
   // Switched to asking about leaving unsaved, from the dev panel or the screen atlas (src/lib/knobs.ts)
-  useOnKnob(knobs.sheet, (value) => setLeaving(value === 'unsaved' ? () => () => {} : null));
+  useEffect(() => askToLeave(knobs.sheet === 'unsaved' ? { go: () => {} } : null), [knobs.sheet, askToLeave]);
   // Back, the swipe back, Android's back button and the browser's are held up by the navigator, which on the web also
   // has the browser ask before the tab is closed or reloaded
-  const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => setLeaving(() => repeat));
+  const disablePrevention = usePreventRemove(dirty && !saving, ({ repeat }) => askToLeave({ go: repeat }));
 
   async function submit() {
     // A line still being typed in the ingredients counts too
@@ -442,7 +445,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
         setReplacedCover(null);
         setPhotoChange('removed');
       }}
-      covered={linkingStep !== null || leaving !== null}
+      covered={() => linking.get() !== null || leaving.get() !== null}
     />
   );
 
@@ -621,7 +624,6 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
     </FormSection>
   );
 
-  const linkingIndex = steps.findIndex((step) => step.key === linkingStep);
   const unlinked = ingredients
     .filter((item) => item.name.trim() && !steps.some((step) => step.ingredients?.some((link) => link.ingredientId === item.id)))
     .map((item) => item.name.trim());
@@ -689,10 +691,10 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
                         links={step.ingredients}
                         unitLanguage={unitLanguage}
                         fresh={new Set([...fresh].filter((mark) => mark.startsWith(`${step.key}:`)).map((mark) => mark.slice(step.key.length + 1)))}
-                        onOpen={() => setLinkingStep(step.key)} />
+                        onOpen={() => linking.set(step.key)} />
                     ) : undefined
                   }
-                  onFooterPress={() => setLinkingStep(step.key)}
+                  onFooterPress={() => linking.set(step.key)}
                   onSubmit={() => addStepAfter(step.key)}
                   onBackspaceEmpty={() => removeEmptyStep(step.key)}
                   onFocus={() => setFocusedStep(step.key)}
@@ -725,32 +727,39 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           </Text>
         ) : null}
       </View>
-      <SheetPresence>
-        {linkingIndex >= 0 ? (
-          <StepIngredientsSheet
-            stepIndex={linkingIndex}
-            text={steps[linkingIndex].text}
-            ingredients={ingredients.filter((item) => item.name.trim())}
-            allLinks={steps.map((step) => step.ingredients)}
-            unitLanguage={unitLanguage}
-            onChange={(links) =>
-              setSteps((list) =>
-                list.map((item, index) => {
-                  if (index !== linkingIndex) return item;
-                  // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
-                  const before = item.ingredients ?? [];
-                  const next = links.map((link) => {
-                    const old = before.find((other) => other.ingredientId === link.ingredientId);
-                    return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
-                  });
-                  return { ...item, ingredients: next };
-                }),
-              )
-            }
-            onClose={() => setLinkingStep(null)}
-          />
-        ) : null}
-      </SheetPresence>
+      <WhenOpened opened={linking}>
+        {(open) => {
+          const linkingIndex = steps.findIndex((step) => step.key === open);
+          return (
+            <SheetPresence>
+              {linkingIndex >= 0 ? (
+                <StepIngredientsSheet
+                  stepIndex={linkingIndex}
+                  text={steps[linkingIndex].text}
+                  ingredients={ingredients.filter((item) => item.name.trim())}
+                  allLinks={steps.map((step) => step.ingredients)}
+                  unitLanguage={unitLanguage}
+                  onChange={(links) =>
+                    setSteps((list) =>
+                      list.map((item, index) => {
+                        if (index !== linkingIndex) return item;
+                        // A link left as it was keeps its mark; one changed by hand is the cook's own and stays
+                        const before = item.ingredients ?? [];
+                        const next = links.map((link) => {
+                          const old = before.find((other) => other.ingredientId === link.ingredientId);
+                          return old?.auto && old.amount === link.amount ? { ...link, auto: true } : link;
+                        });
+                        return { ...item, ingredients: next };
+                      }),
+                    )
+                  }
+                  onClose={() => linking.set(null)}
+                />
+              ) : null}
+            </SheetPresence>
+          );
+        }}
+      </WhenOpened>
     </FormSection>
   );
 
@@ -877,22 +886,26 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           />
         </View>
       </View>
-      <SheetPresence>
-        {leaving ? (
-          <UnsavedChangesSheet
-            isNew={!initial || draft}
-            onSave={() => {
-              setLeaving(null);
-              submit();
-            }}
-            onDiscard={() => {
-              setLeaving(null);
-              leaving();
-            }}
-            onClose={() => setLeaving(null)}
-          />
-        ) : null}
-      </SheetPresence>
+      <WhenOpened opened={leaving}>
+        {(open) => (
+          <SheetPresence>
+            {open ? (
+              <UnsavedChangesSheet
+                isNew={!initial || draft}
+                onSave={() => {
+                  askToLeave(null);
+                  submit();
+                }}
+                onDiscard={() => {
+                  askToLeave(null);
+                  open.go();
+                }}
+                onClose={() => askToLeave(null)}
+              />
+            ) : null}
+          </SheetPresence>
+        )}
+      </WhenOpened>
     </KeyboardAvoidingView>
   );
 }
