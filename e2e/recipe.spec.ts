@@ -92,6 +92,28 @@ test('cooking mode shows what each step uses and starts a timer from a time in t
   expect(errors).toEqual([]);
 });
 
+test('stopping a timer keeps the ticks of a recipe opened again hours later', async ({ page }) => {
+  await writeRecipe(page);
+  await page.getByRole('checkbox', { name: /olive oil/ }).click();
+  const cooking = page.getByRole('switch', { name: 'Cooking mode' });
+  await cooking.click();
+  await page.getByText('5 minutes', { exact: true }).click();
+  await expect(page.getByText(/of 5 minutes/)).toBeVisible();
+
+  // Four hours later, which only the timer still being there has kept
+  await page.evaluate(() => {
+    const progress = JSON.parse(localStorage.getItem('cooking.progress')!) as Record<string, { touchedAt: number }>;
+    for (const each of Object.values(progress)) each.touchedAt -= 4 * 3_600_000;
+    localStorage.setItem('cooking.progress', JSON.stringify(progress));
+  });
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /olive oil/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Stop timer' }).click();
+  await expect(page.getByText(/of 5 minutes/)).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: /olive oil/ })).toBeChecked();
+  await expect(cooking).toBeChecked();
+});
+
 test('notes are written in their sheet and shown on the page', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);

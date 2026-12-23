@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { empty, hasProgress, keepFor, liveProgress, type Progress, type ProgressView } from './cookingProgressRules';
-import { stopRecipeTimers, useTimers } from './timers';
+import { allTimers, stopRecipeTimers, useTimers } from './timers';
 
 export * from './cookingProgressRules';
 
@@ -50,16 +50,35 @@ export function startOver(recipeId: string) {
   stopRecipeTimers(recipeId);
 }
 
+/** The moment a recipe's page opened, and whether a timer of the recipe was there then. */
+const opening = (recipeId: string | null) => ({
+  recipeId,
+  at: Date.now(),
+  hadTimer: allTimers().some((timer) => timer.recipeId === recipeId),
+});
+
+/**
+ * Whether its progress ran out is decided once, as the page opens: stopping the timer that kept it must not take the
+ * ticks and the servings away in front of the person, nor may a new timer bring old ones back.
+ */
+function useOpening(recipeId: string | null) {
+  const [opened, setOpened] = useState(() => opening(recipeId));
+  if (opened.recipeId === recipeId) return opened;
+  const next = opening(recipeId);
+  setOpened(next);
+  return next;
+}
+
 /**
  * Whether there is something to start over: progress kept for the recipe as it is now (`stamp`), or a timer of it. Only
  * that is followed, so a page that asks renders when the answer changes, not with every tick.
  */
 export function useStarted(recipeId: string | null, stamp: string): boolean {
   const timers = useTimers();
-  const [openedAt] = useState(() => Date.now());
+  const opened = useOpening(recipeId);
   const hasTimer = timers.some((timer) => timer.recipeId === recipeId);
   const started = () => {
-    const saved = recipeId ? liveProgress(read()[recipeId], stamp, openedAt, hasTimer) : null;
+    const saved = recipeId ? liveProgress(read()[recipeId], stamp, opened.at, opened.hadTimer) : null;
     return hasTimer || (saved !== null && hasProgress(saved));
   };
   return useSyncExternalStore(subscribe, started, () => false);
@@ -72,12 +91,9 @@ export function useStarted(recipeId: string | null, stamp: string): boolean {
  */
 export function useCookingProgress(recipeId: string | null, stamp: string, initial: Pick<Partial<ProgressView>, 'cooking' | 'ticks'> = {}): [ProgressView, (update: Partial<ProgressView>) => void] {
   const all = useSyncExternalStore(subscribe, read, () => ({}) as Record<string, Progress>);
-  const timers = useTimers();
   const [local, setLocal] = useState<{ stamp: string; view: ProgressView } | null>(null);
-  // Whether it ran out is decided when the page opens: it doesn't vanish under someone looking at it
-  const [openedAt] = useState(() => Date.now());
-  const hasTimer = recipeId ? timers.some((timer) => timer.recipeId === recipeId) : false;
-  const saved = recipeId ? liveProgress(all[recipeId], stamp, openedAt, hasTimer) : null;
+  const opened = useOpening(recipeId);
+  const saved = recipeId ? liveProgress(all[recipeId], stamp, opened.at, opened.hadTimer) : null;
   const initialCooking = initial.cooking ?? false;
   // The atlas's ticked ingredients: kept from the first render, so a new object each render changes nothing
   const [initialTicks] = useState(() => initial.ticks ?? empty.ticks);

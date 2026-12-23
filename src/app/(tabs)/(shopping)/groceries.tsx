@@ -744,7 +744,7 @@ export default function GroceriesScreen() {
             key: 'empty',
             node: (
               // Centred on the sheet like the other tabs' empty states
-              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} />
+              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} raised={writingOnScreen} />
             ),
           },
         ]

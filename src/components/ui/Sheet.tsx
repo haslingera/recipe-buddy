@@ -90,11 +90,17 @@ const webMove = (part: 'backdrop' | 'sheet' | 'card', move: Move, still: boolean
   Platform.OS === 'web' ? ({ dataSet: { sheetPart: part, sheetMove: move, ...(still ? { sheetStill: '' } : null) } } as object) : {};
 
 // The sheets there are, by the order they came in: the ones up and the ones on their way out. When one takes another's
-// place, the page stays as dark as it is: the one going keeps its backdrop until it is gone, and the new one's is there
-// in that moment (one fading out as the other fades in let the page light up in between)
+// place, the page stays as dark as it is. In a browser the one going keeps its backdrop until it is gone, and the new
+// one's is there in that moment. On iOS and Android each sheet is a window of its own, and one closing as the other's
+// backdrop came let the page flash bright for a frame or two: there the two backdrops cross over once the new window
+// is up, at the same even pace, which adds up to the same dark, and only then does the old one close
 let lastSheet = 0;
 const sheetsUp = new Set<number>();
 const sheetsGoing = new Set<number>();
+/** How long two sheets' backdrops take to cross over (ms). */
+const handOver = motion.quick;
+// Those whose window is really up (iOS and Android open it a few frames after the sheet has come)
+const sheetsReady = new Set<number>();
 const swapListeners = new Set<() => void>();
 const subscribeSwaps = (listener: () => void) => {
   swapListeners.add(listener);
@@ -103,8 +109,11 @@ const subscribeSwaps = (listener: () => void) => {
   };
 };
 
-/** `replaced`: it is going and a newer one has come. `waits`: it has come and an older one is still going. */
-function useSheetSwap(leaving: boolean) {
+/**
+ * `replaced`: it is going and a newer one has come. `waits`: it has come and an older one is still going. `takenOver`:
+ * the newer one's window is up, so it can take over the backdrop.
+ */
+function useSheetSwap(leaving: boolean, ready: boolean) {
   const [id] = useState(() => (lastSheet += 1));
   // Before the browser paints, so both know of each other in the frame the swap starts and ends
   useLayoutEffect(() => {
@@ -116,12 +125,22 @@ function useSheetSwap(leaving: boolean) {
       swapListeners.forEach((listener) => listener());
     };
   }, [id, leaving]);
+  useLayoutEffect(() => {
+    if (leaving || !ready) return;
+    sheetsReady.add(id);
+    swapListeners.forEach((listener) => listener());
+    return () => {
+      sheetsReady.delete(id);
+      swapListeners.forEach((listener) => listener());
+    };
+  }, [id, leaving, ready]);
+  const takenOver = useSyncExternalStore(subscribeSwaps, () => leaving && [...sheetsReady].some((other) => other > id), () => false);
   const swapping = useSyncExternalStore(
     subscribeSwaps,
     () => (leaving ? [...sheetsUp].some((other) => other > id) : [...sheetsGoing].some((other) => other < id)),
     () => false,
   );
-  return { replaced: leaving && swapping, waits: !leaving && swapping };
+  return { replaced: leaving && swapping, waits: !leaving && swapping, takenOver };
 }
 
 /** The small bar at the top of everything that comes up from the bottom: it says it can be swiped back down. */
@@ -224,6 +243,8 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
     },
   }));
 
+  // iOS and Android: it has moved out (it may still hold its backdrop for the sheet that replaces it)
+  const [panelGone, setPanelGone] = useState(false);
   useEffect(() => {
     // The keyboard goes down together with the sheet, not after it
     if (leaving) Keyboard.dismiss();
@@ -235,8 +256,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
     };
     if (reduce) {
       shown.setValue(leaving ? 0 : 1);
-      if (leaving) left?.();
-      else if (ready) arrived();
+      if (!leaving && ready) arrived();
       return;
     }
     if (!leaving && !ready) return;
@@ -254,34 +274,46 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
     });
     animation.start(({ finished }) => {
       if (!finished) return;
-      if (leaving) left?.();
+      if (leaving) setPanelGone(true);
       else arrived();
     });
     return () => animation.stop();
   }, [leaving, left, ready, reduce, shown]);
 
   // The backdrop fades with the sheet, except when two sheets change places (`useSheetSwap`)
-  const { replaced, waits } = useSheetSwap(leaving);
+  const { replaced, waits, takenOver } = useSheetSwap(leaving, ready || reduce);
   const [tookOver, setTookOver] = useState(false);
   if (waits && !tookOver) setTookOver(true);
-  const dark = leaving ? replaced : (ready || reduce) && !waits;
+  const native = Platform.OS !== 'web';
+  // In a browser the new one's backdrop is there once the old one has gone; elsewhere they cross over (`handOver`)
+  const dark = leaving ? replaced && !(native && takenOver) : (ready || reduce) && (native || !waits);
   const dimAtOnce = reduce || (dark && (tookOver || leaving));
+  const handsOver = leaving ? replaced : tookOver;
+  const [dimGone, setDimGone] = useState(false);
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    if (dimAtOnce) {
+    if (!native) return;
+    // Replaced by one whose window isn't up yet: it stays as dark as it is
+    if (leaving && dark) return;
+    if (!dark && !leaving) return;
+    if (reduce) {
       dim.setValue(dark ? 1 : 0);
       return;
     }
-    if (!dark && !leaving) return;
     const fade = Animated.timing(dim, {
       toValue: dark ? 1 : 0,
-      duration: leaving ? motion.back : motion.sheet,
-      easing: leaving ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
+      duration: handsOver ? handOver : leaving ? motion.back : motion.sheet,
+      easing: handsOver ? Easing.linear : leaving ? Easing.bezier(...sheetTransitions.goes) : Easing.bezier(...sheetTransitions.comes),
       useNativeDriver: true,
     });
-    fade.start();
+    fade.start(({ finished }) => {
+      if (finished && leaving) setDimGone(true);
+    });
     return () => fade.stop();
-  }, [dark, dim, dimAtOnce, leaving]);
+  }, [dark, dim, handsOver, leaving, native, reduce]);
+  // Gone for good once it has moved out, and handed its backdrop over if another took its place
+  useEffect(() => {
+    if (leaving && (panelGone || reduce) && (!replaced || dimGone || (reduce && takenOver))) left?.();
+  }, [leaving, panelGone, replaced, dimGone, reduce, takenOver, left]);
 
   const rise = sheet ? sheetRise : cardRise;
   const web = Platform.OS === 'web';

@@ -50,13 +50,14 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
   // Each opening lays the rows out afresh (`key`), so the card is measured again even when it opens while still going
   const [lastOpen, setLastOpen] = useState(open);
   const [openings, setOpenings] = useState(0);
-  // Whether this opening has its height yet: until then its rows lay themselves out at their own height
-  const [measured, setMeasured] = useState(false);
+  // How tall this opening's rows are: until it is known they lay themselves out at their own height, from then on they
+  // keep it, or the card would squeeze them on iOS and Android while it is still unfolding
+  const [height, setHeight] = useState<number | null>(null);
   if (open !== lastOpen) {
     setLastOpen(open);
     if (open) {
       setOpenings(openings + 1);
-      setMeasured(false);
+      setHeight(null);
     }
   }
   const above = kept?.bottom !== undefined;
@@ -85,14 +86,14 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
     else play.current.fade(() => setKept(null));
   }, [open, reduce]);
 
-  // Its height, on each layout of its rows; the first of an opening starts the unfolding right there, without waiting
-  // for React to render again
+  // Its height, from the first layout of its rows, which starts the unfolding right there, without waiting for React to
+  // render again
   function measure(event: LayoutChangeEvent) {
-    moves.setHeight(event.nativeEvent.layout.height);
     if (!open || !waiting.current) return;
     waiting.current = false;
+    moves.setHeight(event.nativeEvent.layout.height);
     moves.unfold(reduce);
-    setMeasured(true);
+    setHeight(event.nativeEvent.layout.height);
   }
 
   const onScreen = kept !== null && (open || !reduce);
@@ -121,8 +122,8 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
       >
         <View style={menuCard.shape} />
         {/* Opening above its trigger, the card grows upwards: the rows keep to its bottom edge */}
-        <View style={[menuCard.clip, measured && styles.fill, above && styles.fromBottom]}>
-          <MenuMotionView key={openings} onLayout={measure} style={[menuCard.content, minWidth !== undefined && { minWidth }, style, moves.rowsStyle]}>
+        <View style={[menuCard.clip, height !== null && styles.fill, above && styles.fromBottom]}>
+          <MenuMotionView key={openings} onLayout={measure} style={[menuCard.content, minWidth !== undefined && { minWidth }, style, height !== null && { height }, moves.rowsStyle]}>
             {children}
           </MenuMotionView>
         </View>
