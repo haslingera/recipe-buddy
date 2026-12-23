@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { AddButton, Button, CheckRow, checkTextInset, IconButton, rowMarkRoom, Sheet, Text, TextField } from '@/components/ui';
+import { AddButton, Button, CheckRow, IconButton, rowMarkRoom, Sheet, Text, TextField } from '@/components/ui';
 import { MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { cookbooksInOrder, matchesCookbook, searchWords } from '@/lib/search';
@@ -102,25 +102,19 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
                 if (!room && initialQuery) setQuery(initialQuery);
               }}
             >
-              {nothingFound ? (
-                <View accessibilityLiveRegion="polite" style={styles.none}>
-                  <Text variant="hint">{t('cookbooks.noMatch', { query: name })}</Text>
-                </View>
-              ) : (
-                <ScrollView style={styles.scroll} contentContainerStyle={styles.rows} keyboardShouldPersistTaps="handled">
-                  {shown.map((cookbook) => (
-                    <CheckRow
-                      key={cookbook.id}
-                      size="small"
-                      label={cookbook.name}
-                      checked={ticked.includes(cookbook.id)}
-                      mixed={partly.includes(cookbook.id)}
-                      done={false}
-                      onChange={(on) => toggle(cookbook.id, on)}
-                    />
-                  ))}
-                </ScrollView>
-              )}
+              <ScrollView style={styles.scroll} contentContainerStyle={styles.rows} keyboardShouldPersistTaps="handled">
+                {shown.map((cookbook) => (
+                  <CheckRow
+                    key={cookbook.id}
+                    size="small"
+                    label={cookbook.name}
+                    checked={ticked.includes(cookbook.id)}
+                    mixed={partly.includes(cookbook.id)}
+                    done={false}
+                    onChange={(on) => toggle(cookbook.id, on)}
+                  />
+                ))}
+              </ScrollView>
             </View>
           ) : null}
         </View>
@@ -145,6 +139,4 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -spacing.l },
   // As far apart as a recipe's ingredients
   rows: { gap: spacing.xs, paddingHorizontal: spacing.l },
-  // Under the add button's label
-  none: { paddingStart: checkTextInset },
 });

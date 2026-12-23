@@ -246,7 +246,7 @@ test('a recipe goes into cookbooks from its menu: found by name, or started with
 
   // Nothing found: the button starts one with that name
   await search.fill('Easter');
-  await expect(page.getByText('No cookbooks for “Easter”')).toBeVisible();
+  await expect(boxes).toHaveCount(0);
   await page.getByRole('button', { name: 'New cookbook “Easter”' }).click();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Easter');
   await page.getByRole('button', { name: 'Create' }).click();

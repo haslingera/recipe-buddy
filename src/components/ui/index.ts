@@ -7,7 +7,7 @@ export { BackLine, type BackStep } from './BackLine';
 export { BarTitle, BarTitleButton } from './BarTitle';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
-export { CheckMark, CheckRow, checkRowMarkRoom, checkTextInset, rowMarkRoom } from './CheckRow';
+export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
 export { DockedLine } from './DockedLine';
 export { DockedSearch } from './DockedSearch';
 export { Composer } from './Composer';
