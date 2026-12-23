@@ -80,6 +80,11 @@ type Props = ScrollViewProps & {
     startShrunk?: boolean;
   };
   /**
+   * The first block starts as far under the sheet's edge as the page's side room (20 on a phone): for a tab's page that
+   * starts with text or a card (Settings). A list's rows bring room of their own, so they start closer (`sheetTopRoom`).
+   */
+  sideRoomAbove?: boolean;
+  /**
    * A page deeper than a tab: the back-to line at its top instead of a navigation bar (`BackLineBand`), the page's
    * large title (`LargeTitle`, in `above`) on the frame under it, and once the title has scrolled under the line, its
    * name in the line. The route hides the navigation bar. `steps` is the way back (`usePageTrail`); `photoFirst` when
@@ -109,6 +114,7 @@ export function Screen({
   selection,
   over,
   shrinkingTitle,
+  sideRoomAbove = false,
   header,
   children,
   ...props
@@ -131,7 +137,7 @@ export function Screen({
   // A tab's stand-in sheet behind it goes once the page is drawn
   useReportPageShown();
   // The room between the sheet's edge and its first block: a little more where the page has more room around it
-  const sheetPad = sheetTopRoom(width);
+  const sheetPad = sideRoomAbove ? pageSide(width) : sheetTopRoom(width);
   // Between what introduces a page on the frame (a recipe, a cookbook) and the sheet's edge, and under that edge to the
   // first block: the page's side room, so the content is as far from the sheet's edge above as at its sides (20 on a
   // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart
