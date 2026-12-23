@@ -233,6 +233,14 @@ test('with a real keyboard, Tab takes the suggestion, a line is changed in place
 
   // The cross on a hovered row removes it, with Undo
   await page.getByRole('checkbox', { name: '3 chickpeas' }).hover();
+  // It sits as far from the row's end as from its top and bottom
+  const room = await page.getByRole('button', { name: 'Remove chickpeas' }).evaluate((element) => {
+    const button = element.getBoundingClientRect();
+    const row = element.closest('[data-hover-row]')!.getBoundingClientRect();
+    return { end: row.right - button.right, top: button.top - row.top, bottom: row.bottom - button.bottom };
+  });
+  expect(room.end).toBeCloseTo(room.top, 0);
+  expect(room.end).toBeCloseTo(room.bottom, 0);
   await page.getByRole('button', { name: 'Remove chickpeas' }).click();
   await expect(page.getByRole('checkbox', { name: '3 chickpeas' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
