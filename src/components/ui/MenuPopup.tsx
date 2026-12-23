@@ -50,15 +50,9 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
   // Each opening lays the rows out afresh (`key`), so the card is measured again even when it opens while still going
   const [lastOpen, setLastOpen] = useState(open);
   const [openings, setOpenings] = useState(0);
-  // How tall this opening's rows are: until it is known they lay themselves out at their own height, from then on they
-  // keep it, or the card would squeeze them on iOS and Android while it is still unfolding
-  const [height, setHeight] = useState<number | null>(null);
   if (open !== lastOpen) {
     setLastOpen(open);
-    if (open) {
-      setOpenings(openings + 1);
-      setHeight(null);
-    }
+    if (open) setOpenings(openings + 1);
   }
   const above = kept?.bottom !== undefined;
   const moves = useMenuMotion(above);
@@ -93,7 +87,6 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
     waiting.current = false;
     moves.setHeight(event.nativeEvent.layout.height);
     moves.unfold(reduce);
-    setHeight(event.nativeEvent.layout.height);
   }
 
   const onScreen = kept !== null && (open || !reduce);
@@ -122,11 +115,11 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
       >
         <View style={menuCard.shape} />
         {/* Opening above its trigger, the card grows upwards: the rows keep to its bottom edge */}
-        <View style={[menuCard.clip, height !== null && styles.fill, above && styles.fromBottom]}>
-          <MenuMotionView key={openings} onLayout={measure} style={[menuCard.content, minWidth !== undefined && { minWidth }, style, height !== null && { height }, moves.rowsStyle]}>
+        <MenuMotionView style={[menuCard.clip, above && styles.fromBottom, moves.clipStyle]}>
+          <MenuMotionView key={openings} onLayout={measure} style={[menuCard.content, minWidth !== undefined && { minWidth }, style, moves.rowsStyle]}>
             {children}
           </MenuMotionView>
-        </View>
+        </MenuMotionView>
       </MenuMotionView>
     </Modal>
   );
@@ -134,6 +127,5 @@ function UsedPopup({ place, onClose, closeLabel, onShownChange, style, children 
 
 const styles = StyleSheet.create({
   card: { position: 'absolute' },
-  fill: { flex: 1 },
   fromBottom: { justifyContent: 'flex-end' },
 });
