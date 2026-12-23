@@ -11,9 +11,14 @@ const people = { a: `ci-${run}-a`.slice(-24), b: `ci-${run}-b`.slice(-24) };
 // Sync passes a change on 1.5s after it is made, and the other device hears of it at once (a broadcast ping)
 const synced = { timeout: 30_000 };
 
+// Test login's key (TEST_LOGIN_KEY of the EAS preview environment); in CI the repository secret of the same name
+const key = process.env.E2E_TEST_LOGIN_KEY ?? '';
+
 /** A device of its own, signed in as the test user `name` (test login signs the tab in by itself). */
 async function device(browser: Browser, name: string) {
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  // As if entered in the screen atlas (setTestLoginKey in src/lib/testProfile.web.ts)
+  await context.addInitScript((value) => window.localStorage.setItem('recipebuddy.testLoginKey', value), key);
   const page = await context.newPage();
   const errors = collectErrors(page);
   await page.goto(`/settings?testProfile=${name}`);
@@ -22,7 +27,7 @@ async function device(browser: Browser, name: string) {
 }
 
 async function remove(page: Page, name: string) {
-  await page.request.post('/test-login', { data: { name, remove: true } }).catch(() => undefined);
+  await page.request.post('/test-login', { data: { name, remove: true }, headers: { 'x-test-login-key': key } }).catch(() => undefined);
 }
 
 test('two people share their recipes and grocery list, and see each other’s changes', async ({ browser }) => {

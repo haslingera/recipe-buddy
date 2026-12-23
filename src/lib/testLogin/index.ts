@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { useAccount } from '../account';
 import { setMyName } from '../sharing';
 import { supabase } from '../supabase';
+import { showDevTools } from '../devTools';
 import { signsInByItself, takeResetRequest, testLoginKey, testProfile } from '../testProfile';
 
 let tried = false;
@@ -17,6 +18,11 @@ async function signInAsProfile(profile: string, reset: boolean) {
       headers: { 'content-type': 'application/json', ...(testLoginKey() ? { 'x-test-login-key': testLoginKey() as string } : {}) },
       body: JSON.stringify({ name: profile, reset }),
     });
+    // The key is missing or wrong: the screen atlas asks for it, then opens this address again
+    if (response.status === 401 && showDevTools && window.top === window.self && window.location.pathname !== '/dev/screens') {
+      window.location.replace(`/dev/screens?then=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return null;
+    }
     if (!response.ok) return null;
     const { tokenHash } = (await response.json()) as { tokenHash: string };
     const { data, error } = await supabase().auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
