@@ -24,8 +24,8 @@ import {
 } from './floating';
 import { haptics } from './haptics';
 import type { Icon } from './icons';
-import { instantPress, interaction } from './interaction';
-import { fillStyle } from './surface';
+import { instantPress, interaction, type Interaction } from './interaction';
+import { fillsFor, fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
@@ -77,7 +77,11 @@ type Props = {
 };
 
 const icon = 23;
-const badgeSize = 18;
+// The count on a tab's icon: where it sits from the icon's corner, and the gap cut out of the icon around it
+const badgeSize = 16;
+const badgeTop = -7;
+const badgeStart = icon - 8;
+const badgeGap = 2;
 // How far the bar sinks when a page has none (its band only fades)
 const sink = 96;
 // The band's view: tall enough for what can float over the tabs, moved down to where its edge should be
@@ -325,6 +329,12 @@ function useGlide(to: number, still: boolean) {
   return value;
 }
 
+/** The color a tab's icon sits on, solid: the page's, the fill while hovered or pressed, or the selected tab's pill. */
+function behindIcon(on: boolean, state: Interaction) {
+  if (on) return state ? colors.accentWashActiveSolid : colors.accentWashSolid;
+  return state ? fillsFor('page')[state] : colors.background;
+}
+
 /** One tab: its icon in a pill-shaped press area, filled and in eucalyptus on a soft eucalyptus pill while selected. */
 const TabItem = memo(function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab; on: boolean; tooltip: boolean; onSelect: (key: string) => void }) {
   const TabIcon = on ? (tab.selectedIcon ?? tab.icon) : tab.icon;
@@ -362,15 +372,20 @@ const TabItem = memo(function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab
           {on ? (
             <View pointerEvents="none" style={[styles.pill, interaction(state) ? styles.tabOnActive : styles.tabOn]} />
           ) : null}
-          {/* A count hangs off the icon's corner */}
+          {/* A count hangs off the icon's corner, with a gap cut out of the icon around it */}
           <View>
             <TabIcon size={icon} color={color} />
             {tab.badge ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText} color={colors.text}>
-                  {tab.badge > 99 ? '99+' : String(tab.badge)}
-                </Text>
-              </View>
+              <>
+                <View pointerEvents="none" style={styles.badgeCut}>
+                  <View style={[styles.badgeGap, { backgroundColor: behindIcon(on, interaction(state)) }]} />
+                </View>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText} color={colors.text}>
+                    {tab.badge > 99 ? '99+' : String(tab.badge)}
+                  </Text>
+                </View>
+              </>
             ) : null}
           </View>
           {tooltip && ((state as { hovered?: boolean }).hovered || keyFocus) ? <TooltipBubble label={tab.label} /> : null}
@@ -516,8 +531,8 @@ const styles = StyleSheet.create({
   labelWide: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19 },
   badge: {
     position: 'absolute',
-    top: -5,
-    start: icon - 6,
+    top: badgeTop,
+    start: badgeStart,
     minWidth: badgeSize,
     height: badgeSize,
     borderRadius: badgeSize / 2,
@@ -526,5 +541,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.mustard,
   },
-  badgeText: { fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 13 },
+  // Without Android's font padding, so the number sits in the middle
+  badgeText: { fontFamily: fonts.bodySemiBold, fontSize: 10, lineHeight: 12, includeFontPadding: false },
+  // The gap is only drawn over the icon: beside it, it would stick out of the selected tab's pill around a "99+"
+  badgeCut: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  // Longer than the icon, so its far end is always cut off and it needn't know how wide the count is
+  badgeGap: {
+    position: 'absolute',
+    top: badgeTop - badgeGap,
+    start: badgeStart - badgeGap,
+    width: icon * 2,
+    height: badgeSize + badgeGap * 2,
+    borderRadius: badgeSize / 2 + badgeGap,
+  },
 });

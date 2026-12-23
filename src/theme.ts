@@ -69,6 +69,9 @@ export const colors = {
   accentWash: 'rgba(90, 113, 108, 0.16)',
   // A step darker, while the selected tab's pill is hovered or pressed (pressing it goes back to the tab's start)
   accentWashActive: 'rgba(90, 113, 108, 0.24)',
+  // Both washes as they look on the page, solid: the gap around the count on the selected tab's icon
+  accentWashSolid: '#DBDFDD',
+  accentWashActiveSolid: '#CED5D2',
   // Dims the page behind a sheet
   scrim: 'rgba(31, 35, 34, 0.4)',
 };
