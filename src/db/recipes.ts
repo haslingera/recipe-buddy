@@ -82,11 +82,17 @@ function toParams(input: RecipeInput) {
   };
 }
 
-export async function listRecipes(db: SQLiteDatabase): Promise<Recipe[]> {
+/** `known` gives a recipe already read at this version, which saves parsing its row again. */
+export async function listRecipes(
+  db: SQLiteDatabase,
+  known: (id: string, version: Pick<Recipe, 'updatedAt' | 'collectionId' | 'addedBy'>) => Recipe | undefined,
+): Promise<Recipe[]> {
   const rows = await db.getAllAsync<RecipeRow>(
     'SELECT * FROM recipes WHERE deleted_at IS NULL ORDER BY updated_at DESC',
   );
-  return rows.map(toRecipe);
+  return rows.map(
+    (row) => known(row.id, { updatedAt: row.updated_at, collectionId: row.collection_id, addedBy: row.added_by }) ?? toRecipe(row),
+  );
 }
 
 export async function getRecipe(db: SQLiteDatabase, id: string): Promise<Recipe | null> {

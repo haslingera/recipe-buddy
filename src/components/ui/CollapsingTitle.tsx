@@ -269,13 +269,14 @@ function useFadeUnderBar(ref: RefObject<ViewHandle | null>, ink: number) {
 
 /**
  * What sits on the large title's line under a back-to line (the form's Save, a cookbook's Add recipe): it fades out
- * along the scroll like the title, ending where its top meets the line's bar, so the bar never cuts it. Its small
+ * along the scroll together with the title, before the line's bar covers it, so the bar never cuts it. Its small
  * copy joins the line instead (`LineCopy`). Elsewhere it is just its children.
  */
 export function FadeUnderLine({ children }: { children: ReactNode }) {
   const ref = useRef<ViewHandle>(null);
   const fade = useContext(TitleFadeContext);
-  const opacity = useFadeUnderBar(ref, 0);
+  // Together with the title, whose line it is centred on
+  const opacity = useFadeUnderBar(ref, backLine.titleInk + (controlHeight - textStyles.title.lineHeight) / 2);
   return (
     <Animated.View ref={ref} collapsable={false} pointerEvents="box-none" onLayout={fade ? opacity.measure : undefined} style={opacity.value !== undefined && { opacity: opacity.value }}>
       {children}
@@ -365,5 +366,6 @@ const styles = StyleSheet.create({
   },
   // A title on several lines keeps what follows it beside its first line
   firstLine: { alignItems: 'flex-start' },
-  besideFirstLine: { marginTop: (textStyles.title.lineHeight - controlHeight) / 2 },
+  // Taller than the line, it gives that room back above and below, so the line is as tall with it as without
+  besideFirstLine: { marginVertical: (textStyles.title.lineHeight - controlHeight) / 2 },
 });
