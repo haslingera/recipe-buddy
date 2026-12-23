@@ -240,7 +240,8 @@ export function useRecipeRepository(): RecipeRepository {
         applied: fromAccount.flush,
         adopt: async (defaultId, known) => {
           const moved = (await adoptCookbooks(db, defaultId, known)) + (await adoptRecipes(db, defaultId, known));
-          recipes?.forget();
+          // A cookbook's new id is written into its recipes without a new `updatedAt`
+          recipes?.forget(moved > 0);
           return moved;
         },
         dropOutside: async (known) => {

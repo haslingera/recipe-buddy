@@ -48,6 +48,17 @@ test('a changed recipe is a new object, the others stay the same ones', async ()
   assert.deepEqual((await list.get()).map((row) => row.id), ['a', 'c']);
 });
 
+test('after a write that left `updatedAt` as it was, everything is read afresh', async () => {
+  const { state, list } = storage([recipe('a', '1', { cookbookIds: ['old'] })]);
+  await list.get();
+  state.rows = [recipe('a', '1', { cookbookIds: ['new'] })];
+  list.forget(true);
+  assert.deepEqual((await list.get())[0].cookbookIds, ['new']);
+  // And stays right at the next read
+  list.forget();
+  assert.deepEqual((await list.get())[0].cookbookIds, ['new']);
+});
+
 test('a read overtaken by a write is not kept, nor is one that failed', async () => {
   const waiting = [];
   const list = recipeList(() => new Promise((done, fail) => waiting.push({ done, fail })));

@@ -340,30 +340,36 @@ async function download(store: SyncStore, userId: string) {
     if (error) fail(error);
     const rows = (data ?? []) as RemoteRow[];
     // Several photos at once, while the recipes still come in one after the other, each once its photo is here
-    const photos = eachAtOnce(photosAtOnce, rows, (row) => downloadPhoto(store, row));
-    for (const row of rows) {
-      // Asked for once more as its turn comes: a recipe before it that gave up the same photo took it along
-      if (await photos.get(row.id)) await downloadPhoto(store, row);
-      await store.applyRemote({
-        ...row.data,
-        // Recipes saved by an older version have no notes or rating
-        notes: row.data.notes ?? null,
-        rating: row.data.rating ?? null,
-        cookbookIds: row.data.cookbookIds ?? [],
-        // Nor a language or translations
-        language: row.data.language ?? null,
-        translations: row.data.translations ?? {},
-        // Nor nutrition
-        nutrition: row.data.nutrition ?? null,
-        id: row.id,
-        collectionId: row.collection_id,
-        addedBy: row.user_id,
-        imagePath: row.image_path,
-        createdAt: iso(row.created_at),
-        updatedAt: iso(row.updated_at),
-        deletedAt: row.deleted_at ? iso(row.deleted_at) : null,
-      });
-      newest = row.synced_at;
+    // (once one of them fails, the photos not started yet stay where they are)
+    let going = true;
+    const photos = eachAtOnce(photosAtOnce, rows, async (row) => going && downloadPhoto(store, row));
+    try {
+      for (const row of rows) {
+        // Asked for once more as its turn comes: a recipe before it that gave up the same photo took it along
+        if (await photos.get(row.id)) await downloadPhoto(store, row);
+        await store.applyRemote({
+          ...row.data,
+          // Recipes saved by an older version have no notes or rating
+          notes: row.data.notes ?? null,
+          rating: row.data.rating ?? null,
+          cookbookIds: row.data.cookbookIds ?? [],
+          // Nor a language or translations
+          language: row.data.language ?? null,
+          translations: row.data.translations ?? {},
+          // Nor nutrition
+          nutrition: row.data.nutrition ?? null,
+          id: row.id,
+          collectionId: row.collection_id,
+          addedBy: row.user_id,
+          imagePath: row.image_path,
+          createdAt: iso(row.created_at),
+          updatedAt: iso(row.updated_at),
+          deletedAt: row.deleted_at ? iso(row.deleted_at) : null,
+        });
+        newest = row.synced_at;
+      }
+    } finally {
+      going = false;
     }
     if (rows.length < pageSize) break;
     after = rows[rows.length - 1].synced_at;

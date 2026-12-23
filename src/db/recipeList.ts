@@ -51,8 +51,10 @@ export function recipeList(read: (known: (id: string, version: Version) => Recip
       current = reading;
       return reading;
     },
-    forget() {
+    /** `everything` also after a write that changed recipes without moving their `updatedAt`: none counts as known then. */
+    forget(everything = false) {
       current = null;
+      if (everything) byId = new Map();
     },
   };
 }

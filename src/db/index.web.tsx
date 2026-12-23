@@ -562,7 +562,8 @@ const repository: RecipeRepository = {
           }
         }
       });
-      recipeRows.forget();
+      // A cookbook's new id is written into its recipes without a new `updatedAt`
+      recipeRows.forget(moved > 0);
       return moved;
     },
     dropOutside: async (known) => {
