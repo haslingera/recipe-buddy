@@ -137,6 +137,8 @@ const de = {
   },
   filters: {
     ask: 'Worauf hast du Lust?',
+    open: 'Filter',
+    change: 'Filter ändern',
     stars: 'Sterne',
     orMore: 'oder mehr',
     time: 'Fertig in',
@@ -1396,6 +1398,8 @@ const en: Translations = {
   },
   filters: {
     ask: 'What do you feel like?',
+    open: 'Filters',
+    change: 'Change filters',
     stars: 'Stars',
     orMore: 'or more',
     time: 'Ready in',

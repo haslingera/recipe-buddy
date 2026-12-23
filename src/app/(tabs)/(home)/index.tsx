@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { FilterSentence } from '@/components/recipe/FilterSentence';
@@ -26,7 +26,7 @@ import {
   useRegisterBarActions,
 } from '@/components/ui';
 import { useTabsHeldAway } from '@/components/ui/floating';
-import { MagnifierIcon, XIcon } from '@/components/ui/icons';
+import { FilterIcon, MagnifierIcon, XIcon } from '@/components/ui/icons';
 import { ChefHatDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
@@ -122,20 +122,8 @@ export default function RecipeListScreen() {
   const shown = useMemo(() => fitting(filters), [fitting, filters]);
   // The filters open in the same sheet at every width (in the middle of a wide window). The list stays as it is until
   // the sheet's button is pressed
-  const sentence = useRef<ComponentRef<typeof View>>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const refocus = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => clearTimeout(refocus.current ?? undefined), []);
-  const closeFilters = () => {
-    setFiltersOpen(false);
-    if (Platform.OS !== 'web') return;
-    // The keyboard's focus goes back to the button that opened them once the sheet has gone. Once something was chosen
-    // the sentence is another button than the question was, so the browser finds nothing to go back to
-    refocus.current = setTimeout(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      (sentence.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
-    }, motion.sheet);
-  };
+  const closeFilters = () => setFiltersOpen(false);
   // The atlas opens them, with made-up choices
   const samples = useMemo(() => filterSamples(language), [language]);
   useOnKnob(knobs.filter, (value) => {
@@ -217,6 +205,10 @@ export default function RecipeListScreen() {
   const [dock, setDock] = useState(0);
   const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
+  const filtering = anyFilter(filters);
+  // At the end of the search, on a phone and from 640px alike
+  const filterButton = { label: filtering ? t('filters.change') : t('filters.open'), on: filtering, onPress: () => setFiltersOpen(true) };
+
   const load = useCallback(() => {
     // Loading again (on coming back to the list, after a change elsewhere) gives new objects even when nothing changed:
     // the ones shown are kept then, so the whole list isn't rendered again for nothing
@@ -262,20 +254,16 @@ export default function RecipeListScreen() {
             returnKeyType="search"
             inputMode="search"
             trailing={
-              query ? (
-                <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} />
-              ) : undefined
+              <>
+                {query ? <IconButton size="small" inField tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : null}
+                <IconButton size="small" inField tone="muted" icon={FilterIcon} label={filterButton.label} on={filterButton.on} onPress={filterButton.onPress} />
+              </>
             }
           />
         ) : null}
-        {recipes?.length ? (
+        {recipes?.length && filtering ? (
           <View style={compact ? styles.sentence : styles.sentenceWide}>
-            <FilterSentence
-              ref={sentence}
-              filters={filters}
-              ingredientNames={chosenNames}
-              onPress={() => setFiltersOpen(true)}
-            />
+            <FilterSentence filters={filters} ingredientNames={chosenNames} />
             {/* Parts it from the recipes the way they are parted from each other */}
             {rows.length ? <Divider tight /> : null}
           </View>
@@ -316,7 +304,7 @@ export default function RecipeListScreen() {
             <EmptyState
               drawing={SearchPlateDrawing}
               title={query.trim() ? t('list.noMatch', { query: query.trim() }) : t('filters.none')}
-              text={!query.trim() ? t('filters.noneHint') : anyFilter(filters) ? t('list.noMatchHint') : t('list.noMatchWordHint')}
+              text={!query.trim() ? t('filters.noneHint') : filtering ? t('list.noMatchHint') : t('list.noMatchWordHint')}
             />
           </View>
         ) : null}
@@ -356,6 +344,7 @@ export default function RecipeListScreen() {
           label={t('list.search')}
           clearLabel={t('list.clearSearch')}
           action={{ label: t('list.add'), onPress: addRecipe }}
+          filter={recipes?.length === 0 ? undefined : filterButton}
           away={Boolean(selected)}
           above={<Toast {...toast} inBar="row" />}
           onHeight={setDock}

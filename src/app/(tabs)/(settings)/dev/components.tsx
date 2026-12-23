@@ -119,7 +119,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, StarsIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -543,8 +543,7 @@ function Catalog() {
         <Specimen name="ChoiceChips selectedKeys quiet (several sets on one white surface, as in the recipe filters)">
           <TagFiltersCatalog quiet />
         </Specimen>
-        <Specimen name="FilterSentence (the overview's filters: nothing chosen, then what is)">
-          <RecipeFiltersCatalog />
+        <Specimen name="FilterSentence (what the overview is filtered by)">
           <RecipeFiltersCatalog chosen={{ stars: 4, minutes: 60, tags: sampleTags.slice(0, 3), ingredients: [] }} />
         </Specimen>
         <Specimen name="RecipeFilterRows (in the RecipeFiltersSheet)">
@@ -1051,7 +1050,7 @@ function Catalog() {
         <Specimen name="Icons drawn by us, as the set has none: the tabs' line and filled icons, the clipboard, adding a photo; at 22 and 32">
           {[22, 32].map((size) => (
             <View key={size} style={styles.iconRow}>
-              {[ForkKnifeIcon, ForkKnifeFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
+              {[ForkKnifeIcon, ForkKnifeFilledIcon, BookIcon, BookFilledIcon, BasketIcon, BasketFilledIcon, SlidersHorizontalIcon, SlidersFilledIcon, FilterIcon, ClipboardTextIcon, ImageSquareIcon].map((IconComponent, index) => (
                 <IconComponent key={index} size={size} color={colors.text} />
               ))}
             </View>
@@ -1236,7 +1235,7 @@ function RecipeFiltersCatalog({ rows, chosen = noFilters }: { rows?: boolean; ch
   return rows ? (
     <RecipeFilterRows filters={filters} onChange={setFilters} tags={sampleTags} ingredients={ingredients} />
   ) : (
-    <FilterSentence filters={filters} ingredientNames={[]} onPress={noop} />
+    <FilterSentence filters={filters} ingredientNames={[]} />
   );
 }
 
@@ -2068,8 +2067,10 @@ function IconButtonPlayground() {
   const [filled, setFilled] = useState(false);
   const [floating, setFloating] = useState(false);
   const [held, setHeld] = useState(false);
+  const [on, setOn] = useState(false);
+  const [inField, setInField] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', held && 'held']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', held && 'held', on && 'on', inField && 'inField']
     .filter(Boolean)
     .join(' ');
 
@@ -2079,7 +2080,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} held={held} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} held={held} on={on} inField={inField} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -2095,6 +2096,8 @@ function IconButtonPlayground() {
         <Toggle label={t('catalog.filled')} value={filled} onChange={setFilled} />
         <Toggle label={t('catalog.floating')} value={floating} onChange={setFloating} />
         <Toggle label={t('catalog.held')} value={held} onChange={setHeld} />
+        <Toggle label="on" value={on} onChange={setOn} />
+        <Toggle label="inField" value={inField} onChange={setInField} />
       </Card>
     </Specimen>
   );
@@ -2451,6 +2454,7 @@ function ListWritingPlayground() {
             label={t('list.search')}
             clearLabel={t('list.clearSearch')}
             action={{ label: t('list.add'), onPress: noop }}
+            filter={{ label: t('filters.open'), on: Boolean(searchText), onPress: noop }}
           />
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}

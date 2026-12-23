@@ -34,6 +34,10 @@ export const colors = {
   // The same blueberry darker while hovered and pressed, for a switch that is on
   greenHover: '#4A6194',
   greenPressed: '#3D4F79',
+  // A light blueberry, behind the icon of a button that is on (the search's filter button while filters are on)
+  greenWash: '#DEE4F0',
+  greenWashHover: '#D1D9EA',
+  greenWashPressed: '#C5CFE4',
   // Honey: information from the app, and the star rating
   mustard: '#DFA73A',
   mustardHover: '#D09C36',

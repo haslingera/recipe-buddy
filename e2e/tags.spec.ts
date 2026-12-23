@@ -127,11 +127,11 @@ test('holding a tag in the overview’s filters opens its sheet, a chosen one fo
   await writeRecipe(page, pasta);
   await page.goto('/');
 
-  await page.getByRole('button', { name: 'What do you feel like?' }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByRole('button', { name: 'veggie', exact: true }).click();
   await page.getByRole('button', { name: 'Show 1 recipe' }).click();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
-  await page.getByRole('button', { name: 'I’m looking for something tagged veggie.' }).click();
+  await page.getByRole('button', { name: 'Change filters' }).click();
 
   // The filters go, and the tag's sheet comes
   await hold(page, page.getByRole('button', { name: 'veggie', exact: true }));
@@ -143,13 +143,13 @@ test('holding a tag in the overview’s filters opens its sheet, a chosen one fo
   await expect(page.getByText('Tags merged')).toBeVisible();
 
   // Still filtering, now by the tag it became: both recipes have it
-  await expect(page.getByRole('button', { name: 'I’m looking for something tagged vegetarian.' })).toBeVisible();
+  await expect(page.getByText('I’m looking for something tagged vegetarian.')).toBeVisible();
   await expect(page.getByText(pasta.title).first()).toBeVisible();
   await expect(page.getByText(curry.title).first()).toBeVisible();
 
   // Undo puts the tags and the chosen filter back as they were
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: 'I’m looking for something tagged veggie.' })).toBeVisible();
+  await expect(page.getByText('I’m looking for something tagged veggie.')).toBeVisible();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
