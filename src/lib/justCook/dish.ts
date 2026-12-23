@@ -75,7 +75,7 @@ export function maySuggest(name: string, preferences: FoodPreferences): boolean 
 }
 
 /** The things bought lately that Just cook can start from: food it knows, that the person eats, each once. */
-export function boughtThings(history: { name: string }[], preferences: FoodPreferences, language: Language, limit = 10): Thing[] {
+export function boughtThings(history: { name: string }[], preferences: FoodPreferences, language: Language, limit = 12): Thing[] {
   const found = new Map<string, Thing>();
   for (const { name } of history) {
     const thing = thingFor(name, language);
@@ -119,7 +119,7 @@ export const jarsOf = (flavour: Flavour, preferences: FoodPreferences): Jar[] =>
 export function flavoursFor(things: Thing[], preferences: FoodPreferences): FlavourKey[] {
   const there = idsOf(things);
   return flavours
-    .filter((each) => !each.jars.length || jarsOf(each, preferences)[0] === each.jars[0])
+    .filter((each) => each.key === 'plain' || jarsOf(each, preferences)[0] === each.jars[0])
     .map((each) => ({ key: each.key, score: each.key === 'plain' ? -1 : there.filter((id) => each.suits.includes(id)).length }))
     .sort((a, b) => b.score - a.score)
     .map((each) => each.key);
@@ -127,8 +127,5 @@ export function flavoursFor(things: Thing[], preferences: FoodPreferences): Flav
 
 export const flavour = (key: FlavourKey): Flavour => flavours.find((each) => each.key === key)!;
 
-/** What the dish is about, to name it by: its first two vegetables, or else the first two things in it. */
-export function mainThings(things: Thing[]): Thing[] {
-  const vegetables = things.filter((thing) => thing.id && byId.get(thing.id)?.parts[0] === 'vegetable');
-  return (vegetables.length ? vegetables : things).slice(0, 2);
-}
+/** A list of names as a line of its own. */
+export const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);

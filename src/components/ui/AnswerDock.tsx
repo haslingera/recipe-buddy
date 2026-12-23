@@ -8,7 +8,7 @@ import { colors, controlHeight, floating, pagePadding, radius, shadow, spacing }
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
-import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
+import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
 import { TabsAwayView } from './TabsAwayView';
 import { Text } from './Text';
 import { useCompact, useWindowWidth } from './useCompact';
@@ -22,8 +22,8 @@ type Answer = {
 };
 
 type Props = {
-  /** The answer that leaves things as they are, on the left. */
-  no: Answer;
+  /** The answer that leaves things as they are, on the left. Only the first of a page's `steps` has none: there is nothing to go back to. */
+  no?: Answer;
   /** The one that does something, on the right. */
   yes: Answer;
   /** A problem with storing an answer, shown right above the buttons. */
@@ -33,11 +33,12 @@ type Props = {
   /** Where it sits. A page puts it after its scroll view on a phone (`Screen over`) and under the card from 640px; the catalog shows it in place. */
   placement?: 'page' | 'inline';
   /**
-   * The two are the way through a page's steps (Back and Next) on a page with the tab bar: Back takes a third and Next
-   * the rest, the same on every step. `overTabs` docks them on a phone over the tabs, where a `DockedLine` would be, and
-   * they drop into the tabs' place with it; `title` is the row for the title's line from 640px (`Screen shrinkingTitle` `trailing`).
+   * The two are the way through a page's steps (Back and Next) on a page with the tab bar, in the same place on every
+   * step. `overTabs` docks them on a phone over the tabs, where a `DockedLine` would be: Back a third, Next the rest (all
+   * of it on the first step), dropping into the tabs' place with it. `inHeading` is for the row of the step's heading
+   * from 640px: part of the page, each as wide as its label.
    */
-  steps?: 'overTabs' | 'title';
+  steps?: 'overTabs' | 'inHeading';
   /** Forces the phone or the wider shape (the catalog). */
   compact?: boolean;
 };
@@ -53,12 +54,14 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
   const insets = useSafeAreaInsets();
   const inline = placement === 'inline';
   useArrows(arrows, no, yes);
-  if (steps === 'title') {
+  if (steps === 'inHeading') {
     return (
       <View style={styles.answers}>
-        <View style={styles.solid}>
-          <Button variant="secondary" paired wide label={no.label} onPress={no.onPress} disabled={no.disabled} />
-        </View>
+        {no ? (
+          <View style={styles.solid}>
+            <Button variant="secondary" label={no.label} onPress={no.onPress} disabled={no.disabled} />
+          </View>
+        ) : null}
         <Button fit label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} />
       </View>
     );
@@ -70,9 +73,11 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
       {error ? <Text variant="error">{error}</Text> : null}
       <View style={styles.answers}>
         {/* On its own white, as what the page scrolls under it would show through */}
-        <View style={[styles.answer, styles.solid]}>
-          <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
-        </View>
+        {no ? (
+          <View style={[styles.answer, styles.solid]}>
+            <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
+          </View>
+        ) : null}
         <View style={styles.answer}>
           <Button label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
         </View>
@@ -93,12 +98,14 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
 }
 
 /** Back a third of the width, Next the rest. */
-function StepsRow({ no, yes }: { no: Answer; yes: Answer }) {
+function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
   return (
     <View style={styles.answers}>
-      <View style={[styles.answer, styles.solid, styles.raised]}>
-        <Button variant="secondary" paired wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
-      </View>
+      {no ? (
+        <View style={[styles.answer, styles.solid, styles.raised]}>
+          <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
+        </View>
+      ) : null}
       <View style={styles.next}>
         <Button floating={!yes.disabled} label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
       </View>
@@ -107,7 +114,7 @@ function StepsRow({ no, yes }: { no: Answer; yes: Answer }) {
 }
 
 /** Back and Next over the tab bar, on the page's fade, following the tabs as they step away. */
-function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
+function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // The tab bar leaves its own band out and puts what it shows over itself (timer chips) above the buttons
@@ -118,7 +125,10 @@ function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
     }, []),
   );
   const chips = useFloatingChipsShown();
+  // Steps aside with the tabs for the on-screen keyboard, or it would ride up on it over what is typed
+  const keyboardUp = useKeyboardShown();
   const beside = { left: -layout.left, right: -layout.right };
+  if (keyboardUp) return null;
   return (
     <View pointerEvents="box-none" style={[styles.overTabs, { paddingBottom: layout.bottom + layout.barHeight + floating.gap }]}>
       <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
@@ -131,7 +141,7 @@ function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
   );
 }
 
-function useArrows(on: boolean, no: Answer, yes: Answer) {
+function useArrows(on: boolean, no: Answer | undefined, yes: Answer) {
   useEffect(() => {
     if (!on || Platform.OS !== 'web') return;
     const onKey = (event: KeyboardEvent) => {

@@ -6,7 +6,6 @@ import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, spacing } from '@/theme';
 
 import { Appear, useLayoutReduceMotion } from './Appear';
-import { Button } from './Button';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { Presence, roomCurve } from './Presence';
@@ -50,9 +49,8 @@ type Props = {
    * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like
    * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.chip`, the stronger shadow a
    * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook").
-   * `labelled`: a primary button with its label instead, for the page's next step (Just cook's "Next").
    */
-  action?: { label: string; onPress: () => void; labelled?: boolean };
+  action?: { label: string; onPress: () => void };
   /**
    * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
    * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
@@ -217,18 +215,13 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
             style={[
               styles.action,
-              action.labelled && styles.labelledAction,
               {
                 opacity: shown,
                 transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
               },
             ]}
           >
-            {action.labelled ? (
-              <Button fit label={action.label} onPress={action.onPress} />
-            ) : (
-              <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
-            )}
+            <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
           </Animated.View>
         ) : null}
         </View>
@@ -430,7 +423,6 @@ const styles = StyleSheet.create({
   },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
-  labelledAction: { width: 'auto' },
   // The add action beside the line, at the row's end over the room the line leaves it: a round accent plus of the
   // line's height, raised like the line (a hairline edge a shade darker than its fill, and the stronger shadow a dark
   // fill needs, `shadow.chip`)

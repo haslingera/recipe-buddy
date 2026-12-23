@@ -1,85 +1,108 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ChoiceChips, ListGroup, ListRow, Text } from '@/components/ui';
+import { useReduceMotion } from '@/components/ui/Appear';
+import { foldMotion } from '@/components/ui/foldMotion';
+import { usePageScroll } from '@/components/ui/scrollContext';
+import { useShrinkingTitleSize } from '@/components/ui/ShrinkingTitle';
 import { useLanguage } from '@/i18n';
 import { listed, suggestionsLine, type FoodPreferences } from '@/lib/diet/diet';
-import { firstEmpty, suggestionsFor, thingKey, thingName, thingsFor, unplaced, type Thing } from '@/lib/justCook/dish';
+import { capitalized, firstEmpty, suggestionsFor, thingKey, thingName, thingsFor, type Thing } from '@/lib/justCook/dish';
 import type { Part } from '@/lib/justCook/ingredients';
 import { spacing } from '@/theme';
 
-import { StepHead } from './StepHead';
+import { Halves } from './Halves';
 
 type Props = {
   things: Thing[];
   preferences: FoodPreferences;
-  /** Side by side what makes it a meal and what makes it taste good. */
+  /** Side by side what makes it a meal and what makes it interesting. */
   wide: boolean;
+  /** Opens with every row closed (the screen atlas). */
+  closed?: boolean;
   onToggle: (thing: Thing) => void;
 };
 
-const groups: { key: 'meal' | 'taste'; parts: Part[] }[] = [
-  { key: 'meal', parts: ['vegetable', 'protein', 'carbs'] },
-  { key: 'taste', parts: ['fat', 'acid', 'crunch'] },
-];
+const groups = {
+  meal: ['vegetable', 'protein', 'carbs'],
+  interesting: ['fat', 'acid', 'crunch'],
+} satisfies Record<string, Part[]>;
+type Group = keyof typeof groups;
 
-/** Step 2: the parts of a good dish. What is there is ticked; a row opens to what goes with it. All of it can be left out. */
-export function DishStep({ things, preferences, wide, onToggle }: Props) {
+/** Step 2: the parts of a good dish. A row says what is in it and opens onto what goes with it. All of it can be left out. */
+export function DishStep({ things, preferences, wide, closed = false, onToggle }: Props) {
   const { t, language } = useLanguage();
-  // The first part nothing is there for is open to begin with. From then on only the person opens and closes them
-  const [open, setOpen] = useState<readonly Part[]>(() => {
-    const empty = firstEmpty(things);
-    return empty ? [empty] : [];
+  // One open row in each card. The first part nothing is there for is open to begin with; from then on only the person
+  // opens and closes them. How often a row was opened tells its chips to be put in order anew
+  const [open, setOpen] = useState<Partial<Record<Group, Part>>>(() => {
+    const empty = closed ? null : firstEmpty(things);
+    return empty ? { [(groups.meal as Part[]).includes(empty) ? 'meal' : 'interesting']: empty } : {};
   });
-  const names = (list: Thing[]) => {
-    const text = listed(list.map((thing) => thingName(thing, language)), t);
-    return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+  const [opened, setOpened] = useState<Partial<Record<Part, number>>>(() => Object.fromEntries(Object.values(open).map((part) => [part, 1])));
+  const keepInView = useKeepInView();
+
+  const press = (group: Group, part: Part) => {
+    const opens = open[group] !== part;
+    setOpen({ ...open, [group]: opens ? part : undefined });
+    if (opens) setOpened({ ...opened, [part]: (opened[part] ?? 0) + 1 });
+    keepInView.settled(part);
   };
-  const others = unplaced(things);
+  const names = (list: Thing[]) => listed(list.map((thing) => thingName(thing, language)), t);
   const about = suggestionsLine(preferences, t);
 
+  const card = (group: Group) => (
+    <View style={styles.group}>
+      <Text variant="groupTitle">{t(`justCook.dish.${group}`)}</Text>
+      <ListGroup>
+        {groups[group].map((part) => {
+          const there = thingsFor(part, things);
+          return (
+            <View key={part} ref={keepInView.row(part)}>
+              <ListRow
+                title={t(`justCook.dish.parts.${part}`)}
+                description={there.length ? capitalized(names(there)) : t(`justCook.dish.why.${part}`)}
+                descriptionOneLine={there.length > 0}
+                count={there.length}
+                expanded={open[group] === part}
+                onPress={() => press(group, part)}
+              >
+                {opened[part] ? <PartChips key={opened[part]} part={part} things={things} preferences={preferences} onToggle={onToggle} /> : null}
+              </ListRow>
+            </View>
+          );
+        })}
+      </ListGroup>
+    </View>
+  );
+
   return (
-    <View style={styles.step}>
-      <StepHead step="dish" text={others.length ? t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) }) : undefined} />
-      <View style={[styles.groups, wide && styles.wide]}>
-        {groups.map((group) => (
-          <View key={group.key} style={[styles.group, wide && styles.half]}>
-            <Text variant="groupTitle">{t(`justCook.dish.${group.key}`)}</Text>
-            <ListGroup>
-              {group.parts.map((part) => {
-                const there = thingsFor(part, things);
-                const expanded = open.includes(part);
-                return (
-                  <ListRow
-                    key={part}
-                    mark={there.length > 0}
-                    title={t(`justCook.dish.parts.${part}`)}
-                    description={there.length ? names(there) : t(`justCook.dish.why.${part}`)}
-                    expanded={expanded}
-                    onPress={() => setOpen(expanded ? open.filter((each) => each !== part) : [...open, part])}
-                  >
-                    <PartChips part={part} things={things} preferences={preferences} onToggle={onToggle} />
-                  </ListRow>
-                );
-              })}
-            </ListGroup>
-          </View>
-        ))}
+    <View>
+      <View style={wide ? styles.wideBlock : styles.block}>
+        <Halves wide={wide} left={card('meal')} right={card('interesting')} />
       </View>
-      <Text variant="hint">{[t('justCook.dish.leaveOut'), about].filter(Boolean).join(' ')}</Text>
+      {about ? (
+        <Text variant="hint" style={styles.about}>
+          {about}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-const shownFirst = 4;
+// At first: this many in all, and this many that aren't there yet
+const shownFirst = 5;
+const suggestedFirst = 3;
 const shownMore = 8;
 
 /** What is there for a part and what could be. Worked out as the row opens: while it is open nothing in it moves. */
-function PartChips({ part, things, preferences, onToggle }: Omit<Props, 'wide'> & { part: Part }) {
+function PartChips({ part, things, preferences, onToggle }: Pick<Props, 'things' | 'preferences' | 'onToggle'> & { part: Part }) {
   const { t, language } = useLanguage();
   const [{ first, rest }] = useState(() => {
     const could = suggestionsFor(part, things, preferences).map((id): Thing => ({ id }));
-    return { first: [...thingsFor(part, things), ...could.slice(0, shownFirst)], rest: could.slice(shownFirst, shownFirst + shownMore) };
+    const there = thingsFor(part, things);
+    const cut = Math.max(suggestedFirst, shownFirst - there.length);
+    return { first: [...there, ...could.slice(0, cut)], rest: could.slice(cut, cut + shownMore) };
   });
   const options = (list: Thing[]) => list.map((thing) => ({ key: thingKey(thing), label: thingName(thing, language) }));
   return (
@@ -93,10 +116,36 @@ function PartChips({ part, things, preferences, onToggle }: Omit<Props, 'wide'> 
   );
 }
 
+/** As a row opens the one open above it closes, which can take its title up past the page's bar: the page then glides back to it. */
+function useKeepInView() {
+  const page = usePageScroll();
+  const reduce = useReduceMotion();
+  const { safe, band, fold } = useShrinkingTitleSize();
+  const rows = useRef<Partial<Record<Part, ComponentRef<typeof View> | null>>>({});
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return {
+    row: (part: Part) => (node: ComponentRef<typeof View> | null) => {
+      rows.current[part] = node;
+    },
+    /** Once its room has settled. */
+    settled: (part: Part) => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(async () => {
+        const frame = await page?.frame();
+        if (!page || !frame) return;
+        rows.current[part]?.measureInWindow((_x, top) => {
+          const under = top - (frame.top + safe + band - fold);
+          if (under < 0) page.scrollTo(Math.max(0, page.offset() + under - spacing.xl), !reduce);
+        });
+      }, foldMotion.time + 20);
+    },
+  };
+}
+
 const styles = StyleSheet.create({
-  step: { gap: spacing.l },
-  groups: { gap: spacing.xl },
-  wide: { flexDirection: 'row', gap: spacing.xxl },
-  half: { flex: 1, minWidth: 0 },
+  block: { marginTop: spacing.l },
+  wideBlock: { marginTop: spacing.xl },
   group: { gap: spacing.s },
+  about: { marginTop: spacing.l },
 });

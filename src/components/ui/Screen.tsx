@@ -254,7 +254,7 @@ export function Screen({
   ) : (
     (shrinkingTitle?.trailing ?? null)
   );
-  const lineEndAtEnd = Boolean(shrinkingTitle?.trailingAtEnd) || Boolean(selection) || Boolean(action && !compact);
+  const lineEndAtEnd = Boolean(selection) || Boolean(action && !compact);
 
   const page = (
     <>

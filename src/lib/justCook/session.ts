@@ -12,11 +12,16 @@ export type Session = {
   step: Step;
   /** What is in the dish, in the order it was chosen. */
   things: Thing[];
+  /**
+   * What the person said is at home (`thingKey`). What was only chosen as the dish was built isn't here. One taken out of
+   * the dish keeps its place here, so putting it straight back makes nothing of the slip.
+   */
+  home: string[];
   /** The flavour chosen; null while none was: then the one that suits best counts. */
   flavour: FlavourKey | null;
 };
 
-export const freshSession: Session = { step: 'home', things: [], flavour: null };
+export const freshSession: Session = { step: 'home', things: [], home: [], flavour: null };
 
 const sessionKey = 'justCook.session';
 const jarsKey = 'justCook.missingJars';
@@ -53,6 +58,8 @@ export function sessionFrom(value: unknown, now: number): { session: Session; at
       // Nothing chosen: there is nothing to go on with
       step: things.length && steps.includes(session.step as Step) ? (session.step as Step) : 'home',
       things,
+      // Kept before it was told apart: all of it was said to be at home
+      home: Array.isArray(session.home) ? session.home.filter((each) => typeof each === 'string') : things.map(thingKey),
       flavour: flavours.some((each) => each.key === session.flavour) ? (session.flavour as FlavourKey) : null,
     },
   };
@@ -89,10 +96,29 @@ export function freshenSession() {
 
 export const useSession = (): Session => useSyncExternalStore(subscribe, () => now().session, () => freshSession);
 
-/** Chosen things with one more, or without it if it was there. */
-export function toggled(things: Thing[], thing: Thing): Thing[] {
+type Choices = Pick<Session, 'things' | 'home'>;
+const other = (key: string) => (thing: Thing) => thingKey(thing) !== key;
+
+/** What the person said is at home (step 1), without what the dish got later or lost again. */
+export const atHome = ({ things, home }: Choices): Thing[] => things.filter((thing) => home.includes(thingKey(thing)));
+
+/** With a thing that is at home, whether the dish has it already or not. */
+export function hasAtHome({ things, home }: Choices, thing: Thing): Choices {
   const key = thingKey(thing);
-  return things.some((each) => thingKey(each) === key) ? things.filter((each) => thingKey(each) !== key) : [...things, thing];
+  return { things: things.every(other(key)) ? [...things, thing] : things, home: home.includes(key) ? home : [...home, key] };
+}
+
+/** Step 1: said to be at home, or not any more. */
+export function toggledAtHome(choices: Choices, thing: Thing): Choices {
+  const key = thingKey(thing);
+  if (atHome(choices).every(other(key))) return hasAtHome(choices, thing);
+  return { things: choices.things.filter(other(key)), home: choices.home.filter((each) => each !== key) };
+}
+
+/** Step 2: into the dish or out of it. Out of the dish, it isn't named in step 1 either. */
+export function toggledInDish({ things, home }: Choices, thing: Thing): Choices {
+  const key = thingKey(thing);
+  return { things: things.every(other(key)) ? [...things, thing] : things.filter(other(key)), home };
 }
 
 const missingJars = () => {

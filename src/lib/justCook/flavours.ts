@@ -13,7 +13,7 @@ export type Flavour = {
   suits: string[];
 };
 
-/** Its name and line are texts: `justCook.flavours.<key>`. "As it is" (`plain`) is always the last one offered. */
+/** Its name is a text: `justCook.flavours.<key>`. "As it is" (`plain`) is always the last one offered. */
 export const flavours: Flavour[] = [
   {
     key: 'smoky',
@@ -27,7 +27,7 @@ export const flavours: Flavour[] = [
   {
     key: 'mediterranean',
     jars: [
-      { id: 'oregano', en: 'dried oregano', de: 'Getrockneter Oregano' },
+      { id: 'oregano', en: 'dried oregano', de: 'getrockneter Oregano' },
       { id: 'capers', en: 'capers', de: 'Kapern' },
       { id: 'olives', en: 'olives', de: 'Oliven' },
     ],
@@ -37,7 +37,7 @@ export const flavours: Flavour[] = [
     key: 'soy',
     jars: [
       { id: 'soySauce', en: 'soy sauce', de: 'Sojasoße', contains: ['soy', 'gluten'] },
-      { id: 'groundGinger', en: 'ground ginger', de: 'Gemahlener Ingwer' },
+      { id: 'groundGinger', en: 'ground ginger', de: 'gemahlener Ingwer' },
       { id: 'sesameOil', en: 'sesame oil', de: 'Sesamöl' },
     ],
     suits: ['broccoli', 'cabbage', 'mushroom', 'carrot', 'tofu', 'noodles', 'rice', 'peas', 'prawns', 'salmon', 'sesame', 'lime', 'celeriac', 'cucumber', 'peanuts'],
@@ -47,7 +47,7 @@ export const flavours: Flavour[] = [
     jars: [
       { id: 'curryPowder', en: 'curry powder', de: 'Currypulver' },
       { id: 'turmeric', en: 'turmeric', de: 'Kurkuma' },
-      { id: 'coriander', en: 'ground coriander', de: 'Gemahlener Koriander' },
+      { id: 'coriander', en: 'ground coriander', de: 'gemahlener Koriander' },
     ],
     suits: ['cauliflower', 'squash', 'carrot', 'spinach', 'sweetPotato', 'lentils', 'chickpeas', 'chicken', 'rice', 'coconutMilk', 'yoghurt', 'peas', 'potato'],
   },
@@ -55,10 +55,18 @@ export const flavours: Flavour[] = [
     key: 'sharp',
     jars: [
       { id: 'mustardJar', en: 'mustard', de: 'Senf' },
-      { id: 'thyme', en: 'dried thyme', de: 'Getrockneter Thymian' },
+      { id: 'thyme', en: 'dried thyme', de: 'getrockneter Thymian' },
       { id: 'honey', en: 'honey', de: 'Honig', contains: ['animal'] },
     ],
     suits: ['celeriac', 'beetroot', 'carrot', 'potato', 'leek', 'cabbage', 'kale', 'onion', 'sausage', 'chicken', 'apple', 'cream', 'butter', 'squash'],
   },
-  { key: 'plain', jars: [], suits: [] },
+  {
+    key: 'plain',
+    jars: [
+      { id: 'salt', en: 'salt', de: 'Salz' },
+      { id: 'blackPepper', en: 'pepper', de: 'Pfeffer' },
+      { id: 'cookingOil', en: 'olive oil', de: 'Olivenöl' },
+    ],
+    suits: [],
+  },
 ];

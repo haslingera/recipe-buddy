@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors, fonts, pagePadding, radius, spacing } from '@/theme';
@@ -62,8 +62,14 @@ function WithMore({ more, ...props }: Props & { more: NonNullable<Props['more']>
   const [open, setOpen] = useState(false);
   // Alone on its line, the button takes that line with it: the room then opens from there, so nothing below jumps up first
   const [alone, setAlone] = useState(false);
+  // The button that had the focus is gone: on to the first chip it brought
+  const room = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || document.activeElement !== document.body) return;
+    (room.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role="button"]')?.focus({ preventScroll: true });
+  }, [open]);
   const button = (
-    <View style={styles.more} onLayout={(event) => setAlone(event.nativeEvent.layout.x === 0)}>
+    <View style={styles.more} onLayout={(event) => setAlone(event.nativeEvent.layout.x <= 0)}>
       <Button variant="text" size="small" label={more.label} onPress={() => setOpen(true)} />
     </View>
   );
@@ -73,7 +79,7 @@ function WithMore({ more, ...props }: Props & { more: NonNullable<Props['more']>
       <Presence
         items={
           open
-            ? [{ key: 'more', openFrom: alone ? quietHeight + quietGap : 0, node: <View style={styles.moreRow}><Chips {...props} options={more.options} noneLabel={undefined} /></View> }]
+            ? [{ key: 'more', openFrom: alone ? quietHeight + quietGap : 0, node: <View ref={room} style={styles.moreRow}><Chips {...props} options={more.options} noneLabel={undefined} /></View> }]
             : []
         }
       />
@@ -138,20 +144,26 @@ function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchSt
     );
   });
 
+  // On the web a press would take the focus from the field, and the keyboard with it
+  const keepsFocus = keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {};
+
   return scroll ? (
     // Runs to the page's edges, so a chip cut off there shows the row goes on; its first chip is on the content's edge
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps={keepKeyboard ? 'always' : undefined}
-      style={styles.scroller} contentContainerStyle={[styles.row, styles.scrollRow]}>
-      {chips}
-    </ScrollView>
+    <View {...keepsFocus}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps={keepKeyboard ? 'always' : undefined}
+        style={styles.scroller}
+        contentContainerStyle={[styles.row, styles.scrollRow]}
+      >
+        {chips}
+      </ScrollView>
+    </View>
   ) : (
     <View
       style={[styles.row, quiet && styles.quietRow]}
-      // On the web a press would take the focus from the field, and the keyboard with it
-      {...(keepKeyboard && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+      {...keepsFocus}
     >
       {chips}
       {trailing}
@@ -184,7 +196,8 @@ const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   quietRow: { gap: quietGap },
   // The button is taller than a quiet chip; the line stays as tall as the chips
-  more: { height: quietHeight, justifyContent: 'center' },
+  // Its words, not its padding, a gap after the last chip
+  more: { height: quietHeight, justifyContent: 'center', marginStart: -quietGap },
   moreRow: { paddingTop: quietGap },
   quiet: { minHeight: quietHeight, paddingHorizontal: 12, borderWidth: 0, backgroundColor: colors.track },
   quietActive: { backgroundColor: colors.trackPressed },

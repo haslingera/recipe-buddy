@@ -39,6 +39,7 @@ import {
   Composer,
   DockedLine,
   DockedSearch,
+  FittingRoom,
   FoldLabel,
   FoldLine,
   Keycap,
@@ -164,6 +165,8 @@ const SectionContext = createContext('');
 const sectionKey = (section: string) => `s:${section}`;
 
 function Catalog() {
+  const [partOpen, setPartOpen] = useState(true);
+  const [roomChips, setRoomChips] = useState(2);
   const { t, language } = useLanguage();
   const [toast, setToast] = useState(false);
   const [actionToast, setActionToast] = useState(false);
@@ -819,10 +822,10 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
-        <Specimen name="ListRow mark · expanded (a row that opens its room onto what it holds; Just cook's parts of a dish)">
+        <Specimen name="ListRow expanded · count (a row that opens onto what it holds, and how many of it are chosen; Just cook's parts of a dish)">
           <ListGroup>
-            <ListRow mark title={t('justCook.dish.parts.vegetable')} description={t('justCook.dish.why.vegetable')} expanded={false} onPress={noop} />
-            <ListRow mark={false} title={t('justCook.dish.parts.protein')} description={t('justCook.dish.why.protein')} expanded onPress={noop}>
+            <ListRow title={t('justCook.dish.parts.vegetable')} description={`${t('catalog.sampleLongIngredient')}, ${t('catalog.sampleLongIngredient')}`} descriptionOneLine count={3} expanded={false} onPress={noop} />
+            <ListRow title={t('justCook.dish.parts.protein')} description={t('justCook.dish.why.protein')} expanded={partOpen} onPress={() => setPartOpen((current) => !current)}>
               <ChoiceChips
                 quiet
                 options={['a', 'b', 'c'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['eggs', 'soy', 'fish'] as const)[index]}`) }))}
@@ -831,14 +834,6 @@ function Catalog() {
                 more={{ label: t('justCook.dish.more'), options: ['d', 'e'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['nuts', 'gluten'] as const)[index]}`) })) }}
               />
             </ListRow>
-          </ListGroup>
-        </Specimen>
-        <Specimen name='ListRow accessory="radio" expanded (the chosen one opens onto what belongs to it)'>
-          <ListGroup accessibilityRole="radiogroup">
-            <ListRow title={t('justCook.flavours.smoky.name')} description={t('justCook.flavours.smoky.text')} accessory="radio" selected expanded onPress={noop}>
-              <Text variant="hint">{t('justCook.flavour.jars')}</Text>
-            </ListRow>
-            <ListRow title={t('justCook.flavours.plain.name')} description={t('justCook.flavours.plain.text')} accessory="radio" selected={false} expanded={false} onPress={noop} />
           </ListGroup>
         </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
@@ -920,6 +915,23 @@ function Catalog() {
         </Specimen>
         <Specimen name="Skeleton small (for hint text, e.g. nutrition being worked out)">
           <Skeleton small lines={3} label={t('nutrition.working')} />
+        </Specimen>
+        <Specimen name="FittingRoom (its height follows what is in it: chips that take one more line)">
+          <View style={{ gap: spacing.s }}>
+            <FittingRoom>
+              <ChoiceChips quiet options={Array.from({ length: roomChips }, (_, index) => ({ key: String(index), label: t('catalog.sampleLongIngredient') }))} onSelect={noop} />
+            </FittingRoom>
+            <Button variant="text" size="small" label={t('justCook.dish.more')} onPress={() => setRoomChips((count) => (count % 5) + 1)} />
+          </View>
+        </Specimen>
+        <Specimen name="TextField ghost · ghostKey (the rest of a name it could become and the key that takes it) with a text button in it that adds what is typed: Just cook">
+          <TextField
+            label={t('justCook.home.type')}
+            value="tom"
+            ghost="atoes"
+            ghostKey={t('groceries.keyTab')}
+            trailing={<Button variant="text" size="small" label={t('justCook.home.add')} onPress={noop} />}
+          />
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
           <TextField accessibilityLabel={t('form.ingredient')} placeholder={t('form.ingredient')} />
@@ -1781,8 +1793,9 @@ function QuestionCatalog() {
           />
         ) : null}
       </Specimen>
-      <Specimen name='AnswerDock steps="title" (Back and Next on the title line from 640px; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
-        <AnswerDock steps="title" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
+      <Specimen name='AnswerDock steps="inHeading" (Back and Next in the row of the heading of a step from 640px, the first step has only Next; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
+        <AnswerDock steps="inHeading" yes={{ label: t('justCook.next'), onPress: noop, disabled: true }} />
+        <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
         <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
@@ -2514,8 +2527,7 @@ function ListWritingPlayground() {
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}
             onKeyboard={dock === 'chips'}
-            // At rest with the labelled one, as Just cook has it
-            action={dock === 'rest' ? { label: t('justCook.next'), onPress: noop, labelled: true } : { label: t('groceries.add'), onPress: noop }}
+            action={{ label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'

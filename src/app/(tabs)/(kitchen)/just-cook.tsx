@@ -1,45 +1,32 @@
 import { Redirect, useFocusEffect, useNavigation } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Platform, View } from 'react-native';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Keyboard, useWindowDimensions, View } from 'react-native';
 
 import { DishStep } from '@/components/justCook/DishStep';
 import { FlavourStep } from '@/components/justCook/FlavourStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
-import {
-  AnswerDock,
-  Appear,
-  Button,
-  dockedChipsRoom,
-  DockedLine,
-  ListLine,
-  type ListLineRef,
-  Screen,
-  useCompact,
-  useKeyboardKind,
-  useSubmitKey,
-  useWindowWidth,
-} from '@/components/ui';
-import { ClockIcon, PlusIcon } from '@/components/ui/icons';
-import { KeyboardEvents } from '@/components/ui/keyboard';
+import { StepHead } from '@/components/justCook/StepHead';
+import { AnswerDock, Appear, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
+import { listed } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
-import { lineSuggestions } from '@/lib/groceries';
-import { foodIn } from '@/lib/groceryDictionary';
 import { parseIngredientLine } from '@/lib/ingredient';
-import { boughtThings, flavoursFor, maySuggest, thingFor, thingKey, type Thing } from '@/lib/justCook/dish';
+import { boughtThings, flavoursFor, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
 import { justCookShown } from '@/lib/justCook/ready';
-import { changeSession, freshenSession, steps, toggled, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
-import { controlHeight, floating, motion, spacing } from '@/theme';
+import { controlHeight, floating, motion } from '@/theme';
 
 /** What a line names. An amount says nothing here: it is about what there is. */
 const nameIn = (line: string) => parseIngredientLine(line).name.trim();
 
-/** From this width steps 2 and 3 use two columns. */
-const twoColumnsFrom = 900;
+/** From this width Next also names its keys. Under it that is room the heading needs. */
+const keysFrom = 900;
+/** With the system's text larger than this the buttons don't fit beside a heading at any width. */
+const largeText = 1.3;
 
 export default function JustCookPage() {
   // Being built: nobody lands here where its tab isn't shown
@@ -54,15 +41,16 @@ export default function JustCookPage() {
 function JustCook() {
   const { t, language } = useLanguage();
   const compact = useCompact();
-  const wide = useWindowWidth() >= twoColumnsFrom;
+  const wide = !compact;
+  const width = useWindowWidth();
+  const { fontScale } = useWindowDimensions();
   const navigation = useNavigation();
-  const keyboard = useKeyboardKind();
   const knobs = useKnobs('justCook');
   const [sample, setSample] = useState<JustCookSample | null>(null);
   const [text, setText] = useState('');
   useOnKnob(knobs.state, (value) => {
     setSample(justCookSample(value));
-    setText(value === 'typing' ? 'ha' : '');
+    setText(value === 'typing' ? 'sp' : '');
   });
 
   const ownSession = useSession();
@@ -82,24 +70,22 @@ function JustCook() {
   const step: Step = session.step;
   const offered = flavoursFor(things, preferences);
   const chosen = session.flavour && offered.includes(session.flavour) ? session.flavour : offered[0];
-  const toggle = (thing: Thing) => change({ things: toggled(things, thing) });
+  const home = atHome(session);
 
   const at = steps.indexOf(step);
   const last = at === steps.length - 1;
   // The ideas are the next thing to be built
-  const canGoOn = (things.length > 0 || (at === 0 && nameIn(text) !== '')) && !last;
-  /** What is there with what is written in the line. */
-  const withWritten = (written: string): Thing[] => {
+  const canGoOn = (at === 0 ? home.length > 0 || nameIn(text) !== '' : things.length > 0) && !last;
+  /** The choices with what is written in the field. */
+  const withWritten = (written: string): Partial<Session> => {
     const name = nameIn(written);
-    if (!name) return things;
-    const thing = thingFor(name, language);
-    return things.some((each) => thingKey(each) === thingKey(thing)) ? things : [...things, thing];
+    return name ? hasAtHome(session, thingFor(name, language)) : {};
   };
   const goOn = () => {
     if (!canGoOn) return;
     Keyboard.dismiss();
     // Something typed and not yet added comes along
-    change({ step: steps[at + 1], things: at === 0 ? withWritten(text) : things });
+    change({ ...(at === 0 ? withWritten(text) : {}), step: steps[at + 1] });
     setText('');
   };
   const goBack = () => change({ step: steps[Math.max(0, at - 1)] });
@@ -120,115 +106,70 @@ function JustCook() {
     }, [at]),
   );
 
-  // ---- The line things are typed in (step 1) ----
-  const line = useRef<ListLineRef>(null);
-  const [writing, setWriting] = useState(false);
-  const writingOnScreen = writing && keyboard === 'screen';
-  const dictionary = useMemo(() => foodIn(language).filter(({ name }) => maySuggest(name, preferences)), [language, preferences]);
-  // Only food, as in the chips: the list remembers kitchen roll too
-  const foodBought = useMemo(() => history.filter(({ name }) => thingFor(name, language).id && maySuggest(name, preferences)), [history, preferences, language]);
-  const suggestions = useMemo(() => {
-    const parts = parseIngredientLine(text);
-    return lineSuggestions(foodBought, dictionary, { text, amount: parts.amount, name: parts.name }, []);
-  }, [foodBought, dictionary, text]);
-  const add = (written: string) => {
-    setText('');
-    if (nameIn(written)) change({ things: withWritten(written) });
+  const next = {
+    label: t(last ? 'justCook.showIdeas' : 'justCook.next'),
+    onPress: goOn,
+    disabled: !canGoOn,
+    hint: width >= keysFrom ? submitKey : undefined,
   };
-  const chips = writingOnScreen || knobs.state === 'typing' ? suggestions.rows : [];
-  // The keyboard put away without leaving the line (Android's back): the writing ends
-  useEffect(() => {
-    if (keyboard !== 'screen' || Platform.OS === 'web') return;
-    const hide = KeyboardEvents.addListener('keyboardDidHide', () => line.current?.blur());
-    return () => hide.remove();
-  }, [keyboard]);
+  const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
+  const docked = compact || fontScale > largeText;
+  const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
 
-  const next = { label: t(last ? 'justCook.showIdeas' : 'justCook.next'), onPress: goOn, disabled: !canGoOn, hint: submitKey };
-  const previous = { label: t('justCook.back'), onPress: goBack };
-  const besideTitle = compact ? undefined : at === 0 ? (
-    <Button fit label={next.label} hint={next.hint} onPress={goOn} disabled={!canGoOn} />
-  ) : (
-    <AnswerDock steps="title" no={previous} yes={next} />
-  );
+  // What the table doesn't know has no part to be shown in
+  const others = step === 'dish' ? unplaced(things) : [];
+  const also = others.length ? t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) }) : undefined;
 
   return (
     <>
-      <Screen
-        floating="bar"
-        liftWithKeyboard={at === 0}
-        docked={at === 0 && writingOnScreen ? dockedChipsRoom + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
-        shrinkingTitle={{ title: t('justCook.title'), trailing: besideTitle, trailingAtEnd: true }}
-      >
+      <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
         <ToTop step={step} />
-        <Appear key={step} distance={0} duration={motion.fast}>
-          {step === 'home' ? (
-            <HomeStep bought={bought} things={things} preferences={preferences} onToggle={toggle} />
-          ) : step === 'dish' ? (
-            <DishStep things={things} preferences={preferences} wide={wide} onToggle={toggle} />
-          ) : (
-            <FlavourStep
-              things={things}
-              chosen={chosen}
-              preferences={preferences}
-              missing={missing}
-              wide={wide}
-              onChoose={(key) => change({ flavour: key })}
-              onToggleJar={toggleJar}
-            />
-          )}
-          {/* What is docked over the tabs keeps its room at the end */}
-          {at === 0 || compact ? <View style={{ height: controlHeight + floating.gap }} /> : null}
-        </Appear>
-      </Screen>
-      {at === 0 ? (
-        <DockedLine
-          onKeyboard={writingOnScreen}
-          chips={
-            chips.length
-              ? {
-                  options: chips.map((entry, index) => ({ key: String(index), label: entry.name, icon: entry.source === 'history' ? ClockIcon : PlusIcon })),
-                  onSelect: (key) => add(chips[Number(key)].name),
+        <View>
+          <StepHead step={step} also={also} buttons={buttons} />
+          <Appear key={step} distance={0} duration={motion.snap}>
+            {step === 'home' ? (
+              <HomeStep
+                bought={bought}
+                things={home}
+                history={history}
+                preferences={preferences}
+                text={text}
+                onChangeText={setText}
+                onAdd={(written) => {
+                  setText('');
+                  change(withWritten(written));
+                }}
+                onToggle={(thing) => change(toggledAtHome(session, thing))}
+                wide={wide}
+                typing={knobs.state === 'typing'}
+              />
+            ) : step === 'dish' ? (
+              <DishStep
+                things={things}
+                preferences={preferences}
+                wide={wide}
+                closed={knobs.state === 'closed'}
+                onToggle={(thing) => change(toggledInDish(session, thing))}
+              />
+            ) : (
+              <FlavourStep
+                things={things}
+                chosen={chosen}
+                preferences={preferences}
+                missing={sample?.missing ?? missing}
+                wide={wide}
+                onChoose={(key) => change({ flavour: key })}
+                onToggleJar={(id) =>
+                  sample ? setSample({ ...sample, missing: sample.missing.includes(id) ? sample.missing.filter((each) => each !== id) : [...sample.missing, id] }) : toggleJar(id)
                 }
-              : undefined
-          }
-          action={compact ? { label: next.label, onPress: goOn, labelled: true } : undefined}
-          actionAway={!canGoOn || writingOnScreen}
-          onPressPaper={() => line.current?.focus()}
-        >
-          <ListLine
-            ref={line}
-            autoFocus={knobs.state === 'typing'}
-            value={text}
-            onChangeText={setText}
-            placeholder={t('justCook.home.add')}
-            mark="write"
-            noHover
-            ghost={keyboard === 'physical' && writing ? suggestions.ghost || undefined : undefined}
-            tabLabel={t('groceries.keyTab')}
-            onFocus={() => setWriting(true)}
-            onBlur={() => setWriting(false)}
-            onReturn={() => {
-              if (text.trim()) return add(text);
-              line.current?.blur();
-              Keyboard.dismiss();
-            }}
-            onTab={() => {
-              if (suggestions.tab === null || !text) return false;
-              add(suggestions.rows[suggestions.tab].name);
-              return true;
-            }}
-            onFill={() => {
-              if (suggestions.tab !== null) setText(suggestions.rows[suggestions.tab].name);
-            }}
-            onEscape={() => {
-              setText('');
-              line.current?.blur();
-            }}
-          />
-        </DockedLine>
-      ) : compact ? (
-        <AnswerDock steps="overTabs" no={previous} yes={next} />
-      ) : null}
+              />
+            )}
+            {/* What is docked over the tabs keeps its room at the end */}
+            {docked ? <View style={{ height: controlHeight + floating.gap }} /> : null}
+          </Appear>
+        </View>
+      </Screen>
+      {docked ? <AnswerDock steps="overTabs" no={previous} yes={next} /> : null}
     </>
   );
 }

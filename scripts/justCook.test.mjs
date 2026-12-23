@@ -21,7 +21,7 @@ globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (k
 const { ingredients, parts } = await import('../src/lib/justCook/ingredients.ts');
 const { flavours } = await import('../src/lib/justCook/flavours.ts');
 const dish = await import('../src/lib/justCook/dish.ts');
-const { freshSession, sessionFrom, toggled } = await import('../src/lib/justCook/session.ts');
+const { atHome, freshSession, sessionFrom, toggledAtHome, toggledInDish } = await import('../src/lib/justCook/session.ts');
 const { loose } = await import('../src/lib/groceries.ts');
 const { noPreferences } = await import('../src/lib/diet/diet.ts');
 
@@ -100,6 +100,7 @@ test('bought lately: only food it knows, that the person eats, each once', () =>
   const history = ['Tomatoes', 'Kitchen roll', 'tomatoes', 'Chicken breast', 'Gouda'].map((name) => ({ name }));
   assert.deepEqual(dish.boughtThings(history, noPreferences, 'en'), [{ id: 'tomato' }, { id: 'chicken', name: 'Chicken breast' }, { id: 'parmesan', name: 'Gouda' }]);
   assert.deepEqual(dish.boughtThings(history, vegan, 'en'), [{ id: 'tomato' }]);
+  assert.equal(dish.boughtThings(ingredients.map((each) => ({ name: each.en })), noPreferences, 'en').length, 12);
 });
 
 test('tomatoes are a vegetable and sour; the first part without anything opens', () => {
@@ -115,16 +116,35 @@ test('flavours: the best first, "as it is" last, none whose main jar someone lea
   assert.equal(order[0], 'mediterranean');
   assert.equal(order.at(-1), 'plain');
   assert.equal(order.length, flavours.length);
+  // Also for someone who doesn't like what makes it
+  assert.equal(dish.flavoursFor(things('tomato'), { ...noPreferences, dislikes: ['salt'] }).at(-1), 'plain');
   assert.ok(!dish.flavoursFor(things('tofu'), { ...noPreferences, without: ['soy'] }).includes('soy'));
   assert.deepEqual(dish.jarsOf(dish.flavour('sharp'), vegan).map((jar) => jar.id), ['mustardJar', 'thyme']);
 });
 
 test('what was chosen lasts a day, and what is stored is checked', () => {
   const now = Date.now();
-  const session = { step: 'dish', things: things('tomato'), flavour: 'smoky' };
+  const session = { step: 'dish', things: things('tomato', 'egg'), home: ['tomato'], flavour: 'smoky' };
   assert.deepEqual(sessionFrom({ at: now - 1000, session }, now).session, session);
   assert.equal(sessionFrom({ at: now - 25 * 3600 * 1000, session }, now).session, freshSession);
   assert.equal(sessionFrom(null, now).session, freshSession);
-  assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: [3, {}, null], flavour: 'none' } }, now).session, { step: 'home', things: [], flavour: null });
-  assert.deepEqual(toggled(toggled(things('tomato'), { id: 'egg' }), { id: 'tomato' }), things('egg'));
+  assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: [3, {}, null], flavour: 'none' } }, now).session, { step: 'home', things: [], home: [], flavour: null });
+  // As it was kept before it told the two apart
+  assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: things('tomato'), flavour: null } }, now).session.home, ['tomato']);
+});
+
+test('what the dish gets later is never said to be at home', () => {
+  const tomato = { things: things('tomato'), home: ['tomato'] };
+  const withEgg = toggledInDish(tomato, { id: 'egg' });
+  assert.deepEqual(withEgg, { things: things('tomato', 'egg'), home: ['tomato'] });
+  assert.deepEqual(atHome(withEgg), things('tomato'));
+  // Said to be at home after all: still once in the dish
+  const both = toggledAtHome(withEgg, { id: 'egg' });
+  assert.deepEqual(both, { things: things('tomato', 'egg'), home: ['tomato', 'egg'] });
+  assert.deepEqual(toggledAtHome(both, { id: 'tomato' }), { things: things('egg'), home: ['egg'] });
+  // Out of the dish it is out of step 1; a slip put straight back changes nothing there
+  const slip = toggledInDish(both, { id: 'tomato' });
+  assert.deepEqual(atHome(slip), things('egg'));
+  assert.deepEqual(atHome(toggledInDish(slip, { id: 'tomato' })), things('egg', 'tomato'));
+  assert.deepEqual(atHome(toggledAtHome(slip, { id: 'tomato' })), things('egg', 'tomato'));
 });
