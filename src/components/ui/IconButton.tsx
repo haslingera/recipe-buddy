@@ -31,6 +31,13 @@ type Props = {
   flush?: boolean;
   /** Keeps the hover fill, for the trigger of a menu that is open. */
   held?: boolean;
+  /**
+   * What it opens is in effect (filters are on): a light blueberry fill with a blueberry icon. Say it in the `label` too
+   * ("Change filters").
+   */
+  on?: boolean;
+  /** A small one at the end of a text field: a rounded square whose corners follow the field's, not a circle. */
+  inField?: boolean;
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
@@ -46,6 +53,8 @@ export function IconButton({
   flush = false,
   inverse = false,
   held = false,
+  on = false,
+  inField = false,
   ref,
 }: Props) {
   const inRow = size === 'row';
@@ -66,6 +75,7 @@ export function IconButton({
         styles.button,
         { width: metrics.height, height: metrics.height },
         inRow && styles.inRow,
+        inField && styles.inField,
         floating && styles.floating,
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
@@ -74,7 +84,9 @@ export function IconButton({
           ? [styles.filled, filledState(shade(state))]
           : inverse
             ? [styles.inverse, inverseState(shade(state))]
-            : fillStyle(shade(state), fills),
+            : on
+              ? [styles.on, onState(shade(state))]
+              : fillStyle(shade(state), fills),
       ]}
     >
       {(state) => (
@@ -83,6 +95,8 @@ export function IconButton({
           color={
             filled || inverse
               ? colors.onAccent
+              : on
+                ? colors.greenHover
               : // In a row, a muted button darkens as it is hovered, so the one about to be pressed stands out from its neighbour
                 tone === 'muted' && !(inRow && shade(state))
                 ? colors.muted
@@ -103,12 +117,19 @@ function inverseState(current: ReturnType<typeof interaction>) {
   return current === 'pressed' ? styles.inversePressed : current === 'hovered' ? styles.inverseHovered : null;
 }
 
+function onState(current: ReturnType<typeof interaction>) {
+  return current === 'pressed' ? styles.onPressed : current === 'hovered' ? styles.onHovered : null;
+}
+
 // A button in a small list row: the row (as tall as a small control, corners 15: a mark's 9 and the 6 around it) less
 // 4px all round
 const rowInset = 4;
 const smallRow = controlMetrics('small').height;
 const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon };
 const rowButtonRadius = 15 - rowInset;
+
+// A small control in a text field sits as far from the field's end as from its top and bottom
+const fieldInset = (controlHeight - smallRow) / 2;
 
 /** The space between row-sized buttons side by side at a row's end. */
 export const rowButtonGap = 2;
@@ -120,6 +141,10 @@ const styles = StyleSheet.create({
   // Round even without a frame, so the keyboard focus ring is round too
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   inRow: { borderRadius: rowButtonRadius },
+  inField: { borderRadius: radius.small - fieldInset },
+  on: { backgroundColor: colors.greenWash },
+  onHovered: { backgroundColor: colors.greenWashHover },
+  onPressed: { backgroundColor: colors.greenWashPressed },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
   filled: { backgroundColor: colors.accent },
   filledHovered: { backgroundColor: colors.accentHover },

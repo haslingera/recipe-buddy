@@ -1,5 +1,5 @@
-// Filtering the overview by stars, time, tags and ingredients, and the sentence that says what is shown ("Showing
-// recipes with garlic, ready in an hour or less"). Pure, so it is tested with `npm test`. Spec mock: docs/mocks/recipe-filters.html.
+// Filtering the overview by stars, time, tags and ingredients, and the sentence that says what is chosen ("I’m
+// looking for something with garlic, ready in an hour or less"). Pure, so it is tested with `npm test`. Spec mock: docs/mocks/recipe-filters.html.
 import type { Recipe } from '@/types/recipe';
 
 import { dictionaryIn } from './groceryDictionary';
@@ -165,8 +165,8 @@ export type SentencePart = { text: string; chosen: boolean };
 
 /** What the sentence is made of, in the app's language (`filters` in the translations). `slot` is where the chosen words go. */
 export type SentenceWords = {
-  showing: string;
-  showingWith: string;
+  lookingFor: string;
+  lookingForWith: string;
   within: string;
   halfHour: string;
   hour: string;
@@ -203,7 +203,7 @@ export function filterSentence(filters: RecipeFilters, ingredientNames: string[]
   if (filters.minutes !== null) clauses.push(filled(words.within, one(filters.minutes === 30 ? words.halfHour : words.hour)));
   if (filters.stars !== null) clauses.push(filled(filters.stars === 5 ? words.exactly : words.atLeast, one(words.stars(filters.stars))));
   if (filters.tags.length) clauses.push(filled(filters.tags.length === 1 ? words.tag : words.tags, listed(filters.tags, words)));
-  const start = ingredientNames.length ? filled(words.showingWith, listed(ingredientNames, words)) : [{ text: words.showing, chosen: false }];
+  const start = ingredientNames.length ? filled(words.lookingForWith, listed(ingredientNames, words)) : [{ text: words.lookingFor, chosen: false }];
   const parts = [
     ...start,
     ...clauses.flatMap((clause, index) => [{ text: index === 0 && !ingredientNames.length ? ' ' : ', ', chosen: false }, ...clause]),

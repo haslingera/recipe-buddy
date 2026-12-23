@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Moves with the keyboard as it moves (React Native's own jumps on Android, before or after the keyboard)
 import { KeyboardAvoidingView } from './keyboard';
 
-import { colors, motion, radius, shadow, spacing } from '@/theme';
+import { colors, motion, radius, shadow, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useSheetUp } from './floating';
@@ -52,11 +52,11 @@ const cardRise = 16;
 const useNative = Platform.OS !== 'web';
 /** How far down a swipe on a sheet's top has to go to close it (or a quick flick). */
 const swipeToClose = 48;
+/** How far a press may move before the sheet moves with it. */
+const slack = 6;
 /** How far under the top of the window a tall sheet starts on a phone, and how high a tall card is. */
 const tallGap = 52;
 const tallCard = 0.88;
-/** How long a sheet from the bottom waits for the tab bar to start going. */
-const sheetAfterBar = 80;
 /** In case the system never says the sheet's window is up, it comes in anyway. */
 const windowPatience = 600;
 
@@ -122,34 +122,35 @@ export function SheetHandle() {
 }
 
 /**
- * A finger dragging the top of a panel down: the panel follows it (`drag`), and far or fast enough closes it. Plain
- * responder props, spread on the part that can be dragged.
+ * A finger or a mouse dragging the top of a panel down: the panel follows it (`drag`), and far or fast enough closes it.
+ * Plain responder props, spread on the part that can be dragged. It holds on from the press (unless a button in it was
+ * pressed): a mouse is soon past that part, and what is under it then would never hand the drag back.
  */
 export function useSwipeDown(onClose: () => void) {
   const [drag] = useState(() => new Animated.Value(0));
   const start = useRef<{ y: number; time: number } | null>(null);
   const handlers = {
-    // Where the press started (a finger or a mouse): it only takes over once the press moves down from there
     onStartShouldSetResponder: (event: GestureResponderEvent) => {
       start.current = { y: event.nativeEvent.pageY, time: Date.now() };
-      return false;
+      return true;
     },
-    onMoveShouldSetResponder: (event: GestureResponderEvent) => !!start.current && event.nativeEvent.pageY - start.current.y > 6,
     onResponderMove: (event: GestureResponderEvent) => {
-      if (start.current) drag.setValue(Math.max(0, event.nativeEvent.pageY - start.current.y));
+      if (start.current) drag.setValue(Math.max(0, event.nativeEvent.pageY - start.current.y - slack));
     },
     onResponderRelease: (event: GestureResponderEvent) => {
       const from = start.current;
       start.current = null;
       if (!from) return;
       const distance = event.nativeEvent.pageY - from.y;
-      if (distance > swipeToClose || distance / Math.max(1, Date.now() - from.time) > 0.5) onClose();
+      if (distance > swipeToClose || (distance > slack && distance / Math.max(1, Date.now() - from.time) > 0.5)) onClose();
       else Animated.timing(drag, { toValue: 0, duration: motion.fast, useNativeDriver: useNative }).start();
     },
     onResponderTerminate: () => {
       start.current = null;
       drag.setValue(0);
     },
+    // Web: a mouse dragged down would select the texts it passes, and the browser takes the drag away for that
+    ...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {}),
   };
   return { drag, handlers };
 }
@@ -172,30 +173,25 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
   const [dim] = useState(() => new Animated.Value(0));
   // A sheet from the bottom has a handle at its top, and swiping it down closes the sheet
   const swipe = useSwipeDown(onClose);
-  // The tab bar slides away first and comes back as the sheet goes, as if they changed places
+  // The tab bar stays where it is, under the backdrop; it only asks about the keyboard again once the sheet has gone
   useSheetUp(sheet && !leaving);
 
   // Its window is up and has been drawn once: only now does it start to move
   const [ready, setReady] = useState(false);
   const start = useRef<() => void>(() => {});
   useEffect(() => {
-    const mounted = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
     const go = () => setReady(true);
+    const timer = setTimeout(go, windowPatience);
     start.current = () => {
       // Two frames: the first draws it where it starts from
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           clearTimeout(timer);
-          // Coming up from the bottom, it lets the tab bar leave first
-          const wait = (sheet ? sheetAfterBar : 0) - (Date.now() - mounted);
-          if (wait > 0) timer = setTimeout(go, wait);
-          else go();
+          go();
         });
       });
     };
-    timer = setTimeout(go, windowPatience);
     // A browser has no window to wait for (and says `onShow` before this runs)
     if (Platform.OS === 'web') start.current();
     return () => {
@@ -203,7 +199,6 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
       clearTimeout(timer);
     };
     // Once, as it comes up
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // What waits for it to be in: a field that takes the focus
@@ -318,7 +313,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
               <ArrivalContext.Provider value={arrival}>{children}</ArrivalContext.Provider>
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
-                <View style={[styles.swipeZone, tall && styles.tallSwipeZone]} {...swipe.handlers}>
+                <View style={[styles.swipeZone, !untitled && styles.titledSwipeZone, tall && styles.tallSwipeZone]} {...swipe.handlers}>
                   <SheetHandle />
                 </View>
               ) : null}
@@ -371,5 +366,7 @@ const styles = StyleSheet.create({
   tall: { flex: 1, paddingHorizontal: 0 },
   shrinks: { flexShrink: 1 },
   tallCard: { maxWidth: 560, paddingTop: spacing.xl + spacing.xs },
+  // The heading's first line too, which is nothing to press
+  titledSwipeZone: { height: spacing.xl + spacing.xs + textStyles.heading.lineHeight },
   tallSwipeZone: { height: 96 },
 });

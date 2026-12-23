@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
-import { KeyboardEvents } from './keyboard';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { DockedLine } from './DockedLine';
+import { controlHeight, spacing } from '@/theme';
+
+import { DockedLine, paperEnd } from './DockedLine';
 import { useKeyboardShown } from './floating';
 import { IconButton } from './IconButton';
-import { XIcon } from './icons';
+import { FilterIcon, XIcon } from './icons';
+import { KeyboardEvents } from './keyboard';
 import { ListLine, type ListLineRef } from './ListLine';
+import { controlMetrics } from './size';
 
 type Props = {
   value: string;
@@ -22,6 +25,11 @@ type Props = {
    * the search has the whole width.
    */
   action: { label: string; onPress: () => void };
+  /**
+   * The page's filters, at the end of the line (after the cross while there is text); `on` while some are chosen. The
+   * keyboard goes before they open.
+   */
+  filter?: { label: string; on: boolean; onPress: () => void };
   /** Steps aside (while rows are selected). */
   away?: boolean;
   /** Rises above the line, e.g. a `Toast inBar="row"`. */
@@ -34,11 +42,11 @@ type Props = {
 
 /**
  * A page's search on a phone, docked above the tab bar like the grocery list's line (`DockedLine`): a magnifier, the
- * words, a cross to clear them while there are some, and the page's add action as the round plus at the end. Return or
- * Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up for it, it rides on the keyboard,
- * and the tab bar steps aside.
+ * words, a cross to clear them while there are some, the page's filters if it has them, and the page's add action as the
+ * round plus at the end. Return or Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up
+ * for it, it rides on the keyboard, and the tab bar steps aside.
  */
-export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, away, above, aboveShown, onHeight }: Props) {
+export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filter, away, above, aboveShown, onHeight }: Props) {
   const line = useRef<ListLineRef>(null);
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
@@ -71,20 +79,47 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
       onPressPaper={() => line.current?.focus()}
       onHeight={reportHeight}
     >
-      <ListLine
-        ref={line}
-        mark="search"
-        noHover
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        label={label}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onReturn={() => line.current?.blur()}
-        onEscape={() => line.current?.blur()}
-        trailing={value ? <IconButton size="row" tone="muted" icon={XIcon} label={clearLabel} onPress={() => onChangeText('')} /> : null}
-      />
+      <View style={styles.row}>
+        <View style={styles.line}>
+          <ListLine
+            ref={line}
+            mark="search"
+            noHover
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            label={label}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onReturn={() => line.current?.blur()}
+            onEscape={() => line.current?.blur()}
+            trailing={value ? <IconButton size="row" tone="muted" icon={XIcon} label={clearLabel} onPress={() => onChangeText('')} /> : null}
+          />
+        </View>
+        {filter ? (
+          <View style={styles.filter}>
+            <IconButton
+              size="small"
+              tone="muted"
+              icon={FilterIcon}
+              label={filter.label}
+              on={filter.on}
+              onPress={() => {
+                line.current?.blur();
+                filter.onPress();
+              }}
+            />
+          </View>
+        ) : null}
+      </View>
     </DockedLine>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  line: { flex: 1 },
+  // As far from the pill's end as from its top and bottom (6), so its circle sits in the pill's round end: the paper keeps
+  // 18 there for the words
+  filter: { marginStart: spacing.xs, marginEnd: -(paperEnd - (controlHeight - controlMetrics('small').height) / 2) },
+});
