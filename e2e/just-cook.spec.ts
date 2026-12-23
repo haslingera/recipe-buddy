@@ -78,6 +78,15 @@ test('the first time there is nothing to go on with until something is added', a
   await expect(heading(page, 'Build your dish')).toBeVisible();
 });
 
+test('something typed but not yet added comes along to the next step', async ({ page }) => {
+  await bought(page, ['Tomatoes']);
+  await page.goto('/just-cook');
+  await page.getByRole('button', { name: 'tomatoes', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Add an ingredient' }).fill('spinach');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByText('Tomatoes and spinach')).toBeVisible();
+});
+
 test('suggestions keep to what someone eats', async ({ page }) => {
   await bought(page, ['Chicken breast', 'Leeks']);
   await page.addInitScript(() =>

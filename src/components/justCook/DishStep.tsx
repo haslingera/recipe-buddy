@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ChoiceChips, ListGroup, ListRow, Presence, Text } from '@/components/ui';
+import { ChoiceChips, ListGroup, ListRow, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { listed, suggestionsLine, type FoodPreferences } from '@/lib/diet/diet';
-import { firstEmpty, known, suggestionsFor, thingKey, thingName, thingsFor, unplaced, type Thing } from '@/lib/justCook/dish';
+import { firstEmpty, suggestionsFor, thingKey, thingName, thingsFor, unplaced, type Thing } from '@/lib/justCook/dish';
 import type { Part } from '@/lib/justCook/ingredients';
 import { spacing } from '@/theme';
 
@@ -40,7 +40,7 @@ export function DishStep({ things, preferences, wide, onToggle }: Props) {
 
   return (
     <View style={styles.step}>
-      <StepHead step="dish" />
+      <StepHead step="dish" text={others.length ? t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) }) : undefined} />
       <View style={[styles.groups, wide && styles.wide]}>
         {groups.map((group) => (
           <View key={group.key} style={[styles.group, wide && styles.half]}>
@@ -66,10 +66,7 @@ export function DishStep({ things, preferences, wide, onToggle }: Props) {
           </View>
         ))}
       </View>
-      <View>
-        {others.length ? <Text variant="hint">{t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) })}</Text> : null}
-        <Text variant="hint">{[t('justCook.dish.leaveOut'), about].filter(Boolean).join(' ')}</Text>
-      </View>
+      <Text variant="hint">{[t('justCook.dish.leaveOut'), about].filter(Boolean).join(' ')}</Text>
     </View>
   );
 }
@@ -81,26 +78,18 @@ const shownMore = 8;
 function PartChips({ part, things, preferences, onToggle }: Omit<Props, 'wide'> & { part: Part }) {
   const { t, language } = useLanguage();
   const [{ first, rest }] = useState(() => {
-    // Only what is there for this part above all: tomatoes are sour too, but are taken out where they are a vegetable
-    const there = thingsFor(part, things).filter((thing) => known(thing.id!)?.parts[0] === part);
     const could = suggestionsFor(part, things, preferences).map((id): Thing => ({ id }));
-    return { first: [...there, ...could.slice(0, shownFirst)], rest: could.slice(shownFirst, shownFirst + shownMore) };
+    return { first: [...thingsFor(part, things), ...could.slice(0, shownFirst)], rest: could.slice(shownFirst, shownFirst + shownMore) };
   });
-  const [more, setMore] = useState(false);
-  const chips = (list: Thing[], end?: boolean) => (
+  const options = (list: Thing[]) => list.map((thing) => ({ key: thingKey(thing), label: thingName(thing, language) }));
+  return (
     <ChoiceChips
       quiet
-      options={list.map((thing) => ({ key: thingKey(thing), label: thingName(thing, language) }))}
+      options={options(first)}
+      more={{ label: t('justCook.dish.more'), options: options(rest) }}
       selectedKeys={things.map(thingKey)}
-      onSelect={(key) => onToggle(list.find((thing) => thingKey(thing) === key)!)}
-      trailing={end && rest.length ? <Button variant="text" size="small" label={t('justCook.dish.more')} onPress={() => setMore(true)} /> : undefined}
+      onSelect={(key) => onToggle([...first, ...rest].find((thing) => thingKey(thing) === key)!)}
     />
-  );
-  return (
-    <View>
-      {chips(first, !more)}
-      <Presence items={more ? [{ key: 'more', node: <View style={styles.more}>{chips(rest)}</View> }] : []} />
-    </View>
   );
 }
 
@@ -110,5 +99,4 @@ const styles = StyleSheet.create({
   wide: { flexDirection: 'row', gap: spacing.xxl },
   half: { flex: 1, minWidth: 0 },
   group: { gap: spacing.s },
-  more: { paddingTop: 6 },
 });

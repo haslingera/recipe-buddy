@@ -40,6 +40,7 @@ const de = {
     flavour: {
       title: 'Wähl deinen Geschmack',
       text: 'Aus dem Vorratsschrank, was monatelang hält. Oben steht, was zu %{names} passt.',
+      textAny: 'Aus dem Vorratsschrank, was monatelang hält.',
       jars: 'Tipp weg, was du nicht hast.',
       more: 'Mehr Geschmacksrichtungen',
     },
@@ -1412,6 +1413,7 @@ const en: Translations = {
     flavour: {
       title: 'Pick your flavour',
       text: 'From the cupboard, things that keep for months. The first ones suit %{names}.',
+      textAny: 'From the cupboard, things that keep for months.',
       jars: "Tap away what you don't have.",
       more: 'More flavours',
     },

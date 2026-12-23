@@ -20,44 +20,65 @@ const byName = new Map(ingredients.flatMap((each) => [each.en, each.de, ...(each
 
 export const known = (id: string): KnownIngredient | undefined => byId.get(id);
 
-/** The thing a written or bought name means. */
-export function thingFor(name: string): Thing {
+// The same letters, another thing: in English paprika is the spice, not the vegetable it is in German
+const falseFriends: Record<Language, string[]> = { en: ['paprika'], de: [] };
+
+// "tomato" and "tomatoes", "Karotte" and "Karotten": one thing, not two
+const endings = ['', 's', 'es', 'n', 'en', 'e', 'er'];
+const sameWord = (a: string, b: string) => endings.some((ending) => loose(a) + ending === loose(b) || loose(b) + ending === loose(a));
+
+/** The thing a written or bought name means, in the app's language. */
+export function thingFor(name: string, language: Language): Thing {
   const written = name.trim();
-  const found = byName.get(loose(written));
+  const found = falseFriends[language].includes(loose(written)) ? undefined : byName.get(loose(written));
   if (!found) return { name: written };
-  return [found.en, found.de].some((each) => loose(each) === loose(written)) ? { id: found.id } : { id: found.id, name: written };
+  return [found.en, found.de].some((each) => sameWord(each, written)) ? { id: found.id } : { id: found.id, name: written };
 }
 
 /** Tells two things apart, and is a chip's key. */
 export const thingKey = (thing: Thing) => (thing.name === undefined ? thing.id! : `~${loose(thing.name)}`);
 
+// Abbreviations ("BBQ sauce") and what is named after a place
+const keepsCapital = /^(\p{Lu}{2}|(Dijon|Greek|Brussels|Swiss|Savoy|Thai|Italian|French|Spanish|Chinese|Worcestershire|Cajun|Padr[oó]n)\b)/u;
+
 export function thingName(thing: Thing, language: Language): string {
   if (thing.name === undefined) return byId.get(thing.id!)?.[language] ?? thing.id!;
   // Bought as "Cherry tomatoes", it reads on in a line like the table's names
-  return language === 'en' ? thing.name.charAt(0).toLocaleLowerCase() + thing.name.slice(1) : thing.name;
+  return language === 'en' && !keepsCapital.test(thing.name) ? thing.name.charAt(0).toLocaleLowerCase() + thing.name.slice(1) : thing.name;
 }
 
-const fits = (contains: FoodContent[] | undefined, names: string[], preferences: FoodPreferences) => {
-  const left = leftOut(preferences);
-  if (contains?.some((each) => left.includes(each))) return false;
-  const lower = names.map((name) => name.toLocaleLowerCase());
-  return !preferences.dislikes.some((each) => lower.some((name) => name.includes(each.trim().toLocaleLowerCase())));
+/** The dislike as a word of the name, or, if it is long enough to mean the same, as the end of one: "Käse" in "Schafskäse", but not "Ei" in "Reis". */
+const names = (name: string, disliked: string) => {
+  const said = loose(disliked);
+  if (!said) return false;
+  const all = loose(name);
+  return all === said || ` ${all} `.includes(` ${said} `) || (said.length >= 4 && all.split(/[\s-]+/).some((word) => word.endsWith(said) || word.startsWith(said)));
 };
 
-/** Whether the person eats it, by their food preferences. */
+const fits = (contains: FoodContent[] | undefined, called: string[], preferences: FoodPreferences) => {
+  const left = leftOut(preferences);
+  if (contains?.some((each) => left.includes(each))) return false;
+  return !preferences.dislikes.some((disliked) => called.some((name) => names(name, disliked)));
+};
+
+/** Whether the person eats it, by their food preferences. Its other names count only as a whole: who dislikes pork still eats beef mince. */
 export const eats = (each: KnownIngredient, preferences: FoodPreferences) =>
   fits(each.contains, [each.en, each.de], preferences) && !preferences.dislikes.some((disliked) => each.also?.some((name) => loose(name) === loose(disliked)));
 
-/** Whether a name may be suggested: false only for what is known not to be eaten by this person. */
+/** Whether a name may be suggested. What the table doesn't know could be anything (milk, say): only for someone who eats everything. */
 export function maySuggest(name: string, preferences: FoodPreferences): boolean {
-  return fits(byName.get(loose(name))?.contains, [name], preferences);
+  const about = byName.get(loose(name));
+  if (!about) return leftOut(preferences).length === 0 && fits(undefined, [name], preferences);
+  // Under one of its other names (ham, among the sausages) it is that name that counts
+  const main = [about.en, about.de].some((each) => sameWord(each, name));
+  return fits(about.contains, [name], preferences) && (!main || eats(about, preferences));
 }
 
 /** The things bought lately that Just cook can start from: food it knows, that the person eats, each once. */
-export function boughtThings(history: { name: string }[], preferences: FoodPreferences, limit = 10): Thing[] {
+export function boughtThings(history: { name: string }[], preferences: FoodPreferences, language: Language, limit = 10): Thing[] {
   const found = new Map<string, Thing>();
   for (const { name } of history) {
-    const thing = thingFor(name);
+    const thing = thingFor(name, language);
     const about = thing.id ? byId.get(thing.id) : undefined;
     if (about && fits(about.contains, [name], preferences) && (thing.name !== undefined || eats(about, preferences))) found.set(thingKey(thing), thing);
     if (found.size === limit) break;

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, ChoiceChips, ListGroup, ListRow, Presence, Text } from '@/components/ui';
+import { Appear, Button, ChoiceChips, ListGroup, ListRow, Presence, Text } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { listed, type FoodPreferences } from '@/lib/diet/diet';
 import { flavour, flavoursFor, jarsOf, mainThings, thingName, type Thing } from '@/lib/justCook/dish';
 import type { FlavourKey } from '@/lib/justCook/flavours';
-import { spacing } from '@/theme';
+import { motion, spacing } from '@/theme';
 
 import { StepHead } from './StepHead';
 
@@ -60,11 +60,12 @@ export function FlavourStep({ things, chosen, preferences, missing, wide, onChoo
       {jars(key)}
     </ListRow>
   );
-  const main = mainThings(things);
+  // Only what the first flavour really suits is named
+  const suited = mainThings(things.filter((thing) => thing.id && flavour(all[0]).suits.includes(thing.id)));
 
   return (
     <View style={styles.step}>
-      <StepHead step="flavour" text={t('justCook.flavour.text', { names: listed(main.map((thing) => thingName(thing, language)), t) })} />
+      <StepHead step="flavour" text={suited.length ? t('justCook.flavour.text', { names: listed(suited.map((thing) => thingName(thing, language)), t) }) : t('justCook.flavour.textAny')} />
       <View style={wide && styles.wide}>
         <View style={wide && styles.half}>
           <ListGroup accessibilityRole="radiogroup">
@@ -81,7 +82,7 @@ export function FlavourStep({ things, chosen, preferences, missing, wide, onChoo
                       key: 'more',
                       node: (
                         <View style={styles.more}>
-                          <Button variant="text" size="small" fit label={t('justCook.flavour.more')} onPress={() => setMore(true)} />
+                          <Button variant="text" size="small" flush label={t('justCook.flavour.more')} onPress={() => setMore(true)} />
                         </View>
                       ),
                     },
@@ -91,8 +92,12 @@ export function FlavourStep({ things, chosen, preferences, missing, wide, onChoo
         </View>
         {wide ? (
           <View style={[styles.half, styles.beside]}>
-            <Text variant="subheading">{t(`justCook.flavours.${chosen}.name`)}</Text>
-            {jars(chosen) ?? <Text variant="hint">{t(`justCook.flavours.${chosen}.text`)}</Text>}
+            {flavour(chosen).jars.length ? (
+              <Appear key={chosen} distance={0} duration={motion.fast} style={styles.jars}>
+                <Text variant="subheading">{t(`justCook.flavours.${chosen}.name`)}</Text>
+                {jars(chosen)}
+              </Appear>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -101,10 +106,10 @@ export function FlavourStep({ things, chosen, preferences, missing, wide, onChoo
 }
 
 const styles = StyleSheet.create({
-  step: { gap: spacing.m },
+  step: { gap: spacing.l },
   wide: { flexDirection: 'row', gap: spacing.xxl },
   half: { flex: 1, minWidth: 0 },
-  beside: { gap: spacing.m, paddingTop: spacing.m },
-  // Its words on the page's edge
-  more: { paddingTop: spacing.s, marginStart: -spacing.m },
+  beside: { paddingTop: spacing.m },
+  jars: { gap: spacing.m },
+  more: { paddingTop: spacing.s },
 });

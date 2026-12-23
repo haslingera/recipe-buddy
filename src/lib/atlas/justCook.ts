@@ -14,7 +14,7 @@ const samples: Record<string, JustCookSample> = {
   first: { session: freshSession, bought: [], preferences: noPreferences },
   chosen: { session: { ...freshSession, things: chosen }, bought, preferences },
   // Something of one's own, too, that the table doesn't know
-  typing: { session: { ...freshSession, things: [{ id: 'tomato' }, { name: 'Kohlrabi' }] }, bought, preferences },
+  typing: { session: { ...freshSession, things: [{ id: 'tomato' }, { name: 'Kohlrabi' }, { name: 'Leftover roast vegetables from Sunday with rosemary' }] }, bought, preferences },
   dish: { session: { ...freshSession, step: 'dish', things: chosen }, bought, preferences },
   full: { session: { ...freshSession, step: 'dish', things: [...chosen, ...things('egg', 'bread', 'feta', 'sunflowerSeeds'), { name: 'Kohlrabi' }] }, bought, preferences },
   flavour: { session: { ...freshSession, step: 'flavour', things: chosen }, bought, preferences },

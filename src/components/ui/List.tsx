@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, disabledOpacity, fonts, radius, spacing } from '@/theme';
@@ -28,7 +28,8 @@ export function ListGroup({ children, accessibilityRole }: GroupProps) {
       {/* Its rows take the card's lighter fills */}
       <SurfaceContext.Provider value="card">
         {Children.toArray(children).map((child, index) => (
-          <View key={index} style={index > 0 && styles.divider}>
+          // By the row's own key, so one that comes in between leaves the others as they are
+          <View key={isValidElement(child) ? child.key : index} style={index > 0 && styles.divider}>
             {child}
           </View>
         ))}

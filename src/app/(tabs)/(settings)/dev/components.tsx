@@ -828,9 +828,17 @@ function Catalog() {
                 options={['a', 'b', 'c'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['eggs', 'soy', 'fish'] as const)[index]}`) }))}
                 selectedKeys={['a']}
                 onSelect={noop}
-                trailing={<Button variant="text" size="small" label={t('justCook.dish.more')} onPress={noop} />}
+                more={{ label: t('justCook.dish.more'), options: ['d', 'e'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['nuts', 'gluten'] as const)[index]}`) })) }}
               />
             </ListRow>
+          </ListGroup>
+        </Specimen>
+        <Specimen name='ListRow accessory="radio" expanded (the chosen one opens onto what belongs to it)'>
+          <ListGroup accessibilityRole="radiogroup">
+            <ListRow title={t('justCook.flavours.smoky.name')} description={t('justCook.flavours.smoky.text')} accessory="radio" selected expanded onPress={noop}>
+              <Text variant="hint">{t('justCook.flavour.jars')}</Text>
+            </ListRow>
+            <ListRow title={t('justCook.flavours.plain.name')} description={t('justCook.flavours.plain.text')} accessory="radio" selected={false} expanded={false} onPress={noop} />
           </ListGroup>
         </Specimen>
         <Specimen name='ListRow iconColor="green" · descriptionAlert · destructive (the account in Settings)'>
@@ -1773,8 +1781,9 @@ function QuestionCatalog() {
           />
         ) : null}
       </Specimen>
-      <Specimen name='AnswerDock steps="title" (Back and Next on the title line from 640px; on a phone steps="overTabs" docks them over the tabs, a third and two thirds: see Just cook)'>
+      <Specimen name='AnswerDock steps="title" (Back and Next on the title line from 640px; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
         <AnswerDock steps="title" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
+        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
         <AnswerDock placement="inline" compact no={{ label: t('tagTidy.mergeNo'), onPress: noop }} yes={{ label: t('tagTidy.mergeYes'), onPress: noop }} />
@@ -2505,7 +2514,8 @@ function ListWritingPlayground() {
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}
             onKeyboard={dock === 'chips'}
-            action={{ label: t('groceries.add'), onPress: noop }}
+            // At rest with the labelled one, as Just cook has it
+            action={dock === 'rest' ? { label: t('justCook.next'), onPress: noop, labelled: true } : { label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'

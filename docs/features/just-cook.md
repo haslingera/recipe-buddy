@@ -9,7 +9,7 @@ Cooking without a recipe: what is at home, a dish built around it part by part, 
 The page (`src/app/(tabs)/(kitchen)/just-cook.tsx`) keeps its title and its buttons in place; only what is on the sheet changes, fading in (`motion.fast`) at its top. Each step says its number and what it asks (`StepHead`).
 
 1. **What do you have at home?** (`HomeStep`) Chips of what was bought lately (the grocery list's memory, `useBoughtBefore`), only things the table knows and the person eats. Anything else is typed in the docked line, amounts dropped; it joins under "Added by you". One tapped away stays there, not chosen, until the step is left.
-2. **Build your dish** (`DishStep`) Six parts: vegetable, protein and carbs make it a meal; fat, acid and crunch make it taste good. A part is ticked once something fills it; one thing can fill several (tomatoes are a vegetable and sour). The first part without anything is open; after that only the person opens and closes them. What a row offers is worked out as it opens, so nothing in it moves. Things the table doesn't know are named under the parts ("Also in it"). All of it can be left out.
+2. **Build your dish** (`DishStep`) Six parts: vegetable, protein and carbs make it a meal; fat, acid and crunch make it taste good. A part is ticked once something fills it; one thing can fill several (tomatoes are a vegetable and sour). The first part without anything is open; after that only the person opens and closes them. What a row offers is worked out as it opens, so nothing in it moves. Things the table doesn't know are named over the parts ("Also in it"). All of it can be left out.
 3. **Pick your flavour** (`FlavourStep`) Flavours from jars that keep for months, the three that suit best first and "As it is" last. The first is chosen. A jar tapped away is remembered on the device for good (`useMissingJars`).
 
 From 640px the buttons are on the title's line (`AnswerDock steps="title"`), on a phone over the tabs (`steps="overTabs"`), in step 1 beside the docked line. ⌘/Ctrl+Enter goes on (`useSubmitKey`). From 900px steps 2 and 3 have two columns. Pressing the tab while it shows goes to step 1; Android's back goes one step back first.
@@ -20,7 +20,7 @@ From 640px the buttons are on the title's line (`AnswerDock steps="title"`), on 
 
 ## Food preferences
 
-Suggestions leave out what the person doesn't eat, in the chips, in the parts, in the flavours and while typing; a line says so. What someone types themselves is taken as it is.
+Suggestions leave out what the person doesn't eat, in the chips, in the parts, in the flavours and while typing; a line says so. While typing, someone who leaves something out is offered only what the table knows, since anything else could contain it. What someone types themselves is taken as it is.
 
 ## What is kept
 

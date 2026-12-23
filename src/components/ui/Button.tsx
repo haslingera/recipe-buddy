@@ -43,6 +43,10 @@ type Props = {
    * shadow a dark fill needs to show it floats beside the docked line's softer one.
    */
   floating?: boolean;
+  /** A white secondary button right beside a primary one, equal to it (Back beside Next): its label as large, no frame. */
+  paired?: boolean;
+  /** A text button whose words, not its padding, start on the page's edge. */
+  flush?: boolean;
   /** Read out instead of the label where the label alone doesn't say what it does (“Back to Weeknight dinners” for “Weeknight dinners”). */
   accessibilityLabel?: string;
   /** Its label gives way where the button is narrower than it, cut with … (a long step of `BackLine`). */
@@ -52,7 +56,7 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, accessibilityLabel, shrink, style, ref }: Props) {
+export function Button({ label, onPress, variant = 'primary', icon: IconComponent, confirmed, disabled, busy, hint, onDark, inverse, destructive, size = 'default', fit, wide, floating, paired, flush, accessibilityLabel, shrink, style, ref }: Props) {
   const color = inverse ? colors.onAccent : variant === 'primary' ? (onDark ? colors.text : colors.onAccent) : variant === 'secondary' ? colors.text : destructive ? colors.danger : colors.accent;
   const metrics = controlMetrics(size);
   const fills = useFills();
@@ -86,6 +90,8 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
           fit && styles.fit,
           wide && styles.wide,
           floating && styles.floating,
+          paired && styles.paired,
+          flush && { marginStart: -(small ? metrics.padding : sidePadding) },
           disabled && !busy && styles.disabled,
           style,
         ];
@@ -101,7 +107,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconComponen
         // word onto a line of its own, out of sight ("Add" for "Add cookbook"; on a full-width button "Add 1" for
         // "Add 1 recipe", which then also sat off center)
         numberOfLines={1}
-        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel, shrink && styles.shrinkLabel]}
+        style={[styles.label, styles[`${variant}Label`], small && styles.smallLabel, paired && styles.primaryLabel, shrink && styles.shrinkLabel]}
         color={color}
       >
         {label}
@@ -167,6 +173,7 @@ const styles = StyleSheet.create({
   },
   fit: { alignSelf: 'flex-start' },
   floating: { ...shadow.chip },
+  paired: { borderColor: 'transparent' },
   wide: { alignSelf: 'stretch' },
   label: { fontFamily: fonts.bodyMedium },
   shrinkLabel: { flexShrink: 1 },

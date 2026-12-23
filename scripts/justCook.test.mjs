@@ -63,21 +63,43 @@ test('suggestions go with most of what is there', () => {
 test('while typing, only what someone eats is offered', () => {
   const vegetarian = { ...noPreferences, diet: 'vegetarian' };
   for (const name of ['Ham', 'Schinken', 'Steak', 'Cod']) assert.ok(!dish.maySuggest(name, vegetarian) && dish.maySuggest(name, noPreferences), name);
-  assert.ok(dish.maySuggest('Halloumi', vegetarian) && dish.maySuggest('Kohlrabi', vegetarian));
+  assert.ok(dish.maySuggest('Halloumi', vegetarian) && dish.maySuggest('Kohlrabi', noPreferences));
+  // Not in the table, so nobody can say
+  assert.ok(!dish.maySuggest('Milk', vegan));
+  // By its other name, too
+  assert.ok(!dish.maySuggest('Courgettes', { ...noPreferences, dislikes: ['zucchini'] }));
+});
+
+test('a dislike is a word, not some letters', () => {
+  const without = (...dislikes) => ingredients.filter((each) => !dish.eats(each, { ...noPreferences, dislikes })).map((each) => each.id);
+  assert.deepEqual(without('Ei'), ['egg']);
+  assert.deepEqual(without('Reis'), ['rice', 'noodles']);
+  assert.deepEqual(without('ham'), ['sausage']);
+  assert.ok(without('beans').includes('whiteBeans') && without('Tomate').includes('tomato'));
 });
 
 test('a thing keeps the name it was bought or typed under', () => {
-  assert.deepEqual(dish.thingFor('Tomaten'), { id: 'tomato' });
-  assert.deepEqual(dish.thingFor(' Gouda '), { id: 'parmesan', name: 'Gouda' });
-  assert.equal(dish.thingName(dish.thingFor('Cherry tomatoes'), 'en'), 'cherry tomatoes');
-  assert.deepEqual(dish.thingFor('Kohlrabi'), { name: 'Kohlrabi' });
+  assert.deepEqual(dish.thingFor('Tomaten', 'en'), { id: 'tomato' });
+  assert.deepEqual(dish.thingFor(' Gouda ', 'en'), { id: 'parmesan', name: 'Gouda' });
+  assert.equal(dish.thingName(dish.thingFor('Cherry tomatoes', 'en'), 'en'), 'cherry tomatoes');
+  assert.deepEqual(dish.thingFor('Kohlrabi', 'en'), { name: 'Kohlrabi' });
+  // One or many of it is the same thing
+  for (const [one, id] of [['tomato', 'tomato'], ['Karotte', 'carrot'], ['egg', 'egg'], ['Ei', 'egg'], ['Apfel', 'apple'], ['Zitronen', 'lemon']]) assert.deepEqual(dish.thingFor(one, 'de'), { id }, one);
+  // Spices, not the vegetable
+  assert.deepEqual(dish.thingFor('Pepper', 'en'), { name: 'Pepper' });
+  assert.deepEqual(dish.thingFor('paprika', 'en'), { name: 'paprika' });
+  assert.deepEqual(dish.thingFor('Paprika', 'de'), { id: 'pepper' });
   assert.deepEqual(dish.unplaced([{ id: 'tomato' }, { name: 'Kohlrabi' }]), [{ name: 'Kohlrabi' }]);
+});
+
+test('English names read on in a line, but keep a capital they need', () => {
+  for (const [name, read] of [['Kohlrabi', 'kohlrabi'], ['BBQ sauce', 'BBQ sauce'], ['Dijon mustard', 'Dijon mustard']]) assert.equal(dish.thingName({ name }, 'en'), read);
 });
 
 test('bought lately: only food it knows, that the person eats, each once', () => {
   const history = ['Tomatoes', 'Kitchen roll', 'tomatoes', 'Chicken breast', 'Gouda'].map((name) => ({ name }));
-  assert.deepEqual(dish.boughtThings(history, noPreferences), [{ id: 'tomato' }, { id: 'chicken', name: 'Chicken breast' }, { id: 'parmesan', name: 'Gouda' }]);
-  assert.deepEqual(dish.boughtThings(history, vegan), [{ id: 'tomato' }]);
+  assert.deepEqual(dish.boughtThings(history, noPreferences, 'en'), [{ id: 'tomato' }, { id: 'chicken', name: 'Chicken breast' }, { id: 'parmesan', name: 'Gouda' }]);
+  assert.deepEqual(dish.boughtThings(history, vegan, 'en'), [{ id: 'tomato' }]);
 });
 
 test('tomatoes are a vegetable and sour; the first part without anything opens', () => {

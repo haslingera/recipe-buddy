@@ -57,13 +57,13 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
     return (
       <View style={styles.answers}>
         <View style={styles.solid}>
-          <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} />
+          <Button variant="secondary" paired wide label={no.label} onPress={no.onPress} disabled={no.disabled} />
         </View>
         <Button fit label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} />
       </View>
     );
   }
-  if (steps) return <StepsDock no={no} yes={yes} />;
+  if (steps) return inline ? <StepsRow no={no} yes={yes} /> : <StepsDock no={no} yes={yes} />;
 
   const answers = (
     <View style={styles.block}>
@@ -92,6 +92,20 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
   );
 }
 
+/** Back a third of the width, Next the rest. */
+function StepsRow({ no, yes }: { no: Answer; yes: Answer }) {
+  return (
+    <View style={styles.answers}>
+      <View style={[styles.answer, styles.solid, styles.raised]}>
+        <Button variant="secondary" paired wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
+      </View>
+      <View style={styles.next}>
+        <Button floating={!yes.disabled} label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
+      </View>
+    </View>
+  );
+}
+
 /** Back and Next over the tab bar, on the page's fade, following the tabs as they step away. */
 function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
@@ -111,14 +125,7 @@ function StepsDock({ no, yes }: { no: Answer; yes: Answer }) {
         <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
           {chips ? <DockBand /> : <DockFade />}
         </View>
-        <View style={styles.answers}>
-          <View style={[styles.answer, styles.solid, styles.raised]}>
-            <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={[styles.label, styles.frameless]} />
-          </View>
-          <View style={styles.next}>
-            <Button floating={!yes.disabled} label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
-          </View>
-        </View>
+        <StepsRow no={no} yes={yes} />
       </TabsAwayView>
     </View>
   );
@@ -156,7 +163,5 @@ const styles = StyleSheet.create({
   toBottom: { position: 'absolute', top: 0, bottom: -400 },
   next: { flex: 2, minWidth: 0, borderRadius: radius.pill, backgroundColor: colors.background },
   raised: { ...shadow.floatingBar },
-  // Its shadow is its edge
-  frameless: { borderColor: 'transparent' },
   solid: { backgroundColor: colors.surface, borderRadius: radius.pill },
 });

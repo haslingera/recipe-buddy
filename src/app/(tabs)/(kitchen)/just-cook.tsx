@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useIsFocused } from 'expo-router';
+import { Redirect, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Platform, View } from 'react-native';
 
@@ -35,6 +35,9 @@ import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
 import { controlHeight, floating, motion, spacing } from '@/theme';
 
+/** What a line names. An amount says nothing here: it is about what there is. */
+const nameIn = (line: string) => parseIngredientLine(line).name.trim();
+
 /** From this width steps 2 and 3 use two columns. */
 const twoColumnsFrom = 900;
 
@@ -52,7 +55,7 @@ function JustCook() {
   const { t, language } = useLanguage();
   const compact = useCompact();
   const wide = useWindowWidth() >= twoColumnsFrom;
-  const focused = useIsFocused();
+  const navigation = useNavigation();
   const keyboard = useKeyboardKind();
   const knobs = useKnobs('justCook');
   const [sample, setSample] = useState<JustCookSample | null>(null);
@@ -68,7 +71,7 @@ function JustCook() {
   const missing = useMissingJars();
   const session = sample?.session ?? ownSession;
   const preferences = sample?.preferences ?? ownPreferences;
-  const ownBought = useMemo(() => boughtThings(history, ownPreferences), [history, ownPreferences]);
+  const ownBought = useMemo(() => boughtThings(history, ownPreferences, language), [history, ownPreferences, language]);
   const bought = sample?.bought ?? ownBought;
   // Made-up choices are never kept
   const change = (next: Partial<Session>) =>
@@ -84,14 +87,23 @@ function JustCook() {
   const at = steps.indexOf(step);
   const last = at === steps.length - 1;
   // The ideas are the next thing to be built
-  const canGoOn = things.length > 0 && !last;
+  const canGoOn = (things.length > 0 || (at === 0 && nameIn(text) !== '')) && !last;
+  /** What is there with what is written in the line. */
+  const withWritten = (written: string): Thing[] => {
+    const name = nameIn(written);
+    if (!name) return things;
+    const thing = thingFor(name, language);
+    return things.some((each) => thingKey(each) === thingKey(thing)) ? things : [...things, thing];
+  };
   const goOn = () => {
     if (!canGoOn) return;
     Keyboard.dismiss();
-    change({ step: steps[at + 1] });
+    // Something typed and not yet added comes along
+    change({ step: steps[at + 1], things: at === 0 ? withWritten(text) : things });
+    setText('');
   };
   const goBack = () => change({ step: steps[Math.max(0, at - 1)] });
-  const submitKey = useSubmitKey(goOn, focused && canGoOn);
+  const submitKey = useSubmitKey(() => (navigation.isFocused() && canGoOn ? goOn() : false));
   // Android's back goes a step back before it leaves the tab
   const back = useRef(goBack);
   useLayoutEffect(() => {
@@ -114,18 +126,14 @@ function JustCook() {
   const writingOnScreen = writing && keyboard === 'screen';
   const dictionary = useMemo(() => foodIn(language).filter(({ name }) => maySuggest(name, preferences)), [language, preferences]);
   // Only food, as in the chips: the list remembers kitchen roll too
-  const foodBought = useMemo(() => history.filter(({ name }) => thingFor(name).id && maySuggest(name, preferences)), [history, preferences]);
+  const foodBought = useMemo(() => history.filter(({ name }) => thingFor(name, language).id && maySuggest(name, preferences)), [history, preferences, language]);
   const suggestions = useMemo(() => {
     const parts = parseIngredientLine(text);
     return lineSuggestions(foodBought, dictionary, { text, amount: parts.amount, name: parts.name }, []);
   }, [foodBought, dictionary, text]);
   const add = (written: string) => {
-    // An amount says nothing here: it is about what there is
-    const name = parseIngredientLine(written).name.trim();
     setText('');
-    if (!name) return;
-    const thing = thingFor(name);
-    if (!things.some((each) => thingKey(each) === thingKey(thing))) change({ things: [...things, thing] });
+    if (nameIn(written)) change({ things: withWritten(written) });
   };
   const chips = writingOnScreen || knobs.state === 'typing' ? suggestions.rows : [];
   // The keyboard put away without leaving the line (Android's back): the writing ends
