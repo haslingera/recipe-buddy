@@ -4,10 +4,11 @@ import { Pressable, StyleSheet, type PressableStateCallbackType, type View } fro
 import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
 
 import { withTap } from './haptics';
+import { ConfirmIcon } from './ConfirmIcon';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
 import { fillStyle, useFills } from './surface';
-import { controlMetrics, type ControlSize } from './size';
+import { controlMetrics, outlineWidth, type ControlSize } from './size';
 
 type Props = {
   icon: Icon;
@@ -28,6 +29,10 @@ type Props = {
   filled?: boolean;
   /** On the accent (a timer that is up): a light wash with a light icon. */
   inverse?: boolean;
+  /** With a secondary Button's outline, for one that stands beside such a button. */
+  framed?: boolean;
+  /** It has just done its thing (copied): the icon is answered by a drawn check, as on a Button. */
+  confirmed?: boolean;
   /** A filled one with no margins around it, to put it where it is wanted (the plus beside a docked line). */
   flush?: boolean;
   /** Keeps the hover fill, for the trigger of a menu that is open. */
@@ -51,6 +56,8 @@ export function IconButton({
   size = 'default',
   floating = false,
   filled = false,
+  framed = false,
+  confirmed,
   flush = false,
   inverse = false,
   held = false,
@@ -78,6 +85,8 @@ export function IconButton({
         inRow && styles.inRow,
         inField && styles.inField,
         floating && styles.floating,
+        framed && styles.framed,
+        framed && shade(state) && styles.framedActive,
         // The circle is wider than its icon, so it gives back the difference to end on the same edge as the content.
         // The room before it keeps it apart from a button beside it
         filled && !flush && { marginStart: spacing.s, marginEnd: (metrics.height - metrics.icon) / 2 },
@@ -90,9 +99,12 @@ export function IconButton({
               : fillStyle(shade(state), fills),
       ]}
     >
-      {(state) => (
+      {(state) =>
+        confirmed !== undefined ? (
+          <ConfirmIcon icon={IconComponent} size={framed ? metrics.inlineIcon : metrics.icon} color={colors.text} confirmed={confirmed} />
+        ) : (
         <IconComponent
-          size={metrics.icon}
+          size={framed ? metrics.inlineIcon : metrics.icon}
           color={
             filled || inverse
               ? colors.onAccent
@@ -126,7 +138,7 @@ function onState(current: ReturnType<typeof interaction>) {
 // 4px all round
 const rowInset = 4;
 const smallRow = controlMetrics('small').height;
-const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon };
+const rowMetrics = { height: smallRow - 2 * rowInset, icon: controlMetrics('small').icon, inlineIcon: controlMetrics('small').inlineIcon };
 const rowButtonRadius = 15 - rowInset;
 
 // A small control in a text field sits as far from the field's end as from its top and bottom
@@ -146,6 +158,8 @@ const styles = StyleSheet.create({
   on: { backgroundColor: colors.greenWash },
   onHovered: { backgroundColor: colors.greenWashHover },
   onPressed: { backgroundColor: colors.greenWashPressed },
+  framed: { borderWidth: outlineWidth, borderColor: colors.borderStrong },
+  framedActive: { borderColor: colors.muted },
   floating: { backgroundColor: colors.surface, ...shadow.raised },
   filled: { backgroundColor: colors.accent },
   filledHovered: { backgroundColor: colors.accentHover },

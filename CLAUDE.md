@@ -36,6 +36,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Recipe, grocery item, storage (SQLite and IndexedDB), sync bookkeeping | `docs/features/data-model.md` |
 | Cover photos | `docs/features/cover-photos.md` |
 | Cooking mode, servings, step ingredients, timers | `docs/features/cooking-mode.md` |
+| A missing ingredient: what it does, what can replace it, the swap on the page | `docs/features/substitutes.md` |
 | Import from a link or photos, the model on every import, links while offline | `docs/features/import.md` |
 | The browser extension: its popup and build, the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |

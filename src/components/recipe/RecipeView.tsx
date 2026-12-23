@@ -3,27 +3,34 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { IngredientGroupTitle } from './IngredientGroupTitle';
 import { GrocerySheet } from './GrocerySheet';
+import { IngredientSheet } from './IngredientSheet';
+import { MissingSheet } from './MissingSheet';
 import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconFacts, LargeTitle, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Menu, MenuOpenContext, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
-import { useHasTouch } from '@/components/ui/interaction';
+import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
-import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon } from '@/components/ui/icons';
-import { useLanguage } from '@/i18n';
+import { BasketIcon, ChefHatFaceIcon, CopyIcon, PencilSimpleIcon, PlusIcon, ShareIcon, SwapIcon } from '@/components/ui/icons';
+import { localeFor, useLanguage } from '@/i18n';
+import { swapScene } from '@/lib/atlas/substitutes';
+import { recipeGroceries } from '@/lib/groceries';
 import { useOnKnob } from '@/lib/knobs';
 import { useCookingProgress } from '@/lib/cookingProgress';
 import { dishKind } from '@/lib/dishDrawing';
 import { formatAmount, formatMinutes } from '@/lib/format';
-import { formatShownName, formatShownPart, formatShownQuantity } from '@/lib/ingredient';
+import { formatShownName, formatShownPart, formatShownQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
 import { startsGroup } from '@/lib/ingredientGroups';
 import { ingredientListText } from '@/lib/ingredientList';
 import type { ShownNutrition } from '@/lib/nutrition/nutrition';
 import { nutritionSentence } from '@/lib/nutrition/sentence';
 import { shareText } from '@/lib/shareText';
+import { changedStep, changesByStep, requestKey, swappedIngredients, textKey, type StepChange, type Swap } from '@/lib/substitutes';
+import { swapItems, swapRow, swapSentence, type Shown } from '@/lib/swapText';
+import { substituteRequest } from '@/lib/useSubstitutes';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
@@ -150,6 +157,27 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const knobTimer = useKnobTimer(recipe, progressKey ? knobs.timer : undefined);
   const [progress, change] = useCookingProgress(progressKey ?? null, stamp, { cooking: knobTimer });
   const { ticks, servings, cooking } = progress;
+  // Made up for the screen atlas and the dev panel, and never kept
+  const swapKnob = useMemo(() => swapScene(knobs.swap, language), [knobs.swap, language]);
+  // Shown in another language, the recipe has other words: what was swapped there waits until it is back
+  const texts = useMemo(() => textKey([language, recipe.ingredients.map(({ name }) => name), recipe.steps.map(({ text }) => text)]), [language, recipe]);
+  const swaps = useMemo(
+    () => swapKnob?.swaps ?? (Object.fromEntries(Object.entries(progress.swaps).filter(([, swap]) => swap.texts === texts)) as Record<number, Swap>),
+    [swapKnob, progress.swaps, texts],
+  );
+  // "Swap it out": a sheet asks which ingredient (`picking`), then that one's sheet is open (`asked`, its place in the list)
+  const [picking, setPicking] = useState(false);
+  const [asked, setAsked] = useState<number | null>(null);
+  useOnKnob(knobs.swap, () => {
+    setPicking(swapKnob?.picking ?? false);
+    setAsked(swapKnob?.asked ?? null);
+  });
+  const askAbout = useCallback((index: number) => setAsked(index), []);
+  const latestBuy = useRef<(index: number) => void>(() => {});
+  const buyOne = useCallback((index: number) => latestBuy.current(index), []);
+  const stepChanges = useMemo(() => changesByStep(swaps), [swaps]);
+  // What is cooked with, for sharing the ingredients and the grocery list
+  const cookedWith = useMemo(() => swappedIngredients(recipe.ingredients, swaps, (line) => parseIngredientLine(line)), [recipe.ingredients, swaps]);
   const setCooking = (value: boolean) => change({ cooking: value });
   // The same function for good, so ticking one ingredient renders that row and not every other one
   const latest = useRef({ ticks, change });
@@ -199,12 +227,34 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const quantities = recipe.ingredients.map((ingredient) => formatShownQuantity(ingredient, language, factor, unitSystem));
   const names = recipe.ingredients.map((ingredient) => formatShownName(ingredient.name, language, unitSystem));
 
+  const shown: Shown = { t, language, factor, system: unitSystem };
+  // Its row as it is cooked: what stands in for it, and what for
+  const lineOf = (index: number) => {
+    const swap = swaps[index];
+    const written = { value: quantities[index].text, label: shownIngredientName(names[index], Boolean(quantities[index].text)), hint: null };
+    if (!swap) return written;
+    // Left out, it stays where it was, crossed out, with how to do without it: gone from the list it would seem lost
+    if (swap.without) return { ...written, hint: [t('swap.left'), swap.note ? swapSentence(swap.note, shown) : ''].filter(Boolean).join(' ') };
+    return { ...swapRow(swap, shown), hint: t('swap.insteadOf', { name: swap.name }) };
+  };
+  // Not while its text is still being translated: the answer is written into the steps as they read
+  const canAsk = recipe.ingredients.length > 0 && !translating;
+  // While cooking beside the steps the line is away, and with it the ways to the sheet
+  const offered = canAsk && !(cooking && sideBySide);
+  const setSwap = (index: number, swap: Swap | null) => {
+    const { [index]: _gone, ...others } = progress.swaps;
+    // Another thing to get out: not ticked yet
+    change({ swaps: swap ? { ...others, [index]: { ...swap, texts } } : others, ticks: { ...ticks, [index]: false } });
+    setAsked(null);
+  };
+
   // Each ingredient's calories for the servings shown, while the menu has them shown
   const estimate = nutrition?.shown?.source === 'estimate' ? nutrition.shown : null;
   const perIngredient = Boolean(nutrition?.perIngredient && estimate);
   const kcalText = (kcal: number) => t('nutrition.kcal', { kcal: formatAmount(Math.round(kcal * factor), language) });
   const ingredientKcal = (id: string) => {
-    // None for a line that couldn't be weighed, nor for one that has next to none (salt)
+    // None for what was swapped: the figures are for the recipe as written; none for a line
+    // that couldn't be weighed, nor for one that has next to none (salt)
     const values = estimate?.byIngredient[id];
     return values && Math.round(values.kcal * factor) > 0 ? kcalText(values.kcal) : null;
   };
@@ -261,8 +311,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         }
       />
   );
-  const ingredients = (
-    <View>
+  const list = (
+    <>
       <Text variant="heading" style={styles.section}>
         {t('detail.ingredients')}
       </Text>
@@ -281,23 +331,59 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         // Close together, as a list: each row already has room above and below its line, so 4px more sets one ingredient
         // on two lines apart from the next
         <View style={styles.ingredientRows}>
-        {recipe.ingredients.map((ingredient, index) => (
+        {recipe.ingredients.map((ingredient, index) => {
+          const line = lineOf(index);
+          return (
           <Fragment key={index}>
           {startsGroup(recipe.ingredients, index) && ingredient.group ? <IngredientGroupTitle title={ingredient.group} first={index === 0} /> : null}
-          <IngredientLine
-            index={index}
-            value={quantities[index].text}
-            label={shownIngredientName(names[index], Boolean(quantities[index].text))}
-            checked={Boolean(ticks[index])}
-            onTick={tick}
-            detail={perIngredient ? ingredientKcal(ingredient.id) : null}
-          />
+            <IngredientLine
+              index={index}
+              value={line.value}
+              label={line.label}
+              hint={line.hint}
+              checked={Boolean(ticks[index])}
+              // Left out, there is nothing to tick: pressing it opens its sheet, where it can come back
+              onOutPress={swaps[index]?.without ? askAbout : undefined}
+              onTick={tick}
+              onAsk={offered ? askAbout : undefined}
+              onBuy={groceries ? buyOne : undefined}
+              detail={perIngredient && !swaps[index] ? ingredientKcal(ingredient.id) : null}
+            />
           </Fragment>
-        ))}
+          );
+        })}
         </View>
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
       )}
+    </>
+  );
+  const sharing = {
+    // A touch device hands the list to the share sheet; a computer copies it
+    icon: hasTouch ? ShareIcon : CopyIcon,
+    label: hasTouch ? t('detail.share') : t('detail.copy'),
+    confirmed: copied,
+    onPress: async () => {
+      const outcome = await shareText({
+        sheet: hasTouch,
+        title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
+        text: ingredientListText(cookedWith, language, factor, unitSystem),
+      });
+      if (outcome === 'copied') {
+        setCopied(true);
+        setToastText({
+          title:
+            cookedWith.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: cookedWith.length }),
+          text: t('detail.copiedHint'),
+        });
+        setToast(true);
+        setCopies((count) => count + 1);
+      }
+    },
+  };
+  const ingredients = (
+    <View>
+      {list}
       {/* Not while cooking beside the steps: what is at the stove is the list itself. One below the other they stay, as
           they are above the cooking-mode switch, and closing them would move it from under the finger */}
       <Presence
@@ -309,44 +395,34 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                   // Back as the steps beside it get smaller again: the page keeps its place (as `edit` and `nutritionBlock` below)
                   roomAtOnce: true,
                   node: (
-        // To any app: a shopping list, a note, a message. For the servings shown
-        <View style={styles.share}>
-          <Button
-            variant="secondary"
-            size="small"
-            fit
-            // A touch device hands the list to the share sheet; a computer copies it
-            icon={hasTouch ? ShareIcon : CopyIcon}
-            confirmed={copied}
-            label={hasTouch ? t('detail.share') : t('detail.copy')}
-            onPress={async () => {
-              const outcome = await shareText({
-                sheet: hasTouch,
-                title: shownServings ? t('detail.shareTitle', { title: recipe.title, count: shownServings }) : recipe.title,
-                text: ingredientListText(recipe.ingredients, language, factor, unitSystem),
-              });
-              if (outcome === 'copied') {
-                setCopied(true);
-                setToastText({
-                  title:
-                    recipe.ingredients.length === 1 ? t('detail.copiedTitleOne') : t('detail.copiedTitle', { count: recipe.ingredients.length }),
-                  text: t('detail.copiedHint'),
-                });
-                setToast(true);
-                setCopies((count) => count + 1);
-              }
-            }}
-          />
+        <View>
+        {canAsk ? (
+          <Text variant="hint" style={styles.ask}>
+            {`${t('swap.ask')} `}
+            <TextLink label={t('swap.askAction')} onPress={() => setPicking(true)} />
+          </Text>
+        ) : null}
+        {/* To any app: a shopping list, a note, a message. For the servings shown; nothing to share once all were left out */}
+        {cookedWith.length ? (
+        <View style={[styles.share, canAsk && styles.shareAfterAsk]}>
           {groceries ? (
-            <Button
-              variant="secondary"
-              size="small"
-              fit
-              icon={BasketIcon}
-              label={t('detail.addToGroceries')}
-              onPress={() => setShopping(true)}
-            />
-          ) : null}
+            <>
+              <Button
+                variant="secondary"
+                size="small"
+                fit
+                icon={BasketIcon}
+                label={t('detail.addToGroceries')}
+                onPress={() => setShopping(true)}
+              />
+              <IconButton framed size="small" {...sharing} />
+            </>
+          ) : (
+            // On its own it says what it does
+            <Button variant="secondary" size="small" fit {...sharing} />
+          )}
+        </View>
+        ) : null}
         </View>
                   ),
                 },
@@ -388,7 +464,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             cooking={cooking}
             wide={wide}
             // Only what a step takes is scaled, and it shows that only while cooking
-            factor={cooking ? factor : 1}
+            factor={cooking || stepChanges[index] ? factor : 1}
+            changes={stepChanges[index]}
+            swaps={swaps}
             pending={translating ? t('translation.translating', { language: fromLanguage }) : undefined}
           />
         ))
@@ -537,6 +615,25 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     </View>
   );
 
+  const addGroceries = (items: GroceryInput[]) => {
+    groceries?.onAdd(items);
+    setToastText({
+      title: items.length === 1 ? t('groceries.addedOne') : t('groceries.added', { count: items.length }),
+      text: items.length === 1 ? t('groceries.addedHintOne') : t('groceries.addedHint'),
+    });
+    setToast(true);
+    setCopies((count) => count + 1);
+  };
+
+  // Straight onto the list, without the sheet that asks which ones
+  const buy = (ingredients: Ingredient[]) =>
+    addGroceries(recipeGroceries({ ...recipe, ingredients }, factor, unitSystem, localeFor(language)).map(({ key, ...item }) => item));
+  useLayoutEffect(() => {
+    // One that was swapped: what is cooked with instead. One left out is what is missing at home
+    latestBuy.current = (index) =>
+      buy(swappedIngredients([recipe.ingredients[index]], swaps[index] && !swaps[index].without ? { 0: swaps[index] } : {}, (line) => parseIngredientLine(line)));
+  });
+
   // The page shows at once, its blocks with it (no entrance on arriving: it was in the way when moving between pages).
   // A block that isn't there gets no frame, which would still take the gap
   const arrive = (_index: number, block: ReactNode) => (block ? <View>{block}</View> : null);
@@ -640,22 +737,56 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       <SheetPresence>
         {shopping && groceries ? (
           <GrocerySheet
-            recipe={recipe}
+            recipe={{ ...recipe, ingredients: cookedWith }}
             factor={factor}
             unitSystem={unitSystem}
             servings={recipe.servings ? shownServings : null}
             onListNow={groceries.items}
             onAdd={(items) => {
               setShopping(false);
-              groceries.onAdd(items);
-              setToastText({
-                title: items.length === 1 ? t('groceries.addedOne') : t('groceries.added', { count: items.length }),
-                text: items.length === 1 ? t('groceries.addedHintOne') : t('groceries.addedHint'),
-              });
-              setToast(true);
-              setCopies((count) => count + 1);
+              addGroceries(items);
             }}
             onClose={() => setShopping(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {picking && canAsk ? (
+          <MissingSheet
+            lines={recipe.ingredients.map((ingredient, index) => {
+              const { value, label, hint } = lineOf(index);
+              return { title: [value, label].filter(Boolean).join(' '), hint, group: startsGroup(recipe.ingredients, index) ? ingredient.group : undefined };
+            })}
+            onPick={(index) => {
+              setPicking(false);
+              setAsked(index);
+            }}
+            onClose={() => setPicking(false)}
+          />
+        ) : null}
+      </SheetPresence>
+      <SheetPresence>
+        {asked !== null && recipe.ingredients[asked] ? (
+          <IngredientSheet
+            // Another ingredient, or the recipe changed meanwhile: another question
+            key={requestKey(substituteRequest(recipe, asked, language))}
+            name={shortIngredientName(names[asked])}
+            request={substituteRequest(recipe, asked, language)}
+            swap={swaps[asked]}
+            factor={factor}
+            unitSystem={unitSystem}
+            made={swapKnob?.made}
+            onSwap={(swap) => setSwap(asked, swap)}
+            onUndo={() => setSwap(asked, null)}
+            onGroceries={
+              groceries
+                ? () => {
+                    buy([recipe.ingredients[asked]]);
+                    setAsked(null);
+                  }
+                : undefined
+            }
+            onClose={() => setAsked(null)}
           />
         ) : null}
       </SheetPresence>
@@ -720,17 +851,63 @@ type IngredientLineProps = {
   value: string;
   label: string;
   checked: boolean;
+  /** What it stands in for, for a substitute. */
+  hint: string | null;
   detail: string | null;
   onTick: (index: number, checked: boolean) => void;
+  /** It is left out of the dish; what pressing it does then. */
+  onOutPress?: (index: number) => void;
+  /** What it is for and what can replace it: by holding it, and with a mouse from its menu. */
+  onAsk?: (index: number) => void;
+  /** Puts it on the grocery list, from its menu. */
+  onBuy?: (index: number) => void;
 };
 
 /**
  * One ingredient to tick off. Memoized on what it shows, like `RecipeStep`: a tick, the servings or cooking mode then
  * render what they change and not the whole recipe, so the motion they start isn't held up.
  */
-const IngredientLine = memo(function IngredientLine({ index, value, label, checked, detail, onTick }: IngredientLineProps) {
+const IngredientLine = memo(function IngredientLine({ index, value, label, hint, checked, detail, onTick, onOutPress, onAsk, onBuy }: IngredientLineProps) {
+  const { t } = useLanguage();
+  const hasTouch = useHasTouch();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <CheckRow size="small" valueWeight="regular" value={value} label={label} checked={checked} onChange={(next) => onTick(index, next)} detail={detail} />
+    <CheckRow
+      size="small"
+      valueWeight="regular"
+      value={value}
+      label={label}
+      hint={hint}
+      checked={checked}
+      onChange={(next) => onTick(index, next)}
+      onOutPress={onOutPress ? () => onOutPress(index) : undefined}
+      onLongPress={onAsk ? () => onAsk(index) : undefined}
+      longPressLabel={t('swap.hold')}
+      detail={detail}
+      // With a mouse nobody holds a row: a menu shows while the row is hovered. Its room stays while there is none
+      // (cooking), so no text moves
+      trailingSize="row"
+      held={menuOpen}
+      trailing={
+        hasTouch ? undefined : onAsk ? (
+          <View {...(menuOpen ? {} : hoverGroup.reveal)}>
+            <MenuOpenContext.Provider value={setMenuOpen}>
+              <Menu
+                size="row"
+                atRowEnd
+                tone="muted"
+                label={t('swap.more', { name: label })}
+                closeLabel={t('common.close')}
+                actions={[
+                  { label: t('swap.hold'), icon: SwapIcon, onPress: () => onAsk(index) },
+                  ...(onBuy ? [{ label: t('detail.addToGroceries'), icon: BasketIcon, onPress: () => onBuy(index) }] : []),
+                ]}
+              />
+            </MenuOpenContext.Provider>
+          </View>
+        ) : null
+      }
+    />
   );
 });
 
@@ -747,12 +924,26 @@ type RecipeStepProps = {
   wide: boolean;
   factor: number;
   pending: string | undefined;
+  /** What the ingredients swapped change in it, and those swaps, by the ingredient's place in the list. */
+  changes: StepChange[] | undefined;
+  swaps: Record<number, Swap>;
 };
 
 /** One step, and while cooking its hairline, the times that start a timer, what it takes and its timer. */
-const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle, ingredients, progressKey, timer, cooking, wide, factor, pending }: RecipeStepProps) {
+const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle, ingredients, progressKey, timer, cooking, wide, factor, pending, changes, swaps }: RecipeStepProps) {
   const { t, language } = useLanguage();
   const unitSystem = useUnitSystem();
+  const shown: Shown = { t, language, factor, system: unitSystem };
+  const parts = changes ? changedStep(step.text, changes.map((change) => (change.advice ? { ...change, advice: swapSentence(change.advice, shown) } : change))) : null;
+  // While cooking, the times in it start a timer
+  const words = (text: string) =>
+    cooking && progressKey && !pending ? (
+      <CookingGuard fallback={text}>
+        <StepTextWithTimes text={text} recipeId={progressKey} recipeTitle={recipeTitle} step={index} timer={timer} />
+      </CookingGuard>
+    ) : (
+      text
+    );
   return (
     <>
       {/* Large steps have a hairline between them, the plain ones only space */}
@@ -762,12 +953,18 @@ const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle
           label={t('detail.step', { number: index + 1 })}
           text={step.text}
           content={
-            // While cooking, the times in it start a timer
-            cooking && progressKey && !pending ? (
-              <CookingGuard fallback={step.text}>
-                <StepTextWithTimes text={step.text} recipeId={progressKey} recipeTitle={recipeTitle} step={index} timer={timer} />
-              </CookingGuard>
-            ) : undefined
+            // What was swapped is crossed out, with what to use written beside it like a correction in a cookbook
+            parts
+              ? parts.map((part, at) =>
+                  part.mark ? (
+                    <Text key={at} mark={part.mark}>
+                      {part.text}
+                    </Text>
+                  ) : (
+                    <Fragment key={at}>{words(part.text)}</Fragment>
+                  ),
+                )
+              : words(step.text)
           }
           cooking={cooking}
           wide={wide}
@@ -781,8 +978,10 @@ const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle
                 label={t('cook.take')}
                 wide={wide}
                 items={step.ingredients.flatMap((link) => {
-                  const ingredient = ingredients.find((item) => item.id === link.ingredientId);
+                  const place = ingredients.findIndex((item) => item.id === link.ingredientId);
+                  const ingredient = ingredients[place];
                   if (!ingredient) return [];
+                  if (swaps[place]) return swapItems(swaps[place], shown, link.amount != null && ingredient.amount ? link.amount / ingredient.amount : 1);
                   const amount =
                     link.amount != null && ingredient.amount !== null
                       ? formatShownPart(ingredient.unit, link.amount, language, factor, unitSystem, ingredient.name)
@@ -852,6 +1051,9 @@ const styles = StyleSheet.create({
   // little more (16), a pause before the list and the steps they introduce, the same in both columns so they stay level
   section: { marginBottom: spacing.s },
   controls: { marginBottom: spacing.l },
+  // Looks as far from the last ingredient's mark as from the buttons
+  ask: { marginTop: spacing.s },
+  shareAfterAsk: { marginTop: spacing.l },
   // A hairline and what is in it, as far from the buttons above as the notes' hairline is from them (24 each side)
   nutritionBlock: { gap: spacing.l },
   nutritionFrom: { marginTop: spacing.xs },

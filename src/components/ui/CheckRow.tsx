@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Easing, Platform, Pressable, StyleSheet, Text as NativeText, View, type AccessibilityActionEvent } from 'react-native';
 
 import { colors, fonts, motion, radius, spacing, textStyles } from '@/theme';
 
@@ -54,8 +54,17 @@ type Props = {
    * of the check. Ticking it then ticks all.
    */
   mixed?: boolean;
+  /** Keeps the hover fill, while the menu its trailing control opened is on screen, so it is clear which row it is for. */
+  held?: boolean;
   /** Holding the row (touch): something besides ticking, e.g. editing a grocery. Ticking stays the row's press. */
   onLongPress?: () => void;
+  /**
+   * Nothing to tick: what it stands for is left out (an ingredient the dish does without). The mark is a greyed box, the
+   * label crossed out, and pressing the row does this instead, e.g. opens where it can come back.
+   */
+  onOutPress?: () => void;
+  /** What holding it does, for a screen reader, which offers it as an action of the row. */
+  longPressLabel?: string;
   /**
    * Pressing it leaves the focus where it is: a list one writes in while ticking (the grocery list's line keeps the
    * keyboard up). On iOS and Android the page's `keyboardShouldPersistTaps` does this already.
@@ -103,11 +112,15 @@ export function CheckRow({
   trailing,
   trailingSize = 'small',
   mixed = false,
+  held = false,
   onLongPress,
+  longPressLabel,
+  onOutPress,
   keepFocus = false,
 }: Props) {
   const { height, hitSlop } = controlMetrics(size);
   const small = size === 'small';
+  const out = onOutPress !== undefined;
   const fills = useFills();
   // The mark is filled while ticked or partly ticked; the check is drawn only for ticked
   const { fill, draw } = useCheckProgress(checked, checked || mixed);
@@ -118,14 +131,14 @@ export function CheckRow({
   // Done: crossed out and muted, so the rows still to do stand out. Chosen (done false): the text stays as it is
   // It fades with the mark's fill, so the colour moves with the tick instead of switching
   const stepsBack = done && !mixed;
-  const color = !native && stepsBack ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
+  const color = out ? colors.muted : !native && stepsBack ? fill.interpolate({ inputRange: [0, 1], outputRange: [colors.text, colors.muted] }) : colors.text;
   const textStyle = [
     textStyles.body,
     styles.text,
     small && styles.smallText,
     { color },
     native && stepsBack ? { opacity: fill.interpolate({ inputRange: [0, 1], outputRange: [1, doneOpacity] }) } : null,
-    done && checked && styles.crossed,
+    ((done && checked) || out) && styles.crossed,
   ];
   // As much room above the first line as the row has around a single one, so a wrapped label or a hint keeps the mark
   // as far from the top as in a row of one line
@@ -138,7 +151,7 @@ export function CheckRow({
       {/* Centred on the first line. A mark taller than the line (the small row's 23px line) reaches as far into the room
           below as above, so the block is as tall as the line and the row exactly its height (36, like a `ListLine`) */}
       <View style={{ marginTop: (lineHeight - mark) / 2, marginBottom: Math.min(0, (lineHeight - mark) / 2) }}>
-        <MarkBox fill={fill} draw={draw} dash={mixed && !checked} />
+        {out ? <View style={[styles.mark, styles.out]} /> : <MarkBox fill={fill} draw={draw} dash={mixed && !checked} />}
       </View>
       <View style={styles.content}>
         <AnimatedText style={textStyle}>
@@ -158,12 +171,17 @@ export function CheckRow({
     ...quietTouchPress,
     // On the web a press doesn't take the focus from a field being written in (the keyboard stays up)
     ...(keepFocus && Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {}),
-    accessibilityRole: 'checkbox' as const,
-    accessibilityState: { checked: mixed && !checked ? ('mixed' as const) : checked },
-    'aria-checked': mixed && !checked ? ('mixed' as const) : checked,
+    ...(out
+      ? { ...(Platform.OS === 'web' ? ({ dataSet: { rowPress: 'true' } } as object) : {}), accessibilityRole: 'button' as const, accessibilityLabel: [[value, label].filter(Boolean).join(' '), hint].filter(Boolean).join(', ') }
+      : {
+          accessibilityRole: 'checkbox' as const,
+          accessibilityState: { checked: mixed && !checked ? ('mixed' as const) : checked },
+          'aria-checked': mixed && !checked ? ('mixed' as const) : checked,
+        }),
     onPress: () => {
       haptics.select();
-      onChange(!checked);
+      if (out) onOutPress();
+      else onChange(!checked);
     },
     onLongPress: onLongPress
       ? () => {
@@ -171,6 +189,9 @@ export function CheckRow({
           onLongPress();
         }
       : undefined,
+    ...(onLongPress && longPressLabel
+      ? { accessibilityActions: [{ name: 'longpress', label: longPressLabel }], onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'longpress' ? onLongPress() : undefined) }
+      : {}),
     hitSlop,
   };
 
@@ -192,7 +213,9 @@ export function CheckRow({
             // A row of buttons reaches as far past the content's edge as a plain row does, so both end together
             marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
           // As much room after the last button as above and below it, in a row of either size (4 in a 36px row, 10 in 48)
-          trailingSize === 'row' && { paddingEnd: (trail.height - rowButton) / 2 },
+          // Beside the first line, like the mark, when the text takes several
+          trailingSize === 'row' && { paddingEnd: (trail.height - rowButton) / 2, alignItems: 'flex-start' },
+          held && fillStyle('hovered', fills),
         ]}
       >
         <Pressable
@@ -356,6 +379,8 @@ const styles = StyleSheet.create({
   frameOn: { borderWidth: markBorder, borderColor: colors.green },
   solid: { backgroundColor: colors.green },
   check: { width: checkSize, height: checkSize, alignItems: 'center', justifyContent: 'center' },
+  // Can't be ticked
+  out: { borderWidth: markBorder, borderColor: colors.border, backgroundColor: colors.track },
   // The dash of a partly ticked mark: as wide and as thick as the check's line
   dash: { width: 12, height: 2.4, borderRadius: 1.2, backgroundColor: colors.onAccent },
   line: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: checkRowGap },

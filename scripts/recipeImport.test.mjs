@@ -1616,6 +1616,97 @@ test('cooking progress', () => {
   assert.equal(liveProgress(undefined, 'v1', 1, false), null);
   assert.ok(hasProgress({ ticks: {}, servings: null, cooking: true }));
   assert.ok(!hasProgress({ ticks: { 2: false }, servings: null, cooking: false }));
+  assert.ok(hasProgress({ ticks: {}, swaps: { 1: { name: 'milk', without: true, lines: [], changes: [] } }, servings: null, cooking: false }));
+});
+
+test('substitutes: the request and the model’s answer', async () => {
+  const { substitutesBody, substitutesFrom } = await import('../src/lib/recipeImport/substitutes.ts');
+  const asked = {
+    language: 'en', country: 'GB', title: 'Curry', servings: 2, index: 1,
+    ingredients: ['2 cans butter beans', '400 ml coconut milk'],
+    steps: ['Boil the oil.', 'Add the beans and coconut milk.'],
+  };
+  assert.deepEqual(substitutesBody(asked), asked);
+  assert.ok(substitutesBody({ ...asked, country: null, servings: null }));
+  for (const wrong of [{ country: 'gb' }, { country: undefined }, { index: 2 }, { index: 0.5 }, { language: 'fr' }, { ingredients: 'milk' }, { steps: [1] }, { servings: 0 }]) {
+    assert.equal(substitutesBody({ ...asked, ...wrong }), null, JSON.stringify(wrong));
+  }
+  assert.equal(substitutesBody(null), null);
+
+  const from = (data) => substitutesFrom(typeof data === 'string' ? data : JSON.stringify(data), asked);
+  const cream = { lines: ['250 ml double cream', '150 ml water'], water: null, note: '**Creamy**.', changes: [{ step: 2, words: 'coconut milk,', use: '{250 ml} cream', advice: null }] };
+  const answer = from({
+    does: 'It is **creamy**. Without it, thin.',
+    place: 'the UK',
+    substitutes: [
+      cream,
+      // The same thing again, one without a line, and one whose words and step aren't in the recipe
+      { ...cream, lines: ['400 ml double cream'] },
+      { lines: [], note: 'Nothing.' },
+      { lines: ['400 ml oat milk'], note: 'Mild.', changes: [{ step: 9, advice: 'Stir.' }, { step: 1, words: 'milk', use: 'oat milk' }] },
+      ...['a', 'b', 'c', 'd'].map((name) => ({ lines: [`1 cup ${name}`], note: 'Fine.', changes: [] })),
+    ],
+    without: { needed: false, note: 'Use {350 ml} water.', changes: [{ step: 2, words: 'coconut milk', use: null, advice: null }] },
+  });
+  assert.equal(answer.substitutes.length, 5);
+  // Water is no ingredient, amounts and stars stay out of the step
+  assert.deepEqual(answer.substitutes[0], { lines: ['250 ml double cream'], water: '150 ml water', note: 'Creamy.', changes: [{ step: 1, words: 'coconut milk', use: 'cream' }] });
+  // What the model left out is written in: the words the others cross out, and the way around in its step
+  assert.deepEqual(answer.substitutes[1].changes, [{ step: 1, words: 'coconut milk', use: 'oat milk' }]);
+  assert.deepEqual(answer.without, { needed: false, note: 'Use {350 ml} water.', changes: [{ step: 1, words: 'coconut milk', advice: 'Use {350 ml} water.' }] });
+  assert.deepEqual(from({ does: 'x', substitutes: [], without: { needed: true, note: 'No.', changes: [{ step: 1, advice: 'y' }] } }), { does: 'x', substitutes: [], without: { needed: true, note: 'No.', changes: [] } });
+  // Someone without eggs has no yolks
+  const eggs = substitutesFrom(JSON.stringify({ does: 'x', substitutes: [{ lines: ['2 Eigelb', '2 Eiweiß'], note: 'y' }, { lines: ['2 EL Speisestärke'], note: 'y' }], without: { note: 'z' } }), { ...asked, ingredients: ['2 Eier'], index: 0 });
+  const yolks = substitutesFrom(JSON.stringify({ does: 'x', substitutes: [{ lines: ['1 egg'], note: 'y' }], without: { note: 'z' } }), { ...asked, ingredients: ['2 egg yolks'], index: 0 });
+  assert.equal(yolks.substitutes.length, 1);
+  assert.deepEqual(eggs.substitutes.map((each) => each.lines), [['2 EL Speisestärke']]);
+  for (const wrong of ['no JSON', 'null', '[]', { does: 'x' }, { substitutes: [], without: { note: 'x' } }]) assert.equal(from(wrong), null);
+});
+
+test('substitutes: what they change on the page', async () => {
+  const { changedStep, chosenIn, requestKey, strongParts, swapOut, swapWith, swappedIngredients, wordsAt, writeAmounts } = await import('../src/lib/substitutes.ts');
+  const { substituteTexts, swapItems, swapRow, swapSentence } = await import('../src/lib/swapText.ts');
+  const { parseIngredientLine } = await import('../src/lib/ingredient.ts');
+  assert.equal(wordsAt('Boil the Oil.', 'oil'), 9);
+  assert.equal(wordsAt('Boil it.', 'oil'), -1);
+  assert.equal(wordsAt('Die Öle.', 'öle'), 4);
+  const text = (parts) => parts?.map(({ text: words, mark }) => (mark === 'crossed' ? `~${words}~` : mark ? `*${words}*` : words)).join('');
+  assert.equal(text(changedStep('Add Coconut milk and stir.', [{ step: 0, words: 'coconut milk', use: 'stock', advice: 'Then the cream.' }])), 'Add ~Coconut milk~ *stock* and stir. *Then the cream.*');
+  assert.equal(text(changedStep('Add milk.', [{ step: 0, words: 'milk' }])), 'Add ~milk~.');
+  // Two swaps in one step; words that aren't there change nothing
+  assert.equal(text(changedStep('Milk and eggs.', [{ step: 0, words: 'milk', use: 'eggs' }, { step: 0, words: 'eggs', use: 'tofu' }])), '~Milk~ *eggs* and ~eggs~ *tofu*.');
+  assert.equal(changedStep('Stir.', [{ step: 0, words: 'milk', use: 'tofu' }]), null);
+  assert.equal(changedStep('Stir.', []), null);
+  assert.equal(text(changedStep('Half the milk, then the rest of the milk.', [{ step: 0, words: 'milk', use: 'stock' }])), 'Half the ~milk~ *stock*, then the rest of the ~milk~ *stock*.');
+  assert.deepEqual(strongParts('**A** b'), [{ text: 'A', strong: true }, { text: ' b', strong: false }]);
+  assert.equal(writeAmounts('Use {1 l} and {2 l}.', (amount) => `<${amount}>`), 'Use <1 l> and <2 l>.');
+
+  const t = (key, values = {}) => ({ 'swap.and': `${values.first} and ${values.last}`, 'swap.inWater': `${values.amount}, in ${values.water}`})[key];
+  const shown = { t, language: 'en', factor: 2, system: 'metric' };
+  const cream = { lines: ['250 ml double cream', '150 ml stock'], note: 'Creamy.', changes: [] };
+  const cashew = { lines: ['3 tbsp cashew butter'], water: '350 ml water', note: 'Nutty.', changes: [] };
+  assert.deepEqual(substituteTexts(cream, { ...shown, factor: 1 }), { title: 'Double cream and stock', amounts: '250 ml double cream, 150 ml stock.' });
+  assert.deepEqual(substituteTexts(cashew, { ...shown, factor: 1 }), { title: 'Cashew butter', amounts: '3 tbsp, in 350 ml water.' });
+  assert.deepEqual(substituteTexts({ lines: ['300 g potatoes, in small cubes'] }, { ...shown, factor: 1 }), { title: 'Potatoes', amounts: '300 g, in small cubes.' });
+  assert.equal(substituteTexts({ lines: ['200 g smoked (or plain) tofu'] }, { ...shown, factor: 1 }).amounts, '200 g, smoked (or plain) tofu.');
+  // For the servings shown, and a step's share of it
+  assert.deepEqual(swapRow(swapWith('coconut milk', cream), shown), { value: '500 ml', label: 'double cream and 300 ml stock' });
+  // Left out, its row says how to do without it
+  assert.equal(swapOut('coconut milk', { needed: false, note: 'Use water.', changes: [] }).note, 'Use water.');
+  assert.equal(swapItems(cream, { ...shown, factor: 1 }, 0.5)[0].amount, '125 ml');
+  assert.equal(swapSentence('Use {350 ml} water.', shown), 'Use 700 ml water.');
+
+  const answer = { does: '', substitutes: [cream, cashew], without: { needed: false, note: '', changes: [] } };
+  assert.equal(chosenIn(answer, swapWith('milk', cashew)), 1);
+  assert.equal(chosenIn(answer, swapOut('milk', answer.without)), 'none');
+  assert.equal(chosenIn(answer, undefined), null);
+  // Sharing and the grocery list: what is cooked with, without the water
+  const ingredients = [{ id: 'a', name: 'coconut milk', amount: 400, unit: 'ml' }, { id: 'b', name: 'salt', amount: null, unit: null }];
+  const names = (swaps) => swappedIngredients(ingredients, swaps, parseIngredientLine).map(({ name }) => name);
+  assert.deepEqual(names({}), ['coconut milk', 'salt']);
+  assert.deepEqual(names({ 0: swapWith('coconut milk', cashew) }), ['cashew butter', 'salt']);
+  assert.deepEqual(names({ 0: swapWith('coconut milk', cream), 1: swapOut('salt', answer.without) }), ['double cream', 'stock']);
+  assert.notEqual(requestKey({ country: 'AT' }), requestKey({ country: 'GB' }));
 });
 
 test('a plain name comes before longer ones that start with it', async () => {

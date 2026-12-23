@@ -39,6 +39,11 @@ type Props = {
    * reaching over the top of the screen. The part that gives way (a list) needs `flexShrink: 1`.
    */
   shrinks?: boolean;
+  /**
+   * For a sheet whose content changes while it is open (an answer arriving, a line opening): as a card it hangs from a
+   * fixed place near the top of the window and only its lower edge moves. A centered card would shift as a whole.
+   */
+  steady?: boolean;
   /** Starts with something other than a heading (a list), which has no room of its own above it. */
   untitled?: boolean;
 };
@@ -57,6 +62,9 @@ const slack = 6;
 /** How far under the top of the window a tall sheet starts on a phone, and how high a tall card is. */
 const tallGap = 52;
 const tallCard = 0.88;
+/** Where a steady card hangs from, and how high it gets: as much room under it as above. */
+const steadyTop = 0.1;
+const steadyCard = 1 - 2 * steadyTop;
 /** In case the system never says the sheet's window is up, it comes in anyway. */
 const windowPatience = 600;
 
@@ -163,9 +171,10 @@ export function useSwipeDown(onClose: () => void) {
  * built, and on iOS and Android a field in it takes the focus once it is in (`useArrival`): the keyboard coming up
  * lays the sheet out again on every frame, in the middle of its move.
  */
-export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false, untitled = false }: Props) {
+export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false, steady = false, untitled = false }: Props) {
   const { width, height } = useWindowDimensions();
   const sheet = width < 600;
+  const hangs = steady && !sheet;
   const reduce = useReduceMotion();
   const left = useContext(Leaving);
   const leaving = left !== null;
@@ -285,7 +294,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
         <KeyboardAvoidingView
           behavior="padding"
           pointerEvents={leaving ? 'none' : 'auto'}
-          style={[styles.container, sheet ? styles.bottom : styles.center]}
+          style={[styles.container, sheet ? styles.bottom : styles.center, hangs && styles.hangs]}
         >
           <Animated.View {...webMove('backdrop', dark ? 'up' : leaving ? 'leaving' : 'below', dimAtOnce)} style={[styles.backdrop, web ? null : { opacity: dim }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
@@ -295,6 +304,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
               tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),
+              hangs && { marginTop: height * steadyTop },
               shrinks && [styles.shrinks, sheet && { marginTop: insets.top + spacing.s }],
               web
                 ? sheet && { transform: [{ translateY: swipe.drag }] }
@@ -309,7 +319,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
             ]}
           >
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
-            <View style={[styles.panel, sheet ? styles.sheet : styles.card, untitled && !sheet && styles.untitledCard, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard, shrinks && styles.shrinks]}>
+            <View style={[styles.panel, sheet ? styles.sheet : styles.card, untitled && !sheet && styles.untitledCard, tall ? styles.tall : { maxHeight: height * (hangs ? steadyCard : 0.85) }, tall && !sheet && styles.tallCard, shrinks && styles.shrinks]}>
               <ArrivalContext.Provider value={arrival}>{children}</ArrivalContext.Provider>
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
@@ -349,6 +359,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   bottom: { justifyContent: 'flex-end' },
   center: { justifyContent: 'center', alignItems: 'center' },
+  hangs: { justifyContent: 'flex-start' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheetWrap: { width: '100%' },
   // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop

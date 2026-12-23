@@ -7,7 +7,7 @@ import { ConfirmIcon } from './ConfirmIcon';
 import { withTap } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
-import { controlMetrics, type ControlSize } from './size';
+import { controlMetrics, outlineWidth, type ControlSize } from './size';
 import { fillStyle, useFills } from './surface';
 import { Text } from './Text';
 
@@ -132,7 +132,6 @@ function useShownAfter(on: boolean, delay: number) {
   return on && shown;
 }
 
-const outlineWidth = 1.5;
 const sidePadding = 20;
 
 /** Height and side padding of a small button. The frame of a secondary button takes its width out of the padding. */
