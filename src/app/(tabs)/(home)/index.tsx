@@ -262,7 +262,7 @@ export default function RecipeListScreen() {
         ) : null}
         {recipes?.length && filtering ? (
           <View style={compact ? styles.sentence : styles.sentenceWide}>
-            <FilterSentence filters={filters} ingredientNames={chosenNames} />
+            <FilterSentence filters={filters} ingredientNames={chosenNames} onClear={() => setChosen(noFilters)} />
             {/* Parts it from the recipes the way they are parted from each other */}
             {rows.length ? <Divider tight /> : null}
           </View>

@@ -166,7 +166,7 @@ const de = {
     tag: 'mit dem Tag %{what}',
     tags: 'mit den Tags %{what}',
     and: ' und ',
-    moreChosen: 'noch %{count}',
+    moreChosen: 'noch\u00a0%{count}',
   },
   collections: {
     all: 'Alle Rezepte',
@@ -1427,7 +1427,7 @@ const en: Translations = {
     tag: 'tagged %{what}',
     tags: 'tagged %{what}',
     and: ' and ',
-    moreChosen: '%{count} more',
+    moreChosen: '%{count}\u00a0more',
   },
   collections: {
     all: 'All recipes',

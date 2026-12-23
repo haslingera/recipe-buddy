@@ -58,10 +58,9 @@ test('recipes are filtered by stars, an ingredient and a tag, the sentence says 
   await close(page, 'No recipes like that');
   await expect(page.getByText('Fewer filters find more.')).toBeVisible();
 
-  // Cleared in the sheet, the only place that does it
-  await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
+  // Cleared in the sheet
   await button(page, changeButton).click();
-  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await filters(page).getByRole('button', { name: 'Clear filters' }).click();
   // Nothing counts before the button is pressed
   await expect(page.getByText('Fewer filters find more.')).toBeAttached();
   await close(page, 'Show 2 recipes');
@@ -99,5 +98,45 @@ test('an ingredient no recipe has says so, and Escape closes the filters', async
     await page.keyboard.press('Enter');
     await expect(button(page, changeButton)).toBeFocused();
   }
+  expect(errors).toEqual([]);
+});
+
+test('the cross after the sentence clears the filters at once', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page, curry);
+  await writeRecipe(page, pasta);
+  await page.goto('/');
+  await button(page, openButton).click();
+  await page.getByRole('button', { name: 'quick', exact: true }).click();
+  await close(page, 'Show 1 recipe');
+  await expect(page.getByText(curry.title, { exact: true })).toHaveCount(0);
+  await button(page, 'Clear filters').click();
+  await expect(row(page, curry.title)).toBeVisible();
+  await expect(page.getByText(/^I’m looking for/)).toHaveCount(0);
+  await expect(button(page, openButton)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a sheet is dragged down with the mouse without selecting its text', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'only a sheet from the bottom is dragged');
+  const errors = collectErrors(page);
+  await writeRecipe(page, curry);
+  await page.goto('/');
+  await button(page, openButton).click();
+  const heading = filters(page).getByText('What do you feel like?');
+  await expect(heading).toBeVisible();
+  // Once it has come up, its top is right over the heading
+  await page.waitForTimeout(600);
+  const box = (await heading.boundingBox())!;
+  // Held by the heading, and at once faster than the sheet follows: past what it was held by
+  await page.mouse.move(120, box.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(125, box.y + 90);
+  await page.mouse.move(150, box.y + 172, { steps: 5 });
+  expect(await page.evaluate(() => String(getSelection()))).toBe('');
+  // The sheet has come along with the mouse
+  expect((await heading.boundingBox())!.y - box.y).toBeGreaterThan(140);
+  await page.mouse.up();
+  await expect(heading).toHaveCount(0);
   expect(errors).toEqual([]);
 });

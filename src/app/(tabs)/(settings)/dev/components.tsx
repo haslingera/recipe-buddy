@@ -1235,7 +1235,7 @@ function RecipeFiltersCatalog({ rows, chosen = noFilters }: { rows?: boolean; ch
   return rows ? (
     <RecipeFilterRows filters={filters} onChange={setFilters} tags={sampleTags} ingredients={ingredients} />
   ) : (
-    <FilterSentence filters={filters} ingredientNames={[]} />
+    <FilterSentence filters={filters} ingredientNames={[]} onClear={noop} />
   );
 }
 

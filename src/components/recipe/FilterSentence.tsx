@@ -1,23 +1,26 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { IconButton, Text } from '@/components/ui';
+import { XIcon } from '@/components/ui/icons';
 import { controlMetrics } from '@/components/ui/size';
 import { useLanguage } from '@/i18n';
 import { filterSentence, slot, type RecipeFilters } from '@/lib/recipeFilters';
-import { textStyles } from '@/theme';
+import { spacing, textStyles } from '@/theme';
 
 type Props = {
   filters: RecipeFilters;
   /** The chosen ingredients as they read, in the order of `filters.ingredients`. */
   ingredientNames: string[];
+  /** The cross after it: clears them all. */
+  onClear: () => void;
 };
 
 /**
  * What the recipes are filtered by, over them, in the person's own voice ("I’m looking for something with garlic, ready in
- * an hour or less"), the chosen words bold. Only text: the filter button in the search opens the filters
- * (`RecipeFiltersSheet`). Shown only while something is chosen.
+ * an hour or less"), the chosen words bold, and right after it a cross that clears them all. The words are only
+ * text: the filter button in the search opens the filters (`RecipeFiltersSheet`). Shown only while something is chosen.
  */
-export function FilterSentence({ filters, ingredientNames }: Props) {
+export function FilterSentence({ filters, ingredientNames, onClear }: Props) {
   const { t } = useLanguage();
   const parts = filterSentence(filters, ingredientNames, {
     lookingFor: t('filters.lookingFor'),
@@ -34,21 +37,27 @@ export function FilterSentence({ filters, ingredientNames }: Props) {
     more: (count) => t('filters.moreChosen', { count }),
   });
   return (
-    <Text style={styles.sentence}>
-      {parts.map((part, index) =>
-        part.chosen ? (
-          <Text key={index} variant="bodyStrong">
-            {part.text}
-          </Text>
-        ) : (
-          part.text
-        ),
-      )}
-    </Text>
+    <View style={styles.line}>
+      <Text style={styles.sentence}>
+        {parts.map((part, index) =>
+          part.chosen ? (
+            <Text key={index} variant="bodyStrong">
+              {part.text}
+            </Text>
+          ) : (
+            part.text
+          ),
+        )}
+      </Text>
+      <IconButton size="small" tone="muted" icon={XIcon} label={t('filters.clear')} onPress={onClear} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // One line is as tall as a small control
-  sentence: { paddingVertical: (controlMetrics('small').height - textStyles.body.lineHeight) / 2 },
+  // The cross stands right after a short sentence, and beside the first line of a long one
+  // (over the rows' menus on a phone, which end as far out)
+  line: { flexDirection: 'row', alignItems: 'flex-start', marginEnd: -spacing.xs },
+  // One line is as tall as the cross
+  sentence: { flexShrink: 1, paddingVertical: (controlMetrics('small').height - textStyles.body.lineHeight) / 2 },
 });
