@@ -2,7 +2,11 @@
 
 <!-- Moved verbatim out of CLAUDE.md, which points here. Keep it up to date in the same pull request as a change to this part of the app. -->
 
-Cover photos: `src/lib/photoPicker.ts` (iOS and Android: `expo-image-picker`, whose editor crops to 4:3) and `photoPicker.web.ts` (file picker, or the camera on a phone; centered crop to 4:3 and at most 1600px wide, as JPEG). `CoverPhotoField` (recipe form) builds on the kit's `PhotoField`, `Photo` and `Sheet`; a picked photo is only stored when the recipe is saved. In the form the photo is only cropped to fit, so it does not have to be 4:3: on a phone the field is a low full-width banner (`photoBannerHeight` in `src/theme.ts`), from 900px window width it sits left of the basics, 280px wide and as tall as they are (`fill`).
+Cover photos: `src/lib/photoPicker.ts` (iOS and Android: `expo-image-picker`, whose editor crops to 4:3, then `scaleCover` in `shrinkPhoto.ts` scales it to at most 1600px wide, as JPEG) and `photoPicker.web.ts` (file picker, or the camera on a phone; centered crop to 4:3 and at most 1600px wide, as JPEG). `CoverPhotoField` (recipe form) builds on the kit's `PhotoField`, `Photo` and `Sheet`; a picked photo is only stored when the recipe is saved. In the form the photo is only cropped to fit, so it does not have to be 4:3: on a phone the field is a low full-width banner (`photoBannerHeight` in `src/theme.ts`), from 900px window width it sits left of the basics, 280px wide and as tall as they are (`fill`).
+
+## Size
+
+Every cover is stored as a JPEG at most 1600px wide (`coverWidth` in `src/lib/coverRect.ts`) at 85%, however it came: picked, taken, dropped, pasted or imported. The server's buckets take 2 MB per photo. A photo stored before the phone app scaled its photos can be bigger: `photoToUpload` (`src/lib/uploadPhoto.ts`) scales it down on its way to the account or into a sent link (`shrinkPhoto`). The one on the device stays as it is, as a photo never changes under its name.
 
 ## Pasting a picture
 

@@ -11,6 +11,7 @@ import { canEdit, fetchCollections, homeCollection, forgetCollections, knownColl
 import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
 import { supabase } from './supabase';
+import { photoToUpload } from './uploadPhoto';
 
 // Sync between this device and the account (Supabase, see supabase/migrations). The device stays the source: every
 // change is stored here first, and sync uploads what changed and downloads what changed elsewhere. A recipe is the
@@ -135,7 +136,7 @@ function fail(error: { message?: string; code?: string; name?: string } | unknow
 // Photos are stored by their name alone (a new uuid each), so a recipe keeps its photo when it moves between collections
 async function uploadPhoto(store: SyncStore, imagePath: string) {
   const storage = supabase().storage.from(bucket);
-  const bytes = await store.photoBytes(imagePath);
+  const bytes = await photoToUpload(store, imagePath);
   if (!bytes) return;
   // A photo never changes under its name (a new one gets a new name), so one that is there already is done
   const { error } = await storage.upload(imagePath, bytes, { contentType: 'image/jpeg', upsert: false });
@@ -147,11 +148,26 @@ async function uploadPhoto(store: SyncStore, imagePath: string) {
 /** Every upload adds the collections it changed to `touched`, so the other devices in them can be told. */
 type Touched = Set<string>;
 
-async function upload(store: SyncStore, touched: Touched) {
+/**
+ * Uploads the changed recipes, each after its photo. A recipe whose photo can't go up (not for want of a connection)
+ * waits on this device for the next sync and doesn't hold up the others: without its photo it would come to the other
+ * devices bare. Returns how many wait so.
+ */
+async function upload(store: SyncStore, touched: Touched): Promise<number> {
+  let held = 0;
   for (const recipe of await store.changed()) {
     // Every changed recipe has its collection by now (`adopt`)
     if (!recipe.collectionId) continue;
-    if (recipe.imagePath && !recipe.deletedAt) await uploadPhoto(store, recipe.imagePath);
+    if (recipe.imagePath && !recipe.deletedAt) {
+      try {
+        await uploadPhoto(store, recipe.imagePath);
+      } catch (error) {
+        if (error instanceof SyncError && error.problem === 'offline') throw error;
+        console.warn('A photo could not be uploaded, its recipe waits', error);
+        held += 1;
+        continue;
+      }
+    }
     const { data, error } = await supabase().rpc('save_recipe', {
       p_id: recipe.id,
       p_collection_id: recipe.collectionId,
@@ -170,6 +186,7 @@ async function upload(store: SyncStore, touched: Touched) {
     }
     if (result?.unused_photo) await supabase().storage.from(bucket).remove([result.unused_photo]);
   }
+  return held;
 }
 
 // Cookbooks go up before the recipes in them, and come down the same way as recipes, with a cursor of their own
@@ -435,6 +452,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       return running.current;
     }
     const run = async () => {
+      // Recipes held back by their photo in the last round
+      let held = 0;
       setStatus({ syncing: true });
       do {
         again.current = false;
@@ -465,7 +484,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           const touched: Touched = new Set();
           try {
             await uploadCookbooks(store, touched);
-            await upload(store, touched);
+            held = await upload(store, touched);
             await uploadGroceries(store, touched);
           } finally {
             // Whatever went up, the others in its collections fetch it now rather than at their next look
@@ -476,10 +495,16 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           await downloadGroceries(store, userId);
           await store.dropOutside(known);
           live.listen(known);
-          const now = new Date().toISOString();
-          write(lastSyncedKey(userId), now);
-          setStatus({ lastSynced: now, problem: null });
+          if (held) {
+            // Everything else went through, but not all of it is on the account yet
+            setStatus({ problem: 'failed' });
+          } else {
+            const now = new Date().toISOString();
+            write(lastSyncedKey(userId), now);
+            setStatus({ lastSynced: now, problem: null });
+          }
         } catch (error) {
+          held = 0;
           setStatus({ problem: error instanceof SyncError ? error.problem : 'failed' });
           if (!(error instanceof SyncError)) console.warn('Sync failed', error);
         } finally {
@@ -489,8 +514,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         await countWaiting();
       } while (again.current);
       setStatus({ syncing: false });
-      // A change made while this ran (its notice was taken for the download's) goes up next
-      if (status.waiting > 0 && !status.problem) setTimeout(() => followUp.current(), changeDelayMs);
+      // A change made while this ran (its notice was taken for the download's) goes up next. Recipes held back by their
+      // photo don't count: they wait for the next sync, or this would go round and round
+      if (status.waiting > held && (held || !status.problem)) setTimeout(() => followUp.current(), changeDelayMs);
     };
     running.current = run().finally(() => {
       running.current = null;
