@@ -8,6 +8,7 @@ import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { useOpenCookbook } from '@/components/navigation/openCookbook';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
+import { useTabsHeldAway } from '@/components/ui/floating';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
 import { lastRead, useRecipeRepository } from '@/db';
@@ -56,6 +57,7 @@ export default function RecipeDetailScreen() {
   useEffect(() => repository.subscribe(load, 'recipes'), [repository, load]);
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts); all real elsewhere
   const knobs = useKnobs('recipe');
+  useTabsHeldAway(knobs.tabs === 'away');
   const { openSheet } = actions;
   useEffect(() => {
     if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as 'send' | 'delete' | 'cookbooks', recipe);
