@@ -1,11 +1,13 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { AppState, Platform } from 'react-native';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { controlHeight, floating, pagePadding } from '@/theme';
+import { followScroll, type TabsScroll } from '@/lib/tabsAway';
+import { controlHeight, floating, motion, pagePadding } from '@/theme';
 
+import { Animated } from './animated';
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
 import type { Icon } from './icons';
@@ -33,11 +35,14 @@ export function useFloatingLayout() {
     /**
      * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the page's
      * fade above it (`floating.fade`), and on a phone of the add button above it (`action`), whose row is the bar's width.
+     * Alone, the tabs have the page's color whole above them as far as below (`TabBar`), so that is added then;
+     * not under a docked line (`docked`), which brings its own fade: its page adds the line's room itself.
      */
-    room: (kind: FloatingKind = 'bar') =>
+    room: (kind: FloatingKind | 'docked' = 'bar') =>
       bottom +
       barHeight +
       floating.fade +
+      ((compact && kind === 'action') || kind === 'docked' || chips ? 0 : floating.bottom) +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
@@ -63,100 +68,141 @@ export function useFloatingChipsShown(): boolean {
   return useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
 }
 
-// Whether the page is scrolled down, which condenses the bar and the add button (see `trackFloatingScroll`)
-let condensed = false;
-const condensedListeners = new Set<() => void>();
+// On a phone the tabs step away while a page scrolls down (`TabBar hideOnScroll`, spec mock
+// docs/mocks/tabs-hide-on-scroll.html). One value for all that moves (the tabs, what floats over them, a page's docked
+// line, the fades), set from the scroll itself, so nothing renders while one scrolls and it all moves as one piece
+let tabsScroll: TabsScroll = { away: false, turn: null };
+// Whether the bar may step away now, and whether it jumps instead of gliding
+let hiding = false;
+let hidingStill = false;
+// Kept away by a knob, for the screen atlas
+let heldAway = false;
+/** Starts and lands gently: at 250ms with a sudden start it looked rushed (the owner). */
+export const tabsAwayCurve = [0.4, 0, 0.2, 1] as const;
+const tabsAway = new Animated.Value(0);
+let tabsAwayTarget = 0;
 
-function setCondensed(next: boolean) {
-  if (condensed === next) return;
-  condensed = next;
-  // The add button keeps the shape it had while its page was in front, for its way out
-  if (present() && barVisible) addState = { ...addState, condensed: next };
-  condensedListeners.forEach((listener) => listener());
-  actionListeners.forEach((listener) => listener());
+// On the web `WebStyles` moves them, by these two marks on the document (`TabsAwayView`)
+function markTabs(away: boolean) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  // Still first, so a jump is never begun as a glide
+  root.toggleAttribute('data-tabs-still', hidingStill);
+  root.toggleAttribute('data-tabs-away', away);
 }
 
-// Whether scrolling condenses the bar and the add button at all (`TabBar condenseOnScroll`): off for now, as the bar
-// changing height while one scrolls was distracting
-let condensing = false;
-
-/** Turns condensing on scroll on or off (`TabBar condenseOnScroll`). Off, the bar and the add button stay expanded. */
-export function setFloatingCondensing(on: boolean) {
-  condensing = on;
-  extreme = 0;
-  if (!on) setCondensed(false);
-}
-
-/**
- * A page's scroll position, for the bar and the add button to condense. Scrolling down condenses them, scrolling back up
- * a little or being near the top expands them. Nothing in a page's scroll view needs to call this but `useCollapsingTitle`.
- */
-export function trackFloatingScroll(offset: number) {
-  if (!condensing) return;
-  // The page moved by itself (its content changed size, as when cooking mode makes the steps larger), not the person
-  if (Date.now() < settlingUntil) {
-    extreme = offset;
+function moveTabs() {
+  const next = heldAway || (hiding && tabsScroll.away) ? 1 : 0;
+  if (Platform.OS === 'web') {
+    tabsAwayTarget = next;
+    markTabs(next === 1);
     return;
   }
-  if (offset < 24) {
-    extreme = offset;
-    setCondensed(false);
+  if (next === tabsAwayTarget) {
+    // Asked to be still while on its way: it is there
+    if (hidingStill) tabsAway.setValue(next);
     return;
   }
-  // The bar changes only after a real stretch in one direction, measured from where the scroll last turned, so a quick
-  // flick up and down doesn't open and close it
-  if (condensed) {
-    extreme = Math.max(extreme, offset);
-    if (extreme - offset > expandAfter) {
-      extreme = offset;
-      setCondensed(false);
-    }
-  } else {
-    extreme = Math.min(extreme, offset);
-    if (offset - extreme > condenseAfter) {
-      extreme = offset;
-      setCondensed(true);
-    }
+  tabsAwayTarget = next;
+  if (hidingStill) {
+    tabsAway.stopAnimation();
+    tabsAway.setValue(next);
+    return;
   }
+  Animated.timing(tabsAway, { toValue: next, duration: motion.slow, easing: Easing.bezier(...tabsAwayCurve), useNativeDriver: true }).start();
 }
 
-// How far the page has to travel the other way before the bar follows: down to condense, a little more up to expand
-const condenseAfter = 24;
-const expandAfter = 72;
-// Where the scroll last turned
-let extreme = 0;
+/** What the tab bar allows: whether it may step away while a page scrolls (`on`), and whether it jumps (`still`). */
+export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
+  hiding = on;
+  hidingStill = still;
+  // Not allowed any more (a selection, the keyboard): back, and it stays until the page is scrolled down again
+  if (!on) tabsScroll = { away: false, turn: null };
+  moveTabs();
+}
 
-// Scroll events right after the page's content changed size are the page adjusting itself
+/** A page has scrolled to `offset` of at most `end`: the tabs follow (`followScroll`). Only `useCollapsingTitle` calls it. */
+export function trackFloatingScroll(offset: number, end: number) {
+  if (!hiding) return;
+  const now = Date.now();
+  // A long glide takes as long as it takes: it lasts until the scroll has been quiet for a moment
+  // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
+  if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
+  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
+  moveTabs();
+}
+
+// Until then the scroll is the page moving by itself, not the person
 let settlingUntil = 0;
+let glidingUntil = 0;
+let glideStarted = 0;
+const longestGlide = 1200;
 
 /**
  * A page's content changed size (and `scrollable` says whether it can scroll at all now): what the scroll position
- * does for a moment after is not the person scrolling, so it neither condenses nor expands. A page that doesn't scroll
- * has nothing to condense for.
+ * does for a moment after is not the person scrolling. A page that doesn't scroll has nothing to make room for.
  */
 export function floatingContentResized(scrollable: boolean) {
   settlingUntil = Date.now() + 300;
-  if (!scrollable) setCondensed(false);
+  if (!scrollable) showTabs();
 }
 
-/** A new page (or tab) is in front, at its top: the bar and the add button are expanded again. */
-export function resetFloatingScroll() {
-  extreme = 0;
-  setCondensed(false);
+/** The page is about to scroll somewhere by itself (to a step, to its top), or jumps there: the tabs stay as they are meanwhile. */
+export function floatingPageGlides(animated: boolean) {
+  glideStarted = Date.now();
+  glidingUntil = glideStarted + (animated ? 600 : 100);
 }
 
-/** Whether the page in front is scrolled down, so the bar and the add button are condensed. */
-export function useFloatingCondensed(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      condensedListeners.add(listener);
-      return () => {
-        condensedListeners.delete(listener);
-      };
-    },
-    () => condensed,
-    () => false,
-  );
+/** The tabs are back: another page or tab is in front, or the keyboard's focus has come to them. */
+export function showTabs() {
+  tabsScroll = { away: false, turn: null };
+  moveTabs();
+}
+
+/** While `on`, the tabs are away whatever the scroll (a screen's `tabs` knob, for the screen atlas). */
+export function useTabsHeldAway(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    heldAway = true;
+    moveTabs();
+    return () => {
+      heldAway = false;
+      moveTabs();
+    };
+  }, [on]);
+}
+
+// How far the tabs sink, and how far what floats over them follows: into their place
+export const tabsSink = 96;
+export const overTabsDrop = floating.barHeight + floating.gap;
+
+/** iOS and Android: the styles' values while the tabs step away (`TabsAwayView`): how far they sink, how far what floats over them drops, and what fades with them. */
+export const tabsAwayMotion = {
+  sink: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, tabsSink] }),
+  drop: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [0, overTabsDrop] }),
+  fade: tabsAway.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+};
+
+/** Web: whether the browser makes its window smaller for the on-screen keyboard (Chrome on Android) rather than covering it (iOS Safari). */
+export function windowShrinksForKeyboard(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return false;
+  return window.innerHeight - window.visualViewport.height < thinKeyboard;
+}
+
+/** Whether a screen reader is on (iOS and Android; a browser doesn't say): the tabs then never step away. */
+export function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let active = true;
+    AccessibilityInfo.isScreenReaderEnabled().then((value) => active && setOn(value));
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+  return on;
 }
 
 /** A page's add action, as the tab bar shows it beside itself. */
@@ -172,19 +218,17 @@ const actionListeners = new Set<() => void>();
 
 /**
  * The add button as the tab bar draws it: the last action there was (so it can slide out when the page in front has
- * none), whether there is one now, and whether it was condensed while there was.
+ * none), and whether there is one now.
  */
 export type FloatingAddState = {
   spec: FloatingActionSpec | null;
   present: boolean;
-  condensed: boolean;
   /** The bar was away while this changed (adding a recipe, then its page): the button jumps, it doesn't slide out in view. */
   instant: boolean;
 };
 let addState: FloatingAddState = {
   spec: null,
   present: true,
-  condensed: false,
   instant: false,
 };
 
@@ -216,7 +260,7 @@ export function setFloatingPage({ bar, add }: { bar: boolean; add: boolean }) {
   barVisible = bar;
   pageHasAdd = add;
   const shown = present();
-  if (bar) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: cameBack };
+  if (bar) addState = { ...addState, present: shown, instant: cameBack };
   actionListeners.forEach((listener) => listener());
 }
 
@@ -224,7 +268,7 @@ function setAddForced(next: boolean) {
   if (addForced === next) return;
   addForced = next;
   const shown = present();
-  if (barVisible) addState = { ...addState, present: shown, condensed: shown ? condensed : addState.condensed, instant: false };
+  if (barVisible) addState = { ...addState, present: shown, instant: false };
   actionListeners.forEach((listener) => listener());
 }
 

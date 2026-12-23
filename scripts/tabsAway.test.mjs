@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { followScroll } from '../src/lib/tabsAway.ts';
+
+const end = 1000;
+/** Scrolls through the positions, one after the other, and says after each whether the tabs are away. */
+function scroll(positions, start = { away: false, turn: null }, length = end) {
+  let tabs = start;
+  return positions.map((offset) => (tabs = followScroll(tabs, offset, length)).away);
+}
+
+test('the tabs go after 24px down and are back after 12px up', () => {
+  assert.deepEqual(scroll([0, 20, 40, 44, 200, 190, 188]), [false, false, false, true, true, true, false]);
+});
+
+test('counted from where the scroll last turned, so small steps add up and a resting thumb does nothing', () => {
+  assert.deepEqual(scroll([300, 310, 320, 324]), [false, false, false, true]);
+  assert.deepEqual(scroll([300, 310, 300, 310, 300, 310]), [false, false, false, false, false, false]);
+  assert.deepEqual(scroll([300, 400, 395, 400, 395, 400]), [false, true, true, true, true, true]);
+});
+
+test('back near the top, but not at the end, also bounced past them', () => {
+  assert.deepEqual(scroll([300, 400, 23]), [false, true, false]);
+  assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, true]);
+  assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, true, true, true, true]);
+  assert.deepEqual(scroll([300, 400, 1000, 988]), [false, true, true, false]);
+  assert.deepEqual(scroll([0, -60, 0]), [false, false, false]);
+});
+
+test('a page left scrolled down shows them until it is scrolled down again', () => {
+  assert.deepEqual(scroll([800, 790, 780]), [false, false, false]);
+});
+
+test('a page with hardly anything to scroll keeps them', () => {
+  assert.deepEqual(scroll([0, 10, 20], undefined, 20), [false, false, false]);
+  assert.deepEqual(scroll([0, 30, 60], undefined, 60), [false, true, true]);
+});
+
+test('a page moving by itself changes nothing, but its top still brings them back', () => {
+  assert.deepEqual(followScroll({ away: false, turn: 100 }, 500, end, true), { away: false, turn: 500 });
+  assert.deepEqual(followScroll({ away: true, turn: 500 }, 300, end, true), { away: true, turn: 300 });
+  assert.deepEqual(followScroll({ away: true, turn: 500 }, 0, end, true), { away: false, turn: 0 });
+});

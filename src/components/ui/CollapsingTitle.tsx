@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import {
   createContext,
   type ComponentRef,
@@ -28,7 +28,7 @@ import { useLayoutReduceMotion } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
-import { floatingContentResized, trackFloatingScroll } from './floating';
+import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
@@ -51,17 +51,10 @@ export function useTitlePassed() {
 }
 
 /**
- * Under a back-to line (`Screen header`): the page's scroll, and where the line's band ends at rest (`rest`) and how
- * much it grows along the first scroll (`grow`). A `LargeTitle` in it fades out along the scroll, ending where its
- * letters meet the band, so the band never cuts it.
+ * Under a back-to line (`Screen header`): the page's scroll, and where the line's bar ends (`bar`). A `LargeTitle` in it
+ * fades out along the scroll, ending where its letters meet the bar, so the bar never cuts it.
  */
-type TitleFade = { scrollY: Animated.Value; timeline: string | null; rest: number; grow: number };
-
-/** How far the page scrolls before letters `ink` down the page meet a band that ends `rest` down and grows by `grow`. */
-export function meetsBand(ink: number, rest: number, grow: number) {
-  const early = (ink - rest) / 2;
-  return Math.max(0, early < grow ? early : ink - rest - grow);
-}
+type TitleFade = { scrollY: Animated.Value; timeline: string | null; bar: number };
 const TitleFadeContext = createContext<TitleFade | null>(null);
 export const TitleFadeProvider = TitleFadeContext.Provider;
 
@@ -72,8 +65,8 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
- * and render `bar` beside the scroll view. `Screen` does all of this itself. The scroll also condenses the floating tab
- * bar and add button (`trackFloatingScroll`).
+ * and render `bar` beside the scroll view. `Screen` does all of this itself. On a phone the tabs also step
+ * away as it scrolls down (`trackFloatingScroll`).
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
  */
@@ -81,16 +74,16 @@ export function useCollapsingTitle({
   back = true,
   glideKey,
   edge = 0,
-  band,
+  meetsBar = false,
 }: {
   back?: boolean;
   /** How far under the scroll view's top the title goes under what covers it (a page's back-to line, `Screen header`). */
   edge?: number;
   /**
-   * Under a back-to line: the band ends `rest` down and grows by `grow` with the scroll. The title has passed once its
-   * letters meet it, as it has faded out by then (`TitleFadeProvider`), rather than once it is under the edge.
+   * Under a back-to line: the title has passed once its letters meet the `edge`, as it has faded out by then
+   * (`TitleFadeProvider`), rather than once all of it is under the edge.
    */
-  band?: { rest: number; grow: number };
+  meetsBar?: boolean;
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
@@ -101,11 +94,22 @@ export function useCollapsingTitle({
   const content = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const covered = useRef(0);
+  // The pages behind (other tabs, the stack) stay mounted: only the one in front moves the tabs
+  const inFront = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      inFront.current = true;
+      return () => {
+        inFront.current = false;
+      };
+    }, []),
+  );
   const pageScroll = useRef<PageScroll>({
     offset: () => offset.current,
     scrollTo: (y, animated = false) => {
       // Known at once, before the scroll event says so, so a page anchored at its end doesn't pull back to its end
       offset.current = y;
+      floatingPageGlides(animated);
       scroll.current?.scrollTo({ y, animated });
     },
     frame: () =>
@@ -146,9 +150,7 @@ export function useCollapsingTitle({
     if (!title || !frame) return;
     frame.measureInWindow((_x, frameTop) => {
       title.measureInWindow((_titleX, titleTop, _width, titleHeight) => setPassed(
-          band
-            ? titleTop + backLine.titleInk <= frameTop + band.rest + Math.min(Math.max(offset.current, 0), band.grow) + 0.5
-            : titleTop + titleHeight <= frameTop + edge,
+          meetsBar ? titleTop + backLine.titleInk <= frameTop + edge + 0.5 : titleTop + titleHeight <= frameTop + edge,
         ));
     });
   };
@@ -165,6 +167,7 @@ export function useCollapsingTitle({
     if (glideSeen.current === glideKey) return;
     glideSeen.current = glideKey;
     offset.current = 0;
+    floatingPageGlides(!reduce);
     scroll.current?.scrollTo({ y: 0, animated: !reduce });
   }, [glideKey, reduce]);
 
@@ -178,15 +181,16 @@ export function useCollapsingTitle({
         offset.current = event.nativeEvent.contentOffset.y;
         listeners.current.forEach((listener) => listener());
         check();
-        // The floating tab bar and add button condense while the page scrolls down
-        trackFloatingScroll(event.nativeEvent.contentOffset.y);
+        // On a phone the tabs step away while the page scrolls down
+        const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {
         viewport.current = event.nativeEvent.layout.height;
       },
       onContentSizeChange: (_width: number, height: number) => {
-        floatingContentResized(height > viewport.current + 1);
+        if (inFront.current) floatingContentResized(height > viewport.current + 1);
         content.current = height;
       },
     },
@@ -225,9 +229,9 @@ export type TitleMenu = { label: string; onPress: () => void };
 
 /**
  * Under a back-to line: fades the view out along the scroll, ending where the point `ink` under its top meets the line's
- * band, over at most `backLine.titleFade` of scroll, so the band never cuts it. Call `measure` from its `onLayout`.
+ * bar, over at most `backLine.titleFade` of scroll, so the bar never cuts it. Call `measure` from its `onLayout`.
  */
-function useFadeUnderBand(ref: RefObject<ViewHandle | null>, ink: number) {
+function useFadeUnderBar(ref: RefObject<ViewHandle | null>, ink: number) {
   const fade = useContext(TitleFadeContext);
   const pageScroll = useContext(PageScrollContext);
   // Where the view starts in the page's content, so its fade can be tied to the scroll
@@ -241,7 +245,7 @@ function useFadeUnderBand(ref: RefObject<ViewHandle | null>, ink: number) {
     });
   };
   // At least a pixel of scroll, so the fade has a range
-  const fadeTo = top === null || !fade ? null : Math.max(1, meetsBand(top + ink, fade.rest, fade.grow));
+  const fadeTo = top === null || !fade ? null : Math.max(1, top + ink - fade.bar);
   const fadeFrom = fadeTo === null ? null : Math.max(0, fadeTo - backLine.titleFade);
   useAlongScroll(ref, fade && fadeTo !== null ? fade.timeline : null, `title-fade`, 'from { opacity: 1; } to { opacity: 0; }', fadeFrom ?? 0, fadeTo ?? 0);
   const value =
@@ -253,13 +257,13 @@ function useFadeUnderBand(ref: RefObject<ViewHandle | null>, ink: number) {
 
 /**
  * What sits on the large title's line under a back-to line (the form's Save, a cookbook's Add recipe): it fades out
- * along the scroll like the title, ending where its top meets the line's band, so the band never cuts it. Its small
+ * along the scroll like the title, ending where its top meets the line's bar, so the bar never cuts it. Its small
  * copy joins the line instead (`LineCopy`). Elsewhere it is just its children.
  */
 export function FadeUnderLine({ children }: { children: ReactNode }) {
   const ref = useRef<ViewHandle>(null);
   const fade = useContext(TitleFadeContext);
-  const opacity = useFadeUnderBand(ref, 0);
+  const opacity = useFadeUnderBar(ref, 0);
   return (
     <Animated.View ref={ref} collapsable={false} pointerEvents="box-none" onLayout={fade ? opacity.measure : undefined} style={opacity.value !== undefined && { opacity: opacity.value }}>
       {children}
@@ -272,8 +276,8 @@ export function LargeTitle({ title, watch = true, menu, trailing, oneLine, style
   const register = useContext(TitleContext);
   const ref = useRef<ViewHandle>(null);
   const fade = useContext(TitleFadeContext);
-  // The letters meet the band `titleInk` under the title's box
-  const opacity = useFadeUnderBand(ref, backLine.titleInk);
+  // The letters meet the bar `titleInk` under the title's box
+  const opacity = useFadeUnderBar(ref, backLine.titleInk);
 
   useEffect(() => {
     if (!watch || !register) return;

@@ -1,8 +1,9 @@
 import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
+import { overTabsDrop, tabsAwayCurve, tabsSink } from '@/components/ui/floating';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
-import { colors, radius } from '@/theme';
+import { colors, motion, radius } from '@/theme';
 
 /** The styled scrollbar's width where there is a mouse. */
 const scrollbarWidth = 12;
@@ -14,14 +15,14 @@ const ring = { width: 2.5, offset: 3, insetOffset: -5 };
 // an outline's curve by its offset, so giving the row the frame's inner radius makes the ring concentric.
 const frameInnerRadius = radius.medium - 1.5;
 
-// :focus-visible marks keyboard focus only; mouse and touch focus stay unmarked.
-// The gap between control and ring shows the cream background, so red controls get a red, cream, red edge.
 // The rest of the body font's letters (Greek, Cyrillic): a second part of the same families, which the browser loads only
 // when a text has one of them
 const moreFonts = Object.entries(moreFontFiles)
   .map(([name, file]) => `@font-face { font-family: "${name}"; src: url("${Asset.fromModule(file).uri}") format("woff2"); unicode-range: ${moreFontRange}; }`)
   .join('\n');
 
+// :focus-visible marks keyboard focus only; mouse and touch focus stay unmarked.
+// The gap between control and ring shows the cream background, so red controls get a red, cream, red edge.
 const css = `
 ${moreFonts}
 /* The app scrolls inside its own scroll views, never the document: with the keyboard open a phone would otherwise
@@ -203,6 +204,29 @@ textarea[data-list-line="true"]:hover {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform and opacity alone, each on a
+   layer of its own, so the browser plays them beside the page's scripts */
+[data-tabs-move] {
+  will-change: transform, opacity;
+  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')}), opacity ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
+}
+[data-tabs-still] [data-tabs-move] {
+  transition: none;
+}
+[data-tabs-away] [data-tabs-move="sink"] {
+  transform: translateY(${tabsSink}px);
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="drop"] {
+  transform: translateY(${overTabsDrop}px);
+}
+[data-tabs-away] [data-tabs-move="fade"] {
+  opacity: 0;
+}
+[data-tabs-away] [data-tabs-move="dropFade"] {
+  transform: translateY(${overTabsDrop}px);
+  opacity: 0;
+}
 `;
 
 const styleHref = 'recipe-buddy-web-styles';
@@ -225,10 +249,17 @@ export function WebStyles() {
       document.head.appendChild(theme);
     }
     theme.setAttribute('content', colors.text);
+    // The body never scrolls, but a browser scrolls it anyway to show something focused outside the window (the tabs,
+    // reached with the keyboard while they are away): take that back, as they come back into the window themselves
+    const body = document.body;
+    const stay = () => {
+      if (body.scrollTop || body.scrollLeft) body.scrollTo(0, 0);
+    };
+    body.addEventListener('scroll', stay);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    if (!viewport) return () => body.removeEventListener('scroll', stay);
     const root = document.documentElement;
     const follow = () => {
       root.style.setProperty('--visible-height', `${viewport.height}px`);
@@ -239,6 +270,7 @@ export function WebStyles() {
     viewport.addEventListener('resize', follow);
     viewport.addEventListener('scroll', follow);
     return () => {
+      body.removeEventListener('scroll', stay);
       viewport.removeEventListener('resize', follow);
       viewport.removeEventListener('scroll', follow);
     };

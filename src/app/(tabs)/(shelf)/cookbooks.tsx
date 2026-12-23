@@ -151,7 +151,7 @@ export default function CookbooksScreen() {
         // button above the tab bar while there are no cookbooks
         action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
         selection={selected ? selectAll : null}
-        contentContainerStyle={docked ? { paddingBottom: layout.room('bar') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: layout.room('docked') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count
         shrinkingTitle={{ title }}
       >

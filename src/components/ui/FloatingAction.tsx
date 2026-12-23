@@ -7,8 +7,7 @@ import { lineEndPull } from './BackLine';
 import { Button } from './Button';
 import { FadeUnderLine } from './CollapsingTitle';
 import { HeaderActions } from './HeaderActions';
-import { useFloatingCondensed, useRegisterFloatingAction } from './floating';
-import { IconButton } from './IconButton';
+import { useRegisterFloatingAction } from './floating';
 import { PlusIcon, type Icon } from './icons';
 import { useCompact, useWindowWidth } from './useCompact';
 
@@ -19,25 +18,21 @@ type Props = {
   icon?: Icon;
   /** Where it sits. A page puts it in its view and it finds its place; the catalog shows it in place. */
   placement?: 'floating' | 'inline';
-  /** Only the plus, as while the page scrolls down, wherever it is shown, as in the catalog. */
-  condensed?: boolean;
-  /** As a phone shows it above the tab bar: condensed it is a plus of the default size, not a small one. */
+  /** As a phone shows it above the tab bar: across the row and floating. */
   fullSize?: boolean;
 };
 
 /**
  * A page's add action ("Add recipe", "Add cookbook", "Add item"). It is the kit's own `Button` (the default size, with
- * its plus and what it adds) until the page scrolls down, when it condenses to a small round plus (`IconButton filled`,
- * the label is its accessible name). From 640px it sits at the top of the page, on the title's line at the content's
+ * its plus and what it adds). From 640px it sits at the top of the page, on the title's line at the content's
  * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, across the row above the
- * tabs and floating, which is easier to reach, where it keeps the default size while the page scrolls (with condensing
- * on, the label folds away and a round plus of the same height stays, `fullSize`): the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
+ * tabs and floating, which is easier to reach, dropping into the tabs' place while they are away: the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
  * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
  * button's row above it, so the last row never sits under it (`useFloatingLayout().room('action')`; `Screen floating` does).
  */
-export function FloatingAction({ label, onPress, icon = PlusIcon, placement = 'floating', condensed, fullSize }: Props) {
+export function FloatingAction({ label, onPress, icon = PlusIcon, placement = 'floating', fullSize }: Props) {
   if (placement === 'inline') {
-    return <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} fullSize={fullSize} />;
+    return <ActionButton label={label} onPress={onPress} icon={icon} fullSize={fullSize} />;
   }
   return <PageAction label={label} onPress={onPress} icon={icon} />;
 }
@@ -61,12 +56,11 @@ function Handover({ label, onPress, icon }: { label: string; onPress: () => void
 const titleAlign = 0;
 
 function TopAction({ label, onPress, icon }: { label: string; onPress: () => void; icon: Icon }) {
-  const condensed = useFloatingCondensed();
   return (
     <TopPlace>
-      {/* Under a back-to line it fades out with the title, so the band never cuts it */}
+      {/* Under a back-to line it fades out with the title, so the bar never cuts it */}
       <FadeUnderLine>
-        <ActionButton label={label} onPress={onPress} icon={icon} condensed={condensed} />
+        <ActionButton label={label} onPress={onPress} icon={icon} />
       </FadeUnderLine>
     </TopPlace>
   );
@@ -137,24 +131,20 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
 }
 
 /**
- * The button itself, as the page and the tab bar draw it: a `Button`, or once condensed a small filled `IconButton`;
- * `fullSize` (a phone, above the tab bar) spans the row it is in and floats (`Button floating`), and condenses to a
- * filled `IconButton` of the default size instead.
+ * The button itself, as the page and the tab bar draw it: a `Button`; `fullSize` (a phone, above the tab bar) spans the
+ * row it is in and floats (`Button floating`).
  */
 export function ActionButton({
   label,
   onPress,
   icon = PlusIcon,
-  condensed = false,
   fullSize = false,
 }: {
   label: string;
   onPress: () => void;
   icon?: Icon;
-  condensed?: boolean;
   fullSize?: boolean;
 }) {
-  if (condensed) return <IconButton filled flush size={fullSize ? 'default' : 'small'} icon={icon} label={label} onPress={onPress} />;
   return <Button fit={!fullSize} floating={fullSize} label={label} icon={icon} onPress={onPress} />;
 }
 

@@ -219,32 +219,28 @@ export const controlHeight = 48;
  */
 export const backLine = {
   /**
-   * Its row, as tall as a step can be pressed, in the middle of the bar the band grows into (52 / 64), so a step's
-   * pressed fill has as much room above as below once scrolled, and the row never moves: on a phone this far down…
+   * Its row, as tall as a step can be pressed, in the middle of the bar (the tab pages', 52 / 64), so a step's
+   * pressed fill has as much room above as below: on a phone this far down…
    */
   top: 4,
   /** …and from 640px. */
   wideTop: 10,
   row: 44,
-  /** The band behind it at rest ends at the row's text (top + 32); scrolled it grows into the tab pages' bar. */
-  textBottom: 32,
-  /** Under the band: the title's line box on a phone… */
-  title: 8,
-  /** …and from 640px, so the title's letters are 18 / 20 under the line's. */
-  wideTitle: 10,
-  /** Or a recipe's photo, there instead of the title: on a phone… */
-  photo: 16,
-  /** …and from 640px. */
-  widePhoto: 18,
+  /**
+   * Under the bar at rest: the title's line box on a phone (a recipe's photo starts right under the bar at every width)…
+   */
+  title: 0,
+  /** …and from 640px, so a button on the title's line, taller than it, is clear of the bar too. */
+  wideTitle: 6,
   /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
   trailFrom: 900,
   /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
   stepMax: 280,
-  /** How far under the title's line box its letters start (18 / 20 under the line's text, less `title` / `wideTitle`). */
+  /** How far under the title's line box its letters start. */
   titleInk: 10,
   /**
-   * The large title fades out along at most this much scroll, ending where its letters meet the band (which grows
-   * toward them), so the band never cuts it. At rest they are close: the fade starts with the scroll there.
+   * The large title fades out along at most this much scroll, ending where its letters meet the bar, so the
+   * bar never cuts it. At rest they are close: the fade starts with the scroll there.
    */
   titleFade: 20,
 };
@@ -337,7 +333,7 @@ export const photoBannerHeight = 128;
 
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
-  /** The tab bar and the add button condensing, and leaving a page that has none: quick, they follow the scrolling thumb. */
+  /** A docked line or its add action stepping aside, and coming back: quick. */
   dock: 140,
   /** Something going away, which nobody should wait for. */
   quick: 90,

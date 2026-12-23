@@ -48,7 +48,7 @@ export function PageHeader({ title, titleMenu, forceShow, trailing, action, intr
       <View>
         <View style={[styles.header, styles.introduced]}>
           <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
-          {/* Fades out with the title under the back-to line, so the band never cuts it */}
+          {/* Fades out with the title under the back-to line, so the bar never cuts it */}
           {action ? <FadeUnderLine>{action}</FadeUnderLine> : null}
         </View>
         {line}
