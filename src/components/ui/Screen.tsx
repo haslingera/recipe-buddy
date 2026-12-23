@@ -13,7 +13,7 @@ import {
 import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
+import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
 
 import { useLayoutReduceMotion } from './Appear';
 import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
@@ -167,9 +167,7 @@ export function Screen({
   const topPadding = shrinking
     ? size.top + sheetPad
     : headed
-      ? header?.photoFirst
-        ? 0
-        : line.title
+      ? 0
       : pageTopPadding(width, titleInContent);
   // The content's column on the sheet: the page's blocks, with the room kept at its end
   // The page's column: its side room (more from 640px) and its content at most `contentWidth` wide
@@ -356,6 +354,10 @@ export function Screen({
               }
               joinedMenu={header.joinedMenu}
               width={column}
+              // With its title first, the bar covers only once that has faded
+              clearUntil={introduced && !header.photoFirst ? backLine.titleInk : 0}
+              scrollY={scrollY}
+              timeline={timeline}
             />
           ) : null}
           {over}

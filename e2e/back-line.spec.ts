@@ -203,3 +203,46 @@ test('a page of Settings leads back to Settings, also when opened from its addre
   await expect(page).toHaveURL(/\/settings/);
   expect(errors).toEqual([]);
 });
+
+/** Where the page shown has its large title and its sheet's edge, from the window's top. */
+async function heights(page: Page, title: string) {
+  const heading = page.getByRole('heading', { name: title, level: 1 }).filter({ visible: true });
+  await expect(heading).toBeVisible();
+  const top = (await heading.boundingBox())!.y;
+  const sheet = await page.evaluate(() => {
+    const edges = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll] div'))
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }) && getComputedStyle(element).borderTopLeftRadius === '26px')
+      .map((element) => element.getBoundingClientRect())
+      .filter((box) => box.width === window.innerWidth && box.height > 300);
+    return edges[0]?.top;
+  });
+  return { title: top, sheet };
+}
+
+test('the title and the sheet stay where they are between a tab and a page in it', async ({ page }) => {
+  const errors = collectErrors(page);
+  const phone = test.info().project.name === 'phone';
+  await page.goto('/cookbooks');
+  await page.getByRole('button', { name: 'Add cookbook' }).first().click();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Soups');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page).toHaveURL(/\/cookbook\//);
+  const expected = phone ? { title: 52, sheet: 112 } : { title: 64, sheet: 136 };
+  await expect.poll(() => heights(page, 'Soups')).toEqual(expected);
+
+  // The way back has an arrow only on a phone; without it its words start on the title's edge
+  const back = page.getByRole('button', { name: 'Back to Cookbooks' });
+  if (phone) {
+    await expect(back.locator('svg').first()).toBeVisible();
+  } else {
+    await expect(back.locator('svg')).toHaveCount(0);
+    const words = (await back.getByText('Cookbooks').boundingBox())!;
+    const title = (await page.getByRole('heading', { name: 'Soups', level: 1 }).boundingBox())!;
+    expect(Math.abs(words.x - title.x)).toBeLessThan(1);
+  }
+
+  await back.click();
+  await expect(page).toHaveURL(/\/cookbooks$/);
+  await expect.poll(() => heights(page, 'Cookbooks')).toEqual(expected);
+  expect(errors).toEqual([]);
+});

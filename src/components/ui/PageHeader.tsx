@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { controlHeight, spacing, titleGap } from '@/theme';
+import { controlHeight, spacing, textStyles, titleGap } from '@/theme';
 
 import { FadeUnderLine, LargeTitle, type TitleMenu } from './CollapsingTitle';
 import { Text } from './Text';
@@ -49,7 +49,11 @@ export function PageHeader({ title, titleMenu, forceShow, trailing, action, intr
         <View style={[styles.header, styles.introduced]}>
           <LargeTitle title={title} watch={!forceShow} menu={titleMenu} trailing={trailing} style={styles.title} />
           {/* Fades out with the title under the back-to line, so the bar never cuts it */}
-          {action ? <FadeUnderLine>{action}</FadeUnderLine> : null}
+          {action ? (
+            <View style={styles.beside}>
+              <FadeUnderLine>{action}</FadeUnderLine>
+            </View>
+          ) : null}
         </View>
         {line}
       </View>
@@ -68,5 +72,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.l },
   title: { flex: 1 },
   introduced: { alignItems: 'flex-start' },
+  // Taller than the title's line, it gives that room back above and below, centred on the first line
+  beside: { marginVertical: (textStyles.title.lineHeight - controlHeight) / 2 },
   description: { marginTop: spacing.xs },
 });

@@ -226,12 +226,6 @@ export const backLine = {
   /** …and from 640px. */
   wideTop: 10,
   row: 44,
-  /**
-   * Under the bar at rest: the title's line box on a phone (a recipe's photo starts right under the bar at every width)…
-   */
-  title: 0,
-  /** …and from 640px, so a button on the title's line, taller than it, is clear of the bar too. */
-  wideTitle: 6,
   /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
   trailFrom: 900,
   /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
@@ -247,14 +241,12 @@ export const backLine = {
 
 /**
  * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
- * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md). At rest it starts right under where the bar
+ * ends, with the page's side room (`pageSide`) under it: where a page deeper than a tab has its title under its back-to
+ * line, so the title and the sheet stay where they are going from one to the other.
  */
 export const shrinkingTitle = {
-  /** Above and below the large title at rest: on a phone… */
-  pad: 32,
-  /** …and from 640px. */
-  widePad: 40,
-  /** The bar it shrinks into, under the status bar: on a phone… */
+  /** The bar it shrinks into, under the status bar, and the title's room above at rest: on a phone… */
   bar: 52,
   /** …and from 640px. */
   wideBar: 64,
