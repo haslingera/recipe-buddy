@@ -1,6 +1,9 @@
 // A cooking timer and its arithmetic: it is kept by when it ends, so it keeps counting while the app is closed. Pure,
 // so it is tested with `npm test`; the timers themselves are kept in src/lib/timers.ts.
 
+/** How long a timer that is up rings while the app is open (ms); see src/lib/timerAlarm.ts. */
+export const ringFor = 120_000;
+
 export type CookingTimer = {
   id: string;
   recipeId: string;
