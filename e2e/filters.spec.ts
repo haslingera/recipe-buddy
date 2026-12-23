@@ -167,3 +167,49 @@ test('a sheet is dragged down with the mouse without selecting its text', async 
   await expect(heading).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('a flick down the top of the sheet carries it on out of the window, without stopping where the finger let go', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Only a sheet from the bottom can be swiped down');
+  await writeRecipe(page, curry);
+  await page.goto('/');
+  await button(page, openButton).click();
+  const heading = page.getByText('What are you looking for?', { exact: true });
+  await expect(heading).toBeVisible();
+  await page.waitForTimeout(500);
+  const box = (await heading.boundingBox())!;
+  // Where the heading is in every frame from the moment the mouse lets go
+  await heading.evaluate((element) => {
+    const seen: { time: number; y: number }[] = [];
+    Object.assign(window, { seen });
+    window.addEventListener(
+      'mouseup',
+      () => {
+        const from = performance.now();
+        const frame = () => {
+          if (element.isConnected) seen.push({ time: performance.now() - from, y: element.getBoundingClientRect().y });
+          if (performance.now() - from < 1000) requestAnimationFrame(frame);
+        };
+        frame();
+      },
+      { capture: true },
+    );
+  });
+  const x = box.x + 20;
+  const y = box.y - 16;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 6; step += 1) await page.mouse.move(x, y + step * 15);
+  await page.mouse.up();
+  await expect(heading).toHaveCount(0);
+  await page.waitForTimeout(300);
+  const seen = await page.evaluate(() => (window as unknown as { seen: { time: number; y: number }[] }).seen);
+  // Never back up, and down out of the window rather than only part of the way
+  for (let index = 1; index < seen.length; index += 1) expect(seen[index].y).toBeGreaterThanOrEqual(seen[index - 1].y - 1);
+  expect(seen[seen.length - 1].y).toBeGreaterThan(box.y + 250);
+  // The list is as it was, and the sheet opens again where it belongs
+  await expect(row(page, curry.title)).toBeVisible();
+  await button(page, openButton).click();
+  await expect(heading).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(Math.abs((await heading.boundingBox())!.y - box.y)).toBeLessThan(2);
+});

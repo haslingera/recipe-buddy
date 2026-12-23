@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CookbookSheet } from '@/components/recipe/CookbookSheet';
@@ -42,10 +42,9 @@ export default function CookbooksScreen() {
   const { cookbooks, collectionId } = useCookbooks();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   // The sheet for a new cookbook, or for the one edited: not state of the page, or every row would render as it comes up
-  const sheet = useOpened<'new' | Cookbook>();
+  const sheet = useOpened<'new' | Cookbook | { deleting: Cookbook[] }>();
   const compact = useCompact();
   // The cookbooks a delete is asked for: one from its row's menu, or the selected ones
-  const [deleting, setDeleting] = useState<Cookbook[] | null>(null);
   const [deleted, setDeleted] = useState(0);
   // Selecting several cookbooks: only where there is more than one
   const ids = useMemo(() => (cookbooks ?? []).map((cookbook) => cookbook.id), [cookbooks]);
@@ -103,7 +102,7 @@ export default function CookbooksScreen() {
             disabled: !selected.size,
             onPress: () => {
               haptics.warning();
-              setDeleting(selectedCookbooks);
+              sheet.set({ deleting: selectedCookbooks });
             },
           },
         ]
@@ -120,25 +119,27 @@ export default function CookbooksScreen() {
     cancelLabel: t('common.cancel'),
   };
   const atlasDelete = atlas === 'delete' && selected?.size === 2;
-  const [atlasAsked, setAtlasAsked] = useState(false);
-  if (atlasDelete && !atlasAsked) {
-    setAtlasAsked(true);
-    setDeleting(selectedCookbooks);
-  }
+  const atlasAsked = useRef(false);
+  useEffect(() => {
+    if (!atlasDelete || atlasAsked.current) return;
+    atlasAsked.current = true;
+    sheet.set({ deleting: selectedCookbooks });
+  });
   const title = selected ? t('select.count', { count: selected.size }) : t('cookbooks.title');
   const deletedTitle = deleted === 1 ? t('select.deletedCookbook') : t('select.deletedCookbooks', { count: deleted });
 
   // The recipes in the cookbooks being deleted, and how many of them are in another cookbook too (those stay)
-  const deletingIds = new Set((deleting ?? []).map((cookbook) => cookbook.id));
-  const deletingRecipes = recipes.filter((recipe) => recipe.cookbookIds.some((id) => deletingIds.has(id)));
-  const elsewhere = deletingRecipes.filter((recipe) => recipe.cookbookIds.some((id) => !deletingIds.has(id))).length;
-  const remove = async (withRecipes: boolean) => {
-    if (!deleting) return;
+  const recipesOf = (deleting: Cookbook[]) => {
+    const ids = new Set(deleting.map((cookbook) => cookbook.id));
+    const inside = recipes.filter((recipe) => recipe.cookbookIds.some((id) => ids.has(id)));
+    return { count: inside.length, elsewhere: inside.filter((recipe) => recipe.cookbookIds.some((id) => !ids.has(id))).length };
+  };
+  const remove = async (deleting: Cookbook[], withRecipes: boolean) => {
     // One after the other: a recipe in two of them goes with the last
     for (const cookbook of deleting) await repository.removeCookbook(cookbook.id, withRecipes);
     setDeleted(deleting.length);
     setTimeout(() => setDeleted(0), motion.toast);
-    setDeleting(null);
+    sheet.set(null);
     selection.end();
   };
 
@@ -213,7 +214,7 @@ export default function CookbooksScreen() {
                         destructive: true,
                         onPress: () => {
                           haptics.warning();
-                          setDeleting([cookbook]);
+                          sheet.set({ deleting: [cookbook] });
                         },
                       },
                     ]}
@@ -232,7 +233,7 @@ export default function CookbooksScreen() {
                 {open === 'new' ? <CookbookSheet onSave={create} onClose={() => sheet.set(null)} /> : null}
               </SheetPresence>
               <SheetPresence>
-                {open && open !== 'new' ? (
+                {open && open !== 'new' && !('deleting' in open) ? (
                   <CookbookSheet
                     cookbook={open}
                     onSave={(input) => repository.updateCookbook(open.id, input)}
@@ -240,20 +241,19 @@ export default function CookbooksScreen() {
                   />
                 ) : null}
               </SheetPresence>
+              <SheetPresence>
+                {open && open !== 'new' && 'deleting' in open && open.deleting.length ? (
+                  <DeleteCookbookSheet
+                    cookbooks={open.deleting}
+                    {...recipesOf(open.deleting)}
+                    onDelete={(withRecipes) => remove(open.deleting, withRecipes)}
+                    onClose={() => sheet.set(null)}
+                  />
+                ) : null}
+              </SheetPresence>
             </>
           )}
         </WhenOpened>
-        <SheetPresence>
-          {deleting?.length ? (
-            <DeleteCookbookSheet
-              cookbooks={deleting}
-              count={deletingRecipes.length}
-              elsewhere={elsewhere}
-              onDelete={remove}
-              onClose={() => setDeleting(null)}
-            />
-          ) : null}
-        </SheetPresence>
         {docked ? null : <Toast visible={deleted > 0} title={deletedTitle} floating="action" />}
       </Screen>
       {docked ? (

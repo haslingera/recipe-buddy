@@ -7,6 +7,7 @@ import { TagSheet } from '@/components/recipe/TagSheet';
 import { roomTime, SheetPresence } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { useOnKnob } from '@/lib/knobs';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import type { TagCount } from '@/lib/tags';
 import { useTagChanges, useTagRecipes, type TagOutcome } from '@/lib/useTags';
 import type { Recipe } from '@/types/recipe';
@@ -54,9 +55,11 @@ export function useTagSheet({ kept = false, of, onRenamed, onUndone, knobs, knob
   const [held, setHeld] = useState<TagCount[] | null>(null);
   const tags = held ?? current;
   const [jump, setJump] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  // Which sheet is open, not state of the page: opening or closing one would render all of it again just as it should move
+  const opened = useOpened<string>();
+  const setOpen = opened.set;
   const [outcome, setOutcome] = useState<TagOutcome | null>(null);
-  useOnKnob(knobs?.sheet, (value) => setOpen(value ? knobTag : null));
+  useEffect(() => setOpen(knobs?.sheet ? knobTag : null), [knobs?.sheet, knobTag, setOpen]);
   useOnKnob(knobs?.changed, (value) =>
     setOutcome(value === 'merged' ? { kind: 'merged', from: knobTag, to: language === 'de' ? 'vegetarisch' : 'vegetarian', applied: [] } : null),
   );
@@ -69,8 +72,6 @@ export function useTagSheet({ kept = false, of, onRenamed, onUndone, knobs, knob
     },
     [],
   );
-
-  const opened = open && tags ? tags.find((entry) => entry.tag === open) : undefined;
 
   /** Writes a change (or an undo) with the tags held, then lets them take it in one step. */
   async function run<T>(work: () => Promise<T>, arriving: (result: T) => string | null): Promise<T> {
@@ -111,21 +112,28 @@ export function useTagSheet({ kept = false, of, onRenamed, onUndone, knobs, knob
       if (editable && tags?.some((entry) => entry.tag === tag)) setOpen(tag);
     },
     sheet: (
-      <SheetPresence>
-        {opened && tags ? (
-          <TagSheet
-            key={knobs?.sheet ?? 'real'}
-            tag={opened.tag}
-            count={opened.count}
-            tags={tags}
-            others={collection?.others ?? []}
-            initialName={knobs?.sheet === 'merge' && opened.tag === knobTag ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
-            onRename={(to) => apply(opened.tag, to)}
-            onDelete={() => apply(opened.tag, null)}
-            onClose={() => setOpen(null)}
-          />
-        ) : null}
-      </SheetPresence>
+      <WhenOpened opened={opened}>
+        {(open) => {
+          const entry = open && tags ? tags.find(({ tag }) => tag === open) : undefined;
+          return (
+            <SheetPresence>
+              {entry && tags ? (
+                <TagSheet
+                  key={knobs?.sheet ?? 'real'}
+                  tag={entry.tag}
+                  count={entry.count}
+                  tags={tags}
+                  others={collection?.others ?? []}
+                  initialName={knobs?.sheet === 'merge' && entry.tag === knobTag ? (language === 'de' ? 'vegetarisch' : 'vegetarian') : undefined}
+                  onRename={(to) => apply(entry.tag, to)}
+                  onDelete={() => apply(entry.tag, null)}
+                  onClose={() => setOpen(null)}
+                />
+              ) : null}
+            </SheetPresence>
+          );
+        }}
+      </WhenOpened>
     ),
     toast: {
       visible: outcome !== null,

@@ -39,6 +39,7 @@ import { activeFilters, anyFilter, fitsFilters, indexIngredients, ingredientKey,
 import { matchesRecipe, searchWords } from '@/lib/search';
 import { allTags } from '@/lib/tags';
 import { allShownSelected } from '@/lib/selection';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
@@ -65,7 +66,10 @@ export default function RecipeListScreen() {
   const [stored, setStored] = useState<Recipe[] | null>(null);
   // Signed in, the list is one collection or all of them; signed out (no collections) it is every recipe, as before
   const { collections, choice, choose } = useCollections();
-  const [choosing, setChoosing] = useState(false);
+  // Which sheet is open, not state of the page: opening or closing one would render every row again just as it should move
+  const opened = useOpened<'filters' | 'spaces'>();
+  const setSheet = opened.set;
+  const closeSheet = () => setSheet(null);
   const home = homeCollection(collections);
   // A recipe in no collection yet (made while signed out, not synced yet) is on its way into the default one
   const collectionOf = useCallback((recipe: Recipe) => recipe.collectionId ?? home?.id ?? null, [home]);
@@ -99,7 +103,7 @@ export default function RecipeListScreen() {
     : switching
       ? spaceName(choice.collection, t)
       : t('list.title');
-  const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setChoosing(true) } : undefined;
+  const titleMenu = switching && !selected ? { label: t('spaces.choose'), onPress: () => setSheet('spaces') } : undefined;
   // Only while the list is open: nothing about a search is stored
   // The atlas opens it searching for the curry, or for something that isn't there
   const [query, setQuery] = useState('');
@@ -122,14 +126,14 @@ export default function RecipeListScreen() {
   const shown = useMemo(() => fitting(filters), [fitting, filters]);
   // The filters open in the same sheet at every width (in the middle of a wide window). The list stays as it is until
   // the sheet's button is pressed
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const closeFilters = () => setFiltersOpen(false);
   // The atlas opens them, with made-up choices
   const samples = useMemo(() => filterSamples(language), [language]);
   useOnKnob(knobs.filter, (value) => {
     setChosen(value === 'chosen' || value === 'filtered' ? samples.chosen : value === 'noFit' ? samples.noFit : value === 'zero' ? samples.zero : noFilters);
-    setFiltersOpen(value === 'open' || value === 'chosen' || value === 'typing' || value === 'zero' || value === 'nothing');
   });
+  useEffect(() => {
+    setSheet(knobs.filter && ['open', 'chosen', 'typing', 'zero', 'nothing'].includes(knobs.filter) ? 'filters' : null);
+  }, [knobs.filter, setSheet]);
   // Saved from the browser extension and not opened since
   const unchecked = useUncheckedRecipes();
   // Links added without a connection, read once there is one
@@ -170,7 +174,7 @@ export default function RecipeListScreen() {
   const holding = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(holding.current ?? undefined), []);
   const holdTag = (tag: string) => {
-    closeFilters();
+    closeSheet();
     holding.current = setTimeout(() => tagSheet.open(tag), Platform.OS === 'ios' ? motion.sheet : motion.back);
   };
   // One toast at a time where the toasts go: a tag's change, or a link put on the list; the one that showed last keeps
@@ -207,7 +211,7 @@ export default function RecipeListScreen() {
 
   const filtering = anyFilter(filters);
   // At the end of the search, on a phone and from 640px alike
-  const filterButton = { label: filtering ? t('filters.change') : t('filters.open'), on: filtering, onPress: () => setFiltersOpen(true) };
+  const filterButton = { label: filtering ? t('filters.change') : t('filters.open'), on: filtering, onPress: () => setSheet('filters') };
 
   const load = useCallback(() => {
     // The same list again when nothing changed, so coming back to the page renders nothing
@@ -315,24 +319,41 @@ export default function RecipeListScreen() {
         ) : null}
       </Screen>
       {actions.sheets}
-      <SheetPresence>
-        {filtersOpen ? (
-          <RecipeFiltersSheet
-            key={knobs.filter}
-            chosen={chosen}
-            onApply={(next) => {
-              setChosen(next);
-              closeFilters();
-            }}
-            countOf={(wanted) => fitting(wanted).length}
-            onClose={closeFilters}
-            tags={tags}
-            ingredients={ingredients.all}
-            onHoldTag={tagSheet.editable ? holdTag : undefined}
-            initialTyped={knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined}
-          />
-        ) : null}
-      </SheetPresence>
+      <WhenOpened opened={opened}>
+        {(open) => (
+          <>
+            <SheetPresence>
+              {open === 'filters' ? (
+                <RecipeFiltersSheet
+                  key={knobs.filter}
+                  chosen={chosen}
+                  onApply={(next) => {
+                    setChosen(next);
+                    closeSheet();
+                  }}
+                  countOf={(wanted) => fitting(wanted).length}
+                  onClose={closeSheet}
+                  tags={tags}
+                  ingredients={ingredients.all}
+                  onHoldTag={tagSheet.editable ? holdTag : undefined}
+                  initialTyped={knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open === 'spaces' && choice ? (
+                <CollectionSheet
+                  collections={spaces}
+                  shownId={choice.collection.id}
+                  counts={counts}
+                  onChoose={choose}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+          </>
+        )}
+      </WhenOpened>
       {tagSheet.sheet}
       {docked ? (
         <DockedSearch
@@ -351,17 +372,6 @@ export default function RecipeListScreen() {
       ) : (
         <Toast {...toast} floating="action" />
       )}
-      <SheetPresence>
-        {choosing && choice ? (
-          <CollectionSheet
-            collections={spaces}
-            shownId={choice.collection.id}
-            counts={counts}
-            onChoose={choose}
-            onClose={() => setChoosing(false)}
-          />
-        ) : null}
-      </SheetPresence>
     </View>
   );
 }

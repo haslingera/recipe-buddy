@@ -7,7 +7,7 @@
 //   npm run ui:perf -- --scenarios tick,fold --against <folder>/results.json --out <folder2>
 //
 // --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add, sheetNew, sheetPick,
-//              cook, ingredient, timerUp
+//              sheetFilter, cook, ingredient, timerUp
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
 // --profile    also save a CPU profile of each run (<scenario>-<run>.cpuprofile, opens in Chrome's DevTools)
@@ -149,6 +149,17 @@ const scenarios = {
     },
     act: async (page) => {
       await page.getByText('Add to cookbook', { exact: true }).last().tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await closeSheet(page);
+    },
+  },
+  sheetFilter: {
+    about: 'Overview with many recipes: the sheet with the filters comes up, then goes',
+    state: 'overview.list',
+    data: 'many',
+    after: 700,
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Filters', exact: true }).tap({ timeout: 5000 });
       await page.waitForTimeout(900);
       await closeSheet(page);
     },

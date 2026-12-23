@@ -34,6 +34,7 @@ import { substituteRequest } from '@/lib/useSubstitutes';
 import { useUnitSystem } from '@/lib/unitPreference';
 import { shortSource, sourceLink } from '@/lib/source';
 import { useStepTarget } from '@/lib/stepTarget';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { useTimers, type CookingTimer } from '@/lib/timers';
 import { useCanStayAwake, useStayAwake } from '@/lib/useStayAwake';
 import { colors, contentEdge, coverMaxHeight, motion, photoAspectRatio, radius, spacing } from '@/theme';
@@ -52,6 +53,9 @@ export type RecipeMine = {
   editable: boolean;
   onSave: (mine: { notes: string | null } | { rating: number | null }) => void;
 };
+
+/** The sheets over the page. "Swap it out" asks which ingredient (`missing`), then that one's opens (its place in the list). */
+type OpenSheet = { kind: 'notes' } | { kind: 'groceries' } | { kind: 'missing' } | { kind: 'ingredient'; index: number };
 
 type Props = {
   recipe: Recipe;
@@ -139,8 +143,11 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   if (toasts.own !== toast || toasts.other !== otherVisible) {
     setToasts({ own: toast, other: otherVisible, last: otherVisible && !toasts.other ? 'other' : toast && !toasts.own ? 'own' : toasts.last });
   }
-  const [shopping, setShopping] = useState(false);
-  useOnKnob(knobs.sheet, (value) => setShopping(value === 'groceries'));
+  // Which sheet is open, not state of the page: opening or closing one would render the whole recipe again just as it
+  // should move
+  const opened = useOpened<OpenSheet>();
+  const setSheet = opened.set;
+  const closeSheet = () => setSheet(null);
   useEffect(() => {
     if (!copies) return;
     const button = setTimeout(() => setCopied(false), 2000);
@@ -170,14 +177,15 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     () => swapKnob?.swaps ?? (Object.fromEntries(Object.entries(progress.swaps).filter(([, swap]) => swap.texts === texts)) as Record<number, Swap>),
     [swapKnob, progress.swaps, texts],
   );
-  // "Swap it out": a sheet asks which ingredient (`picking`), then that one's sheet is open (`asked`, its place in the list)
-  const [picking, setPicking] = useState(false);
-  const [asked, setAsked] = useState<number | null>(null);
-  useOnKnob(knobs.swap, () => {
-    setPicking(swapKnob?.picking ?? false);
-    setAsked(swapKnob?.asked ?? null);
-  });
-  const askAbout = useCallback((index: number) => setAsked(index), []);
+  // A sheet switched open from the knobs
+  const swapSheet = swapKnob?.picking ? 'missing' : (swapKnob?.asked ?? null);
+  useEffect(() => {
+    if (knobs.sheet === 'groceries') setSheet({ kind: 'groceries' });
+    else if (knobs.notes === 'writing') setSheet({ kind: 'notes' });
+    else if (swapSheet === 'missing') setSheet({ kind: 'missing' });
+    else setSheet(swapSheet === null ? null : { kind: 'ingredient', index: swapSheet });
+  }, [knobs.sheet, knobs.notes, swapSheet, setSheet]);
+  const askAbout = useCallback((index: number) => setSheet({ kind: 'ingredient', index }), [setSheet]);
   const latestBuy = useRef<(index: number) => void>(() => {});
   const buyOne = useCallback((index: number) => latestBuy.current(index), []);
   const stepChanges = useMemo(() => changesByStep(swaps), [swaps]);
@@ -201,8 +209,6 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
-  const [writingNotes, setWritingNotes] = useState(false);
-  useOnKnob(knobs.notes, (value) => setWritingNotes(value === 'writing'));
   // Cooking mode switched from the knobs, after which the switch is the person's again; a timer needs it on
   const cookingKnob = knobs.cooking ?? (knobs.timer ? 'on' : undefined);
   useEffect(() => {
@@ -250,7 +256,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
     const { [index]: _gone, ...others } = progress.swaps;
     // Another thing to get out: not ticked yet
     change({ swaps: swap ? { ...others, [index]: { ...swap, texts } } : others, ticks: { ...ticks, [index]: false } });
-    setAsked(null);
+    closeSheet();
   };
 
   // Each ingredient's calories for the servings shown, while the menu has them shown
@@ -405,7 +411,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         {canAsk ? (
           <Text variant="hint" style={styles.ask}>
             {`${t('swap.ask')} `}
-            <TextLink label={t('swap.askAction')} onPress={() => setPicking(true)} />
+            <TextLink label={t('swap.askAction')} onPress={() => setSheet({ kind: 'missing' })} />
           </Text>
         ) : null}
         {/* To any app: a shopping list, a note, a message. For the servings shown; nothing to share once all were left out */}
@@ -419,7 +425,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                 fit
                 icon={BasketIcon}
                 label={t('detail.addToGroceries')}
-                onPress={() => setShopping(true)}
+                onPress={() => setSheet({ kind: 'groceries' })}
               />
               <IconButton framed size="small" {...sharing} />
             </>
@@ -514,7 +520,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
             fit
             icon={recipe.notes ? PencilSimpleIcon : PlusIcon}
             label={recipe.notes ? t('detail.edit') : t('detail.notesAdd')}
-            onPress={() => setWritingNotes(true)}
+            onPress={() => setSheet({ kind: 'notes' })}
           />
         </View>
                   ),
@@ -728,74 +734,77 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           onClose={() => setViewing(false)}
         />
       ) : null}
-      <SheetPresence>
-        {writingNotes ? (
-          <NotesSheet
-            initial={recipe.notes}
-            onSave={(notes) => {
-              setWritingNotes(false);
-              mine?.onSave({ notes });
-            }}
-            onClose={() => setWritingNotes(false)}
-          />
-        ) : null}
-      </SheetPresence>
-      <SheetPresence>
-        {shopping && groceries ? (
-          <GrocerySheet
-            recipe={{ ...recipe, ingredients: cookedWith }}
-            factor={factor}
-            unitSystem={unitSystem}
-            servings={recipe.servings ? shownServings : null}
-            onListNow={groceries.items}
-            onAdd={(items) => {
-              setShopping(false);
-              addGroceries(items);
-            }}
-            onClose={() => setShopping(false)}
-          />
-        ) : null}
-      </SheetPresence>
-      <SheetPresence>
-        {picking && canAsk ? (
-          <MissingSheet
-            lines={recipe.ingredients.map((ingredient, index) => {
-              const { value, label, hint } = lineOf(index);
-              return { title: [value, label].filter(Boolean).join(' '), hint, group: startsGroup(recipe.ingredients, index) ? ingredient.group : undefined };
-            })}
-            onPick={(index) => {
-              setPicking(false);
-              setAsked(index);
-            }}
-            onClose={() => setPicking(false)}
-          />
-        ) : null}
-      </SheetPresence>
-      <SheetPresence>
-        {asked !== null && recipe.ingredients[asked] ? (
-          <IngredientSheet
-            // Another ingredient, or the recipe changed meanwhile: another question
-            key={requestKey(substituteRequest(recipe, asked, language))}
-            name={shortIngredientName(names[asked])}
-            request={substituteRequest(recipe, asked, language)}
-            swap={swaps[asked]}
-            factor={factor}
-            unitSystem={unitSystem}
-            made={swapKnob?.made}
-            onSwap={(swap) => setSwap(asked, swap)}
-            onUndo={() => setSwap(asked, null)}
-            onGroceries={
-              groceries
-                ? () => {
-                    buy([recipe.ingredients[asked]]);
-                    setAsked(null);
+      <WhenOpened opened={opened}>
+        {(open) => (
+          <>
+            <SheetPresence>
+              {open?.kind === 'notes' ? (
+                <NotesSheet
+                  initial={recipe.notes}
+                  onSave={(notes) => {
+                    closeSheet();
+                    mine?.onSave({ notes });
+                  }}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open?.kind === 'groceries' && groceries ? (
+                <GrocerySheet
+                  recipe={{ ...recipe, ingredients: cookedWith }}
+                  factor={factor}
+                  unitSystem={unitSystem}
+                  servings={recipe.servings ? shownServings : null}
+                  onListNow={groceries.items}
+                  onAdd={(items) => {
+                    closeSheet();
+                    addGroceries(items);
+                  }}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open?.kind === 'missing' && canAsk ? (
+                <MissingSheet
+                  lines={recipe.ingredients.map((ingredient, index) => {
+                    const { value, label, hint } = lineOf(index);
+                    return { title: [value, label].filter(Boolean).join(' '), hint, group: startsGroup(recipe.ingredients, index) ? ingredient.group : undefined };
+                  })}
+                  onPick={askAbout}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open?.kind === 'ingredient' && recipe.ingredients[open.index] ? (
+                <IngredientSheet
+                  // Another ingredient, or the recipe changed meanwhile: another question
+                  key={requestKey(substituteRequest(recipe, open.index, language))}
+                  name={shortIngredientName(names[open.index])}
+                  request={substituteRequest(recipe, open.index, language)}
+                  swap={swaps[open.index]}
+                  factor={factor}
+                  unitSystem={unitSystem}
+                  made={swapKnob?.made}
+                  onSwap={(swap) => setSwap(open.index, swap)}
+                  onUndo={() => setSwap(open.index, null)}
+                  onGroceries={
+                    groceries
+                      ? () => {
+                          buy([recipe.ingredients[open.index]]);
+                          closeSheet();
+                        }
+                      : undefined
                   }
-                : undefined
-            }
-            onClose={() => setAsked(null)}
-          />
-        ) : null}
-      </SheetPresence>
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+          </>
+        )}
+      </WhenOpened>
       {toasts.last === 'other' && otherToast ? (
         <Toast {...otherToast} floating={tabBar ? 'bar' : undefined} />
       ) : (

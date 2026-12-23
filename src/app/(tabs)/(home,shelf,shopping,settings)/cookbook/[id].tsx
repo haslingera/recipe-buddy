@@ -29,6 +29,7 @@ import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/compon
 import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { homeCollection, useCollections } from '@/lib/collections';
 import { setPendingCookbook, useCookbooks } from '@/lib/cookbooks';
 import { matchesRecipe, searchWords } from '@/lib/search';
@@ -57,14 +58,15 @@ export default function CookbookScreen() {
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts)
   const knobs = useKnobs('cookbook');
   useTabsHeldAway(knobs.tabs === 'away');
-  const [adding, setAdding] = useState(false);
-  useOnKnob(knobs.sheet, (value) => setAdding(value === 'addRecipes'));
+  // Which sheet is open, not state of the page: opening or closing one would render all of it again just as it should move
+  const opened = useOpened<'adding' | 'editing' | 'deleting'>();
+  const setSheet = opened.set;
+  const closeSheet = () => setSheet(null);
+  useEffect(() => setSheet(knobs.sheet === 'addRecipes' ? 'adding' : null), [knobs.sheet, setSheet]);
   // Switched to the toast after adding, which then stays
   const [added, setAdded] = useState(0);
   useOnKnob(knobs.added, (value) => setAdded(value === 'one' ? 1 : value === 'several' ? 3 : 0));
   const [query, setQuery] = useState('');
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const load = () => {
@@ -113,7 +115,7 @@ export default function CookbookScreen() {
   const inIt = recipes ?? [];
 
   const newRecipe = () => {
-    setAdding(false);
+    closeSheet();
     setPendingCookbook(cookbook.id);
     router.push('/add');
   };
@@ -121,7 +123,7 @@ export default function CookbookScreen() {
   const home = homeCollection(collections);
   const place = (collectionId: string | null) => collectionId ?? home?.id ?? null;
   const candidates = everyRecipe.filter((recipe) => !recipe.cookbookIds.includes(cookbook.id) && place(recipe.collectionId) === place(cookbook.collectionId));
-  const addRecipe = () => (candidates.length ? setAdding(true) : newRecipe());
+  const addRecipe = () => (candidates.length ? setSheet('adding') : newRecipe());
   const title = selected ? t('select.count', { count: selected.size }) : cookbook.name;
   const elsewhere = inIt.filter((recipe) => recipe.cookbookIds.length > 1).length;
 
@@ -135,12 +137,12 @@ export default function CookbookScreen() {
         {
           label: t('cookbooks.edit'),
           icon: PencilSimpleIcon,
-          onPress: () => setEditing(true),
+          onPress: () => setSheet('editing'),
         },
         {
           label: t('cookbooks.delete'),
           icon: TrashIcon,
-          onPress: () => setDeleting(true),
+          onPress: () => setSheet('deleting'),
           destructive: true,
         },
       ]}
@@ -221,24 +223,6 @@ export default function CookbookScreen() {
       {loaded && !inIt.length ? (
         <EmptyState drawing={OpenBookDrawing} title={t('cookbooks.emptyCookbookTitle')} text={t('cookbooks.emptyCookbookText')} />
       ) : null}
-      <SheetPresence>
-        {adding ? (
-          <AddRecipesSheet
-            recipes={candidates}
-            onNew={newRecipe}
-            onAdd={async (ids) => {
-              for (const recipeId of ids) {
-                const recipe = everyRecipe.find((other) => other.id === recipeId);
-                if (recipe) await repository.setCookbooks(recipeId, [...recipe.cookbookIds, cookbook.id]);
-              }
-              setAdding(false);
-              setAdded(ids.length);
-              setTimeout(() => setAdded(0), motion.toast);
-            }}
-            onClose={() => setAdding(false)}
-          />
-        ) : null}
-      </SheetPresence>
       {actions.sheets}
       <Toast
         visible={added > 0}
@@ -246,31 +230,55 @@ export default function CookbookScreen() {
         text={cookbook.name}
         floating="action"
       />
-      <SheetPresence>
-        {editing ? (
-          <CookbookSheet
-            cookbook={cookbook}
-            onSave={(input) => repository.updateCookbook(cookbook.id, input)}
-            onClose={() => setEditing(false)}
-          />
-        ) : null}
-      </SheetPresence>
-      <SheetPresence>
-        {deleting ? (
-          <DeleteCookbookSheet
-            cookbooks={[cookbook]}
-            count={inIt.length}
-            elsewhere={elsewhere}
-            onDelete={async (withRecipes) => {
-              await repository.removeCookbook(cookbook.id, withRecipes);
-              setDeleting(false);
-              if (router.canGoBack()) router.back();
-              else router.replace('/cookbooks');
-            }}
-            onClose={() => setDeleting(false)}
-          />
-        ) : null}
-      </SheetPresence>
+      <WhenOpened opened={opened}>
+        {(open) => (
+          <>
+            <SheetPresence>
+              {open === 'adding' ? (
+                <AddRecipesSheet
+                  recipes={candidates}
+                  onNew={newRecipe}
+                  onAdd={async (ids) => {
+                    for (const recipeId of ids) {
+                      const recipe = everyRecipe.find((other) => other.id === recipeId);
+                      if (recipe) await repository.setCookbooks(recipeId, [...recipe.cookbookIds, cookbook.id]);
+                    }
+                    closeSheet();
+                    setAdded(ids.length);
+                    setTimeout(() => setAdded(0), motion.toast);
+                  }}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open === 'editing' ? (
+                <CookbookSheet
+                  cookbook={cookbook}
+                  onSave={(input) => repository.updateCookbook(cookbook.id, input)}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+            <SheetPresence>
+              {open === 'deleting' ? (
+                <DeleteCookbookSheet
+                  cookbooks={[cookbook]}
+                  count={inIt.length}
+                  elsewhere={elsewhere}
+                  onDelete={async (withRecipes) => {
+                    await repository.removeCookbook(cookbook.id, withRecipes);
+                    closeSheet();
+                    if (router.canGoBack()) router.back();
+                    else router.replace('/cookbooks');
+                  }}
+                  onClose={closeSheet}
+                />
+              ) : null}
+            </SheetPresence>
+          </>
+        )}
+      </WhenOpened>
     </Screen>
   );
 }
