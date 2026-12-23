@@ -62,9 +62,8 @@ async function answers(url, wait = 5000) {
 
 /**
  * The web app at `base`: used as it is when something answers there, otherwise started (`expo start --web`) and
- * stopped again by `stop()`. The first page of a fresh server takes a while, as Metro bundles on demand. Metro's
- * server rendering grows with every page and can run out of memory after a hundred or so, so `revive()` starts it
- * again when it stopped answering; the tools call it before each state.
+ * stopped again by `stop()`. The first page of a fresh server takes a while, as Metro bundles on demand. `revive()`
+ * starts the server again when it stopped answering; the tools call it before each state.
  */
 export async function ensureServer(base = 'http://localhost:8081') {
   let child = null;

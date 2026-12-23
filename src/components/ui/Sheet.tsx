@@ -34,11 +34,12 @@ type Props = {
    */
   tall?: boolean;
   /**
-   * For a sheet with a field under or in a `ScrollView`: with too little room over the keyboard the sheet gets shorter,
-   * so what scrolls gives way while the heading and buttons stay in view. Without a `ScrollView` its end would go
-   * behind the keyboard instead.
+   * For a sheet that can fill the screen and has a field to write in: with the keyboard up it gets smaller instead of
+   * reaching over the top of the screen. The part that gives way (a list) needs `flexShrink: 1`.
    */
   shrinks?: boolean;
+  /** Starts with something other than a heading (a list), which has no room of its own above it. */
+  untitled?: boolean;
 };
 
 /** Set by `SheetPresence` while its sheet is going: the sheet plays its way out, then calls it. */
@@ -100,7 +101,7 @@ export function useSwipeDown(onClose: () => void) {
  * little quicker. Put it inside `SheetPresence` (where the page decides whether it shows), so it can still play its
  * way out once the page has closed it.
  */
-export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false }: Props) {
+export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = false, untitled = false }: Props) {
   const { width, height } = useWindowDimensions();
   const sheet = width < 600;
   const reduce = useReduceMotion();
@@ -152,8 +153,8 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
           <Animated.View
             style={[
               sheet ? styles.sheetWrap : styles.cardWrap,
-              shrinks && [styles.shrinks, sheet && { marginTop: insets.top }],
               tall && (sheet ? [styles.tallWrap, { marginTop: insets.top + tallGap }] : { height: height * tallCard }),
+              shrinks && [styles.shrinks, sheet && { marginTop: insets.top + spacing.s }],
               {
                 // Visible over the first part of the way, so it is there while it still moves
                 opacity: shown.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
@@ -165,7 +166,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
             ]}
           >
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
-            <View style={[styles.panel, shrinks && styles.shrinks, sheet ? styles.sheet : styles.card, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard]}>
+            <View style={[styles.panel, sheet ? styles.sheet : styles.card, untitled && !sheet && styles.untitledCard, tall ? styles.tall : { maxHeight: height * 0.85 }, tall && !sheet && styles.tallCard, shrinks && styles.shrinks]}>
               {children}
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
@@ -206,7 +207,6 @@ const styles = StyleSheet.create({
   bottom: { justifyContent: 'flex-end' },
   center: { justifyContent: 'center', alignItems: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  shrinks: { flexShrink: 1 },
   sheetWrap: { width: '100%' },
   // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop
   cardWrap: { width: '100%', alignItems: 'center', pointerEvents: 'box-none' },
@@ -215,10 +215,13 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large, paddingTop: spacing.xl + spacing.xs },
   swipeZone: { position: 'absolute', top: 0, left: 0, right: 0, height: spacing.xl + spacing.xs },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginTop: spacing.s },
-  card: { width: '100%', maxWidth: 440, borderRadius: radius.large },
+  // A heading's line has 8px of its own above the letters: with them the card has the same room at its top as at its sides
+  card: { paddingTop: spacing.l, width: '100%', maxWidth: 440, borderRadius: radius.large },
+  untitledCard: { paddingTop: spacing.xl },
   // A tall sheet fills the room above the keyboard; the content brings its own space at the sides
   tallWrap: { flex: 1 },
   tall: { flex: 1, paddingHorizontal: 0 },
+  shrinks: { flexShrink: 1 },
   tallCard: { maxWidth: 560, paddingTop: spacing.xl + spacing.xs },
   tallSwipeZone: { height: 96 },
 });

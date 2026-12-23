@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -35,7 +35,7 @@ function readChoice(language: Language): Choice {
 type TestLogin = 'checking' | 'on' | 'needsKey' | 'off';
 
 /**
- * Whether this server signs test profiles in (pull request previews, and `dev` for whoever has its key): an invalid
+ * Whether this server signs test profiles in (pull request previews and `dev`, for whoever has the key): an invalid
  * name answers 400 there, 401 where the key is missing or wrong, 404 where test login is off. `check` asks again,
  * e.g. after the key was entered.
  */
@@ -55,7 +55,14 @@ function useTestLogin(): { state: TestLogin; check: () => void } {
   return { state, check: () => setRound((count) => count + 1) };
 }
 
-/** Test login is on but asks for its key (the long-lived `dev` deployment): entered once, kept in this browser. */
+/** The page to go back to once the key is in, of this app only (`/…`); the invite route needs the key in its address. */
+function pageAfterKey(then: string | undefined): string | null {
+  if (!then?.startsWith('/') || new URL(then, globalThis.location.origin).origin !== globalThis.location.origin) return null;
+  const key = testLoginKey();
+  return then.startsWith('/test-invite') && key ? `${then}&key=${encodeURIComponent(key)}` : then;
+}
+
+/** Test login is on but asks for its key: entered once per address (a preview has its own), kept in this browser. */
 function TestKeyNotice({ wrong, onSaved }: { wrong: boolean; onSaved: () => void }) {
   const { t } = useLanguage();
   const [key, setKey] = useState('');
@@ -114,6 +121,12 @@ export default function ScreenAtlas() {
   const [choice, setChoiceState] = useState<Choice>(() => readChoice(appLanguage));
   const [reloads, setReloads] = useState(0);
   const login = useTestLogin();
+  // Sent here for the key (src/lib/testLogin): back to where the person was going, now that it is known
+  const { then } = useLocalSearchParams<{ then?: string }>();
+  useEffect(() => {
+    const page = login.state === 'on' ? pageAfterKey(then) : null;
+    if (page && showDevTools) globalThis.location.assign(page);
+  }, [login.state, then]);
   const loginOn = login.state === 'checking' ? null : login.state === 'on';
   const [query, setQuery] = useState('');
 

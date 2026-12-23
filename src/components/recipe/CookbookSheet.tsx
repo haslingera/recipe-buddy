@@ -9,14 +9,18 @@ import type { Cookbook, CookbookInput } from '@/types/recipe';
 type Props = {
   /** The cookbook to edit; without one the sheet makes a new one. */
   cookbook?: Cookbook;
+  /** The name a new one starts with, e.g. what was searched for and not found. */
+  initialName?: string;
   onSave: (input: CookbookInput) => Promise<void> | void;
   onClose: () => void;
 };
 
+const maxName = 60;
+
 /** A cookbook's name and the one line about it, for a new one or to edit. */
-export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
+export function CookbookSheet({ cookbook, initialName = '', onSave, onClose }: Props) {
   const { t } = useLanguage();
-  const [name, setName] = useState(cookbook?.name ?? '');
+  const [name, setName] = useState(cookbook?.name ?? initialName.slice(0, maxName));
   const [description, setDescription] = useState(cookbook?.description ?? '');
   const [missing, setMissing] = useState(false);
   // Saved on the device, which takes no noticeable time and syncs later, so the sheet shows no wait; this only
@@ -49,7 +53,7 @@ export function CookbookSheet({ cookbook, onSave, onClose }: Props) {
             setName(text);
             setMissing(false);
           }}
-          maxLength={60}
+          maxLength={maxName}
           autoFocus={!cookbook}
           error={missing ? t('cookbooks.nameMissing') : null}
           onEnter={save}

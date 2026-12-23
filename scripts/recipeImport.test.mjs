@@ -281,7 +281,7 @@ test('cups of dry foods in grams', () => {
   assert.equal(gramsPerCup('Reismilch'), null);
 });
 
-const { fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
+const { cookbooksInOrder, fold, matchesCookbook, matchesRecipe, searchWords } = await import('../src/lib/search.ts');
 const { addTags, allTags, changeTag, cleanTag, revertTagChanges, tagCounts, tagSuggestions, tagsIn } = await import('../src/lib/tags.ts');
 const { cardStamp, shownIn } = await import('../src/lib/translation.ts');
 
@@ -395,6 +395,14 @@ test('searching cookbooks', () => {
   assert.ok(!matchesCookbook(cookbook, searchWords('menü suppe')), 'one word missing');
   assert.ok(matchesCookbook({ name: 'Soups' }, []), 'no search');
   assert.ok(matchesCookbook({ name: 'Soups', description: null }, searchWords('soup')), 'no description');
+});
+
+test('the order of the cookbooks in "Add to cookbook"', () => {
+  const books = ['Bread', 'Christmas', 'Easter', 'Soups', 'Summer'].map((id) => ({ id }));
+  const order = (opened, made) => cookbooksInOrder(books, opened, made).map(({ id }) => id);
+  assert.deepEqual(order({ ticked: [], mixed: [] }), ['Bread', 'Christmas', 'Easter', 'Soups', 'Summer'], 'by name');
+  assert.deepEqual(order({ ticked: ['Soups', 'Easter'], mixed: ['Christmas'] }), ['Easter', 'Soups', 'Christmas', 'Bread', 'Summer'], 'ticked, partly ticked, the rest');
+  assert.deepEqual(order({ ticked: ['Easter'], mixed: [] }, 'Summer'), ['Summer', 'Easter', 'Bread', 'Christmas', 'Soups'], 'the one just made first');
 });
 
 test('tags', () => {
@@ -816,9 +824,10 @@ test('the screen atlas has every screen', async () => {
 
 test('the test login key', async () => {
   const { keyAccepted } = await import('../src/lib/testLogin/server.ts');
-  // Previews have no key to ask for
-  assert.equal(keyAccepted(null, {}), true);
-  assert.equal(keyAccepted('anything', {}), true);
+  // Without a key set, nobody gets in
+  assert.equal(keyAccepted(null, {}), false);
+  assert.equal(keyAccepted('anything', {}), false);
+  assert.equal(keyAccepted('', { TEST_LOGIN_KEY: '' }), false);
   const env = { TEST_LOGIN_KEY: 'correct-horse' };
   assert.equal(keyAccepted('correct-horse', env), true);
   assert.equal(keyAccepted(null, env), false);
@@ -2043,4 +2052,15 @@ test('files for the photo page', () => {
   assert.deepEqual(pagesFromChosen([{ name: 'Scan.PDF', type: '' }], 4).kept, [{ index: 0, pdf: true }], 'a PDF known by its name');
   assert.equal(pagesFromChosen([photo, photo, pdf], 2).kept.length, 2, 'no more than fit');
   assert.deepEqual(toPages([{ ...pdf, uri: 'file:///a.pdf' }], 4, 0, (file) => file.uri).pages, [{ uri: 'file:///a.pdf', pdf: { name: 'Pancakes.pdf', size: 500_000 } }]);
+});
+
+test('texts in the app', async () => {
+  const { translate } = await import('../src/i18n/translate.ts');
+  const de = { tags: { many: '%{count} Rezepte', merge: '„%{tag}“ gibt es %{count}-mal' } };
+  const en = { tags: { many: '%{count} recipes', only: 'Only here' } };
+  assert.equal(translate([de, en], 'tags.many', { count: 0 }), '0 Rezepte');
+  assert.equal(translate([de, en], 'tags.merge', { tag: '$& $1', count: 2 }), '„$& $1“ gibt es 2-mal');
+  assert.equal(translate([de, en], 'tags.only'), 'Only here');
+  assert.equal(translate([de, en], 'tags.none'), '[missing "tags.none" translation]');
+  assert.equal(translate([de, en], 'tags'), '[missing "tags" translation]');
 });

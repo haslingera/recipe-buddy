@@ -1,11 +1,11 @@
 import './storage';
 
 import { useLocales } from 'expo-localization';
-import { I18n, type TranslateOptions } from 'i18n-js';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import { atlasLanguage } from '@/lib/atlas/frame';
 
+import { translate, type TranslateOptions } from './translate';
 import { translations } from './translations';
 
 export type Language = keyof typeof translations;
@@ -18,10 +18,6 @@ export const languageNames: Record<Language, string> = { de: 'Deutsch', en: 'Eng
 
 const STORAGE_KEY = 'languagePreference';
 const FALLBACK: Language = 'en';
-
-const i18n = new I18n(translations);
-i18n.enableFallback = true;
-i18n.defaultLocale = FALLBACK;
 
 function isLanguage(value: string | null | undefined): value is Language {
   return !!value && (languages as string[]).includes(value);
@@ -71,7 +67,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       language,
       preference,
       setPreference,
-      t: (key, options) => i18n.t(key, { locale: language, ...options }),
+      t: (key, options) => translate([translations[language], translations[FALLBACK]], key, options),
     }),
     [language, preference, setPreference],
   );

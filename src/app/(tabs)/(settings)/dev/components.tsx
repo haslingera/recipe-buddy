@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Redirect } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { IngredientEditor } from '@/components/recipe/IngredientEditor';
 import { IngredientGroupTitle } from '@/components/recipe/IngredientGroupTitle';
@@ -74,6 +74,7 @@ import {
   Notice,
   Menu,
   Select,
+  OpeningPage,
   PageHeader,
   Panes,
   PasteButton,
@@ -293,6 +294,16 @@ function Catalog() {
 
       <Section title={t('catalog.navigation')}>
         <TabBarPlayground />
+        {Platform.OS === 'web' ? (
+          <Specimen name="OpeningPage (web: the empty page until the app runs, written by the server; tab: a tab's page with its sheet and a mark per tab; any other page is only the frame)">
+            <View style={styles.opening}>
+              <OpeningPage tab />
+            </View>
+            <View style={styles.opening}>
+              <OpeningPage tab={false} />
+            </View>
+          </Specimen>
+        ) : null}
         <Specimen name='FloatingAction placement="inline" (the add button of a page: a Button; from 640px at the top right of the page, on a phone above the tab bar)'>
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
@@ -1819,6 +1830,12 @@ function FormCatalog() {
           <AddButton label={t('form.addStep')} onPress={noop} />
         </FormSection>
       </Specimen>
+      <Specimen name="AddButton besideChecks">
+        <View style={{ gap: spacing.xs }}>
+          <AddButton besideChecks label={t('cookbooks.new')} onPress={noop} />
+          <CheckRow size="small" label={t('catalog.sampleTitle')} checked done={false} onChange={noop} />
+        </View>
+      </Specimen>
       <Specimen name="ChoiceChips noneLabel selected">
         <ChoiceChips options={suggestUnits(language)} noneLabel={t('form.noUnit')} selected={unit} onSelect={setUnit} />
       </Specimen>
@@ -2091,6 +2108,7 @@ function ShrinkingTitleSpecimens() {
 const dishCrossSize = 96;
 
 const styles = StyleSheet.create({
+  opening: { height: 260, overflow: 'hidden' },
   dishCross: { width: dishCrossSize, height: dishCrossSize, alignItems: 'center', justifyContent: 'center' },
   dishCrossH: { position: 'absolute', left: 0, right: 0, top: dishCrossSize / 2, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
   dishCrossV: { position: 'absolute', top: 0, bottom: 0, left: dishCrossSize / 2, width: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },

@@ -183,7 +183,7 @@ Each color has one job, so it reads the same everywhere:
 - **Paprika (`paprika`) is the app's drawings**, together with honey: never on something to press, a tick, an error or text.
 - Everything else is the white and light grey neutrals; hover and pressed are darker grey, never a color. Every page is a sheet in the page's light grey (`background`) on a slightly darker frame (`frame`, under the status bar, in the bars and around what introduces a recipe; `docs/design/layout.md`).
 
-Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`@expo-google-fonts/*`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
+Fonts are loaded at runtime with `useFonts` in `src/app/_layout.tsx` (`src/fontFiles.ts`: one file per weight from `@expo-google-fonts/*`; the web has smaller files of its own, `src/fontFiles.web.ts`, made by `scripts/web-fonts.py`), not through the `expo-font` config plugin, so the native fingerprint stays the same. Each weight is its own `fontFamily` (see `fonts` in the theme); never combine it with `fontWeight`.
 
 ### UI kit and catalog
 
