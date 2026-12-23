@@ -6,7 +6,7 @@
 //   npm run ui:perf -- --out <folder>                                  the baseline: every scenario, 3 runs each
 //   npm run ui:perf -- --scenarios tick,fold --against <folder>/results.json --out <folder2>
 //
-// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add
+// --scenarios  comma separated, default all: scroll, navbar, tick, fold, tabs, tabsAgain, add, sheetNew, sheetPick
 // --runs       runs per scenario, each on a fresh profile (default 3); the report shows the median
 // --cpu        how many times slower the CPU runs (default 4, roughly a mid-range Android phone against this machine)
 // --profile    also save a CPU profile of each run (<scenario>-<run>.cpuprofile, opens in Chrome's DevTools)
@@ -126,7 +126,38 @@ const scenarios = {
       await page.setViewportSize({ width, height: height - 330 });
     },
   },
+  sheetNew: {
+    about: 'Cookbooks: the sheet for a new cookbook comes up (its name field takes the focus), then goes',
+    state: 'cookbooks.list',
+    data: 'many',
+    after: 700,
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Add cookbook' }).first().tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await closeSheet(page);
+    },
+  },
+  sheetPick: {
+    about: 'A recipe: the sheet with the cookbooks to add it to comes up from the menu, then goes',
+    state: 'recipe.full',
+    data: 'many',
+    after: 700,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'More actions' }).first().tap({ timeout: 5000 });
+      await page.waitForTimeout(600);
+    },
+    act: async (page) => {
+      await page.getByText('Add to cookbook', { exact: true }).last().tap({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await closeSheet(page);
+    },
+  },
 };
+
+/** Taps the dimmed page above a sheet, which closes it. */
+async function closeSheet(page) {
+  await page.touchscreen.tap(200, 60);
+}
 
 const chosen = list(args.scenarios, Object.keys(scenarios));
 for (const name of chosen) {
