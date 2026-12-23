@@ -1369,7 +1369,9 @@ figcaption b{font-family:'IBMPlexSans_600SemiBold',sans-serif;color:var(--color-
 .nt-tab.on{background:var(--color-accent-wash);color:var(--color-accent)}
 .nt-tab svg{display:block}
 .nt-ic{position:relative;display:block}
-.nt-badge{position:absolute;top:-5px;left:17px;min-width:18px;height:18px;border-radius:9px;padding:0 4px;background:var(--color-mustard);color:var(--color-text);font:11px/18px 'IBMPlexSans_600SemiBold',sans-serif;text-align:center}
+/* Changed December 2026: smaller, with a 2px gap cut out of the icon around it */
+.nt-badge{position:absolute;top:-7px;left:15px;min-width:16px;height:16px;border-radius:8px;padding:0 4px;background:var(--color-mustard);color:var(--color-text);font:10px/16px 'IBMPlexSans_600SemiBold',sans-serif;text-align:center;box-shadow:0 0 0 2px var(--color-background)}
+.nt-tab.on .nt-badge{box-shadow:0 0 0 2px #DBDFDD}
 .nt-actions{position:absolute;left:20px;right:20px}
 .nt-actions .nt-flatbar{background:transparent!important;border-color:transparent!important;box-shadow:none!important;align-self:stretch!important;width:100%!important}
 .nt-wide{position:absolute;left:20px;right:20px;display:flex}
