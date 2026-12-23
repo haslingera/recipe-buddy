@@ -254,28 +254,45 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   // page's end) covers it. The system's own scroll
   // to a focused field happens only once, as it takes the focus, which is too early for a field that is arriving
   const page = usePageScroll();
+  // And as it grows by a line while it is written in, or that line would go behind the keyboard: then only by what it
+  // grew, so a page someone scrolled to write further up in a long text stays where it is
+  const grew = useRef<((by: number) => void) | null>(null);
+  const lastHeight = useRef(0);
   useEffect(() => {
     if (Platform.OS === 'web' || !focused || !page) return;
     let gone = false;
-    const reveal = () => {
+    let grown = 0;
+    const reveal = (atMost = Infinity) => {
       const node = input.current;
       if (gone || !node?.isFocused()) return;
       page.frame().then((frame) => {
         if (gone || !frame) return;
         node.measureInWindow((_x, top, _width, height) => {
           const below = top + height + spacing.m - (frame.top + frame.height - page.coveredBottom());
-          if (below > 0) page.scrollTo(page.offset() + below, !reduce);
+          if (below > 0 && below <= atMost) page.scrollTo(page.offset() + below, !reduce);
         });
       });
     };
     const timers: ReturnType<typeof setTimeout>[] = [];
     const soon = () => {
-      timers.push(setTimeout(reveal, 60));
+      timers.push(setTimeout(() => reveal(), 60));
+    };
+    let growing: ReturnType<typeof setTimeout> | undefined;
+    grew.current = (by) => {
+      grown += by;
+      clearTimeout(growing);
+      growing = setTimeout(() => {
+        // With a little to spare for rounding
+        reveal(grown + spacing.m);
+        grown = 0;
+      }, 30);
     };
     const stopWaiting = arrivalRef.current ? arrivalRef.current.whenOpen(soon) : (soon(), undefined);
     const shown = KeyboardEvents.addListener('keyboardDidShow', soon);
     return () => {
       gone = true;
+      grew.current = null;
+      clearTimeout(growing);
       timers.forEach(clearTimeout);
       stopWaiting?.();
       shown.remove();
@@ -354,7 +371,10 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
       // the web: on Android numberOfLines is the most lines the field shows, so it stayed one line tall
       numberOfLines={multiline && Platform.OS === 'web' ? minLines : undefined}
       onLayout={(event) => {
-        setWidth(event.nativeEvent.layout.width);
+        const { width: wide, height: tall } = event.nativeEvent.layout;
+        setWidth(wide);
+        if (multiline && tall > lastHeight.current && lastHeight.current > 0) grew.current?.(tall - lastHeight.current);
+        lastHeight.current = tall;
         onLayout?.(event);
       }}
       style={[

@@ -234,9 +234,11 @@ async function deleteRecipe(before: StoredRecipe) {
   await removePhoto(before.imagePath);
 }
 
+// One millisecond later than it was, so sync passes it on without moving the recipe in the list
 async function setCookbooks(id: string, cookbookIds: string[]) {
-  if (!(await getLive(id))) return;
-  await getDatabase().recipes.update(id, { cookbookIds, updatedAt: new Date().toISOString(), changed: 1 });
+  const before = await getLive(id);
+  if (!before) return;
+  await getDatabase().recipes.update(id, { cookbookIds, updatedAt: new Date(Date.parse(before.updatedAt) + 1).toISOString(), changed: 1 });
 }
 
 function toSyncRecipe({ changed, onAccount, ...recipe }: StoredRecipe): SyncRecipe {

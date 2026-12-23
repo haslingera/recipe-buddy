@@ -1,13 +1,14 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AlarmSheet } from '@/components/recipe/AlarmSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
 import { knobbedNutrition, knobbedRecipe } from '@/components/recipe/recipeKnobs';
 import { type RecipeSheet, useRecipeActions } from '@/components/recipe/useRecipeActions';
 import { useTagSheet } from '@/components/recipe/useTagSheet';
 import { useOpenCookbook } from '@/components/navigation/openCookbook';
 import { usePageTrail } from '@/components/navigation/pageTrail';
-import { EmptyState, Menu, type MenuAction, Screen, useCompact } from '@/components/ui';
+import { EmptyState, Menu, type MenuAction, Screen, SheetPresence, useCompact } from '@/components/ui';
 import { useTabsHeldAway } from '@/components/ui/floating';
 import { FireIcon, RestartIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing } from '@/components/ui/drawings';
@@ -18,6 +19,7 @@ import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { addedByName, canEdit, homeCollection, useCollections } from '@/lib/collections';
 import { cookbooksOf, useCookbooks } from '@/lib/cookbooks';
 import { startOver, useStarted } from '@/lib/cookingProgress';
+import { useAlarmQuestion } from '@/lib/timerAlerts';
 import { useGroceries } from '@/lib/useGroceries';
 import { dietHints } from '@/lib/diet/diet';
 import { sampledPreferences } from '@/lib/atlas/foodPreferences';
@@ -62,8 +64,17 @@ export default function RecipeDetailScreen() {
   useTabsHeldAway(knobs.tabs === 'away');
   const { openSheet } = actions;
   useEffect(() => {
-    if (recipe && knobs.sheet && knobs.sheet !== 'groceries') openSheet(knobs.sheet as RecipeSheet, recipe);
+    if (recipe && knobs.sheet && knobs.sheet !== 'groceries' && knobs.sheet !== 'alarms') openSheet(knobs.sheet as RecipeSheet, recipe);
   }, [recipe, knobs.sheet, openSheet]);
+  // With the first timer on Android: may timers ring on time? Only over the page in front
+  const alarms = useAlarmQuestion();
+  const inFront = useIsFocused();
+  const [knobAlarms, setKnobAlarms] = useState(false);
+  useOnKnob(knobs.sheet, (value) => setKnobAlarms(value === 'alarms'));
+  const answerAlarms = (allow: boolean) => {
+    if (knobAlarms) setKnobAlarms(false);
+    else alarms.answer(allow);
+  };
   const storedPhoto = usePhotoUri(recipe?.imagePath ?? null);
   const photo = knobs.photo === 'photo' && !recipe?.imagePath ? sampleDish : storedPhoto;
   // In the app's language: what is missing of it is translated the first time it is opened so
@@ -182,6 +193,9 @@ export default function RecipeDetailScreen() {
       />
       {actions.sheets}
       {tagSheet.sheet}
+      <SheetPresence>
+        {knobAlarms || (alarms.asking && inFront) ? <AlarmSheet onAllow={() => answerAlarms(true)} onClose={() => answerAlarms(false)} /> : null}
+      </SheetPresence>
     </>
   );
 }

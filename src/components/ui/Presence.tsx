@@ -142,6 +142,10 @@ export function Presence({ items, swap = false, arrive = false, quick = false, m
 // where a row's rounded fill may stick out, which must not be sliced off
 const bleed = spacing.l;
 const clip = { overflow: Platform.OS === 'web' ? 'clip' : 'hidden', marginHorizontal: -bleed, paddingHorizontal: bleed } as ViewStyle;
+// On iOS and Android what is in a room lies free of it while the room moves: the layout there squeezes a child into its
+// parent's height, so in a closed room it measured 0, was never told its height and only showed once the wait for it ran
+// out, in one jump. A browser lays it out at its own height either way
+const free: ViewStyle | null = Platform.OS === 'web' ? null : { position: 'absolute', top: 0, left: bleed, right: bleed };
 
 // One time and curve for every room, opening and closing: two that run together then add up to one smooth move
 // Slow enough to follow, with a gentle start and a gentle end, so it never reads as a jump
@@ -299,15 +303,16 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
       ]}
     >
       <Animated.View
-        style={
+        style={[
+          roomMoves ? free : null,
           moving
             ? {
                 opacity: solid,
                 // Centred in its room while the room moves, so it opens and closes round its middle
                 transform: [{ translateY: room.interpolate({ inputRange: [0, 1], outputRange: [((leaving ? 0 : openFrom) - height) / 2, 0] }) }],
               }
-            : null
-        }
+            : null,
+        ]}
       >
         {/* The height is what it was when it started to go: following changes on the way out would make it jerk */}
         <View onLayout={leaving ? undefined : (event) => setHeight(event.nativeEvent.layout.height)}>

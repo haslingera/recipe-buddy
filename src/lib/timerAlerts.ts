@@ -3,19 +3,27 @@
 // arriving then is not shown. iOS and Android; the web has its own (timerAlerts.web.ts).
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
+import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import type { CookingTimer } from './cookingTimer';
+import { ringFor, type CookingTimer } from './cookingTimer';
 
 const channelId = 'timers';
 let prepared: Promise<boolean> | null = null;
 
+Notifications.setNotificationHandler({
+  handleNotification: async (notification) => {
+    // The app in front rings by itself, but no longer for a timer that has been up for a while: one Android held back
+    // until then says so itself, or nothing would
+    const { endsAt } = (notification.request.content.data ?? {}) as { endsAt?: unknown };
+    const late = typeof endsAt === 'number' && Date.now() - endsAt > ringFor;
+    return { shouldShowBanner: late, shouldShowList: late, shouldPlaySound: late, shouldSetBadge: false };
+  },
+});
+
 /** Once: the timers' channel and the permission to notify (asked the first time a timer starts). */
 function prepare(timer: CookingTimer): Promise<boolean> {
   prepared ??= (async () => {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
-    });
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(channelId, {
         name: timer.alert.channel,
@@ -37,55 +45,109 @@ function prepare(timer: CookingTimer): Promise<boolean> {
   return prepared;
 }
 
-/** Android rings on the second only with the exact alarm permission ("Alarms & reminders"); without it, about then. */
+/**
+ * Android rings on the second only with the exact alarm permission ("Alarms & reminders"), which a newly installed app
+ * doesn't have. Without it a timer is minutes late with the screen off (measured: 5 minutes rang after 7).
+ */
 async function exact(): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
-    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+    const permission = await Notifications.getExactAlarmPermissionsAsync();
+    if (!permission.granted && permission.canAskAgain) askAboutAlarms();
+    return permission.granted;
   } catch {
     return false;
   }
 }
 
-// Scheduling is asynchronous, so a cancel can come before the id is known: each timer's latest request wins
-const scheduled = new Map<string, Promise<string | null>>();
+// Whether to ask about it, once: with the first timer (`AlarmSheet`)
+const askedKey = 'cooking.alarmsAsked';
+const questionListeners = new Set<() => void>();
+let asking = false;
+
+function setAsking(value: boolean) {
+  asking = value;
+  questionListeners.forEach((listener) => listener());
+}
+
+function askAboutAlarms() {
+  try {
+    if (localStorage.getItem(askedKey)) return;
+  } catch {
+    return;
+  }
+  setAsking(true);
+}
+
+function answerAlarms(allow: boolean) {
+  setAsking(false);
+  try {
+    localStorage.setItem(askedKey, '1');
+  } catch {
+    // Storage unavailable: asked again after the app restarts
+  }
+  if (!allow) return;
+  Notifications.requestExactAlarmPermissionsAsync()
+    .then(({ granted }) => {
+      // The timers already running ring on time too
+      if (granted) running.forEach(scheduleTimerAlert);
+    })
+    .catch(() => {});
+}
+
+const subscribeQuestion = (listener: () => void) => {
+  questionListeners.add(listener);
+  return () => questionListeners.delete(listener);
+};
+
+/** Whether the person is to be asked now if timers may ring on time (Android), and their answer. */
+export function useAlarmQuestion() {
+  return { asking: useSyncExternalStore(subscribeQuestion, () => asking, () => false), answer: answerAlarms };
+}
+
+// A timer's alert goes by the timer's own id, so it is found again after the app was closed. What is asked for one timer
+// is done in turn: a minute more cancels its alert and sets a new one under the same id
+const turns = new Map<string, Promise<unknown>>();
+function inTurn(id: string, work: () => Promise<unknown>) {
+  const turn = (turns.get(id) ?? Promise.resolve()).then(work).catch(() => {});
+  turns.set(id, turn);
+  turn.then(() => {
+    if (turns.get(id) === turn) turns.delete(id);
+  });
+}
 
 export function scheduleTimerAlert(timer: CookingTimer) {
   if (timer.endsAt === null) return;
   const endsAt = timer.endsAt;
-  const request = (async () => {
-    if (!(await prepare(timer))) return null;
-    if (endsAt <= Date.now()) return null;
-    return Notifications.scheduleNotificationAsync({
+  inTurn(timer.id, async () => {
+    if (!(await prepare(timer))) return;
+    const delivery = (await exact()) ? 'alarmClock' : 'bestEffort';
+    if (endsAt <= Date.now()) return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: timer.id,
       content: {
         title: timer.alert.title,
         body: timer.alert.body,
         sound: 'chime.wav',
-        data: { recipeId: timer.recipeId, step: timer.step, timerId: timer.id },
+        data: { recipeId: timer.recipeId, step: timer.step, timerId: timer.id, endsAt },
         interruptionLevel: 'timeSensitive',
       },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: endsAt,
-        channelId,
-        delivery: (await exact()) ? 'alarmClock' : 'bestEffort',
-      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: endsAt, channelId, delivery },
     });
-  })().catch(() => null);
-  scheduled.set(timer.id, request);
-}
-
-export function cancelTimerAlert(id: string) {
-  const request = scheduled.get(id);
-  if (!request) return;
-  scheduled.delete(id);
-  request.then((identifier) => {
-    if (identifier) Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {});
   });
 }
 
-/** The alerts survive the app closing on iOS and Android, so there is nothing to set up again. */
-export function restoreTimerAlerts(_timers: CookingTimer[]) {}
+/** No alert any more: neither the one to come nor the one still in the notifications. */
+export function cancelTimerAlert(id: string) {
+  inTurn(id, () => Promise.allSettled([Notifications.cancelScheduledNotificationAsync(id), Notifications.dismissNotificationAsync(id)]));
+}
+
+let running: CookingTimer[] = [];
+
+/** The alerts survive the app closing on iOS and Android, so there is nothing to set up again: only which there are. */
+export function restoreTimerAlerts(timers: CookingTimer[]) {
+  running = timers;
+}
 
 let handledLaunch = false;
 

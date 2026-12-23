@@ -9,6 +9,15 @@ native library is tried on Android before the change is handed over: the owner t
 
 - **No views inside `Text`.** A `View` nested in a `Text` crashed cooking mode on Android. Inline pieces of a line are
   `Text` too.
+- **Content inside a room or card of height 0 measures 0.** iOS and Android fit a child into its parent's own height, so
+  what is measured to learn how far a room has to open came back as 0 (a menu as only its padding) while a browser gave
+  the full height. Rows then popped in half a second late and menus opened as a thin strip. What is measured lies free
+  of the closed parent (`position: 'absolute'` in `Presence`) or the parent has no height until it is known
+  (`useMenuMotion`).
+- **`elevation` needs a background on the same view.** Without one Android draws the shadow inside the view too, as a
+  grey frame over a white card. The view with the `elevation` is the one with the background (`menuCard.ts`).
+- **Alarms aren't exact by themselves.** Without the "Alarms & reminders" permission a timer's notification comes
+  minutes late with the screen off. See Timers in `docs/features/cooking-mode.md`.
 - **Hermes and regular expressions.** Lookbehind (`(?<=…)`, `(?<!…)`) and named groups (`(?<name>…)`) aren't safe on
   Hermes. Use plain groups and check the text before or after by hand.
 - **Centering a horizontal `ScrollView`.** Content with `flexGrow: 1` and `justifyContent: 'center'` doesn't scroll on
@@ -17,7 +26,7 @@ native library is tried on Android before the change is handed over: the owner t
   only once, as it takes the focus; a field in a `Presence` row that is still opening was focused behind the keyboard
   (which looked as if "Add ingredient" did nothing). So a `TextField` inside an arriving row waits for its room
   (`useArrival`) before it takes the focus, and on iOS and Android a focused `TextField` glides the page to keep itself
-  above the keyboard once its room is open and once the keyboard is up (`usePageScroll`). Focus a new field through its
+  above the keyboard once its room is open, once the keyboard is up, and as its text grows by a line (`usePageScroll`). Focus a new field through its
   ref or `autoFocus`, never around the kit.
 - **The keyboard during a move.** The keyboard coming up lays out what sits above it on every frame, so a sheet whose
   field takes the focus as it opens is laid out again and again while it moves. In a `Sheet` a field with `autoFocus` therefore waits until

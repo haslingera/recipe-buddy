@@ -169,7 +169,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'timer', options: ['running', 'up', 'chip', 'several'], group: 'cooking' },
           // Of the full recipe's coconut milk (butter beans where it can't do without)
           { key: 'swap', options: ['picking', 'loading', 'answer', 'chosen', 'long', 'noneOfThese', 'needed', 'again', 'offline', 'limit', 'failed', 'swapped', 'swappedOut'], group: 'cooking' },
-          { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'cookbooksNoMatch', 'cookbooksNone', 'cookbooksSeveral', 'groceries'], group: 'overlays' },
+          { key: 'sheet', options: ['send', 'delete', 'cookbooks', 'cookbooksNoMatch', 'cookbooksNone', 'cookbooksSeveral', 'groceries', 'alarms'], group: 'overlays' },
           { key: 'tag', options: ['held'], group: 'overlays' },
           { key: 'menu', options: ['open'], group: 'overlays' },
           { key: 'viewer', options: ['viewing', 'zoomed'], group: 'overlays' },
@@ -214,6 +214,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'nutritionWorking', label: 'nutritionWorking', path: '/recipe/{recipe:full}', knobs: { nutrition: 'working' }, needsRecipes: true },
           { key: 'translating', label: 'translating', path: '/recipe/{recipe:full}', knobs: { translation: 'translating' }, needsRecipes: true },
           { key: 'translated', label: 'translated', path: '/recipe/{recipe:full}', knobs: { translation: 'translated' }, needsRecipes: true },
+          { key: 'alarms', label: 'alarmSheet', path: '/recipe/{recipe:long}', knobs: { sheet: 'alarms' }, needsRecipes: true },
           { key: 'notes', label: 'notesSheet', path: '/recipe/{recipe:full}', knobs: { notes: 'writing' }, needsRecipes: true },
           { key: 'cookbooks', label: 'cookbooksSheet', path: '/recipe/{recipe:full}', knobs: { sheet: 'cookbooks' }, needsRecipes: true },
           { key: 'cookbooksNoMatch', label: 'cookbooksNoMatch', path: '/recipe/{recipe:full}', knobs: { sheet: 'cookbooksNoMatch' }, needsRecipes: true },
