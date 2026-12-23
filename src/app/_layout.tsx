@@ -18,7 +18,8 @@ import { LanguageProvider, useLanguage } from '@/i18n';
 import { PageReaderHost } from '@/lib/pageReader';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
-import { colors, fontFiles } from '@/theme';
+import { fontFiles } from '@/fontFiles';
+import { colors } from '@/theme';
 
 // Keeps the tabs under any page opened directly via a link, so there is always a way back to them
 export const unstable_settings = { anchor: '(tabs)' };

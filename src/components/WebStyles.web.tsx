@@ -1,5 +1,7 @@
+import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
+import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, radius } from '@/theme';
 
 /** The styled scrollbar's width where there is a mouse. */
@@ -14,7 +16,14 @@ const frameInnerRadius = radius.medium - 1.5;
 
 // :focus-visible marks keyboard focus only; mouse and touch focus stay unmarked.
 // The gap between control and ring shows the cream background, so red controls get a red, cream, red edge.
+// The rest of the body font's letters (Greek, Cyrillic): a second part of the same families, which the browser loads only
+// when a text has one of them
+const moreFonts = Object.entries(moreFontFiles)
+  .map(([name, file]) => `@font-face { font-family: "${name}"; src: url("${Asset.fromModule(file).uri}") format("woff2"); unicode-range: ${moreFontRange}; }`)
+  .join('\n');
+
 const css = `
+${moreFonts}
 /* The app scrolls inside its own scroll views, never the document: with the keyboard open a phone would otherwise
    show a second scrollbar for the page beside the one of the screen */
 html,

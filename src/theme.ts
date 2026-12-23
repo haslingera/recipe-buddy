@@ -1,6 +1,7 @@
-import { DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import type { TextStyle, ViewStyle } from 'react-native';
+
+import type { FontName } from './fontFiles';
 
 // Eucalyptus, blueberry and honey on silver white (chosen in the look playground, December 2026). Every color, size and
 // font of the app comes from this file. The component catalog (/dev/components) shows all of it.
@@ -67,14 +68,6 @@ export const colors = {
   scrim: 'rgba(31, 35, 34, 0.4)',
 };
 
-/** Loaded once in the root layout. The keys are the names used as fontFamily. */
-export const fontFiles = {
-  DMSans_600SemiBold,
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-};
-
 // Each weight is its own family, so never combine these with fontWeight (Android would fake the weight)
 export const fonts = {
   display: 'DMSans_600SemiBold',
@@ -82,7 +75,7 @@ export const fonts = {
   // Button labels: at 600 a filled button reads too heavy, so buttons take the 500
   bodyMedium: 'IBMPlexSans_500Medium',
   bodySemiBold: 'IBMPlexSans_600SemiBold',
-} satisfies Record<string, keyof typeof fontFiles>;
+} satisfies Record<string, FontName>;
 
 export const textStyles = {
   title: { fontFamily: fonts.display, fontSize: 33, lineHeight: 40, letterSpacing: -0.5, color: colors.text },
