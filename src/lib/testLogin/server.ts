@@ -8,14 +8,13 @@ import { seedTestWorld } from './seed';
 type Env = { ENABLE_TEST_LOGIN?: string; SUPABASE_SECRET_KEY?: string; TEST_LOGIN_KEY?: string };
 
 /**
- * Where test login is on and `TEST_LOGIN_KEY` is set (the long-lived `dev` deployment), only whoever knows the key
- * may use it: the app sends it with every request (header `x-test-login-key`; `?key=` for the one route that is
- * opened as a page). Without the variable (pull request previews) there is no key to ask for.
+ * Only whoever knows `TEST_LOGIN_KEY` may use test login: the repository and its preview links are public, and every
+ * test user has an account's daily model imports. The app sends the key with every request (header
+ * `x-test-login-key`; `?key=` for the one route that is opened as a page). Without the variable nobody gets in.
  */
 export function keyAccepted(provided: string | null, env: Env): boolean {
   const key = env.TEST_LOGIN_KEY;
-  if (!key) return true;
-  if (!provided || provided.length !== key.length) return false;
+  if (!key || !provided || provided.length !== key.length) return false;
   // Every character is compared, so the time taken doesn't tell how much of a guess was right
   let difference = 0;
   for (let index = 0; index < key.length; index++) difference |= key.charCodeAt(index) ^ provided.charCodeAt(index);

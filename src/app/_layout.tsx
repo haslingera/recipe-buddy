@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
@@ -9,7 +9,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { DevBridge } from '@/components/dev/DevBridge';
 import { AppTabBar } from '@/components/navigation/AppTabBar';
 import { pageStackOptions, tabTitle } from '@/components/navigation/pageStack';
-import { PageScrollbar } from '@/components/ui';
+import { OpeningPage, PageScrollbar } from '@/components/ui';
 import { WebStyles } from '@/components/WebStyles';
 import { DatabaseProvider } from '@/db';
 // Reads the browser extension's hand-off off the address before the router sees it (web only)
@@ -18,10 +18,14 @@ import { LanguageProvider, useLanguage } from '@/i18n';
 import { PageReaderHost } from '@/lib/pageReader';
 import { SyncProvider } from '@/lib/sync';
 import { useTestLogin } from '@/lib/testLogin';
-import { colors, fontFiles } from '@/theme';
+import { fontFiles } from '@/fontFiles';
+import { colors } from '@/theme';
 
 // Keeps the tabs under any page opened directly via a link, so there is always a way back to them
 export const unstable_settings = { anchor: '(tabs)' };
+
+// The tabs' own pages, which have the tab bar and their sheet at the same place (scripts/devShell.js has them too)
+const tabPaths = new Set(['/', '/cookbooks', '/groceries', '/settings']);
 
 const noSubscription = () => () => {};
 
@@ -43,7 +47,9 @@ export default function RootLayout() {
   // Loaded at runtime (not embedded via the config plugin), so the native build stays unchanged
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   const inBrowser = useInBrowser();
-  if (!inBrowser || (!fontsLoaded && !fontError)) return null;
+  const opensTab = tabPaths.has(usePathname());
+  // The server writes this one too, so a browser shows the empty page before it has any of the app's code
+  if (!inBrowser || (!fontsLoaded && !fontError)) return <OpeningPage tab={opensTab} />;
 
   return (
     // Follows the on-screen keyboard frame by frame on iOS and Android, so what sits on it moves with it (the app is

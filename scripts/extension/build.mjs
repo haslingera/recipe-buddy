@@ -42,6 +42,7 @@ const server = await ensureServer(typeof args.base === 'string' ? args.base : un
 const browser = await launch();
 const popups = {};
 const rules = new Set();
+// By address: a family can come in two files, each with the letters it has (src/fontFiles.web.ts)
 const fontFaces = new Map();
 try {
   for (const language of languages) {
@@ -60,7 +61,10 @@ try {
       for (const sheet of document.styleSheets) {
         try {
           for (const rule of sheet.cssRules) {
-            if (rule instanceof CSSFontFaceRule) found.fonts.push([rule.style.getPropertyValue('font-family').replace(/["']/g, ''), new URL(rule.style.getPropertyValue('src').match(/url\(["']?([^"')]+)/)[1], location.href).href]);
+            if (rule instanceof CSSFontFaceRule) {
+              const url = new URL(rule.style.getPropertyValue('src').match(/url\(["']?([^"')]+)/)[1], location.href).href;
+              found.fonts.push([url, { family: rule.style.getPropertyValue('font-family').replace(/["']/g, ''), range: rule.style.getPropertyValue('unicode-range') }]);
+            }
             else found.rules.push(rule.cssText);
           }
         } catch {
@@ -70,7 +74,7 @@ try {
       return found;
     });
     css.rules.forEach((rule) => rules.add(rule));
-    css.fonts.forEach(([family, url]) => fontFaces.set(family, url));
+    css.fonts.forEach(([url, face]) => fontFaces.set(url, face));
     await page.close();
   }
 
@@ -82,18 +86,22 @@ try {
     if (rule.startsWith('@keyframes')) return used.has(`r-animationKeyframes-${rule.match(/-(\w+) /)?.[1]}`) || markup.includes('r-animationKeyframes');
     return !rule.startsWith('@') && [...rule.slice(0, rule.indexOf('{')).matchAll(/\.([\w-]+)/g)].some((match) => used.has(match[1]));
   });
-  const fonts = [...fontFaces].filter(([family]) => markup.includes(family) || kept.some((rule) => rule.includes(family)));
+  const fonts = [...fontFaces].filter(([, { family }]) => markup.includes(family) || kept.some((rule) => rule.includes(family)));
   if (!fonts.length || !kept.length) throw new Error('The popup came without its styles or fonts');
 
   // ---------- the files ----------
   mkdirSync(join(draft, 'fonts'), { recursive: true });
 
-  for (const [family, url] of fonts) {
+  const faces = [];
+  for (const [url, { family, range }] of fonts) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${family}: ${response.status}`);
-    writeFileSync(join(draft, 'fonts', `${family}.ttf`), Buffer.from(await response.arrayBuffer()));
+    // The dev server has the file's path in the address's `unstable_path`, a built app in the address itself
+    const type = decodeURIComponent(url).match(/\.(ttf|woff2)\b/)?.[1] ?? 'ttf';
+    const file = `fonts/${family}${range ? '-more' : ''}.${type}`;
+    writeFileSync(join(draft, file), Buffer.from(await response.arrayBuffer()));
+    faces.push(`@font-face { font-family: ${family}; src: url(${file});${range ? ` unicode-range: ${range};` : ''} }`);
   }
-  const faces = fonts.map(([family]) => `@font-face { font-family: ${family}; src: url(fonts/${family}.ttf); }`);
   writeFileSync(join(draft, 'popup.css'), `${[...faces, ...kept, ownCss()].join('\n')}\n`);
   const templates = languages.flatMap((language) => states.map((state) => `<template id="${language}:${state}">${popups[language][state]}</template>`));
   writeFileSync(

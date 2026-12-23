@@ -1,4 +1,4 @@
-import { Dexie, type EntityTable } from 'dexie';
+import type { Dexie as DexieDatabase, EntityTable } from 'dexie';
 import * as Crypto from 'expo-crypto';
 import type { ReactNode } from 'react';
 
@@ -26,7 +26,7 @@ type StoredRecipe = SyncRecipe & { changed: 0 | 1; onAccount: 0 | 1 };
 type StoredCookbook = SyncCookbook & { changed: 0 | 1; onAccount: 0 | 1 };
 /** A grocery item as stored, with the same bookkeeping as a recipe. */
 type StoredGrocery = SyncGroceryItem & { changed: 0 | 1; onAccount: 0 | 1 };
-type RecipeDatabase = Dexie & {
+type RecipeDatabase = DexieDatabase & {
   recipes: EntityTable<StoredRecipe, 'id'>;
   images: EntityTable<PhotoRecord, 'id'>;
   cookbooks: EntityTable<StoredCookbook, 'id'>;
@@ -41,6 +41,11 @@ const listeners = new Map<() => void, RepositoryChange | undefined>();
 
 function getDatabase(): RecipeDatabase {
   if (!database) {
+    // Loaded here, never at the top of the file: Dexie opens a BroadcastChannel as soon as it loads, and Node keeps an
+    // open channel forever. The dev server loads the app anew for every page it renders, so each page load would keep
+    // a whole copy of the app in memory (about 140 MB) until the server runs out.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Dexie } = require('dexie') as typeof import('dexie');
     database = new Dexie(profiled('recipebuddy')) as RecipeDatabase;
     // Schema changes: add a new version() with the changed stores and an upgrade(), never edit old ones.
     database.version(1).stores({ recipes: 'id, updatedAt' });

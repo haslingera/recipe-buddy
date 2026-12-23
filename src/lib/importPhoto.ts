@@ -1,3 +1,4 @@
+import { sessionHeaders } from './account';
 import { cropCover } from './pagePhotos';
 
 /**
@@ -8,7 +9,7 @@ import { cropCover } from './pagePhotos';
  */
 export async function importPhoto(imageUrl: string): Promise<{ uri: string } | null> {
   try {
-    const response = await fetch(`/import-photo?url=${encodeURIComponent(imageUrl)}`);
+    const response = await fetch(`/import-photo?url=${encodeURIComponent(imageUrl)}`, { headers: await sessionHeaders() });
     if (!response.ok) {
       console.warn(`Import photo failed: ${imageUrl} gave ${response.status}`);
       return null;

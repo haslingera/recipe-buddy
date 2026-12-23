@@ -731,9 +731,10 @@ test('the screen atlas has every screen', async () => {
 
 test('the test login key', async () => {
   const { keyAccepted } = await import('../src/lib/testLogin/server.ts');
-  // Previews have no key to ask for
-  assert.equal(keyAccepted(null, {}), true);
-  assert.equal(keyAccepted('anything', {}), true);
+  // Without a key set, nobody gets in
+  assert.equal(keyAccepted(null, {}), false);
+  assert.equal(keyAccepted('anything', {}), false);
+  assert.equal(keyAccepted('', { TEST_LOGIN_KEY: '' }), false);
   const env = { TEST_LOGIN_KEY: 'correct-horse' };
   assert.equal(keyAccepted('correct-horse', env), true);
   assert.equal(keyAccepted(null, env), false);
@@ -2045,4 +2046,15 @@ test('tidying tags: a tag is added in the language each recipe is written in, an
   assert.deepEqual(second.tags, ['quick', 'vegetarian']);
   assert.deepEqual(addTag([german], [german], 'en', 'one pot', 'Ein Topf')[0].tags, ['suppe', 'ein topf'], 'the model’s word otherwise');
   assert.deepEqual(revertTagChanges([after], [{ ...first, before: { tags: german.tags, translations: german.translations } }])[0].tags, ['suppe']);
+});
+
+test('texts in the app', async () => {
+  const { translate } = await import('../src/i18n/translate.ts');
+  const de = { tags: { many: '%{count} Rezepte', merge: '„%{tag}“ gibt es %{count}-mal' } };
+  const en = { tags: { many: '%{count} recipes', only: 'Only here' } };
+  assert.equal(translate([de, en], 'tags.many', { count: 0 }), '0 Rezepte');
+  assert.equal(translate([de, en], 'tags.merge', { tag: '$& $1', count: 2 }), '„$& $1“ gibt es 2-mal');
+  assert.equal(translate([de, en], 'tags.only'), 'Only here');
+  assert.equal(translate([de, en], 'tags.none'), '[missing "tags.none" translation]');
+  assert.equal(translate([de, en], 'tags'), '[missing "tags" translation]');
 });
