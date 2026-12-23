@@ -66,7 +66,7 @@ test('a missing ingredient is explained and swapped, and comes back', async ({ p
   await page.reload();
   await expect(page.getByText('instead of coconut milk')).toBeVisible();
   await ask(page).click();
-  await press(page, '250 ml double cream and 150 ml stock');
+  await press(page, '250 ml double cream and 150 ml stock, instead of coconut milk');
   await expect(choice(page, /Double cream and stock/)).toBeChecked();
   expect(asked).toHaveLength(1);
   await decide(page, 'I have it after all');
