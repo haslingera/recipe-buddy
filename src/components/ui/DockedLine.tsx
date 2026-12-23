@@ -11,6 +11,7 @@ import { setFloatingDockRoom, thinKeyboard, useFloatingChipsShown, useFloatingLa
 import { Presence, roomCurve } from './Presence';
 import { TabsAwayView } from './TabsAwayView';
 import { DockBand } from './DockBand';
+import { DockFade } from './DockFade';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -104,7 +105,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
     }, [room]),
   );
 
-  // On a phone the line alone has a solid backdrop that follows its outline (see `lineRow`). From 640px the page's rows go
+  // On a phone the page fades out behind the line alone, over its height (see `lineRow`). From 640px the page's rows go
   // on beside the line, which would cut them in half, so there it has the band with its fade. With something over it (the bar, the
   // chips, the timers' chips of the tab bar's `above`) a band reaches up to the top edge of the topmost, so no row shows
   // beside or between them
@@ -186,15 +187,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         />
         {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
         <View style={styles.lineRow}>
-        {/* The line's own backdrop, solid in the page's color and without a fade: from the line's middle down past the
-            window's bottom (or behind the keyboard) across the page, and up around the line and its add action along their
-            round ends. The tab bar leaves its own band out while a line is docked (it is drawn over the page, so it would
+        {/* The line's own backdrop in the page's color, across the page: clear at the line's top edge, solid from its bottom
+            edge down past the window's bottom (or behind the keyboard), so the page fades out beside the line's and its
+            add action's round ends. The tab bar leaves its own band out while a line is docked (it is drawn over the page, so it would
             cover the line). As the tabs step away it drops with the line */}
         {layout.compact ? (
-          <>
-            <View style={[styles.shoulder, beside]} pointerEvents="none" />
-            <View style={styles.cap} pointerEvents="none" />
-          </>
+          <View style={[styles.backdrop, beside]} pointerEvents="none">
+            <DockFade />
+          </View>
         ) : null}
         <AnimatedPressable
           accessible={false}
@@ -396,8 +396,7 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
   band: { position: 'absolute', bottom: -400 },
-  shoulder: { position: 'absolute', top: '50%', bottom: -400, backgroundColor: colors.background },
-  cap: { ...StyleSheet.absoluteFill, borderRadius: radius.pill, backgroundColor: colors.background },
+  backdrop: { position: 'absolute', top: 0, bottom: -400 },
   // The bar keeps the dock's one gap to the line
   bar: { paddingBottom: floating.lineGap },
   // What rises above the line (Undo) keeps the same gap, over the bar where there is one, so nothing moves for it

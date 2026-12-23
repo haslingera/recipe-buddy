@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, pagePadding, radius, spacing } from '@/theme';
 
 import { Button } from './Button';
-import { Scrim } from './Scrim';
+import { DockBand } from './DockBand';
+import { DockFade } from './DockFade';
 import { Text } from './Text';
 import { useCompact } from './useCompact';
 
@@ -55,8 +56,8 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
   if (!compact) return answers;
   return (
     <View pointerEvents="box-none" style={inline ? styles.dockInline : styles.dock}>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Scrim id="answerDockScrim" />
+      <View pointerEvents="none" style={styles.backdrop}>
+        {error ? <DockBand /> : <DockFade />}
       </View>
       <View pointerEvents="box-none" style={[styles.band, { paddingBottom: pagePadding + (inline ? 0 : insets.bottom) }]}>
         {answers}
@@ -84,6 +85,8 @@ function useArrows(on: boolean, no: Answer, yes: Answer) {
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   dockInline: { alignSelf: 'stretch' },
+  // From the top edge of the answers (or the error over them) to the window's bottom
+  backdrop: { ...StyleSheet.absoluteFill, top: spacing.m },
   band: { paddingHorizontal: pagePadding, paddingTop: spacing.m },
   block: { gap: spacing.s },
   answers: { flexDirection: 'row', gap: spacing.s },
