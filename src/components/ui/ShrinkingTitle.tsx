@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles } from '@/theme';
+import { colors, contentEdge, controlHeight, shrinkingTitle, spacing, textStyles, titlePlace } from '@/theme';
 
 import { useAlongScroll } from './alongScroll';
 import { LargeTitle, type TitleMenu } from './CollapsingTitle';
@@ -25,16 +25,20 @@ export type ShrinkingTitleProps = {
 };
 
 /**
- * Where the shrinking title is. At rest the large title has `pad` above and below it under the status bar (`band` in
- * all); scrolling by `fold` takes the band down to the bar, the title shrinking into it, centred the whole way.
+ * Where the shrinking title is. At rest the large title is where a title under a back-to line is (`titlePlace`; `band` in
+ * all); scrolling by `fold` takes the band down to the bar, the
+ * title rising by `rise` as it shrinks, so it ends centred in the bar.
  */
 export function useShrinkingTitleSize() {
   const { top: safe } = useSafeAreaInsets();
   const compact = useCompact();
-  const pad = compact ? shrinkingTitle.pad : shrinkingTitle.widePad;
+  const width = useWindowWidth();
   const bar = compact ? shrinkingTitle.bar : shrinkingTitle.wideBar;
-  const band = 2 * pad + textStyles.title.lineHeight;
-  return { safe, pad, bar, band, fold: band - bar, top: safe + band };
+  const place = titlePlace(width);
+  const band = place.top + textStyles.title.lineHeight + place.under;
+  // The title's middle, from where it is at rest to the middle of the bar
+  const rise = place.top + (textStyles.title.lineHeight - bar) / 2;
+  return { safe, titleTop: place.top, band, fold: band - bar, rise, top: safe + band };
 }
 
 /**
@@ -73,7 +77,7 @@ export function useScrollTimeline(scope: RefObject<unknown>, scroller: RefObject
 /**
  * The top of a tab's own page: the large title, which shrinks into the bar as the page scrolls, following it and never
  * snapping. The band under the status bar shrinks as fast as the page rises, so the page's first line stays against
- * it, and the title stays centred in it, so the room above and below it stays equal. The band is the frame's color, and
+ * it, and the title rises with it, ending centred in the bar. The band is the frame's color, and
  * the sheet's corners hang under it (`SheetCorners`), so they stay round as the sheet scrolls on under the bar. What is
  * at the end of its line stays there.
  *
@@ -90,7 +94,7 @@ export function ShrinkingTitle({
   timeline,
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
-  const { safe, pad, band, fold } = useShrinkingTitleSize();
+  const { safe, titleTop, band, fold, rise } = useShrinkingTitleSize();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
@@ -109,7 +113,7 @@ export function ShrinkingTitle({
   const shift = alwaysSmall || trailingAtEnd ? 0 : -Math.round((1 - small) * titleWidth);
   const f = Math.round(fold);
   useAlongScroll(fillRef, timeline, `shrink-fill-${f}`, `to { transform: translateY(${-fold}px); }`, 0, fold);
-  useAlongScroll(rowRef, timeline, `shrink-row-${f}`, `to { transform: translateY(${-fold / 2}px); }`, 0, fold);
+  useAlongScroll(rowRef, timeline, `shrink-row-${f}-${Math.round(rise)}`, `to { transform: translateY(${-rise}px); }`, 0, fold);
   const s = Math.round(small * 1000);
   useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
   useAlongScroll(trailingRef, alwaysSmall ? null : timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, 0, fold);
@@ -125,8 +129,8 @@ export function ShrinkingTitle({
         ref={rowRef}
         style={[
           styles.row,
-          { top: safe + pad + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
-          !css && { transform: [{ translateY: along(-fold / 2) }] },
+          { top: safe + titleTop + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
+          !css && { transform: [{ translateY: along(-rise) }] },
         ]}
         pointerEvents="box-none"
       >

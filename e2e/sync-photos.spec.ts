@@ -11,7 +11,7 @@ const maxPhotoBytes = 2 * 1024 * 1024;
 
 /** An account's server with nothing on it yet. It refuses the photos named in `refused`, like one of the wrong kind. */
 async function fakeServer(page: Page) {
-  const server = { refused: new Set<string>(), photos: new Map<string, Uint8Array>(), saved: [] as string[], looks: 0 };
+  const server = { refused: new Set<string>(), photos: new Map<string, Uint8Array>(), saved: [] as string[], looks: 0, recipes: [] as object[], loading: 0, mostLoading: 0 };
   const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   await page.routeWebSocket(new RegExp(project), () => {});
   await page.route(`https://${project}.supabase.co/**`, async (route) => {
@@ -36,7 +36,19 @@ async function fakeServer(page: Page) {
       return json([{ saved: true, unused_photo: null }]);
     }
     if (path === '/rest/v1/rpc/my_name') return json('Ann');
-    if (path === '/rest/v1/recipes') server.looks += 1;
+    if (path === '/rest/v1/recipes') {
+      server.looks += 1;
+      return json(server.recipes);
+    }
+    if (path.startsWith('/storage/v1/object/') && request.method() === 'GET') {
+      server.loading += 1;
+      server.mostLoading = Math.max(server.mostLoading, server.loading);
+      await new Promise((done) => setTimeout(done, 150));
+      server.loading -= 1;
+      const known = server.photos.has(path.split('/').pop()!);
+      // A picture of one pixel (a browser looks at the bytes, not at what they are called)
+      return known ? route.fulfill({ headers, contentType: 'image/jpeg', body: 'GIF89a\x01\x00\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;' }) : json({ message: 'Object not found' }, 404);
+    }
     return json([]);
   });
   return server;
@@ -123,5 +135,54 @@ test('a photo too big for the account goes up smaller, and a refused one holds u
   await expect(page.getByText(/^Synced /)).toBeVisible();
   expect(server.saved.sort()).toEqual(['Big photo', 'No photo', 'Refused photo']);
   expect(server.photos.has(refused.name)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('a new device gets every recipe of the account with its photo, several photos at a time', async ({ page }) => {
+  const errors = collectErrors(page);
+  const server = await fakeServer(page);
+  const time = (index: number) => new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString();
+  server.recipes = Array.from({ length: 24 }, (_, index) => {
+    // The last one's photo is gone from the server: the recipe comes without it
+    if (index < 23) server.photos.set(`photo-${index}.jpg`, new Uint8Array());
+    return {
+      id: `00000000-0000-4000-9000-${String(index).padStart(12, '0')}`,
+      collection_id: collectionId,
+      user_id: userId,
+      data: { title: `Shared dish ${index}`, description: null, servings: 2, prepTime: null, cookTime: null, ingredients: [], steps: [], sourceNote: null, sourceUrl: null, tags: [], language: 'en' },
+      image_path: `photo-${index}.jpg`,
+      created_at: time(index),
+      updated_at: time(index),
+      deleted_at: null,
+      synced_at: time(index),
+    };
+  });
+
+  await page.goto('/');
+  await signIn(page);
+  await page.goto('/');
+  // On the page without loading it again, the newest first
+  await expect(page.getByText('Shared dish 23', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Photo of Shared dish 22' })).toBeVisible();
+
+  const stored = () =>
+    page.evaluate(async () => {
+      const database = await new Promise<IDBDatabase>((done) => {
+        const request = indexedDB.open('recipebuddy');
+        request.onsuccess = () => done(request.result);
+      });
+      const count = (store: string) => new Promise<number>((done) => (database.transaction(store).objectStore(store).count().onsuccess = (event) => done((event.target as IDBRequest<number>).result)));
+      const counts = [await count('recipes'), await count('images')];
+      database.close();
+      return counts;
+    });
+  await expect.poll(stored).toEqual([24, 23]);
+  expect(server.mostLoading).toBeGreaterThan(1);
+  expect(server.mostLoading).toBeLessThanOrEqual(6);
+  expect(server.saved).toEqual([]);
+  // Nothing of it counts as a change made here, which would sync again
+  const looks = server.looks;
+  await page.waitForTimeout(3000);
+  expect(server.looks).toBe(looks);
   expect(errors).toEqual([]);
 });

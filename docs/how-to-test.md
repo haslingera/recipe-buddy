@@ -65,6 +65,11 @@ Three tools let Claude (or you) see the web app instead of guessing; see `.claud
   only roughly (`--dpr 2.6` paints at a phone's density); a change that is smoother here still gets a "check on Android".
   `--renders` counts instead of times (dev server): which components rendered in each scenario, where each update
   started and what started the biggest commits, to find what to fix before measuring the fix.
+- `npm run ui:load -- --dist <folder>`: how fast the web app opens on a slow phone over a mobile connection, with 60
+  and with 300 recipes, on a first visit and on a later one: when the first recipe is shown, when the page answers, and
+  how much was sent (the median of 5 visits; `--runs 3` is quicker, `--profile <file>` keeps a CPU profile). It needs a
+  build: `npx expo export --platform web --output-dir <folder>`. Run it on `main` and on the branch when a change adds a
+  library or does something at the start.
 - `npm run ui:mock-kit -- --out <folder>`: the component catalog copied out as static HTML and CSS, so a mock is
   built from the app's real components (`docs/mocks/README.md`).
 

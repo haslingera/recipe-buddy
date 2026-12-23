@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
-import { KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';

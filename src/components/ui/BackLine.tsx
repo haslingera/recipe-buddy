@@ -10,13 +10,13 @@ import { ArrowLeftIcon, CaretRightIcon } from './icons';
 import { Text } from './Text';
 import { Animated } from './animated';
 import { controlMetrics } from './size';
-import { useWindowWidth } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 /** One step of the way back: a page under this one, by the title it gave. */
 export type BackStep = { title: string; onPress: () => void };
 
 type Props = {
-  /** The pages under this one, the nearest last. Below `backLine.trailFrom` only the nearest is shown, with ←. */
+  /** The pages under this one, the nearest last. Below `backLine.trailFrom` only the nearest is shown, on a phone with ←. */
   steps: BackStep[];
   /** The page's own name, which joins the line after a › once its title has gone under it (`joined`). */
   current: string;
@@ -40,8 +40,9 @@ export const lineEndPull = (small.height - small.icon) / 2;
 
 /**
  * The line at the top of a page deeper than a tab, where its navigation bar was: where back leads, and the way there
- * (approved in docs/mocks/back-line.html). Below 900px “← Weeknight dinners”, the page one up; from 900px the whole
- * way, each step a link, the ← before the first: “← Cookbooks › Weeknight dinners”. Each step is a small text button. Once the page's title has
+ * (approved in docs/mocks/back-line.html). Below 900px the page one up, on a phone as “← Weeknight dinners”; from 900px the whole
+ * way, each step a link: “Cookbooks › Weeknight dinners”. From 640px it has no arrow, so its words start
+ * on the title's edge; on a phone the arrow shows that the small line leads back. Each step is a small text button. Once the page's title has
  * scrolled under the line, the page's name joins it after a ›, in the steps' type but the text's colour (it is where
  * you are, not a link), fading in and rising a little.
  *
@@ -51,6 +52,7 @@ export const lineEndPull = (small.height - small.icon) / 2;
 export function BackLine({ steps, current, joined, trailing, joinedTrailing, joinedMenu }: Props) {
   const { t } = useLanguage();
   const width = useWindowWidth();
+  const compact = useCompact();
   const reduce = useReduceMotion();
   const whole = width >= backLine.trailFrom;
   const shown = whole ? steps : steps.slice(-1);
@@ -84,7 +86,7 @@ export function BackLine({ steps, current, joined, trailing, joinedTrailing, joi
               variant="text"
               size="small"
               shrink
-              icon={index === 0 ? ArrowLeftIcon : undefined}
+              icon={compact && index === 0 ? ArrowLeftIcon : undefined}
               label={step.title}
               // The nearest step is the way back; the others are read by their name
               accessibilityLabel={index === shown.length - 1 ? t('common.backTo', { title: step.title }) : undefined}

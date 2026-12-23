@@ -29,6 +29,7 @@ import {
 } from './groceries';
 import { rememberRead } from './lastRead';
 import { migrateDb } from './migrations';
+import { gathered, recipeList } from './recipeList';
 import { hasPhoto, photoBytes, photoUrl, removePhoto, savePhoto, storePhoto } from './photos';
 import {
   adoptRecipes,
@@ -55,14 +56,35 @@ import type { RecipeRepository, RepositoryChange } from './repository';
 export { lastRead } from './lastRead';
 export type { RecipeRepository, RepositoryChange, SyncGroceryItem, SyncRecipe, SyncStore } from './repository';
 
+// The one database's list of recipes, set as the app opens it
+let recipes: ReturnType<typeof recipeList> | null = null;
+let recipesOf: SQLiteDatabase | null = null;
+
+function listOf(db: SQLiteDatabase) {
+  if (!recipes || recipesOf !== db) {
+    recipesOf = db;
+    recipes = recipeList((known) => listRecipes(db, known));
+  }
+  return recipes;
+}
+
 // Each listener with the part it listens to (none: every change)
 const listeners = new Map<() => void, RepositoryChange | undefined>();
 
 /** Tells the listeners about a change to `part`, or to everything. */
 function notify(part?: RepositoryChange) {
+  if (part !== 'groceries') recipes?.forget();
   listeners.forEach((only, listener) => {
     if (!only || !part || only === part) listener();
   });
+}
+
+const fromAccount = gathered(notify);
+
+/** A change from the account: the list is read again by whoever asks now, the screens hear of it with the next ones. */
+function applied(part?: RepositoryChange) {
+  if (part !== 'groceries') recipes?.forget();
+  fromAccount.add(part);
 }
 
 /** Removes a photo unless another recipe still uses it (copies made by the account share their photo). */
@@ -85,11 +107,7 @@ export function useRecipeRepository(): RecipeRepository {
 
   return useMemo(
     () => ({
-      list: async () => {
-        const recipes = await listRecipes(db);
-        rememberRead(recipes);
-        return recipes;
-      },
+      list: () => listOf(db).get(),
       get: async (id) => {
         const recipe = await getRecipe(db, id);
         rememberRead(recipe);
@@ -216,11 +234,16 @@ export function useRecipeRepository(): RecipeRepository {
           }
           await writeRemote(db, recipe);
           if (local?.imagePath && local.imagePath !== recipe.imagePath) await removeUnused(db, local.imagePath);
-          notify();
+          applied();
           return true;
         },
-        adopt: async (defaultId, known) =>
-          (await adoptCookbooks(db, defaultId, known)) + (await adoptRecipes(db, defaultId, known)),
+        applied: fromAccount.flush,
+        adopt: async (defaultId, known) => {
+          const moved = (await adoptCookbooks(db, defaultId, known)) + (await adoptRecipes(db, defaultId, known));
+          // A cookbook's new id is written into its recipes without a new `updatedAt`
+          recipes?.forget(moved > 0);
+          return moved;
+        },
         dropOutside: async (known) => {
           const gone = await dropOutside(db, known);
           for (const recipe of gone) await removeUnused(db, recipe.imagePath);
@@ -238,14 +261,14 @@ export function useRecipeRepository(): RecipeRepository {
         markCookbookUploaded: (id, updatedAt) => markCookbookUploaded(db, id, updatedAt),
         applyRemoteCookbook: async (cookbook) => {
           const taken = await applyRemoteCookbook(db, cookbook);
-          if (taken) notify();
+          if (taken) applied();
           return taken;
         },
         changedGroceries: () => changedGroceries(db),
         markGroceryUploaded: (id, updatedAt) => markGroceryUploaded(db, id, updatedAt),
         applyRemoteGrocery: async (item) => {
           const taken = await applyRemoteGrocery(db, item);
-          if (taken) notify('groceries');
+          if (taken) applied('groceries');
           return taken;
         },
         adoptGroceries: (listId, known) => adoptGroceries(db, listId, known),

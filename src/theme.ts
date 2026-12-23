@@ -220,19 +220,13 @@ export const controlHeight = 48;
  */
 export const backLine = {
   /**
-   * Its row, as tall as a step can be pressed, in the middle of the bar (the tab pages', 52 / 64), so a step's
+   * Its row, as tall as a step can be pressed, in the middle of the bar (the tab pages', 60 / 76), so a step's
    * pressed fill has as much room above as below: on a phone this far down…
    */
-  top: 4,
+  top: 8,
   /** …and from 640px. */
-  wideTop: 10,
+  wideTop: 16,
   row: 44,
-  /**
-   * Under the bar at rest: the title's line box on a phone (a recipe's photo starts right under the bar at every width)…
-   */
-  title: 0,
-  /** …and from 640px, so a button on the title's line, taller than it, is clear of the bar too. */
-  wideTitle: 6,
   /** From this width the whole way there, each step a link (a breadcrumb); below it the page one up. */
   trailFrom: 900,
   /** Once the page's name has joined, a step of the way keeps at most this, and at most half the line. */
@@ -248,20 +242,28 @@ export const backLine = {
 
 /**
  * A tab's own page (Recipes, Cookbooks, the grocery list, Settings) has its large title at the top, which shrinks into
- * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md): equal room above and below it the whole way.
+ * the bar as the page scrolls (`ShrinkingTitle`, docs/design/layout.md). At rest it is where a page deeper than a tab
+ * has its title under its back-to line (`titlePlace`), so the title and the sheet stay where they are going from one to
+ * the other.
  */
 export const shrinkingTitle = {
-  /** Above and below the large title at rest: on a phone… */
-  pad: 32,
-  /** …and from 640px. */
-  widePad: 40,
   /** The bar it shrinks into, under the status bar: on a phone… */
-  bar: 52,
+  bar: 60,
   /** …and from 640px. */
-  wideBar: 64,
+  wideBar: 76,
   /** Its size in that bar, the same as every other page's bar title. */
   smallTitle: 20,
 };
+
+/**
+ * Where a page's large title is at rest, on a tab and under a back-to line alike: its line box starts `top` under the
+ * status bar and has `under` between it and the sheet's edge. Seen from the letters, the room above the back-to line
+ * and the room under the title are equal (25 on a phone, 33 from 640px), and the two are closer together
+ * (20, 25). `underHint` is the same room under a description, whose letters are smaller.
+ */
+export function titlePlace(width: number) {
+  return width < compactBelow ? { top: 48, under: 16, underHint: 19 } : { top: 60, under: 24, underHint: 27 };
+}
 
 export const radius = {
   small: 12,

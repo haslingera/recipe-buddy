@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { KeyboardEvents } from './keyboard';
 
 import { DockedLine } from './DockedLine';
 import { useKeyboardShown } from './floating';
