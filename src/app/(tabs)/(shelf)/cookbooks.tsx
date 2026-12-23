@@ -28,6 +28,7 @@ import { useRecipeRepository } from '@/db';
 import { useLanguage } from '@/i18n';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useCookbooks } from '@/lib/cookbooks';
+import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
@@ -40,9 +41,9 @@ export default function CookbooksScreen() {
   const repository = useRecipeRepository();
   const { cookbooks, collectionId } = useCookbooks();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [creating, setCreating] = useState(false);
+  // The sheet for a new cookbook, or for the one edited: not state of the page, or every row would render as it comes up
+  const sheet = useOpened<'new' | Cookbook>();
   const compact = useCompact();
-  const [editing, setEditing] = useState<Cookbook | null>(null);
   // The cookbooks a delete is asked for: one from its row's menu, or the selected ones
   const [deleting, setDeleting] = useState<Cookbook[] | null>(null);
   const [deleted, setDeleted] = useState(0);
@@ -149,7 +150,7 @@ export default function CookbooksScreen() {
         floating="bar"
         // From 640px the add button is on the title's line; on a phone it is the docked line's plus, or the full-width
         // button above the tab bar while there are no cookbooks
-        action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+        action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
         selection={selected ? selectAll : null}
         contentContainerStyle={docked ? { paddingBottom: layout.room('docked') + dock.line + floatingSizes.lineGap + dock.chips } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count
@@ -200,7 +201,7 @@ export default function CookbooksScreen() {
                     label={t('select.rowActions', { title: cookbook.name })}
                     closeLabel={t('common.close')}
                     actions={[
-                      { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => setEditing(cookbook) },
+                      { label: t('cookbooks.edit'), icon: PencilSimpleIcon, onPress: () => sheet.set(cookbook) },
                       ...(several ? [{ label: t('select.action'), icon: CheckCircleIcon, onPress: () => selection.start(cookbook.id) }] : []),
                       {
                         label: t('cookbooks.delete'),
@@ -220,18 +221,24 @@ export default function CookbooksScreen() {
         ) : cookbooks && !cookbooks.length ? (
           <EmptyState drawing={BooksDrawing} title={t('cookbooks.emptyTitle')} text={t('cookbooks.emptyText')} />
         ) : null}
-        <SheetPresence>
-          {creating ? <CookbookSheet onSave={create} onClose={() => setCreating(false)} /> : null}
-        </SheetPresence>
-        <SheetPresence>
-          {editing ? (
-            <CookbookSheet
-              cookbook={editing}
-              onSave={(input) => repository.updateCookbook(editing.id, input)}
-              onClose={() => setEditing(null)}
-            />
-          ) : null}
-        </SheetPresence>
+        <WhenOpened opened={sheet}>
+          {(open) => (
+            <>
+              <SheetPresence>
+                {open === 'new' ? <CookbookSheet onSave={create} onClose={() => sheet.set(null)} /> : null}
+              </SheetPresence>
+              <SheetPresence>
+                {open && open !== 'new' ? (
+                  <CookbookSheet
+                    cookbook={open}
+                    onSave={(input) => repository.updateCookbook(open.id, input)}
+                    onClose={() => sheet.set(null)}
+                  />
+                ) : null}
+              </SheetPresence>
+            </>
+          )}
+        </WhenOpened>
         <SheetPresence>
           {deleting?.length ? (
             <DeleteCookbookSheet
@@ -252,7 +259,7 @@ export default function CookbooksScreen() {
           placeholder={t('list.searchShort')}
           label={t('cookbooks.searchAll')}
           clearLabel={t('list.clearSearch')}
-          action={{ label: t('cookbooks.add'), onPress: () => setCreating(true) }}
+          action={{ label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
           away={Boolean(selected)}
           above={<Toast visible={deleted > 0} inBar="row" title={deletedTitle} />}
           onHeight={setDock}

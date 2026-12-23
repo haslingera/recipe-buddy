@@ -17,12 +17,13 @@ function useInstant(moves = false) {
 }
 
 /** What a `Presence` item tells what is inside it: when its room is open. */
-type Arrival = {
+export type Arrival = {
   /** Runs `run` once the item's room is open: at once if it is, else as soon as it has opened. Returns a cancel. */
   whenOpen: (run: () => void) => () => void;
 };
 
-const ArrivalContext = createContext<Arrival | null>(null);
+/** Also given by a `Sheet`, to what is in it: open once it has come in. */
+export const ArrivalContext = createContext<Arrival | null>(null);
 
 /**
  * The `Presence` item around a component, if any. A text field uses it to take the focus only once its room is open:

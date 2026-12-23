@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AddButton, Button, CheckRow, IconButton, rowMarkRoom, Sheet, Text, TextField } from '@/components/ui';
@@ -41,8 +41,14 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
   // What was ticked as the sheet opened: that sets the order, so ticking never moves a row
   const [opened] = useState({ ticked: selected, mixed });
   const [query, setQuery] = useState('');
-  // The room the list had with everything in it, kept while searching so the sheet doesn't change its size
+  // The room the list has with everything in it, kept while searching so the sheet doesn't change its size. Measuring it
+  // renders nothing (it is measured just as the sheet comes up); a search that starts takes it over
+  const measured = useRef(0);
   const [room, setRoom] = useState(0);
+  const search = (text: string) => {
+    if (query.trim() === '') setRoom(measured.current);
+    setQuery(text);
+  };
   // As long as a cookbook's name may be: it can become one
   const name = query.trim().slice(0, 60).trim();
   const shown = useMemo(() => {
@@ -73,12 +79,12 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
               placeholder={t('cookbooks.searchAll')}
               icon={MagnifierIcon}
               value={query}
-              onChangeText={setQuery}
+              onChangeText={search}
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="search"
               inputMode="search"
-              trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setQuery('')} /> : undefined}
+              trailing={query ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => search('')} /> : undefined}
             />
           </View>
         ) : null}
@@ -97,9 +103,10 @@ export function CookbooksPickerSheet({ cookbooks, selected, mixed = [], count = 
               onLayout={({ nativeEvent }) => {
                 // The most it had: with the keyboard up it is smaller for a while
                 if (name !== '') return;
-                setRoom((most) => Math.max(most, nativeEvent.layout.height));
+                const first = measured.current === 0;
+                measured.current = Math.max(measured.current, nativeEvent.layout.height);
                 // Not before the list has its room, which a search keeps
-                if (!room && initialQuery) setQuery(initialQuery);
+                if (first && initialQuery) search(initialQuery);
               }}
             >
               <ScrollView style={styles.scroll} contentContainerStyle={styles.rows} keyboardShouldPersistTaps="handled">
