@@ -298,9 +298,97 @@ test('searching recipes', () => {
   assert.ok(matchesRecipe(recipe, searchWords('creme')), 'description, without accents');
   assert.ok(matchesRecipe(recipe, searchWords('quick spaghetti')), 'every word somewhere');
   assert.ok(!matchesRecipe(recipe, searchWords('zitrone risotto')), 'one word missing');
-  assert.ok(matchesRecipe(recipe, [], ['quick', 'pasta']), 'all chosen tags');
-  assert.ok(!matchesRecipe(recipe, [], ['quick', 'soup']), 'a chosen tag missing');
   assert.ok(matchesRecipe(recipe, []), 'no search');
+});
+
+const { activeFilters, filterSentence, fitsFilters, indexIngredients, ingredientKey, ingredientName, noFilters, offeredIngredients } = await import('../src/lib/recipeFilters.ts');
+
+const filterRecipe = (id, names, more = {}) => ({
+  id, rating: null, prepTime: null, cookTime: null, tags: [], ingredients: names.map((name, index) => ({ id: `${id}${index}`, amount: 1, unit: '', name })), ...more,
+});
+
+test('an ingredient counts the same however it is written', () => {
+  assert.equal(ingredientName('butter, soft'), 'butter');
+  assert.equal(ingredientName('Tomaten (geschält)'), 'Tomaten');
+  assert.equal(ingredientName('(optional)'), '(optional)');
+  assert.equal(ingredientKey('egg', 'en'), ingredientKey('Eggs, beaten', 'en'));
+  assert.equal(ingredientKey('tomato', 'en'), ingredientKey('tomatoes', 'en'));
+  assert.equal(ingredientKey('zucchini', 'en'), ingredientKey('courgettes', 'en'), 'its other name');
+  assert.equal(ingredientKey('Ei', 'de'), ingredientKey('Eier', 'de'));
+  assert.equal(ingredientKey('Zwiebel', 'de'), ingredientKey('Zwiebeln', 'de'));
+  assert.equal(ingredientKey('Apfel', 'de'), ingredientKey('Äpfel', 'de'));
+  assert.notEqual(ingredientKey('butter', 'en'), ingredientKey('butter beans', 'en'));
+  assert.notEqual(ingredientKey('pepper', 'en'), ingredientKey('peppers', 'en'), 'the spice and the vegetable');
+  assert.equal(ingredientKey('Sumach', 'de'), 'sumach', 'not in the dictionary');
+  for (const [language, one, other] of [
+    ['en', 'cucumber', 'cucumbers'], ['en', 'aubergine', 'eggplants'], ['en', 'chili', 'chillies'], ['en', 'garlic', 'garlic cloves'], ['en', 'pickle', 'pickles'],
+    ['de', 'Gurke', 'Gurken'], ['de', 'Kürbis', 'Kürbisse'], ['de', 'Chili', 'Chilischote'], ['de', 'Knoblauch', 'Knoblauchzehen'], ['de', 'Paprika', 'Paprikaschote'],
+    ['de', 'Milch', 'Milch 3,5 %'], ['de', 'Milch', 'Milch (1,5 % Fett)'],
+  ]) {
+    assert.equal(ingredientKey(one, language), ingredientKey(other, language), `${one} and ${other}`);
+  }
+  for (const [language, one, other] of [
+    ['en', 'squash', 'cordial'], ['en', 'pickle', 'chutney'], ['en', 'cloves', 'garlic cloves'], ['de', 'Ei', 'Eis'], ['de', 'Reis', 'Eis'], ['de', 'Paprika', 'Paprikapulver'],
+  ]) {
+    assert.notEqual(ingredientKey(one, language), ingredientKey(other, language), `${one} is not ${other}`);
+  }
+});
+
+test('the ingredients offered to filter by', () => {
+  const { all, byRecipe } = indexIngredients(
+    [
+      filterRecipe('a', ['egg', 'salt', 'garlic, crushed', 'olive oil']),
+      filterRecipe('b', ['eggs', 'salt', 'garlic', 'garlic (more)']),
+      filterRecipe('c', ['eggs', 'water', 'wild garlic', 'flaky salt', 'apple juice']),
+    ],
+    'en',
+  );
+  assert.equal(all[0].name, 'eggs', 'the most used, as most write it');
+  assert.ok(byRecipe.get('a').has(ingredientKey('eggs', 'en')));
+  assert.deepEqual(offeredIngredients(all, '', 'en').map(({ name }) => name), ['eggs', 'garlic', 'apple juice', 'olive oil', 'wild garlic'], 'without salt and water');
+  assert.deepEqual(offeredIngredients(all, 'GAR', 'en').map(({ name }) => name), ['garlic', 'wild garlic'], 'what starts with it first');
+  assert.deepEqual(offeredIngredients(all, 'salt', 'en').map(({ name }) => name), ['salt', 'flaky salt'], 'salt once it is typed');
+  assert.deepEqual(offeredIngredients(all, 'lic', 'en'), [], 'not from the middle of a word');
+});
+
+test('filtering recipes', () => {
+  const recipe = filterRecipe('a', ['1 egg', 'butter, soft'], { rating: 4, prepTime: 10, cookTime: 20, tags: ['quick', 'veggie'] });
+  const plain = filterRecipe('b', ['butter beans']);
+  const { all, byRecipe } = indexIngredients([recipe, plain], 'en');
+  const fits = (which, filters) => fitsFilters(which, { ...noFilters, ...filters }, byRecipe);
+  assert.ok(fits(plain, {}), 'nothing chosen');
+  assert.ok(fits(recipe, { stars: 4 }));
+  assert.ok(fits(recipe, { stars: 3 }), 'or more');
+  assert.ok(!fits(recipe, { stars: 5 }));
+  assert.ok(!fits(plain, { stars: 1 }), 'not rated');
+  assert.ok(fits(recipe, { minutes: 30 }), 'both times together');
+  assert.ok(!fits({ ...recipe, cookTime: 21 }, { minutes: 30 }));
+  assert.ok(!fits(plain, { minutes: 60 }), 'no time given');
+  assert.ok(fits(recipe, { tags: ['quick', 'veggie'] }));
+  assert.ok(!fits(recipe, { tags: ['quick', 'soup'] }), 'every tag');
+  const butter = ingredientKey('butter', 'en');
+  assert.ok(fits(recipe, { ingredients: [butter] }));
+  assert.ok(!fits(plain, { ingredients: [butter] }), 'butter beans are not butter');
+  assert.deepEqual(
+    activeFilters({ ...noFilters, stars: 2, tags: ['quick', 'gone'], ingredients: [butter, 'gone'] }, ['quick'], all),
+    { stars: 2, minutes: null, tags: ['quick'], ingredients: [butter] },
+    'what no recipe has no longer filters',
+  );
+});
+
+test('the sentence for the filters', () => {
+  const words = {
+    showing: 'Showing recipes', showingWith: 'Showing recipes with %', within: 'ready in %', halfHour: '30 minutes or less', hour: 'an hour or less', atLeast: 'with %', exactly: 'just %',
+    stars: (count) => `${count} stars`, tag: 'tagged %', tags: 'tags %', and: ' and ', more: (count) => `${count} more`,
+  };
+  const say = (filters, names = []) => filterSentence({ ...noFilters, ...filters }, names, words).map(({ text, chosen }) => (chosen ? `[${text}]` : text)).join('');
+  assert.equal(say({ stars: 4, minutes: 60 }, ['garlic', 'lemon']), 'Showing recipes with [garlic] and [lemon], ready in [an hour or less], with [4 stars].');
+  assert.equal(say({ minutes: 30, tags: ['cake'] }), 'Showing recipes ready in [30 minutes or less], tagged [cake].');
+  assert.equal(say({ stars: 5 }), 'Showing recipes just [5 stars].');
+  // German puts its verb after the ingredients
+  words.showingWith = 'Zeigt Rezepte, die % enthalten';
+  assert.equal(say({ stars: 5 }, ['Eier']), 'Zeigt Rezepte, die [Eier] enthalten, just [5 stars].');
+  assert.equal(say({ tags: ['a', 'b', 'c', 'd'] }), 'Showing recipes tags [a], [b] and [2 more].');
 });
 
 test('searching cookbooks', () => {

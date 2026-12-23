@@ -87,7 +87,9 @@ async function hold(page: Page, locator: ReturnType<Page['locator']>) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await page.waitForTimeout(800);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    // A phone's browser takes a held finger as a long press, so no click follows as it lifts. Lifted here with touchEnd,
+    // the desktop browser adds one, which lands on whatever is under the finger by then (a sheet's backdrop)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     return;
   }
   await page.mouse.move(x, y);
@@ -119,33 +121,34 @@ test('holding a tag on a recipe page opens its sheet, and the change is made on 
   expect(errors).toEqual([]);
 });
 
-test('holding a filter chip on the overview opens its sheet, a chosen filter follows the new name, and Undo puts it back', async ({ page }, testInfo) => {
-  // On a phone the chips ride over the docked search only while it is used: the computer's row is always there
-  test.skip(testInfo.project.name !== 'computer', 'The chips under the search field are the computer layout');
+test('holding a tag in the overview’s filters opens its sheet, a chosen one follows the new name, and Undo puts it back', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page, { ...curry, tags: ['veggie'] });
   await writeRecipe(page, pasta);
   await page.goto('/');
 
-  const filters = page.getByRole('toolbar', { name: 'Filter by tags' });
-  await filters.getByRole('button', { name: 'veggie' }).click();
+  await page.getByRole('button', { name: 'What do you feel like?' }).click();
+  await page.getByRole('button', { name: 'veggie', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Show 1 recipe' })).toBeVisible();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
 
-  await hold(page, filters.getByRole('button', { name: 'veggie' }));
+  // The filters go, and the tag's sheet comes
+  await hold(page, page.getByRole('button', { name: 'veggie', exact: true }));
   const name = page.getByRole('textbox', { name: 'Name' });
+  await expect(name).toBeVisible();
+  await expect(page.getByPlaceholder('Find an ingredient')).toHaveCount(0);
   await name.fill('vegetarian');
   await page.getByRole('button', { name: 'Merge tags' }).click();
   await expect(page.getByText('Tags merged')).toBeVisible();
 
   // Still filtering, now by the tag it became: both recipes have it
-  await expect(filters.getByRole('button', { name: 'vegetarian' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(filters.getByRole('button', { name: 'veggie' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Showing recipes tagged vegetarian.' })).toBeVisible();
   await expect(page.getByText(pasta.title).first()).toBeVisible();
   await expect(page.getByText(curry.title).first()).toBeVisible();
 
   // Undo puts the tags and the chosen filter back as they were
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(filters.getByRole('button', { name: 'veggie' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Showing recipes tagged veggie.' })).toBeVisible();
   await expect(page.getByText(pasta.title)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
