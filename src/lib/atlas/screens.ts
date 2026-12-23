@@ -54,7 +54,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'search', options: ['typing', 'noMatch'] },
           { key: 'selecting', options: ['several'] },
           { key: 'links', options: ['waiting'] },
-          { key: 'filter', options: ['open', 'chosen', 'typing', 'filtered', 'noFit'] },
+          { key: 'filter', options: ['open', 'chosen', 'typing', 'nothing', 'zero', 'filtered', 'noFit'] },
           { key: 'tag', options: ['held'] },
         ],
         states: [
@@ -67,6 +67,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'filters', label: 'filters', path: '/', knobs: { filter: 'open' }, needsRecipes: true },
           { key: 'filtersChosen', label: 'filtersChosen', path: '/', knobs: { filter: 'chosen' }, needsRecipes: true },
           { key: 'filtersTyping', label: 'filtersTyping', path: '/', knobs: { filter: 'typing' }, needsRecipes: true },
+          { key: 'filtersNothing', label: 'filtersNothing', path: '/', knobs: { filter: 'nothing' }, needsRecipes: true },
+          { key: 'filtersZero', label: 'filtersZero', path: '/', knobs: { filter: 'zero' }, needsRecipes: true },
           { key: 'filtered', label: 'filtered', path: '/', knobs: { filter: 'filtered' }, needsRecipes: true },
           { key: 'noFit', label: 'noFit', path: '/', knobs: { filter: 'noFit' }, needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/', knobs: { selecting: 'several' }, needsRecipes: true },

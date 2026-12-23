@@ -133,7 +133,11 @@ export const spacing = {
 export const labelGap = 6;
 
 /** The card with the overview's filters, from 640px: five short chips in a row. */
-export const recipeFiltersCard = { width: 376 };
+export const recipeFiltersCard = {
+  width: 376,
+  /** With less room than this under the sentence they open in the sheet instead. */
+  leastRoom: 240,
+};
 
 /** Space at the sides of every page, and the line the header icon, headings and fields line up on. */
 export const pagePadding = 20;

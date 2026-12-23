@@ -22,7 +22,7 @@ export function RecipeFiltersSheet({ count, onClose, ...rows }: Props) {
   return (
     <Sheet shrinks onClose={onClose} closeLabel={t('common.close')}>
       <Text variant="heading">{t('filters.ask')}</Text>
-      <RecipeFilterScroller {...rows} style={styles.scroll} contentContainerStyle={styles.content} />
+      <RecipeFilterScroller {...rows} keepsRoom style={styles.scroll} contentContainerStyle={styles.content} />
       <View style={styles.actions}>
         <Button label={count === 0 ? t('filters.none') : count === 1 ? t('filters.showOne') : t('filters.showMany', { count })} onPress={onClose} />
         <Button variant="text" wide label={t('filters.clear')} disabled={!anyFilter(rows.filters)} onPress={() => rows.onChange(noFilters)} />

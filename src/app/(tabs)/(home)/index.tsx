@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FilterSentence } from '@/components/recipe/FilterSentence';
 import type { RecipeFilterRowsProps } from '@/components/recipe/RecipeFilterRows';
@@ -44,7 +44,7 @@ import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
+import { colors, floating as floatingSizes, motion, recipeFiltersCard, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
@@ -53,6 +53,7 @@ function filterSamples(language: 'de' | 'en') {
   const chosen: RecipeFilters = { stars: 4, minutes: 60, tags: [], ingredients: [garlic] };
   return {
     chosen,
+    zero: { ...chosen, minutes: 30, stars: 5 } as RecipeFilters,
     noFit: { ...chosen, tags: language === 'de' ? ['kuchen', 'für gäste', 'backen'] : ['cake', 'for guests', 'baking'] },
     typed: language === 'de' ? 'kno' : 'ga',
   };
@@ -120,25 +121,41 @@ export default function RecipeListScreen() {
         (matchesRecipe(recipe, words) || (recipes?.[index] && matchesRecipe({ ...recipes[index], tags: recipe.tags }, words))),
     );
   }, [translated, recipes, query, filters, ingredients]);
-  // The filters open in a sheet on a phone, and from 640px in a card under the sentence. Crossing 640px while they are
-  // open closes them
+  // The filters open in a sheet on a phone, and from 640px in a card under the sentence, or the sheet too where there is
+  // no room for the card. Crossing 640px while they are open closes them
+  const { height: windowHeight } = useWindowDimensions();
   const sentence = useRef<ComponentRef<typeof View>>(null);
   const [filterSheet, setFilterSheet] = useState(false);
   const [filterCard, setFilterCard] = useState<MenuPlace | null>(null);
   // Where the card starts, kept while it fades out, so its height doesn't change on the way
   const [cardTop, setCardTop] = useState(0);
-  if (filterSheet && !compact) setFilterSheet(false);
-  if (filterCard && compact) setFilterCard(null);
+  // Opened on a scrolled page, the page stays this long until the card has closed: with only a few recipes left it would
+  // scroll back, and the sentence slide in under the card
+  const [heldHeight, setHeldHeight] = useState(0);
+  const restTop = useRef(0);
+  const [wasCompact, setWasCompact] = useState(compact);
+  if (wasCompact !== compact) {
+    setWasCompact(compact);
+    setFilterSheet(false);
+    setFilterCard(null);
+  }
   const openFilters = useCallback(() => {
     if (compact) setFilterSheet(true);
     else {
       sentence.current?.measureInWindow((x, y, _width, height) => {
         const top = y + height + spacing.xs;
+        // A low window, or one a keyboard on the screen will take about half of
+        if (windowHeight * (Platform.OS === 'web' ? 1 : 0.55) - top < recipeFiltersCard.leastRoom) {
+          setFilterSheet(true);
+          return;
+        }
+        const scrolled = restTop.current - y;
+        setHeldHeight(scrolled > 0 ? windowHeight + 2 * scrolled : 0);
         setCardTop(top);
         setFilterCard({ top, left: x });
       });
     }
-  }, [compact]);
+  }, [compact, windowHeight]);
   const closeFilters = () => {
     setFilterSheet(false);
     setFilterCard(null);
@@ -146,7 +163,9 @@ export default function RecipeListScreen() {
   // Closing the card gives the keyboard's focus back to the button that opened it. Once something was chosen the sentence
   // is another button than the question was, so the browser finds nothing to go back to
   const onCardShown = useCallback((cardShown: boolean) => {
-    if (cardShown || Platform.OS !== 'web') return;
+    if (cardShown) return;
+    setHeldHeight(0);
+    if (Platform.OS !== 'web') return;
     setTimeout(() => {
       if (document.activeElement && document.activeElement !== document.body) return;
       (sentence.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('button, [role="button"]')?.focus();
@@ -156,9 +175,9 @@ export default function RecipeListScreen() {
   const samples = useMemo(() => filterSamples(language), [language]);
   const [opening, setOpening] = useState(false);
   useOnKnob(knobs.filter, (value) => {
-    setChosen(value === 'chosen' || value === 'filtered' ? samples.chosen : value === 'noFit' ? samples.noFit : noFilters);
+    setChosen(value === 'chosen' || value === 'filtered' ? samples.chosen : value === 'noFit' ? samples.noFit : value === 'zero' ? samples.zero : noFilters);
     closeFilters();
-    setOpening(value === 'open' || value === 'chosen' || value === 'typing');
+    setOpening(value === 'open' || value === 'chosen' || value === 'typing' || value === 'zero' || value === 'nothing');
   });
   useEffect(() => {
     if (!opening) return;
@@ -248,7 +267,7 @@ export default function RecipeListScreen() {
     tags,
     ingredients: ingredients.all,
     onHoldTag: tagSheet.editable ? holdTag : undefined,
-    initialTyped: knobs.filter === 'typing' ? samples.typed : undefined,
+    initialTyped: knobs.filter === 'typing' ? samples.typed : knobs.filter === 'nothing' ? 'xyz' : undefined,
   };
   const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
@@ -281,7 +300,7 @@ export default function RecipeListScreen() {
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room
-        contentContainerStyle={docked ? { paddingBottom: floating.room('bar') + dock + floatingSizes.lineGap } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: floating.room('bar') + dock + floatingSizes.lineGap } : heldHeight ? { minHeight: heldHeight } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
@@ -304,7 +323,13 @@ export default function RecipeListScreen() {
           />
         ) : null}
         {recipes?.length ? (
-          <View style={compact ? styles.sentence : styles.sentenceWide}>
+          <View
+            style={compact ? styles.sentence : styles.sentenceWide}
+            // Laid out as the page opens, before it can be scrolled
+            onLayout={() => sentence.current?.measureInWindow((_x, y) => {
+              restTop.current = Math.max(restTop.current, y);
+            })}
+          >
             <FilterSentence
               ref={sentence}
               filters={filters}

@@ -22,6 +22,11 @@ export type RecipeFilterRowsProps = {
   onHoldTag?: (tag: string) => void;
   /** Told as the ingredient field takes and loses the focus, for a sheet to keep it in view over the keyboard. */
   onFinding?: (finding: boolean) => void;
+  /**
+   * What is found keeps the most room it has had, so what is over it stays still where the rows stand on their end (the
+   * sheet, at the bottom of the window).
+   */
+  keepsRoom?: boolean;
   /** What the ingredient field starts with (the atlas). */
   initialTyped?: string;
 };
@@ -33,9 +38,10 @@ const flip = (items: string[], item: string) => (items.includes(item) ? items.fi
  * once. The ingredients are last, as that row grows and shrinks while one types: nothing above it moves. In a sheet on a
  * phone (`RecipeFiltersSheet`) and in a card under the sentence from 640px.
  */
-export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldTag, onFinding, initialTyped = '' }: RecipeFilterRowsProps) {
+export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldTag, onFinding, keepsRoom, initialTyped = '' }: RecipeFilterRowsProps) {
   const { t, language } = useLanguage();
   const [typed, setTyped] = useState(initialTyped);
+  const [foundRoom, setFoundRoom] = useState(0);
   const [allTags, setAllTags] = useState(false);
   const shownTags = allTags || tags.length <= tagRoom.most ? tags : tags.filter((tag, index) => index < tagRoom.first || filters.tags.includes(tag));
   const found = offeredIngredients(ingredients, typed, language);
@@ -95,24 +101,29 @@ export function RecipeFilterRows({ filters, onChange, tags, ingredients, onHoldT
             returnKeyType="done"
             trailing={typed ? <IconButton size="small" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={() => setTyped('')} /> : undefined}
           />
-          {typed.trim() && !found.length ? (
-            <Text variant="hint" accessibilityLiveRegion="polite">
-              {t('filters.noIngredient')}
-            </Text>
-          ) : null}
-          {offered.length ? (
-            <ChoiceChips
-              quiet
-              keepKeyboard
-              options={offered.map(({ key, name }) => ({ key, label: name }))}
-              selectedKeys={filters.ingredients}
-              onSelect={(key) => {
-                onChange({ ...filters, ingredients: flip(filters.ingredients, key) });
-                // Ready for the next one
-                setTyped('');
-              }}
-            />
-          ) : null}
+          <View
+            style={[styles.found, keepsRoom && { minHeight: foundRoom }]}
+            onLayout={keepsRoom ? (event) => setFoundRoom(Math.max(foundRoom, event.nativeEvent.layout.height)) : undefined}
+          >
+            {typed.trim() && !found.length ? (
+              <Text variant="hint" accessibilityLiveRegion="polite">
+                {t('filters.noIngredient')}
+              </Text>
+            ) : null}
+            {offered.length ? (
+              <ChoiceChips
+                quiet
+                keepKeyboard
+                options={offered.map(({ key, name }) => ({ key, label: name }))}
+                selectedKeys={filters.ingredients}
+                onSelect={(key) => {
+                  onChange({ ...filters, ingredients: flip(filters.ingredients, key) });
+                  // Ready for the next one
+                  setTyped('');
+                }}
+              />
+            ) : null}
+          </View>
         </Row>
       ) : null}
     </View>
@@ -131,6 +142,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   rows: { gap: spacing.l },
   row: { gap: spacing.s },
+  found: { gap: spacing.s },
   // Pulled out by the room around the pressable stars, so they line up with the heading and the chips
   stars: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginStart: -StarRating.room, marginVertical: -StarRating.room },
 });
