@@ -4,6 +4,8 @@ const DATABASE_VERSION = 11;
 
 /** Runs once per app start, before any screen renders. Add new steps below; never edit old ones. */
 export async function migrateDb(db: SQLiteDatabase) {
+  // Changes go into a log beside the file: much faster to write, and reading never waits for a write (a sync)
+  await db.execAsync('PRAGMA journal_mode = WAL');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let version = row?.user_version ?? 0;
   if (version >= DATABASE_VERSION) return;

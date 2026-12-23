@@ -10,8 +10,7 @@ import {
   type ScrollViewProps,
   type ViewStyle,
 } from 'react-native';
-import { KeyboardChatScrollView } from 'react-native-keyboard-controller';
-import { useSharedValue } from 'react-native-reanimated';
+import { KeyboardChatScrollView, useSharedValue } from './keyboard';
 
 import { colors, contentWidth, controlHeight, pageSide, pageTopPadding, radius, sheetTopRoom, spacing, textStyles } from '@/theme';
 
@@ -141,7 +140,7 @@ export function Screen({
   const room = floating ? layout.room(floating) : 0;
   const lift = useSharedValue(docked ? docked + spacing.l - room : -100000);
   useEffect(() => {
-    lift.value = docked ? docked + spacing.l - room : -100000;
+    lift.set(docked ? docked + spacing.l - room : -100000);
   }, [docked, room, lift]);
   // Only on iOS: on Android following the keyboard frame by frame made the panel's coming and going heavy, so the page
   // there keeps the panel's room free as in a browser (the panel reaches down behind the keyboard, see `Composer`)

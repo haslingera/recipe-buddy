@@ -40,7 +40,7 @@ export function useTagRecipes({ shown: translated = true, of }: { shown?: boolea
   const home = homeCollection(collections);
 
   const load = useCallback(
-    () => repository.list().then((next) => setStored((shown) => (shown && JSON.stringify(shown) === JSON.stringify(next) ? shown : next))),
+    () => repository.list().then(setStored),
     [repository],
   );
   useFocusEffect(

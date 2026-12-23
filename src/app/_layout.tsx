@@ -4,7 +4,7 @@ import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { KeyboardProvider } from '@/components/ui/keyboard';
 
 import { DevBridge } from '@/components/dev/DevBridge';
 import { AppTabBar } from '@/components/navigation/AppTabBar';

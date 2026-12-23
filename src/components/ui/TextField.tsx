@@ -10,7 +10,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { KeyboardEvents } from 'react-native-keyboard-controller';
+import { KeyboardEvents } from './keyboard';
 
 import { colors, controlHeight, fonts, labelGap, radius, spacing } from '@/theme';
 
