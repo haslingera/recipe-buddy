@@ -4,10 +4,13 @@
 /** Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it). */
 export type TabsScroll = { away: boolean; turn: number | null };
 
-/** Down this far from where the scroll last turned, the tabs go. */
-export const awayAfter = 24;
+/**
+ * Down this far from where the scroll last turned, the tabs go. Less, and the small ups and downs of a resting or
+ * searching thumb (20 to 60px in the owner's recording) had them go and come all the time.
+ */
+export const awayAfter = 80;
 /** Up this far, they are back: quicker than they went, as whoever scrolls up may be after them. */
-export const backAfter = 12;
+export const backAfter = 48;
 /** Nowhere before this, so a tab page's title has long finished shrinking (after 72px at most) when they start to go. */
 export const awayFrom = 120;
 /**
@@ -35,7 +38,8 @@ export const atEnd = 1;
 export function followScroll(tabs: TabsScroll, at: number, end: number, settling = false, speed = 0): TabsScroll {
   // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
   const offset = Math.min(at, Math.max(0, end));
-  if (offset < nearTop) return { away: false, turn: offset };
+  // Down from the very top counts from there, so they always go at `awayFrom`, however far apart the scroll events are
+  if (offset < nearTop) return { away: false, turn: tabs.away || tabs.turn === null ? offset : Math.min(tabs.turn, offset) };
   const left = end - offset;
   if (left <= atEnd) return { away: false, turn: offset };
   if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };

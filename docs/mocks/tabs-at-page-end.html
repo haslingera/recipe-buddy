@@ -1033,7 +1033,7 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <li><b>The tabs sit at the end of the page.</b> Scroll down to the bottom and they come up with the last rows, exactly as fast as your finger. Stop halfway and they stop halfway.</li>
 <li><b>Nothing plays by itself there.</b> They were waiting just under the window, so the empty strip at the page’s end is now where they are.</li>
 <li><b>The search, the grocery line, timers and Add recipe</b> ride up with them, 20px above, as one piece.</li>
-<li><b>Everything before the end is as today.</b> Scrolling down hides the tabs, 12px up brings them back.</li></ul>
+<li><b>Everything before the end is as today.</b> Scrolling down hides the tabs, scrolling up brings them back; only how far it takes has changed (80px down, 48px up).</li></ul>
 <h3 style="margin-top:20px">In, then stay (chosen)</h3><p>Once they are fully in, they stay as you scroll back up. That is already the rule for scrolling up, so nothing moves twice.</p>
 <h3 style="margin-top:20px">In and out</h3><p>They are strictly part of the page: scroll up and they go back out under the window, then glide in again as the usual “scrolling up” rule brings them back. Truer to the idea, but they leave and return within a thumb’s width.</p></div>
 </section>
@@ -1042,9 +1042,9 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <div class="paper"><section><h2>The motion</h2><div class="scroll"><table><tr><th>What moves</th><th>From and to</th><th>How</th></tr>
 <tr><td>Tabs with a line or button over them, and what floats there</td><td>From 66px down to their place, over the page’s last 66px</td><td>1px for each px of scroll. No duration, no curve</td></tr>
 <tr><td>Tabs alone (a recipe), with the fade over them</td><td>From 90px down (66 + the 24px fade), over the last 90px</td><td>The same. Over a gesture bar, longer by as much as they sit higher</td></tr>
-<tr><td>Turning round before they are fully in</td><td>Back down with the page; after 12px up they glide in</td><td>The glide of today, 400ms (0.4, 0, 0.2, 1)</td></tr>
+<tr><td>Turning round before they are fully in</td><td>Back down with the page; after 48px up they glide in</td><td>The glide of today, 400ms (0.4, 0, 0.2, 1)</td></tr>
 <tr><td>Flicking up and down near the end</td><td>Tabs that are there don’t leave in the last 240px, or while a flick would be at the end within 500ms</td><td>So they don’t leave only to come straight back (decided after the first build)</td></tr>
-<tr><td>Changing direction while they slide</td><td>Scrolling up brings them back at once, from wherever they are; on their way back they arrive before they can go again</td><td>Back in within 340 of the 400ms, so small moves don’t flicker (decided after the first build)</td></tr>
+<tr><td>Small ups and downs</td><td>Nothing: the tabs go after 80px down and are back after 48px up, from where the scroll last turned</td><td>24 and 12 before (decided after the first build)</td></tr>
 <tr><td>Reduced motion</td><td>The same</td><td>It is the page moving, not an animation</td></tr>
 <tr><td>From 640px wide, or with a screen reader on</td><td>Nothing changes</td><td>The tabs never hide there</td></tr></table></div></section>
 <section><h2>Build map</h2><div class="scroll"><table><tr><th>Piece</th><th>Where</th><th>New?</th><th>Atlas state</th><th>Android</th></tr>
@@ -1062,8 +1062,8 @@ Next time: a squeeze of lime.</div><div data-presence-item="true" class="css-vie
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const words={today:'Scroll to the end: the tabs stay away and leave an empty strip.',stay:'Scroll to the end: the tabs come up with the page, then stay.',out:'Scroll to the end, then back up: the tabs go out the way they came.'};
 const dress=(n,box)=>{const el=document.createElement('div');el.className='snap';el.append($('#t-'+n).content.cloneNode(true));box.append(el);return{el,sc:$('[data-ui-scroller]',el)}};
-const box=$('#live'),snaps={};let how='stay',cur=null,turn=0,quiet=0,lock=0,last={y:0,t:0,v:Infinity};
-const away=(on,jump)=>{const now=performance.now();if(jump)lock=0;else if(on!==isAway()){if(on&&now<lock)return;lock=on?0:now+340}if(jump)box.classList.add('now');box.classList.toggle('away',on);if(jump){void getComputedStyle(box).getPropertyValue('--a');box.offsetHeight;box.classList.remove('now')}};
+const box=$('#live'),snaps={};let how='stay',cur=null,turn=0,quiet=0,last={y:0,t:0,v:Infinity};
+const away=(on,jump)=>{if(jump)box.classList.add('now');box.classList.toggle('away',on);if(jump){void getComputedStyle(box).getPropertyValue('--a');box.offsetHeight;box.classList.remove('now')}};
 const isAway=()=>box.classList.contains('away');
 const follow=()=>{const sc=snaps[cur].sc,end=sc.scrollHeight-sc.clientHeight,y=Math.min(sc.scrollTop,end),left=Math.max(0,end-y);
  box.style.setProperty('--left',(how==='today'?999:left)+'px');
@@ -1073,8 +1073,8 @@ const follow=()=>{const sc=snaps[cur].sc,end=sc.scrollHeight-sc.clientHeight,y=M
  if(isAway()){
   if(how==='stay'&&left<1){turn=y;away(false,true);return}
   if(how==='out'&&left<90){turn=y;return}
-  turn=Math.max(turn,y);if(turn-y>=12){turn=y;away(false)}
- }else{turn=Math.min(turn,y);if(y>=120&&y-turn>=24&&(how==='today'||(how==='out'?left>120:left>Math.max(240,last.v*500)))){turn=y;away(true)}}};
+  turn=Math.max(turn,y);if(turn-y>=48){turn=y;away(false)}
+ }else{turn=Math.min(turn,y);if(y>=120&&y-turn>=80&&(how==='today'||(how==='out'?left>120:left>Math.max(240,last.v*500)))){turn=y;away(true)}}};
 const show=n=>{if(!snaps[n]){snaps[n]=dress(n,box);snaps[n].sc.addEventListener('scroll',()=>cur===n&&follow(),{passive:true})}
  if(cur)snaps[cur].el.classList.remove('on');cur=n;snaps[n].el.classList.add('on');near()};
 // Starts a little before the end, with the tabs away, as after scrolling there

@@ -79,7 +79,7 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   // Their fade goes with them, with nothing else floating there
   await expect.poll(() => fadesInView(page)).toBe(0);
 
-  await scrollBy(page, -30);
+  await scrollBy(page, -60);
   await expect.poll(() => fadesInView(page)).toBe(1);
   await expect(tab).toBeInViewport();
 
@@ -145,9 +145,9 @@ for (const timeline of [true, false]) {
     await scrollBy(page, 200);
     await expect(tab).not.toBeInViewport();
     expect(await under(40)).toBe(40);
-    await under(60);
+    await under(95);
     await page.waitForTimeout(500);
-    expect(await under(60)).toBe(0);
+    expect(await under(95)).toBe(0);
   });
 }
 
@@ -160,14 +160,13 @@ test('on a phone the tabs stay where they are while the page is flicked to its e
   for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
 });
 
-test('on a phone scrolling up has the tabs back at once, and small moves of the thumb don\'t have them flicker', async ({ page }, info) => {
+test('on a phone small ups and downs of the thumb leave the tabs as they are', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   await writeRecipe(page, long);
   const tab = page.getByRole('tab', { name: 'Recipes' });
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(700);
-  await scrollBy(page, 100);
-  // Scrolls by each distance over 80ms, one right after the other, and says how far under their place the tabs were in each frame
+  // Scrolls by each distance over 130ms, one right after the other, and says how far under their place the tabs were at least and at most
   const thumb = (moves: number[]) =>
     page.evaluate(async (distances) => {
       const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
@@ -175,39 +174,32 @@ test('on a phone scrolling up has the tabs back at once, and small moves of the 
       )!;
       const element = document.querySelector('[role="tab"]')!;
       const under: number[] = [];
-      const times: number[] = [];
       const began = performance.now();
       const start = scroller.scrollTop;
-      while (performance.now() - began < distances.length * 80 + 1300) {
-        const at = (performance.now() - began) / 80;
+      while (performance.now() - began < distances.length * 130 + 600) {
+        const at = (performance.now() - began) / 130;
         scroller.scrollTop = start + distances.reduce((sum, distance, index) => sum + distance * Math.min(1, Math.max(0, at - index)), 0);
         await new Promise((next) => requestAnimationFrame(next));
-        times.push(performance.now() - began);
-        under.push(element.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
+        under.push(Math.round(element.getBoundingClientRect().top - (window.innerHeight - 20 - 46)));
       }
-      return { under, times };
+      return [Math.min(...under), Math.max(...under)];
     }, moves);
-  /** How often they turned round. */
-  const turns = (under: number[]) => {
-    const steps = under.map((value, index) => Math.sign(Math.round(value - (under[index - 1] ?? value)))).filter(Boolean);
-    return steps.filter((step, index) => index > 0 && step !== steps[index - 1]).length;
-  };
-  // Down for 240ms, and up again while they are still on their way out: they turn round there and then
-  const once = await thumb([25, 25, 25, -30]);
-  expect(Math.max(...once.under)).toBeGreaterThan(0);
-  expect(once.times[once.under.indexOf(Math.max(...once.under))]).toBeLessThan(420);
-  expect(turns(once.under)).toBe(1);
-  expect(Math.round(once.under.at(-1)!)).toBe(0);
-  // Down again while they come back: they come all the way
-  const wobble = await thumb([25, 25, 25, -20, 40, -20, 40]);
-  expect(turns(wobble.under)).toBeLessThanOrEqual(1);
-  expect(Math.round(wobble.under.at(-1)!)).toBe(0);
+  // As the owner's thumb moved: there they stay there, away they stay away
+  const small = [37, -22, 28, -22, 36, -47, 37, -37];
+  await scrollBy(page, 70);
+  expect(await thumb(small)).toEqual([0, 0]);
+  await scrollBy(page, 150);
+  await expect(tab).not.toBeInViewport();
+  await page.waitForTimeout(500);
+  expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([90, 90]);
 });
 
 test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   await page.goto('/groceries');
   await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
+  // The tabs know of the line over them a moment after it shows; until then they would sink further, as with nothing there
+  await expect(page.locator('[data-tabs-move="sink"][style*="--tabs-further"]').filter({ has: page.getByRole('tab', { name: 'Recipes' }) })).toHaveCount(0);
   // The room between the two at points of the way, both ways: the transitions are held there, so a slow computer
   // measures the same
   const rooms = await page.evaluate(() => {

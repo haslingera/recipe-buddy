@@ -10,19 +10,27 @@ function scroll(positions, start = { away: false, turn: null }, length = end) {
   return positions.map((offset) => (tabs = followScroll(tabs, offset, length)).away);
 }
 
-test('the tabs go after 24px down and are back after 12px up', () => {
-  assert.deepEqual(scroll([200, 220, 224, 400, 390, 388]), [false, false, true, true, true, false]);
+test('the tabs go after 80px down and are back after 48px up', () => {
+  assert.deepEqual(scroll([200, 279, 280, 400, 353, 352]), [false, false, true, true, true, false]);
 });
 
 test('counted from where the scroll last turned, so small steps add up and a resting thumb does nothing', () => {
-  assert.deepEqual(scroll([300, 310, 320, 324]), [false, false, false, true]);
+  assert.deepEqual(scroll([300, 330, 360, 380]), [false, false, false, true]);
   assert.deepEqual(scroll([300, 310, 300, 310, 300, 310]), [false, false, false, false, false, false]);
   assert.deepEqual(scroll([300, 400, 395, 400, 395, 400]), [false, true, true, true, true, true]);
+});
+
+test('small ups and downs of the thumb change nothing, whether they are there or away', () => {
+  const small = [500, 550, 520, 570, 530, 575, 540];
+  assert.deepEqual(scroll(small), small.map(() => false));
+  assert.deepEqual(scroll(small, { away: true, turn: 500 }), small.map(() => true));
 });
 
 test('from the top they go only once the title has finished shrinking, and a resting thumb there does nothing', () => {
   assert.deepEqual(scroll([0, 40, 80, 119, 120]), [false, false, false, false, true]);
   assert.deepEqual(scroll([0, 120, 115, 120, 115]), [false, true, true, true, true]);
+  // Back up there, the way down counts from where it turned
+  assert.deepEqual(scroll([0, 130, 90, 130, 90, 169, 170]), [false, true, false, false, false, false, true]);
 });
 
 test('back near the top, also bounced past it', () => {
@@ -34,14 +42,14 @@ test('there once the page has reached its end, and they stay as it scrolls back 
   assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, false]);
   assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, false, false, false, false]);
   assert.deepEqual(scroll([300, 400, 1000, 995, 950, 700]), [false, true, false, false, false, false]);
-  // Short of it they still come with 12px up
-  assert.deepEqual(scroll([300, 400, 960, 950, 948]), [false, true, true, true, false]);
+  // Short of it they still come with 48px up
+  assert.deepEqual(scroll([300, 400, 960, 950, 912]), [false, true, true, true, false]);
   // A page gliding to its end by itself brings them too
   assert.deepEqual(followScroll({ away: true, turn: 500 }, 1000, end, true), { away: false, turn: 1000 });
 });
 
 test('near the end, tabs that are there stay', () => {
-  assert.deepEqual(scroll([700, 759, 1000]), [false, true, false]);
+  assert.deepEqual(scroll([670, 759, 1000]), [false, true, false]);
   assert.deepEqual(scroll([750, 780, 900, 960, 1000, 970, 1000]), [false, false, false, false, false, false, false]);
 });
 
