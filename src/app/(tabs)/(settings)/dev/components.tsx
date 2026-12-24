@@ -2496,13 +2496,15 @@ function ListWritingPlayground() {
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
         </View>
       </Specimen>
-      <Specimen name='SwipeAway preview="held" · "ready" (swipe a row above to the left; past a third the bin grows and the phone ticks, letting go slides it off; short of it, it springs back)'>
+      <Specimen name='SwipeAway size="small" · "default", preview="held" · "ready" (swipe a row above to the left; past a third the bin grows and the phone ticks, letting go slides it off; short of it, it springs back)'>
         <View style={styles.narrow}>
-          {(['held', 'ready'] as const).map((preview) => (
-            <SwipeAway key={preview} preview={preview} enabled={false} removeLabel={t('groceries.removeItem')} onRemove={noop}>
-              <CheckRow size="small" valueWeight="regular" label={name} checked={false} onChange={noop} />
-            </SwipeAway>
-          ))}
+          {(['small', 'default'] as const).map((size) =>
+            (['held', 'ready'] as const).map((preview) => (
+              <SwipeAway key={`${size}-${preview}`} size={size} preview={preview} enabled={false} removeLabel={t('groceries.removeItem')} onRemove={noop}>
+                <CheckRow size={size} valueWeight="regular" label={name} checked={false} onChange={noop} />
+              </SwipeAway>
+            )),
+          )}
         </View>
       </Specimen>
       <Specimen name="SuggestionCard (with a real keyboard, under the line: what was typed first, then the completion Tab takes, on the list already green; the highlight is what Return takes and moves only with a real mouse movement)">
