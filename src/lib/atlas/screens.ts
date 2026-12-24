@@ -206,6 +206,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'swappedCooking', label: 'swappedCooking', path: '/recipe/{recipe:full}', knobs: { swap: 'swapped', cooking: 'on' }, needsRecipes: true },
           // On a phone, as while the page scrolls down
           { key: 'tabsAway', label: 'tabsAway', path: '/recipe/{recipe:full}', knobs: { scroll: 'scrolled', tabs: 'away' }, needsRecipes: true },
+          // On a phone, where the tabs have come up with the page's last rows
+          { key: 'tabsEnd', label: 'tabsEnd', path: '/recipe/{recipe:full}', scroll: 'end', needsRecipes: true },
           { key: 'chipsTabsAway', label: 'chipsTabsAway', path: '/recipe/{recipe:long}', knobs: { timer: 'several', tabs: 'away' }, needsRecipes: true },
           { key: 'dietHint', label: 'dietHint', path: '/recipe/{recipe:full}', knobs: { diet: 'chosen' }, needsRecipes: true },
           { key: 'dietHintsMany', label: 'dietHintsMany', path: '/recipe/{recipe:long}', knobs: { diet: 'chosen' }, needsRecipes: true },
@@ -358,6 +360,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'swipeReady', label: 'groceriesSwipeReady', path: '/groceries', knobs: { row: 'swipeReady' } },
           { key: 'undo', label: 'groceriesUndo', path: '/groceries', knobs: { row: 'removed' } },
           { key: 'tabsAway', label: 'tabsAway', path: '/groceries', knobs: { tabs: 'away' }, data: 'many' },
+          { key: 'tabsEnd', label: 'tabsEnd', path: '/groceries', scroll: 'end', data: 'many' },
           { key: 'undoTabsAway', label: 'undoTabsAway', path: '/groceries', knobs: { row: 'removed', tabs: 'away' }, data: 'many' },
         ],
       },

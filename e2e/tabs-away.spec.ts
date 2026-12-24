@@ -9,13 +9,36 @@ async function scrollBy(page: Page, by: number) {
       (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
     );
     if (!scroller) throw new Error('No page to scroll');
-    for (let step = 0; step < 10; step += 1) {
-      scroller.scrollTop += distance / 10;
+    for (let step = 0; step < 20; step += 1) {
+      scroller.scrollTop += distance / 20;
       await new Promise((done) => requestAnimationFrame(done));
     }
   }, by);
   // The tabs' way out or back
   await page.waitForTimeout(650);
+}
+
+/** Flicks the page in front as fast as a thumb does (3.5px a millisecond) to `left` from its end; how far under their place the tabs ever were. */
+async function flickTo(page: Page, left: number) {
+  return page.evaluate(async (rest) => {
+    const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+      (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+    )!;
+    const tab = document.querySelector('[role="tab"]')!;
+    const from = scroller.scrollTop;
+    const to = Math.max(0, scroller.scrollHeight - scroller.clientHeight - rest);
+    const start = performance.now();
+    let furthest = 0;
+    let done = 0;
+    while (performance.now() - (done || Infinity) < 600) {
+      const way = Math.min(Math.abs(to - from), (performance.now() - start) * 3.5);
+      scroller.scrollTop = from + Math.sign(to - from) * way;
+      if (!done && way === Math.abs(to - from)) done = performance.now();
+      await new Promise((next) => requestAnimationFrame(next));
+      furthest = Math.max(furthest, tab.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
+    }
+    return Math.round(furthest);
+  }, left);
 }
 
 /** How many of the fades over the page's end (`DockBand`) show in the window. */
@@ -56,21 +79,21 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   // Their fade goes with them, with nothing else floating there
   await expect.poll(() => fadesInView(page)).toBe(0);
 
-  await scrollBy(page, -30);
+  await scrollBy(page, -60);
   await expect.poll(() => fadesInView(page)).toBe(1);
   await expect(tab).toBeInViewport();
 
-  // Still away at the end of the page, and back with a little up from there
+  // They come up with the end of the page, and stay as it scrolls back up
   await scrollBy(page, 100);
   await expect(tab).not.toBeInViewport();
   await scrollBy(page, 9000);
-  await expect(tab).not.toBeInViewport();
+  await expect(tab).toBeInViewport();
   await scrollBy(page, -30);
   await expect(tab).toBeInViewport();
 
-  // Reached with the keyboard while they are away, they are back
-  await scrollBy(page, -300);
-  await scrollBy(page, 100);
+  // Reached with the keyboard while they are away (well away from the end again), they are back
+  await scrollBy(page, -9000);
+  await scrollBy(page, 200);
   await expect(tab).not.toBeInViewport();
   await tab.focus();
   await expect(tab).toBeInViewport();
@@ -85,10 +108,103 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   expect(errors).toEqual([]);
 });
 
+for (const timeline of [true, false]) {
+  test(`on a phone the tabs come up with the page's end as far as it scrolls, ${timeline ? 'along the scroll' : 'by the scroll events'}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+    if (!timeline) await page.addInitScript(() => delete (window as { ScrollTimeline?: unknown }).ScrollTimeline);
+    await writeRecipe(page, long);
+    const tab = page.getByRole('tab', { name: 'Recipes' });
+    await expect(tab).toBeInViewport();
+    await page.waitForTimeout(700);
+    await scrollBy(page, 200);
+    await expect(tab).not.toBeInViewport();
+    // How far under their place the tabs are with this much of the page left
+    const under = (left: number) =>
+      page.evaluate(async (rest) => {
+        const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+          (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+        )!;
+        scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight - rest;
+        // The last scroll event comes a moment after
+        await new Promise((done) => setTimeout(done, 200));
+        return Math.round(document.querySelector('[role="tab"]')!.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
+      }, left);
+    expect(await under(110)).toBe(90);
+    expect(await under(60)).toBe(60);
+    expect(await under(25)).toBe(25);
+    // Back a little, and they go back with it
+    expect(await under(30)).toBe(30);
+    expect(await under(0)).toBe(0);
+    // All the way in, they stay
+    expect(await under(40)).toBe(0);
+    expect(await under(200)).toBe(0);
+    // Flicking up and down near the end they don't leave only to come back
+    for (const left of [100, 400, 250, 700, 300, 0]) expect(await under(left)).toBe(0);
+    // Turned round halfway in, a little up has them glide in from where they are
+    await scrollBy(page, -9000);
+    await scrollBy(page, 200);
+    await expect(tab).not.toBeInViewport();
+    expect(await under(40)).toBe(40);
+    await under(95);
+    await page.waitForTimeout(500);
+    expect(await under(95)).toBe(0);
+  });
+}
+
+test('on a phone the tabs stay where they are while the page is flicked to its end and around it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  await writeRecipe(page, long);
+  await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
+  await page.waitForTimeout(700);
+  // From the top to the end, up most of the page and down again, and back from the top
+  for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
+});
+
+test('on a phone small ups and downs of the thumb leave the tabs as they are', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  await writeRecipe(page, long);
+  const tab = page.getByRole('tab', { name: 'Recipes' });
+  await expect(tab).toBeInViewport();
+  await page.waitForTimeout(700);
+  // Scrolls by each distance over 130ms, one right after the other, and says how far under their place the tabs were at least and at most
+  const thumb = (moves: number[]) =>
+    page.evaluate(async (distances) => {
+      const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+        (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+      )!;
+      const element = document.querySelector('[role="tab"]')!;
+      const under: number[] = [];
+      const began = performance.now();
+      const start = scroller.scrollTop;
+      while (performance.now() - began < distances.length * 130 + 600) {
+        const at = (performance.now() - began) / 130;
+        scroller.scrollTop = start + distances.reduce((sum, distance, index) => sum + distance * Math.min(1, Math.max(0, at - index)), 0);
+        await new Promise((next) => requestAnimationFrame(next));
+        under.push(Math.round(element.getBoundingClientRect().top - (window.innerHeight - 20 - 46)));
+      }
+      return [Math.min(...under), Math.max(...under)];
+    }, moves);
+  // As the owner's thumb moved: there they stay there, away they stay away
+  const small = [37, -22, 28, -22, 36, -47, 37, -37];
+  // Down and back up a little first: from the very top the way down counts from there
+  await scrollBy(page, 300);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, -60);
+  await expect(tab).toBeInViewport();
+  await page.waitForTimeout(500);
+  expect(await thumb(small)).toEqual([0, 0]);
+  await scrollBy(page, 150);
+  await expect(tab).not.toBeInViewport();
+  await page.waitForTimeout(500);
+  expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([90, 90]);
+});
+
 test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   await page.goto('/groceries');
   await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
+  // The tabs know of the line over them a moment after it shows; until then they would sink further, as with nothing there
+  await expect(page.locator('[data-tabs-move="sink"][style*="--tabs-further"]').filter({ has: page.getByRole('tab', { name: 'Recipes' }) })).toHaveCount(0);
   // The room between the two at points of the way, both ways: the transitions are held there, so a slow computer
   // measures the same
   const rooms = await page.evaluate(() => {
