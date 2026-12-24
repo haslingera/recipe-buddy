@@ -8,7 +8,8 @@ import { HomeLine } from '@/components/justCook/HomeLine';
 import { IdeasStep } from '@/components/justCook/IdeasStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
 import { StepHead } from '@/components/justCook/StepHead';
-import { AnswerDock, Appear, dockedChipsRoom, Screen, Toast, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { AnswerDock, Appear, dockedChipsRoom, Menu, Screen, Toast, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { RestartIcon } from '@/components/ui/icons';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 import { useKeyboardShown } from '@/components/ui/floating';
 import { usePageScroll } from '@/components/ui/scrollContext';
@@ -181,6 +182,9 @@ function JustCook() {
   const docked = compact || fontScale > largeText;
   const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
 
+  // Beside the title on every step, once there is something to clear
+  const menu = <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('cook.startOver'), icon: RestartIcon, onPress: startOver }]} />;
+
   // What the table doesn't know has no part to be shown in
   const others = step === 'dish' ? unplaced(things) : [];
   const also = others.length ? t('justCook.dish.also', { names: listed(others.map((thing) => thingName(thing, language)), t) }) : undefined;
@@ -189,7 +193,7 @@ function JustCook() {
     <>
       {/* On iOS and Android the page ends at the keyboard; a browser sees to that itself */}
       <KeyboardAvoidingView style={styles.page} behavior="padding">
-        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
+        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title'), trailing: things.length || home.length ? menu : undefined }}>
           <ToTop step={step} />
           <View>
             <StepHead step={step} text={last && !ideas.list.length ? (ideas.asking ? t('justCook.ideas.asking') : null) : undefined} also={also} buttons={buttons} />

@@ -444,6 +444,15 @@ test('starting over clears the dish, and Undo brings it back', async ({ page }) 
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
   // The same ideas, not new ones
   expect(asked).toHaveLength(1);
+  // On every other step it is in the menu beside the title
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Start over' }).click();
+  await expect(heading(page, 'What do you have at home?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(heading(page, 'Pick your flavour')).toBeVisible();
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
   await page.getByRole('button', { name: 'Start over' }).click();
   await page.getByRole('button', { name: 'tomatoes', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Next/ })).toBeEnabled();
