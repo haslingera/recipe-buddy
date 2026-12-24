@@ -38,6 +38,41 @@ test('a tab page has its title large at its top, and it shrinks into the bar as 
   expect(errors).toEqual([]);
 });
 
+test('the title first goes up to where the room above and under it is equal, then shrinks with that room equal', async ({ page }, info) => {
+  const errors = collectErrors(page);
+  await page.goto('/settings');
+  const title = page.getByRole('heading', { name: 'Settings', level: 1 });
+  await expect(page.getByRole('tab', { name: /^Settings/ })).toBeVisible();
+  await expect.poll(async () => (await title.boundingBox())?.height ?? 0).toBeGreaterThan(34);
+  // On a computer the title is lower at rest, with more room under it (`titlePlace`)
+  const [lift, under, bar] = info.project.name === 'phone' ? [32, 16, 60] : [36, 24, 76];
+  // The title's line without the room under it for its descenders (`LargeTitle oneLine`)
+  const line = async () => {
+    const box = (await title.boundingBox())!;
+    const height = (box.height * 40) / 48;
+    return { top: box.y, middle: box.y + height / 2, height };
+  };
+  const rest = await line();
+  expect(rest.top).toBeCloseTo(lift + under, 0);
+
+  // Halfway up and all the way: as large as it was
+  await scrollPage(page, lift / 2);
+  expect((await line()).top).toBeCloseTo(lift / 2 + under, 0);
+  await scrollPage(page, lift);
+  const up = await line();
+  expect(up.height).toBeCloseTo(rest.height, 0);
+  expect(up.top).toBeCloseTo(under, 0);
+
+  // Halfway through shrinking the band has closed by 6 of its 12px, and the title is in its middle; then in the bar's
+  await scrollPage(page, lift + 18);
+  const half = await line();
+  expect(half.height).toBeLessThan(rest.height - 5);
+  expect(half.middle).toBeCloseTo((bar + 6) / 2, 0);
+  await scrollPage(page, lift + 36);
+  expect((await line()).middle).toBeCloseTo(bar / 2, 0);
+  expect(errors).toEqual([]);
+});
+
 test('a tab page that fits does not scroll, and its title stays large', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/cookbooks');

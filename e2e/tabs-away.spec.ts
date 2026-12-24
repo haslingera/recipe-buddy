@@ -36,24 +36,52 @@ const long = {
   steps: Array.from({ length: 5 }, (_, index) => `Stir the pot well and wait for a while, round ${index + 1}.`),
 };
 
-// Stepping away while a page scrolls is switched off for now (`hideOnScroll` in `AppTabBar`); how it moves is still tested below
-test('the tabs stay where they are as the page scrolls', async ({ page }) => {
+test('on a phone the tabs step away as the page scrolls down, and a little up brings them back', async ({ page }, info) => {
+  const phone = info.project.name === 'phone';
   const errors = collectErrors(page);
   await writeRecipe(page, long);
   const tab = page.getByRole('tab', { name: /^Groceries|^Grocery/ });
   await expect(tab).toBeInViewport();
   // A page that has just changed its size isn't scrolled by the person for a moment
   await page.waitForTimeout(700);
-  const place = (await tab.boundingBox())!.y;
-  const fades = await fadesInView(page);
 
-  // Down, a little up, down to the page's end
-  for (const by of [200, -30, 100, 9000]) {
-    await scrollBy(page, by);
+  await scrollBy(page, 200);
+  if (!phone) {
+    // A computer has room for them
     await expect(tab).toBeInViewport();
-    expect((await tab.boundingBox())!.y).toBe(place);
-    expect(await fadesInView(page)).toBe(fades);
+    expect(errors).toEqual([]);
+    return;
   }
+  await expect(tab).not.toBeInViewport();
+  // Their fade goes with them, with nothing else floating there
+  await expect.poll(() => fadesInView(page)).toBe(0);
+
+  await scrollBy(page, -30);
+  await expect.poll(() => fadesInView(page)).toBe(1);
+  await expect(tab).toBeInViewport();
+
+  // Still away at the end of the page, and back with a little up from there
+  await scrollBy(page, 100);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, 9000);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, -30);
+  await expect(tab).toBeInViewport();
+
+  // Reached with the keyboard while they are away, they are back
+  await scrollBy(page, -300);
+  await scrollBy(page, 100);
+  await expect(tab).not.toBeInViewport();
+  await tab.focus();
+  await expect(tab).toBeInViewport();
+  // In their own place, with nothing of the page pushed out of the window for them
+  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(844 - 20 - 46);
+
+  // Another tab has them at once, and so does coming back to the page where it was left
+  await tab.click();
+  await expect(tab).toBeInViewport();
+  await page.getByRole('tab', { name: 'Recipes' }).click();
+  await expect(tab).toBeInViewport();
   expect(errors).toEqual([]);
 });
 
@@ -129,7 +157,7 @@ test('on a phone the tabs slide out of the window and back without fading', asyn
   expect(seen[7].top).toBe(844 - 20 - 46);
 });
 
-test('on a phone the line to write in and the tabs stay where they are as the list scrolls', async ({ page }, info) => {
+test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   const errors = collectErrors(page);
   await page.goto('/groceries');
@@ -148,9 +176,10 @@ test('on a phone the line to write in and the tabs stay where they are as the li
   const tab = page.getByRole('tab', { name: 'Recipes' });
 
   await scrollBy(page, 200);
-  await expect(tab).toBeInViewport();
+  await expect(tab).not.toBeInViewport();
   await expect(line).toBeInViewport();
-  expect((await line.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  // Down into the tabs' place: their height and the gap over them
+  expect((await line.boundingBox())!.y - before.y).toBeCloseTo(66, 0);
 
   await line.click();
   await page.keyboard.type('one more');
