@@ -207,3 +207,113 @@ test('Next rides on the on-screen keyboard, and the names stay above it', async 
   await page.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'tom', exact: true })).toBeVisible();
 });
+
+type IdeasAsked = { things: string[]; flavour: string; jars: string[]; seen: string[]; diet: string };
+const ideaOf = (title: string) => ({ title, minutes: 35, note: 'Quick, in one wide pan.' });
+const firstIdeas = ['Smoky tomato pan', 'Roasted tomatoes', 'Tomato soup'].map(ideaOf);
+const moreIdeas = ['Tomato salad', 'Tomato bake', 'Tomato stew'].map(ideaOf);
+
+/** Stands in for the model, and goes to step 4 with tomatoes. */
+async function toIdeas(page: Page, reply: (asked: IdeasAsked) => { status?: number; json: unknown } | 'offline') {
+  const asked: IdeasAsked[] = [];
+  await page.route('**/dish-ideas', async (route) => {
+    const body = route.request().postDataJSON() as IdeasAsked;
+    asked.push(body);
+    const now = reply(body);
+    if (now === 'offline') return route.abort();
+    await route.fulfill(now);
+  });
+  await bought(page, ['Tomatoes']);
+  await page.goto('/just-cook');
+  await page.getByRole('button', { name: 'tomatoes', exact: true }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('button', { name: 'cumin', exact: true }).click();
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await expect(heading(page, 'What sounds good?')).toBeVisible();
+  return asked;
+}
+
+test('three ideas, three more, and the same ones until something changes', async ({ page }) => {
+  const asked = await toIdeas(page, ({ seen }) => ({ json: { ideas: seen.length ? moreIdeas : firstIdeas } }));
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(page.getByText('35 min. Quick, in one wide pan.')).toHaveCount(3);
+  // The jar tapped away isn't counted on
+  expect(asked[0]).toMatchObject({ things: ['tomatoes'], flavour: 'Smoky', seen: [], diet: 'everything' });
+  expect(asked[0].jars).toContain('smoked paprika');
+  expect(asked[0].jars).not.toContain('cumin');
+
+  const more = page.getByRole('button', { name: 'More ideas' });
+  await more.click();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  expect(asked[1].seen).toEqual(firstIdeas.map(({ title }) => title));
+  await expect(more).toBeDisabled();
+
+  // Back and on without a change, and after a reload: nothing is asked again
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  expect(asked).toHaveLength(2);
+
+  // Another flavour is another dish
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('radio', { name: /^Curried/ }).click();
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tomato stew', { exact: true })).toHaveCount(0);
+  expect(asked[2]).toMatchObject({ flavour: 'Curried', seen: [] });
+  await expect(more).toBeEnabled();
+});
+
+test('no connection says so and tries again, and the limit of the day has no more', async ({ page }) => {
+  let now: 'offline' | 'works' | 'limit' = 'offline';
+  await toIdeas(page, () => (now === 'offline' ? 'offline' : now === 'limit' ? { status: 429, json: { error: 'limit' } } : { json: { ideas: firstIdeas } }));
+  await expect(page.getByText('No ideas came back.', { exact: false })).toBeVisible();
+  now = 'works';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(page.getByText('No ideas came back.', { exact: false })).toHaveCount(0);
+  now = 'limit';
+  await page.getByRole('button', { name: 'More ideas' }).click();
+  await expect(page.getByText("That's all the ideas for today.", { exact: false })).toBeVisible();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More ideas' })).toBeDisabled();
+});
+
+test('a question that failed while the step was closed is asked again on coming back', async ({ page }) => {
+  let works = false;
+  let answered = 0;
+  await toIdeas(page, () => ({ json: {} }));
+  await page.unroute('**/dish-ideas');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/dish-ideas', async (route) => {
+    if (!works) await held;
+    await (works && answered > 0 ? route.fulfill({ json: { ideas: firstIdeas } }) : route.abort());
+    answered += 1;
+  });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  works = true;
+  release();
+  await expect.poll(() => answered).toBe(1);
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+});
+
+test('a food preference changed meanwhile asks for ideas only once the page is in front again', async ({ page }) => {
+  const asked = await toIdeas(page, ({ diet }) => ({ json: { ideas: diet === 'vegan' ? moreIdeas : firstIdeas } }));
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByText('Diet and dislikes', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Vegetarian' }).click();
+  await page.getByRole('radio', { name: 'Vegan' }).click();
+  await expect(page.getByRole('radio', { name: 'Vegan' })).toBeChecked();
+  expect(asked).toHaveLength(1);
+  await page.getByRole('tab', { name: 'Just cook' }).click();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  expect(asked.map(({ diet }) => diet)).toEqual(['everything', 'vegan']);
+});

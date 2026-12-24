@@ -4,8 +4,9 @@ import { useSyncExternalStore } from 'react';
 
 import { thingKey, type Thing } from './dish';
 import { flavours, type FlavourKey } from './flavours';
+import { ideasIn, type Idea } from './ideas';
 
-export const steps = ['home', 'dish', 'flavour'] as const;
+export const steps = ['home', 'dish', 'flavour', 'ideas'] as const;
 export type Step = (typeof steps)[number];
 
 export type Session = {
@@ -19,9 +20,11 @@ export type Session = {
   home: string[];
   /** The flavour chosen; null while none was: then the one that suits best counts. */
   flavour: FlavourKey | null;
+  /** The ideas for a dish (`ideasKey`), and how often they were asked for. */
+  ideas: { key: string; list: Idea[]; rounds: number } | null;
 };
 
-export const freshSession: Session = { step: 'home', things: [], home: [], flavour: null };
+export const freshSession: Session = { step: 'home', things: [], home: [], flavour: null, ideas: null };
 
 const sessionKey = 'justCook.session';
 const jarsKey = 'justCook.missingJars';
@@ -47,6 +50,12 @@ const isThing = (value: unknown): value is Thing => {
   return (typeof id === 'string' || typeof name === 'string') && (id === undefined || typeof id === 'string') && (name === undefined || typeof name === 'string');
 };
 
+function ideasKept(value: unknown): Session['ideas'] {
+  const { key, list, rounds } = (value ?? {}) as { key?: unknown; list?: unknown; rounds?: unknown };
+  const ideas = ideasIn(list);
+  return typeof key === 'string' && ideas.length ? { key, list: ideas, rounds: Number(rounds) || 1 } : null;
+}
+
 /** What was stored, as far as it can be used, and only while it is no older than a day. */
 export function sessionFrom(value: unknown, now: number): { session: Session; at: number } {
   const { at, session } = (value ?? {}) as { at?: unknown; session?: Partial<Session> };
@@ -61,6 +70,7 @@ export function sessionFrom(value: unknown, now: number): { session: Session; at
       // Kept before it was told apart: all of it was said to be at home
       home: Array.isArray(session.home) ? session.home.filter((each) => typeof each === 'string') : things.map(thingKey),
       flavour: flavours.some((each) => each.key === session.flavour) ? (session.flavour as FlavourKey) : null,
+      ideas: ideasKept(session.ideas),
     },
   };
 }
@@ -82,6 +92,13 @@ export function changeSession(change: Partial<Session>) {
   current = { session: { ...now().session, ...change }, at: Date.now() };
   store(sessionKey, current);
   emit();
+}
+
+/** More ideas for the dish they were asked for (`ideasKey`), or the first ones. */
+export function keepIdeas(key: string, found: Idea[]) {
+  const before = now().session.ideas;
+  const same = before?.key === key ? before : null;
+  changeSession({ ideas: { key, list: [...(same?.list ?? []), ...found], rounds: (same?.rounds ?? 0) + 1 } });
 }
 
 /** As the page comes in front: what was left there more than a day ago is gone. */

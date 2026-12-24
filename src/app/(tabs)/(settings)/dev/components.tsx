@@ -72,6 +72,7 @@ import {
   ListGroup,
   ListRow,
   MediaRow,
+  MediaRowSkeleton,
   Notice,
   Menu,
   Select,
@@ -483,6 +484,10 @@ function Catalog() {
           />
         </Specimen>
         <SelectionPlayground />
+        <Specimen name="MediaRow wrap (a title and note that may take two lines), MediaRowSkeleton rows label (rows on their way)">
+          <MediaRow wrap title={t('catalog.sampleLongIngredient') + ' ' + t('catalog.sampleTitle')} description={t('justCook.ideas.failed')} />
+          <MediaRowSkeleton rows={2} label={t('justCook.ideas.asking')} />
+        </Specimen>
         <Specimen name="MediaRow dimmed, no onPress">
           <MediaRow title={t('catalog.sampleTitle')} description={t('sentList.stoppedOn', { date: '10 Nov' })} dimmed />
         </Specimen>
@@ -1796,6 +1801,8 @@ function QuestionCatalog() {
       <Specimen name='AnswerDock steps="inHeading" (Back and Next in the row of the heading of a step from 640px, the first step has only Next; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
         <AnswerDock steps="inHeading" yes={{ label: t('justCook.next'), onPress: noop, disabled: true }} />
         <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
+        <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.ideas.more'), onPress: noop, quiet: true }} />
+        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.ideas.more'), onPress: noop, quiet: true, busy: true }} />
         <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
