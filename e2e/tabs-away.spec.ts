@@ -9,13 +9,36 @@ async function scrollBy(page: Page, by: number) {
       (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
     );
     if (!scroller) throw new Error('No page to scroll');
-    for (let step = 0; step < 10; step += 1) {
-      scroller.scrollTop += distance / 10;
+    for (let step = 0; step < 20; step += 1) {
+      scroller.scrollTop += distance / 20;
       await new Promise((done) => requestAnimationFrame(done));
     }
   }, by);
   // The tabs' way out or back
   await page.waitForTimeout(650);
+}
+
+/** Flicks the page in front as fast as a thumb does (3.5px a millisecond) to `left` from its end; how far under their place the tabs ever were. */
+async function flickTo(page: Page, left: number) {
+  return page.evaluate(async (rest) => {
+    const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+      (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+    )!;
+    const tab = document.querySelector('[role="tab"]')!;
+    const from = scroller.scrollTop;
+    const to = Math.max(0, scroller.scrollHeight - scroller.clientHeight - rest);
+    const start = performance.now();
+    let furthest = 0;
+    let done = 0;
+    while (performance.now() - (done || Infinity) < 600) {
+      const way = Math.min(Math.abs(to - from), (performance.now() - start) * 3.5);
+      scroller.scrollTop = from + Math.sign(to - from) * way;
+      if (!done && way === Math.abs(to - from)) done = performance.now();
+      await new Promise((next) => requestAnimationFrame(next));
+      furthest = Math.max(furthest, tab.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
+    }
+    return Math.round(furthest);
+  }, left);
 }
 
 /** How many of the fades over the page's end (`DockBand`) show in the window. */
@@ -69,8 +92,8 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await expect(tab).toBeInViewport();
 
   // Reached with the keyboard while they are away (well away from the end again), they are back
-  await scrollBy(page, -800);
-  await scrollBy(page, 150);
+  await scrollBy(page, -9000);
+  await scrollBy(page, 200);
   await expect(tab).not.toBeInViewport();
   await tab.focus();
   await expect(tab).toBeInViewport();
@@ -116,17 +139,26 @@ for (const timeline of [true, false]) {
     expect(await under(40)).toBe(0);
     expect(await under(200)).toBe(0);
     // Flicking up and down near the end they don't leave only to come back
-    for (const left of [100, 400, 250, 500, 300, 0]) expect(await under(left)).toBe(0);
+    for (const left of [100, 400, 250, 700, 300, 0]) expect(await under(left)).toBe(0);
     // Turned round halfway in, a little up has them glide in from where they are
-    expect(await under(700)).toBe(0);
-    expect(await under(560)).toBeGreaterThan(0);
-    await page.waitForTimeout(500);
+    await scrollBy(page, -9000);
+    await scrollBy(page, 200);
+    await expect(tab).not.toBeInViewport();
     expect(await under(40)).toBe(40);
     await under(60);
     await page.waitForTimeout(500);
     expect(await under(60)).toBe(0);
   });
 }
+
+test('on a phone the tabs stay where they are while the page is flicked to its end and around it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+  await writeRecipe(page, long);
+  await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
+  await page.waitForTimeout(700);
+  // From the top to the end, up most of the page and down again, and back from the top
+  for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
+});
 
 test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');

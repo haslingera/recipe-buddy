@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { followScroll } from '../src/lib/tabsAway.ts';
+import { followPace, followScroll } from '../src/lib/tabsAway.ts';
 
 const end = 1000;
 /** Scrolls through the positions, one after the other, and says after each whether the tabs are away. */
@@ -50,9 +50,31 @@ test('back near the end they stay while one flicks up and down there, until the 
   // Also back by scrolling up, before they came with the end
   assert.deepEqual(scroll([1000, 1600, 1580, 1700, 1500, 1750], undefined, 2000), [false, true, false, false, false, false]);
   // Well away from it, they go again
-  assert.deepEqual(scroll([1000, 2000, 1390, 1430], undefined, 2000), [false, false, false, true]);
+  assert.deepEqual(scroll([1000, 2000, 1300, 1340, 790, 830], undefined, 2000), [false, false, false, false, false, true]);
   // A short page still hides them on the way down
   assert.deepEqual(scroll([0, 60, 130, 250, 500], undefined, 500), [false, false, true, true, false]);
+});
+
+test('flicked towards the end they stay, as they would only come straight back, and go once it slows down', () => {
+  const there = { away: false, turn: 300 };
+  // 1500 left at 3.5px a millisecond: there in less time than it takes them to be gone
+  assert.equal(followScroll(there, 500, 2000, false, 3.5).away, false);
+  assert.equal(followScroll(there, 500, 2000, false, 0.5).away, true);
+  // A long page has them go at once
+  assert.equal(followScroll(there, 500, 9000, false, 3.5).away, true);
+});
+
+test('the speed counts once a scroll has gone one way for a moment, and falls gradually', () => {
+  const paces = (steps) => {
+    let pace = null;
+    return steps.map(([offset, time]) => (pace = followPace(pace, offset, time)).speed);
+  };
+  assert.deepEqual(paces([[0, 1000], [30, 1050], [230, 1100], [430, 1150]]), [Infinity, Infinity, 4, 4]);
+  // Turned round, or after a pause, it isn't known again
+  assert.deepEqual(paces([[0, 0], [200, 100 - 1], [400, 150], [300, 200], [310, 400]]).slice(2), [200 / 51, Infinity, Infinity]);
+  const slowing = paces([[0, 0], [200, 50], [400, 100], [401, 150], [402, 200]]);
+  assert.equal(slowing[2], 4);
+  assert.ok(slowing[3] > 3 && slowing[4] < slowing[3]);
 });
 
 test('a page left scrolled down shows them until it is scrolled down again', () => {

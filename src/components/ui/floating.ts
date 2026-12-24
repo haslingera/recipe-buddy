@@ -4,7 +4,7 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { atEnd, followScroll, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followPace, followScroll, type Pace, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 
 import { Animated } from './animated';
@@ -171,13 +171,17 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   // A long glide takes as long as it takes: it lasts until the scroll has been quiet for a moment
   // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
+  lastScroll = { ...followPace(lastScroll.scroller === scroller ? lastScroll : null, offset, now), scroller };
   const wasAway = tabsScroll.away;
-  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
+  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
   const left = Math.max(0, end - offset);
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
   moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
 }
+
+// How fast the page is scrolled, from its scroll events
+let lastScroll: Pace & { scroller?: unknown } = { offset: 0, time: 0, began: 0, down: false, kept: 0, speed: Infinity };
 
 // Until then the scroll is the page moving by itself, not the person
 let settlingUntil = 0;
