@@ -6,7 +6,7 @@ test.describe('while the app loads', () => {
 
   test('a tab opens as its empty page, the sheet and the tabs in their places', async ({ page }) => {
     await page.goto('/groceries');
-    await expect(page.locator('.opening-tab')).toHaveCount(5);
+    await expect(page.locator('.opening-tab')).toHaveCount(4);
     await expect(page.locator('.opening-sheet')).toBeVisible();
   });
 
@@ -30,11 +30,11 @@ test('the app takes over without moving the tabs', async ({ page }) => {
     const box = (await locator.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
-  await expect(page.locator('.opening-tab')).toHaveCount(5);
-  const marks = await Promise.all([0, 1, 2, 3, 4].map((index) => middle(page.locator('.opening-tab').nth(index))));
+  await expect(page.locator('.opening-tab')).toHaveCount(4);
+  const marks = await Promise.all([0, 1, 2, 3].map((index) => middle(page.locator('.opening-tab').nth(index))));
   load();
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(5);
+  await expect(tabs).toHaveCount(4);
   await expect(page.locator('.opening')).toHaveCount(0);
   for (const [index, mark] of marks.entries()) {
     await expect.poll(async () => Math.abs((await middle(tabs.nth(index))).y - mark.y)).toBeLessThan(1.5);

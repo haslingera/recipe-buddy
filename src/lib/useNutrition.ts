@@ -66,7 +66,7 @@ function needsWork(recipe: Recipe): boolean {
 // while the app runs. By recipe id.
 const viewed = new Map<string, Record<string, IngredientDiet>>();
 
-async function workOut(repository: RecipeRepository, recipe: Recipe, key: string, lines: Ingredient[], diet: Ingredient[], editable: boolean) {
+async function workOut(repository: RecipeRepository, recipe: Recipe, key: string, lines: Ingredient[], diet: Ingredient[], editable: boolean, keep?: Keep) {
   const language = recipe.language === 'de' ? 'de' : 'en';
   const request: NutritionLine[] = lines.map((ingredient) => {
     const grams = exactGrams(ingredient);
@@ -128,12 +128,15 @@ async function workOut(repository: RecipeRepository, recipe: Recipe, key: string
   }
   if (!editable || next === recipe.nutrition) return;
   // Not stored when the recipe changed meanwhile (a note saved): asked again for the recipe as it is now
-  const stored = await repository.setNutrition(recipe.id, recipe.updatedAt, next);
+  const stored = await (keep ? keep(next) : repository.setNutrition(recipe.id, recipe.updatedAt, next));
   // Stored, what is left to ask is another key; this one is asked again should the answer get lost (an edit form that
   // was open meanwhile saves the recipe as it knew it)
   asked.delete(key);
   if (!stored) changed();
 }
+
+/** Where the answers go for a recipe that isn't in the repository (an idea of Just cook): whether they were kept. */
+type Keep = (nutrition: RecipeNutrition | null) => Promise<boolean>;
 
 const nothingToAsk: Ingredient[] = [];
 
@@ -143,7 +146,7 @@ const nothingToAsk: Ingredient[] = [];
  * answers; for one they may only view, just the latter is asked. Answers whether the nutrition is being worked out now,
  * for the page to show lines in its place, and what is known of the ingredients for the hints.
  */
-export function useNutrition(recipe: Recipe | null | undefined, editable: boolean): { working: boolean; diet: Record<string, IngredientDiet> | undefined } {
+export function useNutrition(recipe: Recipe | null | undefined, editable: boolean, keep?: Keep): { working: boolean; diet: Record<string, IngredientDiet> | undefined } {
   const repository = useRecipeRepository();
   const step = useProgress();
   const hints = wantsHints(useFoodPreferences());
@@ -157,7 +160,7 @@ export function useNutrition(recipe: Recipe | null | undefined, editable: boolea
 
   useEffect(() => {
     if (!recipe || !key || !due(key)) return;
-    workOut(repository, recipe, key, lines, diet, editable);
+    workOut(repository, recipe, key, lines, diet, editable, keep);
     // When the lines to ask change or an answer couldn't be stored, not on every save of notes or ticks
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, repository, step]);

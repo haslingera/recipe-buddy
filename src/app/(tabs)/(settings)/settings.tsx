@@ -9,6 +9,7 @@ import { useRecipeRepository } from '@/db';
 import { languageNames, languages, useLanguage, type LanguagePreference } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { useAccount } from '@/lib/account';
+import { setJustCookOn, useJustCookOn } from '@/lib/beta';
 import { sampledPreferences } from '@/lib/atlas/foodPreferences';
 import { namesLine, sharedCollection, useCollections } from '@/lib/collections';
 import { useTagRecipes } from '@/lib/useTags';
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
   const repository = useRecipeRepository();
   const { newRecipeCollection } = useCollections();
   const unitSystem = useUnitSystem();
+  const justCook = useJustCookOn();
   // The things the grocery list suggests while typing, managed on a page of their own
   const remembered = useBoughtBefore().length;
   const unitChoices: { value: UnitSystem; label: string; hint: string }[] = [
@@ -177,6 +179,14 @@ export default function SettingsScreen() {
           </ListGroup>
         </>
       )}
+
+      <Text variant="groupTitle" style={styles.section}>
+        {t('settings.beta')}
+      </Text>
+      <ListGroup>
+        <ListRow title={t('tabs.justCook')} description={t('settings.justCookHint')} accessory="switch" selected={justCook} onPress={() => setJustCookOn(!justCook)} />
+      </ListGroup>
+      <Text variant="hint">{t('settings.betaNote')}</Text>
 
       <Text variant="groupTitle" style={styles.section}>
         {t('settings.about')}

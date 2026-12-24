@@ -310,6 +310,20 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'ideasLimitFirst', label: 'cookIdeasLimitFirst', path: '/just-cook', knobs: { state: 'ideasLimitFirst' } },
         ],
       },
+      {
+        key: 'cookRecipe',
+        route: 'cook/[idea]',
+        knobs: [{ key: 'state', options: ['writing', 'saved', 'failed', 'offline', 'limit', 'gone'] }],
+        states: [
+          { key: 'recipe', label: 'ideaRecipe', path: '/cook/atlas-0' },
+          { key: 'writing', label: 'ideaWriting', path: '/cook/atlas-0', knobs: { state: 'writing' } },
+          { key: 'saved', label: 'ideaSaved', path: '/cook/atlas-0', knobs: { state: 'saved' } },
+          { key: 'failed', label: 'ideaFailed', path: '/cook/atlas-0', knobs: { state: 'failed' } },
+          { key: 'offline', label: 'ideaOffline', path: '/cook/atlas-0', knobs: { state: 'offline' } },
+          { key: 'limit', label: 'ideaLimit', path: '/cook/atlas-0', knobs: { state: 'limit' } },
+          { key: 'gone', label: 'ideaGone', path: '/cook/atlas-0', knobs: { state: 'gone' } },
+        ],
+      },
     ],
   },
   {

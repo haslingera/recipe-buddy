@@ -1,24 +1,28 @@
-import { Redirect, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DishStep } from '@/components/justCook/DishStep';
 import { FlavourStep } from '@/components/justCook/FlavourStep';
+import { HomeLine } from '@/components/justCook/HomeLine';
 import { IdeasStep } from '@/components/justCook/IdeasStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
 import { StepHead } from '@/components/justCook/StepHead';
-import { AnswerDock, Appear, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { AnswerDock, Appear, dockedChipsRoom, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
+import { useKeyboardShown } from '@/components/ui/floating';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
+import { isJustCookOn, useJustCookOn } from '@/lib/beta';
+import { showDevTools } from '@/lib/devTools';
 import { listed } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { boughtThings, flavour, flavoursFor, jarsOf, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
 import { longestName, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
-import { justCookShown } from '@/lib/justCook/ready';
 import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useIdeas, type IdeasState } from '@/lib/justCook/useIdeas';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
@@ -35,8 +39,12 @@ const largeText = 1.3;
 const nothingAsked: IdeasState = { list: [], asking: false, problem: null, more: false };
 
 export default function JustCookPage() {
-  // Being built: nobody lands here where its tab isn't shown
-  return justCookShown ? <JustCook /> : <Redirect href="/" />;
+  // Off, there is no way here but an old address. The developer tools open it either way (the screen atlas)
+  const on = useJustCookOn();
+  useEffect(() => {
+    if (!isJustCookOn() && !showDevTools) router.replace('/');
+  }, [on]);
+  return on || showDevTools ? <JustCook /> : null;
 }
 
 /**
@@ -71,6 +79,7 @@ function JustCook() {
   const change = (next: Partial<Session>) =>
     sample ? setSample({ ...sample, session: { ...sample.session, ...next } }) : changeSession(next);
   useFocusEffect(useCallback(() => freshenSession(), []));
+  useSavedIdeas();
 
   const { things } = session;
   const step: Step = session.step;
@@ -92,12 +101,17 @@ function JustCook() {
   };
   // Never from the background: a food preference changed in Settings would use up the day's ideas
   const focused = useIsFocused();
+  const keyboardUp = useKeyboardShown();
   const ideas = useIdeas(request, last && focused, sample ? (sample.ideas?.(language) ?? nothingAsked) : undefined);
   const canGoOn = (at === 0 ? home.length > 0 || nameIn(text) !== '' : things.length > 0) && !last;
   /** The choices with what is written in the field. */
   const withWritten = (written: string): Partial<Session> => {
     const name = nameIn(written);
     return name ? hasAtHome(session, thingFor(name, language)) : {};
+  };
+  const add = (written: string) => {
+    setText('');
+    change(withWritten(written));
   };
   const goOn = () => {
     if (!canGoOn) return;
@@ -124,7 +138,7 @@ function JustCook() {
     }, [at]),
   );
 
-  const failed = ideas.problem === 'failed';
+  const failed = ideas.problem === 'failed' || ideas.problem === 'busy';
   const next = last
     ? {
         label: t(failed ? 'justCook.ideas.again' : 'justCook.ideas.more'),
@@ -141,6 +155,8 @@ function JustCook() {
         hint: width >= keysFrom ? submitKey : undefined,
       };
   const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
+  // On a phone what is at home is written in a line like the grocery list's, with Next beside it
+  const line = compact && step === 'home';
   const docked = compact || fontScale > largeText;
   const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
 
@@ -165,12 +181,10 @@ function JustCook() {
                   preferences={preferences}
                   text={text}
                   onChangeText={setText}
-                  onAdd={(written) => {
-                    setText('');
-                    change(withWritten(written));
-                  }}
+                  onAdd={add}
                   onToggle={(thing) => change(toggledAtHome(session, thing))}
                   wide={wide}
+                  field={!line}
                   typing={knobs.state === 'typing'}
                 />
               ) : step === 'dish' ? (
@@ -197,12 +211,16 @@ function JustCook() {
                 />
               )}
               {/* What is docked over the tabs keeps its room at the end */}
-              {docked ? <View style={{ height: controlHeight + floating.gap }} /> : null}
+              {docked ? <View style={{ height: controlHeight + floating.gap + (line && keyboardUp ? dockedChipsRoom : 0) }} /> : null}
             </Appear>
           </View>
         </Screen>
       </KeyboardAvoidingView>
-      {docked ? <AnswerDock steps="overTabs" no={previous} yes={next} /> : null}
+      {line ? (
+        <HomeLine text={text} onChangeText={setText} onAdd={add} history={history} preferences={preferences} next={next} typing={knobs.state === 'typing'} />
+      ) : docked ? (
+        <AnswerDock steps="overTabs" no={previous} yes={next} />
+      ) : null}
     </>
   );
 }

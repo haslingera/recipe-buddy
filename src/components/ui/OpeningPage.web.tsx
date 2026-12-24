@@ -1,5 +1,4 @@
-import { justCookShown } from '@/lib/justCook/ready';
-import { tabsShown } from '@/lib/tabs';
+import { tabs as allTabs } from '@/lib/tabs';
 import { colors, compactBelow, floating, radius, textStyles, titlePlace } from '@/theme';
 
 // Where the sheet starts on a tab's page, as `useShrinkingTitleSize` has it once the app runs
@@ -8,10 +7,12 @@ const sheetTop = (windowWidth: number) => {
   return `calc(${top + textStyles.title.lineHeight + under}px + env(safe-area-inset-top, 0px))`;
 };
 
+// The server can't know who turned Just cook on (Settings › Beta)
+const tabs = allTabs.filter((each) => each.key !== 'justCook');
+
 /** The mark in each tab's place, about its icon's size. */
 const mark = { width: 44, height: 32 };
 
-const tabs = tabsShown(justCookShown);
 // Closer together in a window too narrow for them, by the tab bar's own rule (`tabGapFor`)
 const tabRoom = `(100vw - ${tabs.length * floating.tabWidth}px) / ${tabs.length + 1}`;
 

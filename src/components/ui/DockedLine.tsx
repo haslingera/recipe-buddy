@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, spacing } from '@/theme';
 
 import { Appear } from './Appear';
+import { Button } from './Button';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { KeyboardLift } from './KeyboardLift';
@@ -48,9 +49,10 @@ type Props = {
   /**
    * The page's add action beside the line, outside its paper: a round accent plus of the line's height, raised like
    * the line (`IconButton filled`, the default size, a darker hairline edge and `shadow.floatingAction`, the slightly stronger shadow a
-   * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook").
+   * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook"). With `words` it
+   * is a button that says its label, as wide as that: the way on in a page's steps ("Next"). That one never steps aside.
    */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean };
   /**
    * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
    * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
@@ -199,7 +201,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         <AnimatedPressable
           accessible={false}
           onPress={onPressPaper}
-          style={[styles.paper, styles.line, action && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
+          style={[styles.paper, styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
           onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
           // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
           {...(Platform.OS === 'web'
@@ -208,7 +210,15 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         >
           <View style={styles.line}>{children}</View>
         </AnimatedPressable>
-        {action ? (
+        {action?.words ? (
+          <View
+            style={styles.words}
+            // As the paper: a press never takes the focus from the line first (it would drop with the keyboard under the finger)
+            {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+          >
+            <Button fit floating={!action.disabled} label={action.label} onPress={action.onPress} disabled={action.disabled} />
+          </View>
+        ) : action ? (
           <Animated.View
             pointerEvents={actionAway ? 'none' : 'auto'}
             aria-hidden={actionAway}
@@ -271,6 +281,8 @@ const styles = StyleSheet.create({
   },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
+  // On the page's own color, as a greyed out one would let the page show through
+  words: { marginStart: floating.lineGap, borderRadius: radius.pill, backgroundColor: colors.background },
   // The add action beside the line, at the row's end over the room the line leaves it: a round accent plus of the
   // line's height, raised like the line (a hairline edge a shade darker than its fill, and the slightly stronger shadow a dark
   // fill needs, `shadow.floatingAction`)

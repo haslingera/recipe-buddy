@@ -9,7 +9,7 @@ import { NotesSheet } from './NotesSheet';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
-import { type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Menu, MenuOpenContext, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
+import { Appear, type BackStep, Button, CheckRow, Chip, Divider, Grid, GridCell, IconButton, IconFacts, LargeTitle, Menu, MenuOpenContext, Photo, PhotoViewer, Presence, Screen, SheetPresence, Skeleton, StarRating, TakeList, Text, TextLink, Toast, Toggle, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
 import { usePageScroll } from '@/components/ui/scrollContext';
@@ -19,7 +19,7 @@ import { swapScene } from '@/lib/atlas/substitutes';
 import { recipeGroceries } from '@/lib/groceries';
 import { useOnKnob } from '@/lib/knobs';
 import { useCookingProgress } from '@/lib/cookingProgress';
-import { dishKind } from '@/lib/dishDrawing';
+import { dishKind, type DishKind } from '@/lib/dishDrawing';
 import { formatAmount, formatMinutes } from '@/lib/format';
 import { formatShownName, formatShownPart, formatShownQuantity, parseIngredientLine } from '@/lib/ingredient';
 import { shortIngredientName, shownIngredientName } from '@/lib/ingredientName';
@@ -114,6 +114,12 @@ type Props = {
   onHoldTag?: (tag: string) => void;
   /** Another toast of the page's (a tag changed, with Undo), in the same place as the page's own: the newer shows. */
   otherToast?: { visible: boolean; title: string; action?: { label: string; onPress: () => void } };
+  /** Its drawing where the recipe comes with one; else the title says which. */
+  drawing?: DishKind;
+  /** How long it takes in all, in place of its times (an idea of Just cook, whose time is known before its recipe). */
+  minutes?: number;
+  /** Its ingredients and steps are still being written: lines stand in for them, read out as this. */
+  writing?: string;
   /** The recipe page's knobs (src/lib/knobs.ts): cooking mode, a timer, writing a note, the grocery sheet. */
   knobs?: Readonly<Record<string, string | undefined>>;
 };
@@ -123,7 +129,7 @@ type Props = {
  * the person's rating and notes, and the preparation with cooking mode. The recipe page and a recipe someone sent
  * (`/sent/[token]`) show it the same way.
  */
-export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, dietHints, knobs = noKnobs, onHoldTag, otherToast }: Props) {
+export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt = false, bottom, tabBar = false, groceries, titleAction, header, translation, version, progressKey, nutrition, dietHints, drawing, minutes, writing, knobs = noKnobs, onHoldTag, otherToast }: Props) {
   const width = useWindowWidth();
   const sideBySide = width >= sideBySideFrom;
   const { t, language } = useLanguage();
@@ -206,6 +212,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   useEffect(() => {
     if (target && progressKey && !cooking) change({ cooking: true });
   }, [target, progressKey, cooking, change]);
+  // Written while the page is open, the ingredients and steps fade in where the lines stood
+  const [arrives] = useState(Boolean(writing));
+  const arriving = (node: ReactNode) => (arrives && !writing ? <Appear distance={0} duration={motion.base}>{node}</Appear> : node);
   const translating = translation?.state === 'translating';
   // The language's name in the app's language ("German"); one the app has no name for, by its code
   const fromLanguage = translation ? t(`languageNames.${translation.from}`, { defaultValue: translation.from.toUpperCase() }) : '';
@@ -224,7 +233,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // What the line under the switch promises depends on what this device can do, not on the switch
   const canStayAwake = useCanStayAwake();
 
-  const times = [
+  const times = minutes
+    ? [{ value: formatMinutes(minutes, t), label: t('detail.totalLabel') }]
+    : [
     recipe.prepTime ? { value: formatMinutes(recipe.prepTime, t), label: t('detail.prepLabel') } : null,
     recipe.cookTime ? { value: formatMinutes(recipe.cookTime, t), label: t('detail.cookLabel') } : null,
   ].filter((fact) => fact !== null);
@@ -327,6 +338,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       <Text variant="heading" style={styles.section}>
         {t('detail.ingredients')}
       </Text>
+      {arriving(
+        <>
       {/* The servings say what the amounts are for, so without any (or without ingredients) there is nothing to say */}
       {recipe.servings && recipe.ingredients.length ? (
         <View style={styles.controls}>
@@ -338,7 +351,9 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           {recipe.servings ? t('tryIt.ingredients') : t('tryIt.ticks')}
         </Text>
       ) : null}
-      {recipe.ingredients.length ? (
+      {writing ? (
+        <Skeleton label={writing} widths={[62, 54, 38, 44, 58, 40]} />
+      ) : recipe.ingredients.length ? (
         // Close together, as a list: each row already has room above and below its line, so 4px more sets one ingredient
         // on two lines apart from the next
         <View style={styles.ingredientRows}>
@@ -367,6 +382,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </View>
       ) : (
         <Text variant="hint">{t('detail.noIngredients')}</Text>
+      )}
+        </>,
       )}
     </>
   );
@@ -450,6 +467,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
       <Text variant="heading" style={styles.section}>
         {t('detail.steps')}
       </Text>
+      {arriving(
+        <>
       {recipe.steps.length ? (
         <View style={styles.controls}>
           {/* Under the heading of what it changes; what it does shows at once, so it needs no words. Someone trying the
@@ -462,7 +481,12 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
           ) : null}
         </View>
       ) : null}
-      {recipe.steps.length ? (
+      {writing ? (
+        <View style={{ gap: spacing.l }}>
+          <Skeleton label={writing} widths={[96, 88, 42]} />
+          <Skeleton label={writing} widths={[92, 70]} />
+        </View>
+      ) : recipe.steps.length ? (
         recipe.steps.map((step, index) => (
           <RecipeStep
             key={index}
@@ -484,6 +508,8 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         ))
       ) : (
         <Text variant="hint">{t('detail.noSteps')}</Text>
+      )}
+        </>,
       )}
     </View>
   );
@@ -535,7 +561,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // Beside the text the cover is at least 4:3 in its column, the whole photo or the drawing's frame (taller only where the
   // text beside it is taller, a photo then cropped from its center). Across the page it is 4:3 only while that stays low
   // enough (a phone); wider, it keeps this height and is cropped to a banner
-  const kind = useMemo(() => dishKind(recipe.title, recipe.tags), [recipe.title, recipe.tags]);
+  const kind = useMemo(() => drawing ?? dishKind(recipe.title, recipe.tags), [drawing, recipe.title, recipe.tags]);
   const coverHeight = Math.min((width - 2 * contentEdge(width)) / photoAspectRatio, coverMaxHeight);
   // Without a photo, a drawing of the dish takes its place, in the same frame (docs/mocks/dish-drawings.html)
   const cover = (

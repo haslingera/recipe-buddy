@@ -17,13 +17,14 @@ import {
   SlidersHorizontalIcon,
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { justCookShown } from '@/lib/justCook/ready';
+import { useJustCookOn } from '@/lib/beta';
+import { ideaOfRecipeId } from '@/lib/justCook/ideas';
 import { changeSession } from '@/lib/justCook/session';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
 import { byStep, formatLeft, isDone, progress, remaining, useTimerNow, useTimers, useTimersInView } from '@/lib/timers';
-import { hasFloatingAdd, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
+import { hasFloatingAdd, pageOfTab, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
 
 type Navigation = ReturnType<typeof useNavigationContainerRef>;
@@ -47,9 +48,18 @@ export function useOpenRecipeAt() {
       const top = place.page;
       // That recipe in front, in whichever tab: it only scrolls there
       if (place.tab && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
+      // An idea of Just cook that is being cooked: its own page, in its own tab
+      const idea = ideaOfRecipeId(recipeId);
+      const inKitchen = pageOfTab(navigation.getRootState(), 'justCook');
+      if (idea && place.tab && inKitchen?.name === 'cook/[idea]' && (inKitchen.params as { idea?: string } | undefined)?.idea === idea) {
+        // Open there already, in front or behind another tab
+        if (place.tab !== 'justCook') showTab(navigation, place, 'justCook');
+        return;
+      }
       // A page over the tabs (the form) is left first, so the recipe opens in the tabs rather than over it
       if (!place.tab && router.canDismiss()) router.dismissAll();
-      router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
+      if (idea) router.push({ pathname: '/(tabs)/(kitchen)/cook/[idea]', params: { idea } });
+      else router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
     },
     [navigation],
   );
@@ -95,11 +105,13 @@ export function AppTabBar() {
   const [shownTab, setShownTab] = useState<TabKey>('recipes');
   if (place.tab && place.tab !== shownTab) setShownTab(place.tab);
 
+  // Turned on in Settings › Beta. While it is in front it has its tab either way (opened by its address)
+  const justCook = useJustCookOn() || place.tab === 'justCook';
   // The same while nothing in them changes, so the bar's tabs that stay as they are don't render as it does
   const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
-    ...(justCookShown ? [{ key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon }] : []),
+    ...(justCook ? [{ key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon }] : []),
     {
       key: 'groceries',
       label: t('tabs.groceries'),
@@ -108,7 +120,7 @@ export function AppTabBar() {
       badge: groceries || undefined,
     },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
-  ], [t, groceries]);
+  ], [t, groceries, justCook]);
 
   const choose = useCallback((key: string) => {
     const now = placeOf(navigation.getRootState());

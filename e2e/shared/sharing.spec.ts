@@ -19,6 +19,8 @@ async function device(browser: Browser, name: string) {
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   // As if entered in the screen atlas (setTestLoginKey in src/lib/testProfile.web.ts)
   await context.addInitScript((value) => window.localStorage.setItem('recipebuddy.testLoginKey', value), key);
+  // The model isn't part of this: asking the real one on every preview used up its quota for everyone
+  for (const path of ['**/translate', '**/nutrition']) await context.route(path, (route) => route.fulfill({ status: 503, json: { error: 'unavailable' } }));
   const page = await context.newPage();
   const errors = collectErrors(page);
   await page.goto(`/settings?testProfile=${name}`);

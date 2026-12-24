@@ -13,6 +13,7 @@ import { withTap } from './haptics';
 import { instantPress, interaction } from './interaction';
 import { Radio } from './Radio';
 import { Text } from './Text';
+import { SwitchTrack } from './Toggle';
 
 type GroupProps = {
   children: ReactNode;
@@ -52,8 +53,8 @@ type RowProps = {
   /** A row that removes something for good, like deleting the account: its title is in the accent color. */
   destructive?: boolean;
   onPress?: () => void;
-  /** chevron: opens something. radio: one choice of several (use with selected). */
-  accessory?: 'chevron' | 'radio' | 'none';
+  /** chevron: opens something. radio: one choice of several, switch: something that is on or off (both use selected); the whole row turns it. */
+  accessory?: 'chevron' | 'radio' | 'switch' | 'none';
   selected?: boolean;
   /** Short note on the right, e.g. "Coming soon". */
   badge?: string;
@@ -98,6 +99,7 @@ export function ListRow({
   children,
 }: RowProps) {
   const radio = accessory === 'radio';
+  const toggles = accessory === 'switch';
   const fills = useFills();
   // A row whose control at the end takes the press isn't a button itself (nor a dimmed one): screen readers reach
   // its title and the control on their own
@@ -108,9 +110,9 @@ export function ListRow({
       {...insetFocusRing}
       {...instantPress}
       accessible={holder ? false : undefined}
-      accessibilityRole={holder ? undefined : radio ? 'radio' : 'button'}
+      accessibilityRole={holder ? undefined : radio ? 'radio' : toggles ? 'switch' : 'button'}
       // aria-checked rather than accessibilityState: React Native Web ignores the latter. Pressable sets the disabled state itself.
-      aria-checked={radio ? selected : undefined}
+      aria-checked={radio || toggles ? selected : undefined}
       aria-expanded={expanded}
       disabled={disabled || !onPress}
       focusable={holder ? false : undefined}
@@ -155,6 +157,7 @@ export function ListRow({
           {trailing ?? (
             <>
               {radio ? <Radio selected={selected} /> : null}
+              {toggles ? <SwitchTrack value={selected} state={interaction(state) ?? undefined} /> : null}
               {accessory === 'chevron' && !disabled ? <CaretRightIcon size={22} color={colors.accent} /> : null}
               {expanded === undefined ? null : <FoldArrow open={expanded} active={Boolean(interaction(state))} />}
             </>

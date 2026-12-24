@@ -14,12 +14,6 @@ export const tabs = [
 
 export type TabKey = (typeof tabs)[number]['key'];
 
-/**
- * Just cook is being built: until its ideas and recipes are there, only the developer tools show its tab (`shown` in
- * `src/lib/justCook/ready.ts`), and its page leads to Recipes.
- */
-export const tabsShown = (justCook: boolean) => tabs.filter((tab) => justCook || tab.key !== 'justCook');
-
 /** Each tab's own page, the start of its stack: no back button and no swipe back. */
 export const tabRoutes: ReadonlySet<string> = new Set(tabs.map((tab) => tab.route));
 
@@ -31,6 +25,7 @@ export const tabRoutes: ReadonlySet<string> = new Set(tabs.map((tab) => tab.rout
 export const pagesWithTabBar: ReadonlySet<string> = new Set([
   ...tabRoutes,
   'recipe/[id]',
+  'cook/[idea]',
   'cookbook/[id]',
   'sharing',
   'sent-recipes',
@@ -96,6 +91,12 @@ export function cookbookPlace(root: NavState | undefined, id: string): { stackKe
   const routes = pages?.routes ?? [];
   const at = routes.findIndex((route) => route.name === 'cookbook/[id]' && (route.params as { id?: string } | undefined)?.id === id);
   return { stackKey: pages?.key, above: Math.max(0, routes.length - 1 - Math.max(at, 0)), open: at >= 0 };
+}
+
+/** The page a tab shows, or would show when it is chosen; null while it was never opened. */
+export function pageOfTab(root: NavState | undefined, key: TabKey): NavRoute | null {
+  const { group } = tabs.find((tab) => tab.key === key)!;
+  return focused(focused(rootStack(root))?.state?.routes?.find((route) => route.name === group)?.state) ?? null;
 }
 
 /** Reads the place from the navigation state of the whole app. */

@@ -64,7 +64,7 @@ type Line = [kcal: number, protein: number, carbs: number, fat: number] | null;
  * An estimate as the model and the food table would give it, line by line in the recipe's order, so the recipe page
  * shows its sentence without asking. `names` are what "most of it comes from" says, by line.
  */
-function estimated(recipe: RecipeInput, lines: Line[], names: Record<number, { de: string; en: string }> = {}): RecipeInput {
+export function estimated(recipe: RecipeInput, lines: Line[], names: Record<number, { de: string; en: string }> = {}): RecipeInput {
   const ingredients: NonNullable<RecipeInput['nutrition']>['ingredients'] = {};
   recipe.ingredients.forEach((ingredient, index) => {
     const line = lines[index];

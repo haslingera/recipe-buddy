@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Appear, Divider, MediaRow, MediaRowSkeleton, RowList, Text } from '@/components/ui';
@@ -17,14 +18,15 @@ export function IdeasStep({ list, asking, problem }: IdeasState) {
         <View>
           <RowList
             items={list}
-            keyOf={(idea) => idea.title}
+            keyOf={(idea) => idea.id}
             renderItem={(idea) => (
               // They come in where the grey rows stood
               <Appear distance={0} duration={motion.base}>
                 <MediaRow
                   wrap
                   title={idea.title}
-                  description={t('justCook.ideas.about', { time: formatMinutes(idea.minutes, t), note: idea.note })}
+                  description={t('justCook.ideas.about', { time: formatMinutes(idea.minutes, t), note: idea.savedId ? t('justCook.ideas.saved') : idea.note })}
+                  onPress={() => router.push(`/cook/${idea.id}`)}
                   media={<DishDrawing kind={idea.kind} size={28} line={1.9} tone="reduced" />}
                 />
               </Appear>

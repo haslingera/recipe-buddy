@@ -1,9 +1,13 @@
 // Made-up choices in Just cook for the screen atlas and the dev panel's knob: shown, never kept.
+import { estimated } from '@/lib/atlas/fixtures';
 import { noPreferences, type FoodPreferences } from '@/lib/diet/diet';
 import { thingKey, type Thing } from '@/lib/justCook/dish';
-import type { Idea } from '@/lib/justCook/ideas';
+import type { Idea, KeptIdea } from '@/lib/justCook/ideas';
 import { freshSession, type Session } from '@/lib/justCook/session';
+import type { RecipeProblem } from '@/lib/justCook/useIdeaRecipe';
 import type { IdeasState } from '@/lib/justCook/useIdeas';
+import { recipeFromDraft } from '@/lib/linkImport';
+import type { ImportedDraft } from '@/lib/recipeImport/jsonLd';
 
 export type JustCookSample = { session: Session; bought: Thing[]; preferences: FoodPreferences; /** Jars that aren't in the cupboard. */ missing: string[]; ideas?: (language: 'de' | 'en') => IdeasState };
 
@@ -34,8 +38,48 @@ const ideas: Record<'de' | 'en', Idea[]> = {
     { title: 'Rauchiger Tomateneintopf mit geröstetem Brot', minutes: 40, note: 'Ein Topf, wenig Abwasch.', kind: 'pot' },
   ],
 };
+const keptIdeas = (language: 'de' | 'en'): KeptIdea[] => ideas[language].map((idea, index) => ({ ...idea, id: `atlas-${index}`, ...(index === 2 ? { savedId: 'atlas-saved' } : {}) }));
+
+const recipes: Record<'de' | 'en', Pick<ImportedDraft, 'ingredients' | 'steps' | 'tags'>> = {
+  en: {
+    ingredients: ['½ small celeriac, in 1 cm cubes', '400 g tomatoes, chopped', '4 eggs', '100 g feta', '2 tbsp olive oil', '1 tsp smoked paprika', '½ tsp cumin', '1 pinch chilli flakes', 'salt'],
+    steps: [
+      'Heat the oil in a wide pan and add the celeriac with a pinch of salt. Leave it alone until the edges are brown, then turn it, about 12 minutes in all.',
+      'Stir in the smoked paprika, cumin and chilli flakes and fry for half a minute, until it smells good. Add the tomatoes and simmer for 8 minutes, until it is thick.',
+      'Make four hollows, crack an egg into each and put the lid on. After 6 minutes the whites are set and the yolks still soft.',
+      'Crumble the feta over it and take the pan to the table.',
+    ],
+    tags: ['vegetarian'],
+  },
+  de: {
+    ingredients: ['½ kleiner Knollensellerie, in 1 cm großen Würfeln', '400 g Tomaten, gehackt', '4 Eier', '100 g Feta', '2 EL Olivenöl', '1 TL geräuchertes Paprikapulver', '½ TL Kreuzkümmel', '1 Prise Chiliflocken', 'Salz'],
+    steps: [
+      'Das Öl in einer großen Pfanne erhitzen und den Sellerie mit einer Prise Salz hineingeben. In Ruhe lassen, bis die Ränder braun sind, dann wenden, insgesamt etwa 12 Minuten.',
+      'Paprikapulver, Kreuzkümmel und Chiliflocken einrühren und eine halbe Minute braten, bis es duftet. Die Tomaten dazugeben und 8 Minuten köcheln lassen, bis es dick ist.',
+      'Vier Mulden formen, in jede ein Ei schlagen und den Deckel auflegen. Nach 6 Minuten ist das Eiweiß fest und das Eigelb noch weich.',
+      'Den Feta darüberbröseln und die Pfanne auf den Tisch stellen.',
+    ],
+    tags: ['vegetarisch'],
+  },
+};
+// By line, for both servings
+const nutrition: Parameters<typeof estimated>[1] = [[126, 4.5, 28, 0.9], [72, 3.6, 15.6, 0.8], [286, 25, 1.4, 19], [264, 14, 4, 21], [240, 0, 0, 27], [6, 0.3, 1.2, 0.3], [4, 0.2, 0.4, 0.2], [1, 0, 0.2, 0.1], [0, 0, 0, 0]];
+const stepIngredients = [[4, 0, 8], [5, 6, 7, 1], [2], [3]];
+
+/** One of the made-up ideas (`atlas-0` …) on its own page, in the state the knob says. */
+export function atlasIdea(id: string, language: 'de' | 'en', state: string | undefined): { idea: KeptIdea | null; problem: RecipeProblem | null } {
+  const { savedId: _saved, ...idea } = keptIdeas(language)[Number(id.split('-')[1])] ?? keptIdeas(language)[0];
+  if (state === 'gone') return { idea: null, problem: null };
+  if (state === 'failed' || state === 'offline' || state === 'limit') return { idea, problem: state };
+  if (state === 'writing') return { idea, problem: null };
+  const { ingredients, steps, tags } = recipes[language];
+  const draft: ImportedDraft = { title: idea.title, description: idea.note, servings: 2, prepTime: 10, cookTime: idea.minutes - 10, ingredients, steps, stepIngredients, tags, imageUrl: null, language };
+  const recipe = estimated(recipeFromDraft(draft, null), nutrition, { 4: { de: 'Olivenöl', en: 'olive oil' } });
+  return { idea: { ...idea, recipe, ...(state === 'saved' ? { savedId: 'atlas-saved' } : {}) }, problem: null };
+}
+
 const ideasSample = (count: number, state: Partial<IdeasState> = {}) =>
-  sample({ step: 'ideas', things: chosen }, { ideas: (language) => ({ list: ideas[language].slice(0, count), asking: false, problem: null, more: true, ...state }) });
+  sample({ step: 'ideas', things: chosen }, { ideas: (language) => ({ list: keptIdeas(language).slice(0, count), asking: false, problem: null, more: true, ...state }) });
 
 const samples: Record<string, JustCookSample> = {
   first: sample({}, { bought: [], preferences: noPreferences }),

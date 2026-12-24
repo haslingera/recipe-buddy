@@ -7,11 +7,36 @@ import { collectErrors } from './helpers';
 const bought = (page: Page, names: string[]) =>
   page.addInitScript((list) => localStorage.setItem('groceries.boughtBefore', JSON.stringify(list.map((name) => ({ name, unit: '' })))), names);
 
+/** The on-screen keyboard takes the window's lower part, as a phone's browser does. */
+const keyboardUp = async (page: Page, left = 420) => {
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: left });
+  return () => page.setViewportSize(size);
+};
+
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 2 });
 
-test('from what was bought to a flavour and back, and it is all still there', async ({ page }) => {
+test('its tab is there once it is turned on in the settings, and goes with it', async ({ page }) => {
+  await page.goto('/settings');
+  const tab = page.getByRole('tab', { name: 'Just cook' });
+  const on = page.getByRole('switch', { name: /^Just cook/ });
+  await expect(page.getByRole('tab')).toHaveCount(4);
+  await expect(on).not.toBeChecked();
+  await on.click();
+  await expect(on).toBeChecked();
+  await expect(tab).toBeVisible();
+  await page.reload();
+  await tab.click();
+  await expect(heading(page, 'What do you have at home?')).toBeVisible();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await on.click();
+  await expect(tab).toHaveCount(0);
+});
+
+test('from what was bought to a flavour and back, and it is all still there', async ({ page, hasTouch }) => {
   const errors = collectErrors(page);
   await bought(page, ['Tomatoes', 'Kitchen roll', 'Celeriac', 'Gouda']);
+  await page.addInitScript(() => localStorage.setItem('beta.justCook', 'on'));
   await page.goto('/');
   await page.getByRole('tab', { name: 'Just cook' }).click();
   await expect(heading(page, 'What do you have at home?')).toBeVisible();
@@ -22,7 +47,8 @@ test('from what was bought to a flavour and back, and it is all still there', as
 
   // Something of one's own that the table doesn't know
   await page.getByRole('textbox', { name: 'Type an ingredient' }).fill('Kohlrabi');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  if (hasTouch) await page.keyboard.press('Enter');
+  else await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('button', { name: 'kohlrabi', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('textbox', { name: 'Type an ingredient' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
@@ -82,7 +108,7 @@ test('from what was bought to a flavour and back, and it is all still there', as
 test('the first time there is nothing to go on with until something is added', async ({ page }) => {
   await page.goto('/just-cook');
   await expect(page.getByText('Two or three things are enough.')).toBeVisible();
-  await expect(page.getByText('Or select what you bought recently')).toHaveCount(0);
+  await expect(page.getByText(/what you bought recently/)).toHaveCount(0);
   const next = page.getByRole('button', { name: /^Next/ });
   await expect(next).toBeDisabled();
   await page.getByRole('textbox', { name: 'Type an ingredient' }).fill('200 g spinach');
@@ -123,6 +149,7 @@ test('what is typed is added as it is, or as the name it could become', async ({
   const field = page.getByRole('textbox', { name: 'Type an ingredient' });
   const chip = (name: string) => page.getByRole('button', { name, exact: true });
   await field.click();
+  if (hasTouch) await keyboardUp(page);
   await field.pressSequentially('tom');
   if (hasTouch) await chip('tomatoes').click();
   else await page.keyboard.press('Tab');
@@ -130,7 +157,9 @@ test('what is typed is added as it is, or as the name it could become', async ({
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
   await field.pressSequentially('tom');
-  await page.keyboard.press('Enter');
+  // As it is typed: the first chip over the line on a phone, Enter with a real keyboard
+  if (hasTouch) await chip('tom').click();
+  else await page.keyboard.press('Enter');
   await expect(chip('tom')).toHaveAttribute('aria-pressed', 'true');
   await expect(field).toBeFocused();
   // Tapped away it is gone
@@ -171,7 +200,8 @@ test('a slip in step 2 put straight back changes nothing in step 1', async ({ pa
   await expect(tomatoes).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('with the keyboard the focus stays on Next from step to step', async ({ page }) => {
+test('with the keyboard the focus stays on Next from step to step', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'a real keyboard');
   await bought(page, ['Tomatoes']);
   await page.goto('/just-cook');
   await page.getByRole('button', { name: 'tomatoes', exact: true }).click();
@@ -182,28 +212,29 @@ test('with the keyboard the focus stays on Next from step to step', async ({ pag
   await expect(next).toBeFocused();
 });
 
-test('Next rides on the on-screen keyboard, and the names stay above it', async ({ page }, testInfo) => {
+test('the line and Next ride on the on-screen keyboard side by side, the names over them', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'an on-screen keyboard');
   await page.goto('/just-cook');
   const field = page.getByRole('textbox', { name: 'Type an ingredient' });
   await field.tap();
-  // The keyboard takes the window's lower part, as a phone's browser does; what is left is as little as on a small phone
-  const size = page.viewportSize()!;
+  // What is left is as little as on a small phone
   const left = 340;
-  await page.setViewportSize({ width: size.width, height: left });
+  const away = await keyboardUp(page, left);
   await page.keyboard.type('tom');
   const next = page.getByRole('button', { name: /^Next/ });
   await expect(async () => {
     const box = (await next.boundingBox())!;
     expect(Math.round(left - box.y - box.height)).toBe(8);
+    const line = (await field.boundingBox())!;
+    expect(line.x + line.width).toBeLessThan(box.x);
+    expect(Math.abs(line.y + line.height / 2 - box.y - box.height / 2)).toBeLessThan(2);
     const name = (await page.getByRole('button', { name: 'tomatoes', exact: true }).boundingBox())!;
     expect(name.y + name.height).toBeLessThanOrEqual(box.y);
-    expect((await field.boundingBox())!.y).toBeGreaterThan(0);
   }).toPass();
   // One tap takes what is typed along
   await next.tap();
   await expect(heading(page, 'Build your dish')).toBeVisible();
-  await page.setViewportSize(size);
+  await away();
   await page.getByRole('button', { name: 'Back', exact: true }).tap();
   await expect(page.getByRole('button', { name: 'tom', exact: true })).toBeVisible();
 });
@@ -234,7 +265,21 @@ async function toIdeas(page: Page, reply: (asked: IdeasAsked) => { status?: numb
   return asked;
 }
 
-test('three ideas, three more, and the same ones until something changes', async ({ page }) => {
+test('six ideas come at once: three are shown, and the others without asking again', async ({ page }) => {
+  const asked = await toIdeas(page, () => ({ json: { ideas: [...firstIdeas, ...moreIdeas] } }));
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tomato salad', { exact: true })).toHaveCount(0);
+  const more = page.getByRole('button', { name: 'More ideas' });
+  await more.click();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await expect(more).toBeDisabled();
+  await page.reload();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  expect(asked).toHaveLength(1);
+});
+
+test('fewer came: three more are asked for, and the same ones stay until something changes', async ({ page }) => {
   const asked = await toIdeas(page, ({ seen }) => ({ json: { ideas: seen.length ? moreIdeas : firstIdeas } }));
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
   await expect(page.getByText('35 min. Quick, in one wide pan.')).toHaveCount(3);
@@ -266,6 +311,15 @@ test('three ideas, three more, and the same ones until something changes', async
   await expect(page.getByText('Tomato stew', { exact: true })).toHaveCount(0);
   expect(asked[2]).toMatchObject({ flavour: 'Curried', seen: [] });
   await expect(more).toBeEnabled();
+});
+
+test('the model out of quota says to come back later, and trying again works once it is back', async ({ page }) => {
+  let out = true;
+  await toIdeas(page, () => (out ? { status: 502, json: { error: 'busy' } } : { json: { ideas: firstIdeas } }));
+  await expect(page.getByText('RecipeBuddy is out of ideas for now. Try again later.')).toBeVisible();
+  out = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
 });
 
 test('no connection says so and tries again, and the limit of the day has no more', async ({ page }) => {
@@ -305,6 +359,7 @@ test('a question that failed while the step was closed is asked again on coming 
 });
 
 test('a food preference changed meanwhile asks for ideas only once the page is in front again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('beta.justCook', 'on'));
   const asked = await toIdeas(page, ({ diet }) => ({ json: { ideas: diet === 'vegan' ? moreIdeas : firstIdeas } }));
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'Settings' }).click();
@@ -316,4 +371,92 @@ test('a food preference changed meanwhile asks for ideas only once the page is i
   await page.getByRole('tab', { name: 'Just cook' }).click();
   await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
   expect(asked.map(({ diet }) => diet)).toEqual(['everything', 'vegan']);
+});
+
+const soupDraft = {
+  title: 'Tomato soup',
+  description: 'Quick, in one wide pan.',
+  servings: 2,
+  prepTime: 10,
+  cookTime: 25,
+  ingredients: ['400 g tomatoes', '1 tsp cumin'],
+  steps: ['Chop the tomatoes.', 'Simmer for 20 minutes with the cumin.'],
+  stepIngredients: [[0], [1]],
+  imageUrl: null,
+  language: 'en',
+};
+
+/** Stands in for the model that writes an idea's recipe. */
+async function writesRecipes(page: Page, reply: () => { status?: number; json: unknown } | 'offline' = () => ({ json: { draft: soupDraft } })) {
+  const asked: { idea: { title: string }; things: string[] }[] = [];
+  await page.route('**/idea-recipe', async (route) => {
+    const now = reply();
+    if (now === 'offline') return route.abort();
+    asked.push(route.request().postDataJSON());
+    await route.fulfill(now);
+  });
+  return asked;
+}
+
+test('an idea opens as a recipe, is cooked, saved and found among the recipes', async ({ page }) => {
+  const asked = await writesRecipes(page);
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await expect(page.getByRole('heading', { name: 'Tomato soup', level: 1 })).toBeVisible();
+  await expect(page.getByText('From RecipeBuddy')).toBeVisible();
+  await expect(page.getByText('35 min in all')).toBeVisible();
+  await expect(page.getByText('Chop the tomatoes.')).toBeVisible();
+  expect(asked[0]).toMatchObject({ idea: { title: 'Tomato soup' }, things: ['tomatoes'] });
+
+  // Ticked off, it is still ticked after a reload, and nothing is written again
+  await page.getByRole('checkbox', { name: /tomatoes/ }).click();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /tomatoes/ })).toBeChecked();
+  expect(asked).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved in your recipes', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page).toHaveURL(/\/recipe\//);
+  await expect(page.getByText('Source: RecipeBuddy').filter({ visible: true })).toBeVisible();
+
+  // In the list of ideas it says so
+  await page.goto('/just-cook');
+  await expect(page.getByText('35 min. Saved in your recipes.')).toHaveCount(1);
+  await page.goto('/');
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+});
+
+test('a timer of an idea leads back to it from another tab', async ({ page }) => {
+  await writesRecipes(page);
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await page.getByRole('switch', { name: /Cooking mode/ }).click();
+  await page.getByRole('button', { name: /20 minutes/ }).first().click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  await page.getByRole('button', { name: /Tomato soup/ }).first().click();
+  await expect(page).toHaveURL(/\/cook\//);
+  await expect(page.getByRole('heading', { name: 'Tomato soup', level: 1 })).toBeVisible();
+  // The page that was open, not a second one on top of it
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/cook\//);
+});
+
+test('a recipe that could not be written is tried again, and the limit of the day says so', async ({ page }) => {
+  let now: 'offline' | 'works' | 'limit' = 'offline';
+  await writesRecipes(page, () => (now === 'offline' ? 'offline' : now === 'limit' ? { status: 429, json: { error: 'limit' } } : { json: { draft: soupDraft } }));
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await expect(page.getByText('No connection')).toBeVisible();
+  // Tried again without luck, the page stays as it is
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('No connection')).toBeVisible();
+  now = 'works';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Chop the tomatoes.')).toBeVisible();
+  now = 'limit';
+  await page.goto('/just-cook');
+  await page.getByRole('link', { name: /^Roasted tomatoes/ }).click();
+  await expect(page.getByText('That’s it for today')).toBeVisible();
 });

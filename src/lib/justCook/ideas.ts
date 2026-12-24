@@ -1,4 +1,5 @@
 // What is asked for the ideas of Just cook (step 4), and what comes back. Pure, so it is tested with `npm test`.
+import type { RecipeInput } from '../../types/recipe';
 import { dishKind, dishKinds, type DishKind } from '../dishDrawing';
 import { diets, exclusions, maxDislikes, type Diet, type Exclusion } from '../diet/diet';
 
@@ -19,8 +20,21 @@ export type IdeasRequest = {
   seen: string[];
 };
 
+/** An idea as it is kept on the device, with its recipe once it was opened, and the saved one's id once it was saved. */
+export type KeptIdea = Idea & { id: string; recipe?: RecipeInput; savedId?: string };
+
+/** What writing an idea's recipe takes: the dish it was thought up for, and the idea. */
+export type RecipeRequest = IdeasRequest & { idea: Idea };
+
+const ownIds = 'idea-';
+/** What an idea's recipe goes by where a saved one goes by its id: its ticks and timers. */
+export const ideaRecipeId = (id: string) => `${ownIds}${id}`;
+/** The idea such an id means, or null for a saved recipe's. */
+export const ideaOfRecipeId = (id: string) => (id.startsWith(ownIds) ? id.slice(ownIds.length) : null);
+
+/** Shown at a time. */
 export const ideasAtOnce = 3;
-/** The first ones, and once more. */
+/** The first ones, and once more. All are asked for at once, so more of them are there without another question. */
 export const mostIdeas = 2 * ideasAtOnce;
 
 /** Ideas are kept for as long as this is the same: the dish, its flavour, what someone eats and the language. */
@@ -55,11 +69,18 @@ const texts = (value: unknown, count: number, most: number): value is string[] =
 export function ideasBody(body: unknown): IdeasRequest | null {
   const { language, things, flavour, jars, diet, without, dislikes, seen } = (body ?? {}) as Record<string, unknown>;
   if (language !== 'de' && language !== 'en') return null;
-  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, maxDislikes, longestName) || !texts(seen, mostIdeas, 120)) return null;
+  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, maxDislikes, longestName) || !texts(seen, mostIdeas - 1, 120)) return null;
   if (typeof flavour !== 'string' || flavour.length > longestName) return null;
   const eats = diets.find((each) => each === diet);
   if (!eats || !Array.isArray(without) || !without.every((each) => exclusions.includes(each))) return null;
   return { language, things, flavour, jars, diet: eats, without: without as Exclusion[], dislikes, seen };
+}
+
+/** The same for the recipe of an idea. */
+export function recipeBody(body: unknown): RecipeRequest | null {
+  const asked = ideasBody(body);
+  const [idea] = ideasIn([(body as { idea?: unknown } | null)?.idea]);
+  return asked && idea ? { ...asked, idea } : null;
 }
 
 /** As much as the server takes: a longer name is cut and what is over is left out, rather than refused. */
