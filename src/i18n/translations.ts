@@ -11,6 +11,7 @@ const de = {
     step: 'Schritt %{number} von 4',
     next: 'Weiter',
     back: 'Zurück',
+    startedOver: 'Alles auf Anfang',
     showIdeas: 'Ideen zeigen',
     home: {
       title: 'Was hast du zu Hause?',
@@ -1419,6 +1420,7 @@ const en: Translations = {
     step: 'Step %{number} of 4',
     next: 'Next',
     back: 'Back',
+    startedOver: 'Started over',
     showIdeas: 'Show ideas',
     home: {
       title: 'What do you have at home?',
