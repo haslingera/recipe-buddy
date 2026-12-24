@@ -921,6 +921,9 @@ function Catalog() {
         <Specimen name="Skeleton small (for hint text, e.g. nutrition being worked out)">
           <Skeleton small lines={3} label={t('nutrition.working')} />
         </Specimen>
+        <Specimen name="Skeleton widths (a list or paragraphs that are being written)">
+          <Skeleton widths={[62, 54, 38]} label={t('justCook.recipe.writing')} />
+        </Specimen>
         <Specimen name="FittingRoom (its height follows what is in it: chips that take one more line)">
           <View style={{ gap: spacing.s }}>
             <FittingRoom>

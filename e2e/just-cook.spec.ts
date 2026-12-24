@@ -383,6 +383,9 @@ test('a timer of an idea leads back to it from another tab', async ({ page }) =>
   await page.getByRole('button', { name: /Tomato soup/ }).first().click();
   await expect(page).toHaveURL(/\/cook\//);
   await expect(page.getByRole('heading', { name: 'Tomato soup', level: 1 })).toBeVisible();
+  // The page that was open, not a second one on top of it
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/cook\//);
 });
 
 test('a recipe that could not be written is tried again, and the limit of the day says so', async ({ page }) => {
@@ -390,6 +393,9 @@ test('a recipe that could not be written is tried again, and the limit of the da
   await writesRecipes(page, () => (now === 'offline' ? 'offline' : now === 'limit' ? { status: 429, json: { error: 'limit' } } : { json: { draft: soupDraft } }));
   await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
   await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await expect(page.getByText('No connection')).toBeVisible();
+  // Tried again without luck, the page stays as it is
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('No connection')).toBeVisible();
   now = 'works';
   await page.getByRole('button', { name: 'Try again' }).click();

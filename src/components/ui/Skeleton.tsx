@@ -11,6 +11,8 @@ type Props = {
   label: string;
   /** For hint text (14/19) rather than body text, like the nutrition sentence under the ingredients. */
   small?: boolean;
+  /** In place of `lines`: one bar per row of a list or line of a paragraph, each as wide as given (percent), further apart. */
+  widths?: readonly number[];
 };
 
 const lineHeight = 14;
@@ -22,7 +24,17 @@ const smallLineHeight = 12;
  * softly (not with reduced motion) and are as tall as the body text's lines, so the text takes their place without
  * the page jumping much.
  */
-export function Skeleton({ lines = 2, label, small = false }: Props) {
+export function Skeleton({ lines = 2, label, small = false, widths }: Props) {
+  if (widths)
+    return (
+      <View accessible accessibilityLabel={label} accessibilityRole="progressbar">
+        <Breathing breath="waiting" style={styles.rows}>
+          {widths.map((width, index) => (
+            <View key={index} style={[styles.line, styles.row, { width: `${width}%` }]} />
+          ))}
+        </Breathing>
+      </View>
+    );
   return (
     <View accessible accessibilityLabel={label} accessibilityRole="progressbar">
       <Breathing breath="waiting" style={[styles.block, small ? styles.smallBlock : null]}>
@@ -40,4 +52,6 @@ const styles = StyleSheet.create({
   smallBlock: { gap: 19 - smallLineHeight, paddingVertical: (19 - smallLineHeight) / 2 },
   smallLine: { height: smallLineHeight, borderRadius: smallLineHeight / 2 },
   last: { width: '62%' },
+  rows: { gap: 14, paddingVertical: 4 },
+  row: { height: 16, borderRadius: 8 },
 });

@@ -9,6 +9,12 @@ import { ideasBody, ideasIn, ideasKey, type Idea, type IdeasRequest, type KeptId
 export const steps = ['home', 'dish', 'flavour', 'ideas'] as const;
 export type Step = (typeof steps)[number];
 
+/**
+ * `before`: ideas of an earlier dish whose recipe was written. The list shows them no more, but one may still be on the
+ * stove, with a timer that leads back to it.
+ */
+type IdeasOfDay = { asked: IdeasRequest; list: KeptIdea[]; rounds: number; before?: KeptIdea[] };
+
 export type Session = {
   step: Step;
   /** What is in the dish, in the order it was chosen. */
@@ -21,7 +27,7 @@ export type Session = {
   /** The flavour chosen; null while none was: then the one that suits best counts. */
   flavour: FlavourKey | null;
   /** The ideas, what they were asked for, and how often. */
-  ideas: { asked: IdeasRequest; list: KeptIdea[]; rounds: number } | null;
+  ideas: IdeasOfDay | null;
 };
 
 export const freshSession: Session = { step: 'home', things: [], home: [], flavour: null, ideas: null };
@@ -51,16 +57,18 @@ const isThing = (value: unknown): value is Thing => {
 };
 
 function ideasKept(value: unknown): Session['ideas'] {
-  const { asked, list, rounds } = (value ?? {}) as { asked?: unknown; list?: unknown; rounds?: unknown };
+  const { asked, list, rounds, before } = (value ?? {}) as { asked?: unknown; list?: unknown; rounds?: unknown; before?: unknown };
   const request = ideasBody(asked);
-  const ideas = (Array.isArray(list) ? list : []).flatMap((each: Partial<KeptIdea> | null): KeptIdea[] => {
+  const usable = (some: unknown) => (Array.isArray(some) ? some : []).flatMap((each: Partial<KeptIdea> | null): KeptIdea[] => {
     const [idea] = ideasIn([each]);
     if (!idea || typeof each?.id !== 'string') return [];
     const { id, recipe, savedId } = each;
     const written = recipe && Array.isArray(recipe.ingredients) && Array.isArray(recipe.steps);
     return [{ ...idea, id, ...(written ? { recipe } : {}), ...(typeof savedId === 'string' ? { savedId } : {}) }];
   });
-  return request && ideas.length ? { asked: request, list: ideas, rounds: Number(rounds) || 1 } : null;
+  const ideas = usable(list);
+  const earlier = usable(before).filter((each) => each.recipe);
+  return request && ideas.length ? { asked: request, list: ideas, rounds: Number(rounds) || 1, ...(earlier.length ? { before: earlier } : {}) } : null;
 }
 
 /** What was stored, as far as it can be used, and only while it is no older than a day. */
@@ -104,26 +112,32 @@ export function changeSession(change: Partial<Session>) {
 // Only has to tell the ideas of a day on one device apart
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+const mostBefore = 6;
+
+export const ideaIn = ({ list, before = [] }: IdeasOfDay, id: string): KeptIdea | undefined => [...list, ...before].find((each) => each.id === id);
+
 /** More ideas for the dish they were asked for, or the first ones. */
 export function keepIdeas(asked: IdeasRequest, found: Idea[]) {
   const before = now().session.ideas;
   const same = before && ideasKey(before.asked) === ideasKey(asked) ? before : null;
   const list = [...(same?.list ?? []), ...found.map((idea) => ({ ...idea, id: newId() }))];
-  changeSession({ ideas: { asked: { ...asked, seen: [] }, list, rounds: (same?.rounds ?? 0) + 1 } });
+  const earlier = [...(same ? [] : (before?.list ?? []).filter((idea) => idea.recipe)), ...(before?.before ?? [])].slice(0, mostBefore);
+  changeSession({ ideas: { asked: { ...asked, seen: [] }, list, rounds: (same?.rounds ?? 0) + 1, ...(earlier.length ? { before: earlier } : {}) } });
 }
 
 /** An idea that is kept, with what it was asked for. */
 export function ideaKept(id: string): { idea: KeptIdea; asked: IdeasRequest } | null {
   const { ideas } = now().session;
-  const idea = ideas?.list.find((each) => each.id === id);
+  const idea = ideas && ideaIn(ideas, id);
   return ideas && idea ? { idea, asked: ideas.asked } : null;
 }
 
-/** Its recipe was written or saved. Nothing if other ideas have taken its place. */
+/** Its recipe was written or saved. Nothing if it is gone. */
 export function changeIdea(id: string, change: Partial<Pick<KeptIdea, 'recipe' | 'savedId'>>) {
   const { ideas } = now().session;
-  if (!ideas?.list.some((each) => each.id === id)) return;
-  changeSession({ ideas: { ...ideas, list: ideas.list.map((each) => (each.id === id ? { ...each, ...change } : each)) } });
+  if (!ideas || !ideaIn(ideas, id)) return;
+  const changed = (each: KeptIdea) => (each.id === id ? { ...each, ...change } : each);
+  changeSession({ ideas: { ...ideas, list: ideas.list.map(changed), ...(ideas.before ? { before: ideas.before.map(changed) } : {}) } });
 }
 
 /** As the page comes in front: what was left there more than a day ago is gone. */

@@ -12,14 +12,17 @@ import { recipeFromDraft } from '../linkImport';
 import type { ImportedDraft } from '../recipeImport/jsonLd';
 
 import type { KeptIdea } from './ideas';
-import { changeIdea, ideaKept, useSession } from './session';
+import { changeIdea, ideaIn, ideaKept, useSession } from './session';
 
 export type RecipeProblem = 'offline' | 'limit' | 'failed';
 
+/** `problem` while busy: it is being tried again, and the page that says what went wrong stays until there is an answer. */
+type Writing = { busy: boolean; problem: RecipeProblem | null };
+
 // What is being written or didn't work, by idea, outside the page: it goes on when someone leaves, and is never asked twice
-let writing: Record<string, 'busy' | RecipeProblem> = {};
+let writing: Record<string, Writing> = {};
 const listeners = new Set<() => void>();
-const setWriting = (id: string, state: 'busy' | RecipeProblem | null) => {
+const setWriting = (id: string, state: Writing | null) => {
   const { [id]: _before, ...others } = writing;
   writing = state ? { ...others, [id]: state } : others;
   listeners.forEach((listener) => listener());
@@ -61,31 +64,35 @@ async function post(id: string): Promise<ImportedDraft | RecipeProblem> {
   }
 }
 
+/** One that didn't work is tried again by itself when its page is opened, however long ago it was. */
+const forgetProblem = (id: string) => {
+  if (writing[id] && !writing[id].busy) setWriting(id, null);
+};
+
 async function write(id: string) {
-  if (writing[id] === 'busy') return;
-  setWriting(id, 'busy');
+  if (writing[id]?.busy) return;
+  setWriting(id, { busy: true, problem: writing[id]?.problem ?? null });
   const answer = await post(id);
-  if (typeof answer === 'string') return setWriting(id, answer);
+  if (typeof answer === 'string') return setWriting(id, { busy: false, problem: answer });
   changeIdea(id, { recipe: recipeFromDraft(answer, null) });
   setWriting(id, null);
 }
 
 /** An idea by its id, with its recipe once written; written if it isn't yet while `on` (its page is in front). */
 export function useIdeaRecipe(id: string, on: boolean): { idea: KeptIdea | null; problem: RecipeProblem | null; busy: boolean; retry: () => void } {
-  const idea = useSession().ideas?.list.find((each) => each.id === id) ?? null;
+  const { ideas } = useSession();
+  const idea = ideas ? (ideaIn(ideas, id) ?? null) : null;
   const state = useSyncExternalStore(subscribe, () => writing[id], () => undefined);
   const needed = on && !!idea && !idea.recipe && !state;
+  // Before the one that writes: forgotten on the way in and out
+  useEffect(() => {
+    forgetProblem(id);
+    return () => forgetProblem(id);
+  }, [id]);
   useEffect(() => {
     if (needed) void write(id);
   }, [needed, id]);
-  // Opened again, it is tried again by itself
-  useEffect(
-    () => () => {
-      if (writing[id] && writing[id] !== 'busy') setWriting(id, null);
-    },
-    [id],
-  );
-  return { idea, problem: state && state !== 'busy' ? state : null, busy: state === 'busy', retry: useCallback(() => void write(id), [id]) };
+  return { idea, problem: state?.problem ?? null, busy: state?.busy ?? false, retry: useCallback(() => void write(id), [id]) };
 }
 
 /** Keeps what was worked out of an idea's recipe with it, as the repository does for a saved one. */

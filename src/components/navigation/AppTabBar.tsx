@@ -23,7 +23,7 @@ import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
 import { byStep, formatLeft, isDone, progress, remaining, useTimerNow, useTimers, useTimersInView } from '@/lib/timers';
-import { hasFloatingAdd, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
+import { hasFloatingAdd, pageOfTab, pagesWithTabBar, placeOf, tabs, type Place, type TabKey } from '@/lib/tabs';
 import { useGroceryCount } from '@/lib/useGroceries';
 
 type Navigation = ReturnType<typeof useNavigationContainerRef>;
@@ -49,7 +49,12 @@ export function useOpenRecipeAt() {
       if (place.tab && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
       // An idea of Just cook that is being cooked: its own page, in its own tab
       const idea = ideaOfRecipeId(recipeId);
-      if (idea && place.tab && top?.name === 'cook/[idea]' && (top.params as { idea?: string } | undefined)?.idea === idea) return;
+      const inKitchen = pageOfTab(navigation.getRootState(), 'justCook');
+      if (idea && place.tab && inKitchen?.name === 'cook/[idea]' && (inKitchen.params as { idea?: string } | undefined)?.idea === idea) {
+        // Open there already, in front or behind another tab
+        if (place.tab !== 'justCook') showTab(navigation, place, 'justCook');
+        return;
+      }
       // A page over the tabs (the form) is left first, so the recipe opens in the tabs rather than over it
       if (!place.tab && router.canDismiss()) router.dismissAll();
       if (idea) router.push({ pathname: '/(tabs)/(kitchen)/cook/[idea]', params: { idea } });

@@ -352,7 +352,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </Text>
       ) : null}
       {writing ? (
-        <Skeleton label={writing} lines={6} />
+        <Skeleton label={writing} widths={[62, 54, 38, 44, 58, 40]} />
       ) : recipe.ingredients.length ? (
         // Close together, as a list: each row already has room above and below its line, so 4px more sets one ingredient
         // on two lines apart from the next
@@ -482,7 +482,10 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
         </View>
       ) : null}
       {writing ? (
-        <Skeleton label={writing} lines={8} />
+        <View style={{ gap: spacing.l }}>
+          <Skeleton label={writing} widths={[96, 88, 42]} />
+          <Skeleton label={writing} widths={[92, 70]} />
+        </View>
       ) : recipe.steps.length ? (
         recipe.steps.map((step, index) => (
           <RecipeStep

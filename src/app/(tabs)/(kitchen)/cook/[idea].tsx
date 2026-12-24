@@ -39,6 +39,7 @@ export default function IdeaPage() {
   useSavedIdeas();
   const { idea, problem, busy, retry } = made ? { ...made, busy: false, retry: () => {} } : real;
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const trail = usePageTrail(idea?.title ?? null);
 
   const written = idea?.recipe ?? null;
@@ -67,7 +68,7 @@ export default function IdeaPage() {
     return (
       <Screen floating="bar" header={{ steps: trail }}>
         {problem === 'limit' ? (
-          <EmptyState drawing={EmptyPlateDrawing} title={t('justCook.recipe.limit')} text={t('justCook.recipe.limitText')} />
+          <EmptyState drawing={SpillDrawing} title={t('justCook.recipe.limit')} text={t('justCook.recipe.limitText')} />
         ) : (
           <EmptyState
             drawing={SpillDrawing}
@@ -82,13 +83,15 @@ export default function IdeaPage() {
   async function save() {
     if (!written || saving || made) return;
     setSaving(true);
+    setFailed(false);
     try {
       const savedId = await repository.create({ ...written, sourceNote: 'RecipeBuddy' }, newRecipeCollection?.id ?? null);
       changeIdea(id, { savedId });
       haptics.success();
-    } finally {
-      setSaving(false);
+    } catch {
+      setFailed(true);
     }
+    setSaving(false);
   }
 
   const { savedId } = idea;
@@ -111,7 +114,7 @@ export default function IdeaPage() {
           icon={ChefHatFaceIcon}
           filled
           title={t('justCook.recipe.from')}
-          text={!written ? t('justCook.recipe.writing') : savedId ? (where ? t('send.savedIn', { collection: where }) : t('justCook.recipe.saved')) : t('justCook.recipe.untried')}
+          text={failed ? t('form.saveFailed') : !written ? t('justCook.recipe.writing') : savedId ? (where ? t('send.savedIn', { collection: where }) : t('justCook.recipe.saved')) : t('justCook.recipe.untried')}
           action={
             savedId ? (
               <Button size="small" variant="secondary" label={t('send.open')} onPress={() => router.push(`/recipe/${savedId}`)} />

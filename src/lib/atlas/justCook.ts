@@ -1,4 +1,5 @@
 // Made-up choices in Just cook for the screen atlas and the dev panel's knob: shown, never kept.
+import { estimated } from '@/lib/atlas/fixtures';
 import { noPreferences, type FoodPreferences } from '@/lib/diet/diet';
 import { thingKey, type Thing } from '@/lib/justCook/dish';
 import type { Idea, KeptIdea } from '@/lib/justCook/ideas';
@@ -61,6 +62,8 @@ const recipes: Record<'de' | 'en', Pick<ImportedDraft, 'ingredients' | 'steps' |
     tags: ['vegetarisch'],
   },
 };
+// By line, for both servings
+const nutrition: Parameters<typeof estimated>[1] = [[126, 4.5, 28, 0.9], [72, 3.6, 15.6, 0.8], [286, 25, 1.4, 19], [264, 14, 4, 21], [240, 0, 0, 27], [6, 0.3, 1.2, 0.3], [4, 0.2, 0.4, 0.2], [1, 0, 0.2, 0.1], [0, 0, 0, 0]];
 const stepIngredients = [[4, 0, 8], [5, 6, 7, 1], [2], [3]];
 
 /** One of the made-up ideas (`atlas-0` …) on its own page, in the state the knob says. */
@@ -71,7 +74,8 @@ export function atlasIdea(id: string, language: 'de' | 'en', state: string | und
   if (state === 'writing') return { idea, problem: null };
   const { ingredients, steps, tags } = recipes[language];
   const draft: ImportedDraft = { title: idea.title, description: idea.note, servings: 2, prepTime: 10, cookTime: idea.minutes - 10, ingredients, steps, stepIngredients, tags, imageUrl: null, language };
-  return { idea: { ...idea, recipe: recipeFromDraft(draft, null), ...(state === 'saved' ? { savedId: 'atlas-saved' } : {}) }, problem: null };
+  const recipe = estimated(recipeFromDraft(draft, null), nutrition, { 4: { de: 'Olivenöl', en: 'olive oil' } });
+  return { idea: { ...idea, recipe, ...(state === 'saved' ? { savedId: 'atlas-saved' } : {}) }, problem: null };
 }
 
 const ideasSample = (count: number, state: Partial<IdeasState> = {}) =>

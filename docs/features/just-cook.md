@@ -33,7 +33,9 @@ Pressing an idea opens it in its tab (`/cook/[idea]`, `src/app/(tabs)/(kitchen)/
 
 It is cooked like any recipe before it is saved: servings, ticks, cooking mode, substitutes, timers (one leads back to this page), nutrition and the hints for food preferences, which are kept with the idea rather than in the database (`keepIdeaNutrition`). For ticks and timers it goes by `idea-<id>` (`ideaRecipeId`).
 
-**Save** puts it among the recipes with the source "RecipeBuddy", from then on a recipe like any other; the note then has "Open", and the list of ideas says it is saved. Deleted there, it can be saved again (`useSavedIdeas`). Saved, its cover drawing goes by its title, as for every recipe, so it can differ from the idea's. If writing fails, the page says so with "Try again"; at the day's limit it says that. Either way the idea stays in the list.
+**Save** puts it among the recipes with the source "RecipeBuddy", from then on a recipe like any other; the note then has "Open", and the list of ideas says it is saved. Deleted there, it can be saved again (`useSavedIdeas`). Saved, its cover drawing goes by its title, as for every recipe, so it can differ from the idea's. If writing fails, the page says so with "Try again"; at the day's limit it says that. Either way the idea stays in the list, and opening it again tries again by itself.
+
+Asking for ideas for another dish replaces the list, but the last six whose recipe was written are kept out of sight (`before` in `session.ts`), so a timer still leads back to a dish that is on the stove. Ticks and timers stay with the idea when it is saved; the saved recipe starts fresh.
 
 ## Food preferences
 

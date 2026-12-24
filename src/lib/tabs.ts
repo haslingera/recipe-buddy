@@ -93,6 +93,12 @@ export function cookbookPlace(root: NavState | undefined, id: string): { stackKe
   return { stackKey: pages?.key, above: Math.max(0, routes.length - 1 - Math.max(at, 0)), open: at >= 0 };
 }
 
+/** The page a tab shows, or would show when it is chosen; null while it was never opened. */
+export function pageOfTab(root: NavState | undefined, key: TabKey): NavRoute | null {
+  const { group } = tabs.find((tab) => tab.key === key)!;
+  return focused(focused(rootStack(root))?.state?.routes?.find((route) => route.name === group)?.state) ?? null;
+}
+
 /** Reads the place from the navigation state of the whole app. */
 export function placeOf(root: NavState | undefined): Place {
   const stack = rootStack(root);

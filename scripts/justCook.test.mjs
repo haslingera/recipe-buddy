@@ -202,3 +202,23 @@ test('the recipe of an idea: the question and the answer', async () => {
   assert.equal(ideaRecipeFrom(JSON.stringify({ ...answer, steps: [] }), asked), null);
   assert.equal(ideaRecipeFrom('sorry', asked), null);
 });
+
+test('a written recipe outlasts ideas for another dish', async () => {
+  const storage = new Map();
+  globalThis.localStorage ??= { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => void storage.set(key, value) };
+  const { changeIdea, ideaKept, keepIdeas } = await import('../src/lib/justCook/session.ts');
+  const asked = (thing) => ({ language: 'en', things: [thing], flavour: 'Smoky', jars: [], diet: 'everything', without: [], dislikes: [], seen: [] });
+  const idea = (title) => ({ title, minutes: 20, note: 'Warm.', kind: 'soup' });
+  keepIdeas(asked('egg'), [idea('One'), idea('Two')]);
+  const { sessionFrom } = await import('../src/lib/justCook/session.ts');
+  // Ids are made as they are kept
+  const kept = JSON.parse(globalThis.localStorage.getItem('justCook.session')).session.ideas.list;
+  assert.equal(kept.length, 2);
+  changeIdea(kept[0].id, { recipe: { ingredients: [], steps: [] } });
+  keepIdeas(asked('rice'), [idea('Three')]);
+  assert.equal(ideaKept(kept[0].id)?.idea.title, 'One');
+  assert.equal(ideaKept(kept[1].id), null);
+  // And after the app was closed
+  const again = sessionFrom(JSON.parse(globalThis.localStorage.getItem('justCook.session')), Date.now()).session.ideas;
+  assert.deepEqual([again.list.map((each) => each.title), again.before.map((each) => each.title)], [['Three'], ['One']]);
+});
