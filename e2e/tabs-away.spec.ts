@@ -186,7 +186,12 @@ test('on a phone small ups and downs of the thumb leave the tabs as they are', a
     }, moves);
   // As the owner's thumb moved: there they stay there, away they stay away
   const small = [37, -22, 28, -22, 36, -47, 37, -37];
-  await scrollBy(page, 70);
+  // Down and back up a little first: from the very top the way down counts from there
+  await scrollBy(page, 300);
+  await expect(tab).not.toBeInViewport();
+  await scrollBy(page, -60);
+  await expect(tab).toBeInViewport();
+  await page.waitForTimeout(500);
   expect(await thumb(small)).toEqual([0, 0]);
   await scrollBy(page, 150);
   await expect(tab).not.toBeInViewport();
