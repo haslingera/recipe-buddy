@@ -17,7 +17,7 @@ import {
   SlidersHorizontalIcon,
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
-import { justCookShown } from '@/lib/justCook/ready';
+import { ideaOfRecipeId } from '@/lib/justCook/ideas';
 import { changeSession } from '@/lib/justCook/session';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
@@ -47,9 +47,13 @@ export function useOpenRecipeAt() {
       const top = place.page;
       // That recipe in front, in whichever tab: it only scrolls there
       if (place.tab && top?.name === 'recipe/[id]' && (top.params as { id?: string } | undefined)?.id === recipeId) return;
+      // An idea of Just cook that is being cooked: its own page, in its own tab
+      const idea = ideaOfRecipeId(recipeId);
+      if (idea && place.tab && top?.name === 'cook/[idea]' && (top.params as { idea?: string } | undefined)?.idea === idea) return;
       // A page over the tabs (the form) is left first, so the recipe opens in the tabs rather than over it
       if (!place.tab && router.canDismiss()) router.dismissAll();
-      router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
+      if (idea) router.push({ pathname: '/(tabs)/(kitchen)/cook/[idea]', params: { idea } });
+      else router.push({ pathname: '/(tabs)/(home)/recipe/[id]', params: { id: recipeId } });
     },
     [navigation],
   );
@@ -99,7 +103,7 @@ export function AppTabBar() {
   const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
-    ...(justCookShown ? [{ key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon }] : []),
+    { key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon },
     {
       key: 'groceries',
       label: t('tabs.groceries'),

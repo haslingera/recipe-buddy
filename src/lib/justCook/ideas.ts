@@ -1,4 +1,5 @@
 // What is asked for the ideas of Just cook (step 4), and what comes back. Pure, so it is tested with `npm test`.
+import type { RecipeInput } from '../../types/recipe';
 import { dishKind, dishKinds, type DishKind } from '../dishDrawing';
 import { diets, exclusions, maxDislikes, type Diet, type Exclusion } from '../diet/diet';
 
@@ -18,6 +19,18 @@ export type IdeasRequest = {
   /** The titles that are there already, for more of them. */
   seen: string[];
 };
+
+/** An idea as it is kept on the device, with its recipe once it was opened, and the saved one's id once it was saved. */
+export type KeptIdea = Idea & { id: string; recipe?: RecipeInput; savedId?: string };
+
+/** What writing an idea's recipe takes: the dish it was thought up for, and the idea. */
+export type RecipeRequest = IdeasRequest & { idea: Idea };
+
+const ownIds = 'idea-';
+/** What an idea's recipe goes by where a saved one goes by its id: its ticks and timers. */
+export const ideaRecipeId = (id: string) => `${ownIds}${id}`;
+/** The idea such an id means, or null for a saved recipe's. */
+export const ideaOfRecipeId = (id: string) => (id.startsWith(ownIds) ? id.slice(ownIds.length) : null);
 
 export const ideasAtOnce = 3;
 /** The first ones, and once more. */
@@ -60,6 +73,13 @@ export function ideasBody(body: unknown): IdeasRequest | null {
   const eats = diets.find((each) => each === diet);
   if (!eats || !Array.isArray(without) || !without.every((each) => exclusions.includes(each))) return null;
   return { language, things, flavour, jars, diet: eats, without: without as Exclusion[], dislikes, seen };
+}
+
+/** The same for the recipe of an idea. */
+export function recipeBody(body: unknown): RecipeRequest | null {
+  const asked = ideasBody(body);
+  const [idea] = ideasIn([(body as { idea?: unknown } | null)?.idea]);
+  return asked && idea ? { ...asked, idea } : null;
 }
 
 /** As much as the server takes: a longer name is cut and what is over is left out, rather than refused. */

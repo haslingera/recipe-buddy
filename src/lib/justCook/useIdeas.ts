@@ -5,11 +5,11 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { sessionHeaders } from '../account';
 
-import { ideasIn, ideasKey, mostIdeas, type Idea, type IdeasRequest } from './ideas';
+import { ideasIn, ideasKey, mostIdeas, type Idea, type IdeasRequest, type KeptIdea } from './ideas';
 import { keepIdeas, useSession } from './session';
 
 export type IdeasProblem = 'limit' | 'failed';
-export type IdeasState = { list: Idea[]; asking: boolean; problem: IdeasProblem | null; /** Whether more can be asked for. */ more: boolean };
+export type IdeasState = { list: KeptIdea[]; asking: boolean; problem: IdeasProblem | null; /** Whether more can be asked for. */ more: boolean };
 
 // The question on its way, outside the page: it goes on when someone leaves the step, and is never asked twice
 type Round = { key: string; asking: boolean; problem: IdeasProblem | null };
@@ -62,17 +62,17 @@ async function ask(request: IdeasRequest) {
   // Another dish has been asked about since: its ideas are the ones that count
   if (round?.key !== key) return;
   if (typeof found === 'string') return setRound({ key, asking: false, problem: found });
-  keepIdeas(key, found);
+  keepIdeas(request, found);
   setRound(null);
 }
 
-const noIdeas: Idea[] = [];
+const noIdeas: KeptIdea[] = [];
 
 /** The ideas for `request`, asked for once `on` (the step is open, and the page in front). `made` are made-up ones (the screen atlas), and nothing is asked. */
 export function useIdeas(request: IdeasRequest, on: boolean, made?: IdeasState): IdeasState & { ask: () => void } {
   const key = ideasKey(request);
   const { ideas } = useSession();
-  const kept = ideas?.key === key ? ideas : null;
+  const kept = ideas && ideasKey(ideas.asked) === key ? ideas : null;
   const current = useSyncExternalStore(subscribe, () => round, () => null);
   const now = current?.key === key ? current : null;
   const list = kept?.list ?? noIdeas;

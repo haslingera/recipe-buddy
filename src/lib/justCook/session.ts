@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 import { thingKey, type Thing } from './dish';
 import { flavours, type FlavourKey } from './flavours';
-import { ideasIn, type Idea } from './ideas';
+import { ideasBody, ideasIn, ideasKey, type Idea, type IdeasRequest, type KeptIdea } from './ideas';
 
 export const steps = ['home', 'dish', 'flavour', 'ideas'] as const;
 export type Step = (typeof steps)[number];
@@ -20,8 +20,8 @@ export type Session = {
   home: string[];
   /** The flavour chosen; null while none was: then the one that suits best counts. */
   flavour: FlavourKey | null;
-  /** The ideas for a dish (`ideasKey`), and how often they were asked for. */
-  ideas: { key: string; list: Idea[]; rounds: number } | null;
+  /** The ideas, what they were asked for, and how often. */
+  ideas: { asked: IdeasRequest; list: KeptIdea[]; rounds: number } | null;
 };
 
 export const freshSession: Session = { step: 'home', things: [], home: [], flavour: null, ideas: null };
@@ -51,9 +51,16 @@ const isThing = (value: unknown): value is Thing => {
 };
 
 function ideasKept(value: unknown): Session['ideas'] {
-  const { key, list, rounds } = (value ?? {}) as { key?: unknown; list?: unknown; rounds?: unknown };
-  const ideas = ideasIn(list);
-  return typeof key === 'string' && ideas.length ? { key, list: ideas, rounds: Number(rounds) || 1 } : null;
+  const { asked, list, rounds } = (value ?? {}) as { asked?: unknown; list?: unknown; rounds?: unknown };
+  const request = ideasBody(asked);
+  const ideas = (Array.isArray(list) ? list : []).flatMap((each: Partial<KeptIdea> | null): KeptIdea[] => {
+    const [idea] = ideasIn([each]);
+    if (!idea || typeof each?.id !== 'string') return [];
+    const { id, recipe, savedId } = each;
+    const written = recipe && Array.isArray(recipe.ingredients) && Array.isArray(recipe.steps);
+    return [{ ...idea, id, ...(written ? { recipe } : {}), ...(typeof savedId === 'string' ? { savedId } : {}) }];
+  });
+  return request && ideas.length ? { asked: request, list: ideas, rounds: Number(rounds) || 1 } : null;
 }
 
 /** What was stored, as far as it can be used, and only while it is no older than a day. */
@@ -94,11 +101,29 @@ export function changeSession(change: Partial<Session>) {
   emit();
 }
 
-/** More ideas for the dish they were asked for (`ideasKey`), or the first ones. */
-export function keepIdeas(key: string, found: Idea[]) {
+// Only has to tell the ideas of a day on one device apart
+const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+/** More ideas for the dish they were asked for, or the first ones. */
+export function keepIdeas(asked: IdeasRequest, found: Idea[]) {
   const before = now().session.ideas;
-  const same = before?.key === key ? before : null;
-  changeSession({ ideas: { key, list: [...(same?.list ?? []), ...found], rounds: (same?.rounds ?? 0) + 1 } });
+  const same = before && ideasKey(before.asked) === ideasKey(asked) ? before : null;
+  const list = [...(same?.list ?? []), ...found.map((idea) => ({ ...idea, id: newId() }))];
+  changeSession({ ideas: { asked: { ...asked, seen: [] }, list, rounds: (same?.rounds ?? 0) + 1 } });
+}
+
+/** An idea that is kept, with what it was asked for. */
+export function ideaKept(id: string): { idea: KeptIdea; asked: IdeasRequest } | null {
+  const { ideas } = now().session;
+  const idea = ideas?.list.find((each) => each.id === id);
+  return ideas && idea ? { idea, asked: ideas.asked } : null;
+}
+
+/** Its recipe was written or saved. Nothing if other ideas have taken its place. */
+export function changeIdea(id: string, change: Partial<Pick<KeptIdea, 'recipe' | 'savedId'>>) {
+  const { ideas } = now().session;
+  if (!ideas?.list.some((each) => each.id === id)) return;
+  changeSession({ ideas: { ...ideas, list: ideas.list.map((each) => (each.id === id ? { ...each, ...change } : each)) } });
 }
 
 /** As the page comes in front: what was left there more than a day ago is gone. */

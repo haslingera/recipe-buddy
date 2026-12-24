@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -17,8 +17,8 @@ import { useFoodPreferences } from '@/lib/foodPreferences';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { boughtThings, flavour, flavoursFor, jarsOf, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
 import { longestName, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
-import { justCookShown } from '@/lib/justCook/ready';
 import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useIdeas, type IdeasState } from '@/lib/justCook/useIdeas';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
@@ -34,17 +34,12 @@ const largeText = 1.3;
 
 const nothingAsked: IdeasState = { list: [], asking: false, problem: null, more: false };
 
-export default function JustCookPage() {
-  // Being built: nobody lands here where its tab isn't shown
-  return justCookShown ? <JustCook /> : <Redirect href="/" />;
-}
-
 /**
  * Cooking without a recipe: what is at home, a dish built around it part by part, a flavour for it. The title and the
  * buttons stay where they are from step to step; only what is on the sheet changes. What is chosen is kept on this
  * device for a day (`src/lib/justCook/session.ts`).
  */
-function JustCook() {
+export default function JustCook() {
   const { t, language } = useLanguage();
   const compact = useCompact();
   const wide = !compact;
@@ -71,6 +66,7 @@ function JustCook() {
   const change = (next: Partial<Session>) =>
     sample ? setSample({ ...sample, session: { ...sample.session, ...next } }) : changeSession(next);
   useFocusEffect(useCallback(() => freshenSession(), []));
+  useSavedIdeas();
 
   const { things } = session;
   const step: Step = session.step;

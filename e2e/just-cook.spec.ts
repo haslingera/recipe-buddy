@@ -317,3 +317,85 @@ test('a food preference changed meanwhile asks for ideas only once the page is i
   await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
   expect(asked.map(({ diet }) => diet)).toEqual(['everything', 'vegan']);
 });
+
+const soupDraft = {
+  title: 'Tomato soup',
+  description: 'Quick, in one wide pan.',
+  servings: 2,
+  prepTime: 10,
+  cookTime: 25,
+  ingredients: ['400 g tomatoes', '1 tsp cumin'],
+  steps: ['Chop the tomatoes.', 'Simmer for 20 minutes with the cumin.'],
+  stepIngredients: [[0], [1]],
+  imageUrl: null,
+  language: 'en',
+};
+
+/** Stands in for the model that writes an idea's recipe. */
+async function writesRecipes(page: Page, reply: () => { status?: number; json: unknown } | 'offline' = () => ({ json: { draft: soupDraft } })) {
+  const asked: { idea: { title: string }; things: string[] }[] = [];
+  await page.route('**/idea-recipe', async (route) => {
+    const now = reply();
+    if (now === 'offline') return route.abort();
+    asked.push(route.request().postDataJSON());
+    await route.fulfill(now);
+  });
+  return asked;
+}
+
+test('an idea opens as a recipe, is cooked, saved and found among the recipes', async ({ page }) => {
+  const asked = await writesRecipes(page);
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await expect(page.getByRole('heading', { name: 'Tomato soup', level: 1 })).toBeVisible();
+  await expect(page.getByText('From RecipeBuddy')).toBeVisible();
+  await expect(page.getByText('35 min in all')).toBeVisible();
+  await expect(page.getByText('Chop the tomatoes.')).toBeVisible();
+  expect(asked[0]).toMatchObject({ idea: { title: 'Tomato soup' }, things: ['tomatoes'] });
+
+  // Ticked off, it is still ticked after a reload, and nothing is written again
+  await page.getByRole('checkbox', { name: /tomatoes/ }).click();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /tomatoes/ })).toBeChecked();
+  expect(asked).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved in your recipes', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(page).toHaveURL(/\/recipe\//);
+  await expect(page.getByText('Source: RecipeBuddy')).toBeVisible();
+
+  // In the list of ideas it says so
+  await page.goto('/just-cook');
+  await expect(page.getByText('35 min. Saved in your recipes.')).toHaveCount(1);
+  await page.goto('/');
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+});
+
+test('a timer of an idea leads back to it from another tab', async ({ page }) => {
+  await writesRecipes(page);
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await page.getByRole('switch', { name: /Cooking mode/ }).click();
+  await page.getByRole('button', { name: /20 minutes/ }).first().click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await expect(page).toHaveURL(/\/settings/);
+  await page.getByRole('button', { name: /Tomato soup/ }).first().click();
+  await expect(page).toHaveURL(/\/cook\//);
+  await expect(page.getByRole('heading', { name: 'Tomato soup', level: 1 })).toBeVisible();
+});
+
+test('a recipe that could not be written is tried again, and the limit of the day says so', async ({ page }) => {
+  let now: 'offline' | 'works' | 'limit' = 'offline';
+  await writesRecipes(page, () => (now === 'offline' ? 'offline' : now === 'limit' ? { status: 429, json: { error: 'limit' } } : { json: { draft: soupDraft } }));
+  await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await expect(page.getByText('No connection')).toBeVisible();
+  now = 'works';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Chop the tomatoes.')).toBeVisible();
+  now = 'limit';
+  await page.goto('/just-cook');
+  await page.getByRole('link', { name: /^Roasted tomatoes/ }).click();
+  await expect(page.getByText('That’s it for today')).toBeVisible();
+});

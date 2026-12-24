@@ -28,6 +28,7 @@ function subscribe(listener: () => void) {
 // A tab's own page and the other pages with a fixed name, by their route's name in the tab's stack
 const fixedTitles: Record<string, string> = {
   index: 'list.title',
+  'just-cook': 'justCook.title',
   cookbooks: 'cookbooks.title',
   groceries: 'groceries.title',
   settings: 'settings.title',
@@ -53,10 +54,10 @@ function shownPage(route: Route): Route {
 }
 
 // A tab's own page and its address
-const anchorPaths: Record<string, '/' | '/cookbooks' | '/groceries' | '/settings'> = { index: '/', cookbooks: '/cookbooks', groceries: '/groceries', settings: '/settings' };
+const anchorPaths: Record<string, '/' | '/cookbooks' | '/just-cook' | '/groceries' | '/settings'> = { index: '/', cookbooks: '/cookbooks', 'just-cook': '/just-cook', groceries: '/groceries', settings: '/settings' };
 
 // A tab's group and its own page
-const tabAnchors: Record<string, string> = { '(home)': 'index', '(shelf)': 'cookbooks', '(shopping)': 'groceries', '(settings)': 'settings' };
+const tabAnchors: Record<string, string> = { '(home)': 'index', '(shelf)': 'cookbooks', '(kitchen)': 'just-cook', '(shopping)': 'groceries', '(settings)': 'settings' };
 
 /**
  * The way back from this page, for its `BackLine`: the pages under it in its tab's stack, the nearest last, each named

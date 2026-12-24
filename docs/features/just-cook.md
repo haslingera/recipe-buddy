@@ -2,8 +2,6 @@
 
 Cooking without a recipe: what is at home, a dish built around it part by part, a flavour for it, and then ideas for what it could be. Approved in `docs/mocks/just-cook-steps.html` (steps 1 to 3) and `docs/mocks/just-cook.html` (the ideas and an idea's recipe; its own steps 1 to 3 are out of date).
 
-**Not finished.** All four steps are built; an idea's recipe is not, so an idea can't be opened yet. Until then the tab shows only where the developer tools do (`justCookShown`, `src/lib/justCook/ready.ts`): local development, previews and the `dev` alias, never the production web app or the Android app. Elsewhere `/just-cook` leads to the overview.
-
 ## The steps
 
 The page (`src/app/(tabs)/(kitchen)/just-cook.tsx`) keeps its title and its buttons in place; only what is on the sheet changes, fading in (120 ms) at its top. Each step says its number, what it asks and a line about it (`StepHead`), and is set on the two halves of the recipe form's twelve columns from 640px (`Halves`), in one column on a phone.
@@ -29,10 +27,18 @@ It has a daily limit of its own, a round of three counting once: 40 a day with a
 
 The ideas belong to the question (`ideasKey`: things, jars, flavour, food preferences, language). Going back and changing nothing shows the same ones; any change asks anew when the step is opened, never while the page is in the background. A question on its way goes on when the step is left, and is not asked twice.
 
+## An idea's recipe
+
+Pressing an idea opens it in its tab (`/cook/[idea]`, `src/app/(tabs)/(kitchen)/cook/[idea].tsx`): the page of a recipe someone sent (`RecipeView`), with the plum hat in the note on top, as RecipeBuddy wrote it. The name, drawing and time come from the idea and are there at once; the ingredients and steps are written then (`useIdeaRecipe` posts to `/idea-recipe`, `src/app/idea-recipe+api.ts`; prompt and check in `src/lib/recipeImport/ideaRecipe.ts`), with grey lines in their place, and fade in. Its times add up to what the idea said. Writing has its own daily limit: 60 with an account, 15 without (kind `ideaRecipes`).
+
+It is cooked like any recipe before it is saved: servings, ticks, cooking mode, substitutes, timers (one leads back to this page), nutrition and the hints for food preferences, which are kept with the idea rather than in the database (`keepIdeaNutrition`). For ticks and timers it goes by `idea-<id>` (`ideaRecipeId`).
+
+**Save** puts it among the recipes with the source "RecipeBuddy", from then on a recipe like any other; the note then has "Open", and the list of ideas says it is saved. Deleted there, it can be saved again (`useSavedIdeas`). Saved, its cover drawing goes by its title, as for every recipe, so it can differ from the idea's. If writing fails, the page says so with "Try again"; at the day's limit it says that. Either way the idea stays in the list.
+
 ## Food preferences
 
 Suggestions leave out what the person doesn't eat, in the chips, in the parts, in the flavours and while typing; a line says so. While typing, someone who leaves something out is offered only what the table knows, since anything else could contain it. What someone types themselves is taken as it is.
 
 ## What is kept
 
-The step, the things (and which of them came in step 2), the flavour and the ideas are kept on the device for a day without use (`session.ts`), not synced.
+The step, the things (and which of them came in step 2), the flavour and the ideas with their recipes are kept on the device for a day without use (`session.ts`), not synced.
