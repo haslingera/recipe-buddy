@@ -3,12 +3,13 @@ import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, controlHeight, floating, pagePadding, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, floating, pagePadding, radius, spacing } from '@/theme';
 
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
+import { floatingShadow } from './floatingShadow';
 import { KeyboardLift } from './KeyboardLift';
 import { TabsAwayView } from './TabsAwayView';
 import { Text } from './Text';
@@ -190,6 +191,6 @@ const styles = StyleSheet.create({
   // Down past the window's bottom, as a docked line's
   toBottom: { position: 'absolute', top: 0, bottom: -400 },
   next: { flex: 2, minWidth: 0, borderRadius: radius.pill, backgroundColor: colors.background },
-  raised: { ...shadow.floatingBar },
+  raised: { ...floatingShadow.bar },
   solid: { backgroundColor: colors.surface, borderRadius: radius.pill },
 });
