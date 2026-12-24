@@ -68,9 +68,9 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await scrollBy(page, -30);
   await expect(tab).toBeInViewport();
 
-  // Reached with the keyboard while they are away, they are back
-  await scrollBy(page, -300);
-  await scrollBy(page, 100);
+  // Reached with the keyboard while they are away (well away from the end again), they are back
+  await scrollBy(page, -800);
+  await scrollBy(page, 150);
   await expect(tab).not.toBeInViewport();
   await tab.focus();
   await expect(tab).toBeInViewport();
@@ -115,12 +115,11 @@ for (const timeline of [true, false]) {
     // All the way in, they stay
     expect(await under(40)).toBe(0);
     expect(await under(200)).toBe(0);
-    // Near the end they don't leave only to come back
-    expect(await under(100)).toBe(0);
-    expect(await under(0)).toBe(0);
+    // Flicking up and down near the end they don't leave only to come back
+    for (const left of [100, 400, 250, 500, 300, 0]) expect(await under(left)).toBe(0);
     // Turned round halfway in, a little up has them glide in from where they are
-    expect(await under(400)).toBe(0);
-    expect(await under(300)).toBeGreaterThan(0);
+    expect(await under(700)).toBe(0);
+    expect(await under(560)).toBeGreaterThan(0);
     await page.waitForTimeout(500);
     expect(await under(40)).toBe(40);
     await under(60);

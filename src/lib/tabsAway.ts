@@ -1,8 +1,11 @@
 // When the tab bar steps away on a phone: the rules alone, without a screen, so they can be tested
 // (scripts/tabsAway.test.mjs). `src/components/ui/floating.ts` feeds them the scroll and moves what floats.
 
-/** Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it). */
-export type TabsScroll = { away: boolean; turn: number | null };
+/**
+ * Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it).
+ * `stays`: they came back near the page's end, and stay until the page is scrolled well away from it (`endStretch`).
+ */
+export type TabsScroll = { away: boolean; turn: number | null; stays?: boolean };
 
 /** Down this far from where the scroll last turned, the tabs go. */
 export const awayAfter = 24;
@@ -16,10 +19,16 @@ export const awayFrom = 120;
  */
 export const nearTop = 96;
 /**
- * This near the page's end, tabs that are there stay. While they are away they are part of its end and come up with it
+ * This near the page's end, tabs that are there never go. While they are away they are part of its end and come up with it
  * (`tabsAwayMove`, `tabsAtEnd.web.ts`), so leaving here they would only come straight back.
  */
-export const nearEnd = 120;
+export const nearEnd = 240;
+/**
+ * Tabs that came back within this much of the page's end (with it, or by scrolling up) stay until the page is scrolled
+ * further from it: flicking up and down there had them leave and come back each time (the owner). Not simply never
+ * leaving in this stretch, or a short page would never hide them at all.
+ */
+export const endStretch = 600;
 /** Scrolled to the page's end they are all the way in, and count as there from then on. Positions are fractions. */
 export const atEnd = 1;
 
@@ -31,12 +40,15 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, settling
   // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
   const offset = Math.min(at, Math.max(0, end));
   if (offset < nearTop) return { away: false, turn: offset };
-  if (tabs.away && end - offset <= atEnd) return { away: false, turn: offset };
-  if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };
+  const left = end - offset;
+  if (left <= atEnd) return { away: false, turn: offset, stays: true };
+  const stays = Boolean(tabs.stays) && left <= endStretch;
+  if (settling || tabs.turn === null) return { away: tabs.away, turn: offset, stays };
   if (tabs.away) {
     const turn = Math.max(tabs.turn, offset);
-    return turn - offset >= backAfter ? { away: false, turn: offset } : { away: true, turn };
+    return turn - offset >= backAfter ? { away: false, turn: offset, stays: left <= endStretch } : { away: true, turn, stays };
   }
   const turn = Math.min(tabs.turn, offset);
-  return offset >= awayFrom && end - offset > nearEnd && offset - turn >= awayAfter ? { away: true, turn: offset } : { away: false, turn };
+  const goes = !stays && offset >= awayFrom && left > nearEnd && offset - turn >= awayAfter;
+  return goes ? { away: true, turn: offset, stays } : { away: false, turn, stays };
 }
