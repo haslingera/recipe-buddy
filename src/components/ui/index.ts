@@ -49,7 +49,7 @@ export { Highlight } from './Highlight';
 export { IconFacts, type Fact } from './IconFacts';
 export { ListGroup, ListRow } from './List';
 export { FilledMark } from './FilledMark';
-export { MediaRow } from './MediaRow';
+export { MediaRow, MediaRowSkeleton } from './MediaRow';
 export { Menu, MenuOpenContext, type MenuAction } from './Menu';
 export { Select, type SelectOption } from './Select';
 export { Notice } from './Notice';

@@ -4,6 +4,7 @@ import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 're
 
 import { DishStep } from '@/components/justCook/DishStep';
 import { FlavourStep } from '@/components/justCook/FlavourStep';
+import { IdeasStep } from '@/components/justCook/IdeasStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
 import { StepHead } from '@/components/justCook/StepHead';
 import { AnswerDock, Appear, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
@@ -14,9 +15,11 @@ import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
 import { listed } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
 import { parseIngredientLine } from '@/lib/ingredient';
-import { boughtThings, flavoursFor, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
+import { boughtThings, flavour, flavoursFor, jarsOf, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
+import { longestName, mostDislikes, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
 import { justCookShown } from '@/lib/justCook/ready';
 import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { useIdeas, type IdeasState } from '@/lib/justCook/useIdeas';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { useBoughtBefore } from '@/lib/useGroceries';
 import { colors, controlHeight, floating, motion } from '@/theme';
@@ -28,6 +31,8 @@ const nameIn = (line: string) => parseIngredientLine(line).name.trim();
 const keysFrom = 900;
 /** With the system's text larger than this the buttons don't fit beside a heading at any width. */
 const largeText = 1.3;
+
+const nothingAsked: IdeasState = { list: [], asking: false, problem: null, more: false };
 
 export default function JustCookPage() {
   // Being built: nobody lands here where its tab isn't shown
@@ -75,7 +80,17 @@ function JustCook() {
 
   const at = steps.indexOf(step);
   const last = at === steps.length - 1;
-  // The ideas are the next thing to be built
+  const request: IdeasRequest = {
+    language,
+    things: things.slice(0, mostThings).map((thing) => thingName(thing, language).slice(0, longestName)),
+    flavour: t(`justCook.flavours.${chosen}`),
+    jars: jarsOf(flavour(chosen), preferences).filter(({ id }) => !missing.includes(id)).map((jar) => jar[language]),
+    diet: preferences.diet,
+    without: preferences.without,
+    dislikes: preferences.dislikes.slice(0, mostDislikes).map((each) => each.slice(0, longestName)),
+    seen: [],
+  };
+  const ideas = useIdeas(request, last, sample ? (sample.ideas?.(language) ?? nothingAsked) : undefined);
   const canGoOn = (at === 0 ? home.length > 0 || nameIn(text) !== '' : things.length > 0) && !last;
   /** The choices with what is written in the field. */
   const withWritten = (written: string): Partial<Session> => {
@@ -107,12 +122,22 @@ function JustCook() {
     }, [at]),
   );
 
-  const next = {
-    label: t(last ? 'justCook.showIdeas' : 'justCook.next'),
-    onPress: goOn,
-    disabled: !canGoOn,
-    hint: width >= keysFrom ? submitKey : undefined,
-  };
+  const failed = ideas.problem === 'failed';
+  const next = last
+    ? {
+        label: t(failed ? 'justCook.ideas.again' : 'justCook.ideas.more'),
+        onPress: ideas.ask,
+        quiet: !failed,
+        // The first ones aren't more: the button waits, greyed out
+        disabled: ideas.asking ? !ideas.list.length : !failed && (ideas.problem === 'limit' || !ideas.more),
+        busy: ideas.asking && ideas.list.length > 0,
+      }
+    : {
+        label: t(steps[at + 1] === 'ideas' ? 'justCook.showIdeas' : 'justCook.next'),
+        onPress: goOn,
+        disabled: !canGoOn,
+        hint: width >= keysFrom ? submitKey : undefined,
+      };
   const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
   const docked = compact || fontScale > largeText;
   const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
@@ -128,7 +153,7 @@ function JustCook() {
         <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
           <ToTop step={step} />
           <View>
-            <StepHead step={step} also={also} buttons={buttons} />
+            <StepHead step={step} text={last && !ideas.list.length ? (ideas.asking ? t('justCook.ideas.asking') : null) : undefined} also={also} buttons={buttons} />
             <Appear key={step} distance={0} duration={motion.snap}>
               {step === 'home' ? (
                 <HomeStep
@@ -154,6 +179,8 @@ function JustCook() {
                   closed={knobs.state === 'closed'}
                   onToggle={(thing) => change(toggledInDish(session, thing))}
                 />
+              ) : step === 'ideas' ? (
+                <IdeasStep {...ideas} />
               ) : (
                 <FlavourStep
                   things={things}

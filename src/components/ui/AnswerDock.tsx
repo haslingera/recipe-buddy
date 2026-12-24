@@ -20,6 +20,10 @@ type Answer = {
   disabled?: boolean;
   /** The keyboard shortcut that gives it, shown in the button ("⌘ Enter", `useSubmitKey`). */
   hint?: string;
+  /** `steps` only: something one can do here, but not the way on ("More ideas"): white, like Back. */
+  quiet?: boolean;
+  /** It is being done. */
+  busy?: boolean;
 };
 
 type Props = {
@@ -63,7 +67,9 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
             <Button variant="secondary" label={no.label} onPress={no.onPress} disabled={no.disabled} />
           </View>
         ) : null}
-        <Button fit label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} />
+        <View style={yes.quiet && styles.solid}>
+          <Button fit variant={yes.quiet ? 'secondary' : 'primary'} label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} busy={yes.busy} />
+        </View>
       </View>
     );
   }
@@ -107,8 +113,17 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
           <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
         </View>
       ) : null}
-      <View style={styles.next}>
-        <Button floating={!yes.disabled} label={yes.label} onPress={yes.onPress} disabled={yes.disabled} style={styles.label} />
+      <View style={[styles.next, yes.quiet && [styles.solid, styles.raised]]}>
+        <Button
+          variant={yes.quiet ? 'secondary' : 'primary'}
+          wide={yes.quiet}
+          floating={!yes.quiet && !yes.disabled}
+          label={yes.label}
+          onPress={yes.onPress}
+          disabled={yes.disabled}
+          busy={yes.busy}
+          style={styles.label}
+        />
       </View>
     </View>
   );

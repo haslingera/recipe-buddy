@@ -44,6 +44,16 @@ const de = {
       jars: 'Dann tipp weg, was du nicht hast',
       nothing: 'Nichts weiter',
     },
+    ideas: {
+      title: 'Was klingt gut?',
+      text: 'Tipp auf eine Idee, um das ganze Rezept zu sehen.',
+      asking: 'Drei Gerichte werden ausgedacht …',
+      about: '%{time}. %{note}',
+      more: 'Mehr Ideen',
+      again: 'Nochmal versuchen',
+      failed: 'Es sind keine Ideen gekommen. Schau, ob du verbunden bist, und versuch es noch einmal.',
+      limit: 'Das waren alle Ideen für heute. Morgen gibt es neue.',
+    },
     flavours: {
       smoky: 'Rauchig',
       mediterranean: 'Mediterran',
@@ -1208,6 +1218,7 @@ const de = {
       sentRecipes: 'Gesendete Rezepte', grocerySuggestions: 'Vorschläge', foodPreferences: 'Essensvorlieben', tags: 'Tags', tidyTags: 'Tags aufräumen', credits: 'Credits', components: 'Bausteine', invite: 'Einladung', join: 'Beitreten', sent: 'Gesendetes Rezept',
     },
     states: {
+      cookIdeas: 'Schritt 4', cookIdeasLoading: 'Schritt 4, denkt nach', cookIdeasMore: 'Schritt 4, mehr Ideen kommen', cookIdeasAll: 'Schritt 4, alle sechs', cookIdeasFailed: 'Schritt 4, fehlgeschlagen', cookIdeasLimit: 'Schritt 4, Tageslimit',
       cookStart: 'Schritt 1, etwas gewählt', cookFirst: 'Schritt 1, zum ersten Mal', cookTyping: 'Schritt 1, tippt', cookDish: 'Schritt 2', cookDishFull: 'Schritt 2, alles da', cookDishClosed: 'Schritt 2, alles zu', cookFlavour: 'Schritt 3', cookFlavourMissing: 'Schritt 3, nichts davon da',
       foodSet: 'Vorlieben eingestellt', foodNone: 'Nichts eingestellt', dietHint: 'Mit einem Ernährungshinweis', dietHintsMany: 'Mit vielen Ernährungshinweisen',
       list: 'Liste', unchecked: 'Noch nicht geprüfte Rezepte', longRows: 'Lange Namen und Angaben', extensionSaving: 'Wird gespeichert', start: 'Start', linkBusy: 'Link wird gelesen', linkNoRecipe: 'Kein Rezept auf der Seite', linkBlocked: 'Seite sperrt Apps', openPage: 'Seite geöffnet', openPageFound: 'Seite geöffnet, Rezept gefunden', openPageReading: 'Seite wird gelesen', openPageNoRecipe: 'Seite ohne Rezept', openPageLong: 'Seite mit langem Namen', openPageBlocked: 'Seite sperrt die App', linkOffline: 'Offline', copiedLink: 'Kopierter Link', text: 'Rezepttext eingefügt', textReading: 'Text wird gelesen', textNoRecipe: 'Kein Rezept im Text', textTooLong: 'Text zu lang', textUnavailable: 'Text nicht lesbar', extensionHint: 'Hinweis auf die Erweiterung', extensionHintNoRecipe: 'Kein Rezept, mit Hinweis auf die Erweiterung', extensionHintBlocked: 'Seite sperrt Apps, mit Hinweis auf die Erweiterung',
@@ -1420,6 +1431,16 @@ const en: Translations = {
       choose: 'Choose one',
       jars: "Then tap away what you don't have",
       nothing: 'Nothing extra',
+    },
+    ideas: {
+      title: 'What sounds good?',
+      text: 'Tap an idea to see the whole recipe.',
+      asking: 'Thinking up three dishes…',
+      about: '%{time}. %{note}',
+      more: 'More ideas',
+      again: 'Try again',
+      failed: 'No ideas came back. Check the connection and try again.',
+      limit: "That's all the ideas for today. Tomorrow there are new ones.",
     },
     flavours: {
       smoky: 'Smoky',
@@ -2584,6 +2605,7 @@ const en: Translations = {
       sentRecipes: 'Sent recipes', grocerySuggestions: 'Suggestions', foodPreferences: 'Food preferences', tags: 'Tags', tidyTags: 'Tidy up tags', credits: 'Credits', components: 'Components', invite: 'Invite', join: 'Join', sent: 'Sent recipe',
     },
     states: {
+      cookIdeas: 'Step 4', cookIdeasLoading: 'Step 4, thinking', cookIdeasMore: 'Step 4, more on their way', cookIdeasAll: 'Step 4, all six', cookIdeasFailed: 'Step 4, failed', cookIdeasLimit: 'Step 4, the limit of the day',
       cookStart: 'Step 1, some chosen', cookFirst: 'Step 1, the first time', cookTyping: 'Step 1, typing', cookDish: 'Step 2', cookDishFull: 'Step 2, everything there', cookDishClosed: 'Step 2, all closed', cookFlavour: 'Step 3', cookFlavourMissing: 'Step 3, none of it there',
       foodSet: 'Preferences set', foodNone: 'Nothing set', dietHint: 'With a diet hint', dietHintsMany: 'With many diet hints',
       list: 'List', unchecked: 'Recipes not checked yet', longRows: 'Long names and details', extensionSaving: 'Saving', start: 'Start', linkBusy: 'Reading the link', linkNoRecipe: 'No recipe on the page', linkBlocked: 'Site blocks apps', openPage: 'Page open', openPageFound: 'Page open, recipe found', openPageReading: 'Page being read', openPageNoRecipe: 'Page without a recipe', openPageLong: 'Page with a long name', openPageBlocked: 'Page blocks the app', linkOffline: 'Offline', copiedLink: 'Copied link', text: 'Recipe text pasted', textReading: 'Reading the text', textNoRecipe: 'No recipe in the text', textTooLong: 'Text too long', textUnavailable: 'Text could not be read', extensionHint: 'Extension line', extensionHintNoRecipe: 'No recipe, with the extension line', extensionHintBlocked: 'Site blocks apps, with the extension line',

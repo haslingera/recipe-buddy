@@ -9,6 +9,8 @@ import { controlHeight, motion, pageSide, sheetTopRoom, spacing, textStyles } fr
 
 type Props = {
   step: Step;
+  /** What the step is about, where it isn't always the same; null for nothing. */
+  text?: string | null;
   /** One more quiet line under what the step is about. */
   also?: string;
   /** Back and Next, at the row's end where there is room (from 640px): the same place in every step, whatever is under it. */
@@ -16,7 +18,7 @@ type Props = {
 };
 
 /** What a step asks, under its number: the same way a recipe's preparation names its steps. */
-export function StepHead({ step, also, buttons }: Props) {
+export function StepHead({ step, text, also, buttons }: Props) {
   const { t } = useLanguage();
   const width = useWindowWidth();
   return (
@@ -28,7 +30,7 @@ export function StepHead({ step, also, buttons }: Props) {
         <Text variant="heading" role="heading" aria-level={2}>
           {t(`justCook.${step}.title`)}
         </Text>
-        <Text variant="hint">{t(`justCook.${step}.text`)}</Text>
+        {text === null ? null : <Text variant="hint">{text ?? t(`justCook.${step}.text`)}</Text>}
         {also ? <Text variant="hint">{also}</Text> : null}
       </Appear>
       {buttons ? <View style={styles.buttons}>{buttons}</View> : null}

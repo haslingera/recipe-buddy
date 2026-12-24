@@ -124,11 +124,11 @@ test('flavours: the best first, "as it is" last, none whose main jar someone lea
 
 test('what was chosen lasts a day, and what is stored is checked', () => {
   const now = Date.now();
-  const session = { step: 'dish', things: things('tomato', 'egg'), home: ['tomato'], flavour: 'smoky' };
+  const session = { step: 'dish', things: things('tomato', 'egg'), home: ['tomato'], flavour: 'smoky', ideas: { key: 'k', list: [{ title: 'Soup', minutes: 20, note: 'Warm.', kind: 'soup' }], rounds: 1 } };
   assert.deepEqual(sessionFrom({ at: now - 1000, session }, now).session, session);
   assert.equal(sessionFrom({ at: now - 25 * 3600 * 1000, session }, now).session, freshSession);
   assert.equal(sessionFrom(null, now).session, freshSession);
-  assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: [3, {}, null], flavour: 'none' } }, now).session, { step: 'home', things: [], home: [], flavour: null });
+  assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: [3, {}, null], flavour: 'none' } }, now).session, { step: 'home', things: [], home: [], flavour: null, ideas: null });
   // As it was kept before it told the two apart
   assert.deepEqual(sessionFrom({ at: now, session: { step: 'dish', things: things('tomato'), flavour: null } }, now).session.home, ['tomato']);
 });
@@ -147,4 +147,33 @@ test('what the dish gets later is never said to be at home', () => {
   assert.deepEqual(atHome(slip), things('egg'));
   assert.deepEqual(atHome(toggledInDish(slip, { id: 'tomato' })), things('egg', 'tomato'));
   assert.deepEqual(atHome(toggledAtHome(slip, { id: 'tomato' })), things('egg', 'tomato'));
+});
+
+test('ideas: the question, its key and the answer', async () => {
+  const { ideasBody, ideasIn, ideasKey } = await import('../src/lib/justCook/ideas.ts');
+  const { ideasFrom, ideasPrompt } = await import('../src/lib/recipeImport/dishIdeas.ts');
+  const asked = { language: 'en', things: ['tomatoes', 'celeriac'], flavour: 'Smoky', jars: ['cumin'], diet: 'vegetarian', without: ['nuts'], dislikes: ['mushrooms'], seen: [] };
+  assert.deepEqual(ideasBody(asked), asked);
+  for (const wrong of [{ language: 'fr' }, { things: [] }, { things: [''] }, { things: Array(41).fill('egg') }, { diet: 'keto' }, { without: ['air'] }, { jars: 'cumin' }, { seen: ['x'.repeat(121)] }, { flavour: 3 }]) {
+    assert.equal(ideasBody({ ...asked, ...wrong }), null, JSON.stringify(wrong));
+  }
+  assert.equal(ideasBody(null), null);
+  // More of them is the same dish; another flavour isn't
+  assert.equal(ideasKey(asked), ideasKey({ ...asked, seen: ['Soup'] }));
+  assert.notEqual(ideasKey(asked), ideasKey({ ...asked, flavour: 'Curried' }));
+
+  const soup = { title: 'Smoky tomato soup', minutes: 35, note: 'Something warm.', kind: 'soup' };
+  const answer = (ideas) => JSON.stringify({ ideas });
+  assert.deepEqual(ideasFrom(answer([soup, { ...soup, title: 'Celeriac bake.' }]), asked), [soup, { ...soup, title: 'Celeriac bake' }]);
+  // The same again, one seen before, and what is no idea
+  assert.deepEqual(ideasFrom(answer([soup, { ...soup, title: 'Smoky Tomato  Soup' }, { title: 'No time', note: 'x' }, null]), asked), [soup]);
+  assert.equal(ideasFrom(answer([soup]), { seen: ['Smoky tomato soup'] }), null);
+  // A drawing there isn't: the title says
+  assert.equal(ideasFrom(answer([{ ...soup, kind: 'spoon' }]), asked)[0].kind, 'soup');
+  assert.equal(ideasFrom('sorry', asked), null);
+  assert.deepEqual(ideasIn('nonsense'), []);
+
+  const prompt = ideasPrompt({ ...asked, seen: ['Smoky tomato soup'] });
+  for (const said of ['vegetarian', 'nuts and peanuts', 'mushrooms', 'celeriac', 'SEEN']) assert.ok(prompt.includes(said), said);
+  assert.ok(!ideasPrompt({ ...asked, diet: 'everything', without: [], dislikes: [] }).includes('DISLIKES'));
 });
