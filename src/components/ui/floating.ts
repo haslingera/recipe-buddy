@@ -91,6 +91,14 @@ let heldAway = false;
 export const tabsAwayCurve = [0.4, 0, 0.2, 1] as const;
 const tabsAway = new Animated.Value(0);
 let tabsAwayTarget = 0;
+/**
+ * Once on their way, out or back, the tabs get there (all but the last few pixels, where the curve is slow) before they
+ * can turn round: turning midway with every small move of the thumb flickered (the owner).
+ */
+const steadyFor = motion.slow * 0.85;
+let steadyUntil = 0;
+// Asked back while still on their way out: they come once they are there, also if the page isn't scrolled any more
+let backLater: ReturnType<typeof setTimeout> | undefined;
 
 // On the web `WebStyles` moves them, by these two marks on the document (`TabsAwayView`)
 function markTabs(away: boolean, still: boolean) {
@@ -103,8 +111,13 @@ function markTabs(away: boolean, still: boolean) {
 
 /** `arrived`: they are all the way in with the page's end, so there is nothing left to glide. */
 function moveTabs(arrived = false) {
-  const still = hidingStill || arrived;
   const next = heldAway || (hiding && tabsScroll.away) ? 1 : 0;
+  const still = hidingStill || arrived;
+  if (next !== tabsAwayTarget) {
+    clearTimeout(backLater);
+    backLater = undefined;
+    steadyUntil = still ? 0 : Date.now() + steadyFor;
+  }
   if (Platform.OS === 'web') {
     if (next === 0 && tabsAwayTarget === 1) untieTabs(() => markTabs(false, still));
     else markTabs(next === 1, still);
@@ -172,12 +185,30 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
   lastScroll = { ...followPace(lastScroll.scroller === scroller ? lastScroll : null, offset, now), scroller };
-  const wasAway = tabsScroll.away;
-  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
   const left = Math.max(0, end - offset);
+  // All the way in with the page's end, whatever they were about to do
+  const arrived = tabsAwayTarget === 1 && left <= atEnd;
+  const next = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
+  if (next.away !== tabsScroll.away && now < steadyUntil && !arrived) {
+    // Still on their way: the turn is kept, so the scroll after that decides again
+    if (!next.away) {
+      backLater ??= setTimeout(() => {
+        backLater = undefined;
+        tabsScroll = { away: false, turn: lastScroll.offset };
+        moveTabs();
+      }, steadyUntil - now);
+    }
+  } else {
+    // Scrolled on down before they came: they stay away
+    if (next.away) {
+      clearTimeout(backLater);
+      backLater = undefined;
+    }
+    tabsScroll = next;
+  }
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
-  moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
+  moveTabs(arrived && (Platform.OS === 'web' || pageLeft !== null));
 }
 
 // How fast the page is scrolled, from its scroll events
