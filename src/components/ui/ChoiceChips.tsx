@@ -49,6 +49,8 @@ type Props = {
   quiet?: boolean;
   /** A tap on a chip leaves the keyboard up (chips over or under a text field being typed in). */
   keepKeyboard?: boolean;
+  /** With `scroll`: the page's color solid along the row's outline and between the chips, scrolling with them, where the page goes on behind (`DockedLine`). */
+  backdrop?: boolean;
   /** More of them behind a small text button right after the last chip ("More"): pressed, it goes and they open their room below. */
   more?: { label: string; options: ChoiceOption[] };
 };
@@ -87,7 +89,7 @@ function WithMore({ more, ...props }: Props & { more: NonNullable<Props['more']>
   );
 }
 
-function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false, trailing }: Omit<Props, 'more'> & { trailing?: ReactNode }) {
+function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchStart, scroll = false, quiet = false, keepKeyboard = false, backdrop = false, trailing }: Omit<Props, 'more'> & { trailing?: ReactNode }) {
   const all = noneLabel ? [{ key: '', label: noneLabel }, ...options] : options;
   const choosing = selected !== undefined || selectedKeys !== undefined;
 
@@ -157,6 +159,7 @@ function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchSt
         style={styles.scroller}
         contentContainerStyle={[styles.row, styles.scrollRow]}
       >
+        {backdrop ? <View pointerEvents="none" style={styles.backdrop} /> : null}
         {chips}
       </ScrollView>
     </View>
@@ -171,6 +174,8 @@ function Chips({ options, selected, selectedKeys, onSelect, noneLabel, onTouchSt
   );
 }
 
+/** How tall a chip is at least (one in a row that scrolls is one line, so exactly). */
+export const scrollChipHeight = 36;
 const quietHeight = 32;
 const quietGap = 6;
 
@@ -179,8 +184,10 @@ const styles = StyleSheet.create({
   // Room above and below inside the scroller, so a keyboard focus ring isn't cut off
   scroller: { marginHorizontal: -pagePadding, marginVertical: -spacing.s, flexGrow: 0 },
   scrollRow: { flexWrap: 'nowrap', gap: 6, paddingHorizontal: pagePadding, paddingVertical: spacing.s },
+  // From the first chip's round end to the last one's, wherever the row is scrolled to
+  backdrop: { position: 'absolute', top: spacing.s, bottom: spacing.s, left: pagePadding, right: pagePadding, borderRadius: radius.pill, backgroundColor: colors.background },
   chip: {
-    minHeight: 36,
+    minHeight: scrollChipHeight,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',

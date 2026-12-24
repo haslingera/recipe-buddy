@@ -8,6 +8,7 @@ import { colors, controlHeight, floating, pagePadding, radius, spacing } from '@
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
+import { DockOutline } from './DockOutline';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
 import { floatingShadow } from './floatingShadow';
 import { KeyboardLift } from './KeyboardLift';
@@ -130,7 +131,7 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
   );
 }
 
-/** Back and Next over the tab bar, on the page's fade, following the tabs as they step away and riding on the on-screen keyboard. */
+/** Back and Next over the tab bar, on the page's color along their outline, following the tabs as they step away and riding on the on-screen keyboard. */
 function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
@@ -149,7 +150,7 @@ function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
     <KeyboardLift rest={layout.bottom + layout.barHeight + floating.gap} on={keyboardUp}>
       <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
         <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
-          <DockBand />
+          {chips ? <DockBand /> : <DockOutline left={layout.left} right={layout.right} />}
         </View>
         {/* In a browser a press would take the focus from the field first, and the button would drop with the keyboard from
             under the finger before the press arrived */}

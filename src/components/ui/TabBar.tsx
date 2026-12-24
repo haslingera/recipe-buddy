@@ -5,6 +5,7 @@ import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth,
 
 import { useReduceMotion } from './Appear';
 import { DockBand } from './DockBand';
+import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
 import {
   useFloatingAddState,
@@ -196,7 +197,8 @@ export function TabBar({
   const bandMove = highest > 0 ? 'drop' : 'sink';
   // Nothing fades, so the tabs go all the way out, over the safe area too, and with their band its fade as well
   const further = layout.bottom - floating.bottom + (highest > 0 || dockRoom > 0 ? 0 : floating.fade);
-  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them
+  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them. The add button alone has
+  // no fade, but the page's color along its outline (`DockOutline`)
   const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
   const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
@@ -243,7 +245,7 @@ export function TabBar({
             gone && styles.hidden,
           ]}
         >
-          <DockBand />
+          {addShown && !chipsShown ? <DockOutline left={layout.left} right={layout.right} /> : <DockBand />}
         </Animated.View>
       </TabsAwayView>
       <Animated.View

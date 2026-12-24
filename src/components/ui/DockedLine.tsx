@@ -6,13 +6,14 @@ import { colors, controlHeight, floating, motion, pagePadding, radius, spacing }
 
 import { Appear } from './Appear';
 import { Button } from './Button';
-import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
+import { ChoiceChips, scrollChipHeight, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
 import { floatingShadow } from './floatingShadow';
 import { KeyboardLift } from './KeyboardLift';
 import { Presence } from './Presence';
 import { TabsAwayView } from './TabsAwayView';
 import { DockBand } from './DockBand';
+import { DockOutline } from './DockOutline';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
 import { controlMetrics } from './size';
@@ -107,10 +108,12 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
     }, [room]),
   );
 
-  // The same solid band with its short fade as behind the tabs alone, across the page: up to the line's top edge, or that of
-  // the topmost thing over it (the bar, the chips, the timers' chips of the tab bar's `above`), so no row shows beside or
-  // between them
+  // On a phone the line alone has the page's color along its outline (see `lineRow`). From 640px the page's rows go
+  // on beside the line, which would cut them in half, so there it has the band with its fade. With the bar or the timers' chips (the
+  // tab bar's `above`) over it a band reaches up to the top edge of the topmost, so no row shows
+  // beside or between them
   const timerChips = useFloatingChipsShown() && !onKeyboard;
+  const banded = !layout.compact || showBar || timerChips;
   const bandTop = timerChips ? -(floating.lineGap + floating.chipHeight) : 0;
   // On a phone the window less its sides, from 640px `floating.lineWidth`, centered over the tabs
   const lineWidth = layout.compact ? width - layout.left - layout.right : Math.min(floating.lineWidth, width - 2 * pagePadding);
@@ -123,6 +126,8 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
   const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
+  // The band fades in and out with the chips
+  const band = useToggleValue(banded, motion.fast, banded, true);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -135,11 +140,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
           transform: [{ translateY: aside.interpolate({ inputRange: [0, 1], outputRange: [0, controlHeight + floating.lineGap] }) }],
         }}
       >
-        {/* Behind the line, its add action and what stands over them. The tab bar leaves its own band out while a line is
-            docked (it is drawn over the page, so it would cover the line). As the tabs step away it drops with the line */}
-        <View style={[styles.band, beside, { top: bandTop }]} pointerEvents="none">
+        {/* Behind what stands over the line, and from 640px behind the line too: a solid band in the page's color with a short fade on top, where the page
+            scrolls on behind */}
+        <Animated.View style={[styles.band, beside, { top: bandTop, opacity: band }]} pointerEvents="none">
           <DockBand />
-        </View>
+        </Animated.View>
+        {/* On a phone the chips have the page's color along their outline too: this across the page from their middle down, and
+            their row's own (`ChoiceChips backdrop`) around its round ends */}
+        {layout.compact && hasChips ? <View style={[styles.belowChips, beside]} pointerEvents="none" /> : null}
         {/* The bar while the page is read; Undo floats over it (or, without it, rises over the chips and the line) */}
         <View pointerEvents="box-none">
           {showBar ? (
@@ -174,7 +182,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
                         {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
                       >
                         <Appear distance={0} duration={motion.fast}>
-                          <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard />
+                          <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard backdrop={layout.compact} />
                         </Appear>
                       </View>
                     ),
@@ -185,6 +193,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         />
         {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
         <View style={styles.lineRow}>
+        {/* The line's own backdrop in the page's color, solid along the outline of the line and its add action, from their
+            middle across the page and down past the window's bottom (or behind the keyboard). The tab bar leaves its own band out while a line is docked (it is drawn over the page, so it would
+            cover the line). As the tabs step away it drops with the line */}
+        {layout.compact ? (
+          <View style={[styles.backdrop, beside]} pointerEvents="none">
+            <DockOutline left={layout.left} right={layout.right} />
+          </View>
+        ) : null}
         <AnimatedPressable
           accessible={false}
           onPress={onPressPaper}
@@ -241,6 +257,8 @@ export const dockedChipsRoom = controlMetrics('small').height + floating.lineGap
 const styles = StyleSheet.create({
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
   band: { position: 'absolute', bottom: -400 },
+  backdrop: { position: 'absolute', top: 0, bottom: -400 },
+  belowChips: { position: 'absolute', top: scrollChipHeight / 2, bottom: -400, backgroundColor: colors.background },
   // The bar keeps the dock's one gap to the line
   bar: { paddingBottom: floating.lineGap },
   // What rises above the line (Undo) keeps the same gap, over the bar where there is one, so nothing moves for it

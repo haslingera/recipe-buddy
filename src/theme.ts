@@ -193,7 +193,7 @@ export const floating = {
   tabWidth: 64,
   tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
-  gap: 24,
+  gap: 20,
   /**
    * The fade on top of the band behind the tabs: it starts right at the top edge of the tabs, or of what floats over them
    * (a docked line, the add button, the timer chips), and the page scrolling on behind fades out over this height. Much
@@ -208,7 +208,7 @@ export const floating = {
    */
   toastGap: 16,
   /** Room below the bar, the same as `gap` above it: to the window's bottom, or to the system's bar there (`systemBar`). */
-  bottom: 24,
+  bottom: 20,
   /**
    * How far up from the window's bottom the line of a phone's gesture bar reaches (Android's, and iOS's a little higher).
    * The safe area goes on above it, which would leave more room below the tabs than above them.
