@@ -365,6 +365,16 @@ const repository: RecipeRepository = {
     if (stored.length) notify();
     return stored;
   },
+  setMine: async (id, mine) => {
+    const recipes = getDatabase().recipes;
+    await getDatabase().transaction('rw', recipes, async () => {
+      const before = await getLive(id);
+      if (!before) return;
+      // One millisecond later, so sync passes it on, without moving the recipe in the list
+      await recipes.update(id, { ...mine, updatedAt: new Date(Date.parse(before.updatedAt) + 1).toISOString(), changed: 1 });
+    });
+    notify();
+  },
   setCookbooks: async (id, cookbookIds) => {
     await setCookbooks(id, cookbookIds);
     notify();

@@ -362,3 +362,27 @@ test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while select
   await expect(more).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test('rating a recipe or writing a note leaves it where it is in the list', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  const older = page.url();
+  await writeRecipe(page, { title: 'Lemon pasta', ingredients: ['200 g spaghetti', '1 lemon'], steps: ['Cook the pasta.'] });
+
+  await page.goto(older);
+  await page.getByRole('radio', { name: '4 of 5 stars' }).click();
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await page.getByRole('button', { name: 'Add a note' }).click();
+  await page.getByRole('textbox').last().fill('Half the oil next time.');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByText('Half the oil next time.')).toBeVisible();
+  // The note kept the rating
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+
+  await page.goto('/');
+  const top = async (title: string) => (await page.getByText(title).first().boundingBox())!.y;
+  await expect(page.getByText(curry.title).first()).toBeVisible();
+  await expect(page.getByText('Lemon pasta').first()).toBeVisible();
+  expect(await top('Lemon pasta')).toBeLessThan(await top(curry.title));
+  expect(errors).toEqual([]);
+});
