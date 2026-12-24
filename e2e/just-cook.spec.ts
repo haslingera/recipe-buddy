@@ -363,7 +363,7 @@ test('an idea opens as a recipe, is cooked, saved and found among the recipes', 
   await expect(page.getByText('Saved in your recipes', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(page).toHaveURL(/\/recipe\//);
-  await expect(page.getByText('Source: RecipeBuddy')).toBeVisible();
+  await expect(page.getByText('Source: RecipeBuddy').filter({ visible: true })).toBeVisible();
 
   // In the list of ideas it says so
   await page.goto('/just-cook');
