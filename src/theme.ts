@@ -193,7 +193,7 @@ export const floating = {
   tabWidth: 64,
   tabGap: 12,
   /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
-  gap: 16,
+  gap: 24,
   /**
    * The fade on top of the band behind the tabs: it starts right at the top edge of the tabs, or of what floats over them
    * (a docked line, the add button, the timer chips), and the page scrolling on behind fades out over this height. Much
@@ -203,12 +203,12 @@ export const floating = {
   /** Height of the row of timer chips above the bar. */
   chipHeight: 38,
   /**
-   * Room between the bar and a toast that rises above it. (On a phone the bar's sides are the page's own, `pagePadding`,
+   * Room between the things stacked over the tabs: a toast, the timer chips, the add button. (On a phone the bar's sides are the page's own, `pagePadding`,
    * so it lines up with what the page shows.)
    */
   toastGap: 16,
   /** Room below the bar everywhere (plus the safe area). */
-  bottom: 14,
+  bottom: 20,
   /**
    * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
    * and the page's last row (from its mark). Between the tabs and the line is `gap`.

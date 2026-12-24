@@ -42,7 +42,7 @@ export function useFloatingLayout() {
       bottom +
       barHeight +
       spacing.xl +
-      ((compact && kind === 'action') || kind === 'docked' || chips ? spacing.l : floating.bottom) +
+      (kind === 'docked' ? floating.gap : (compact && kind === 'action') || chips ? spacing.l : floating.bottom) +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };

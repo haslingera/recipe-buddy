@@ -149,7 +149,7 @@ function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
     <KeyboardLift rest={layout.bottom + layout.barHeight + floating.gap} on={keyboardUp}>
       <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
         <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
-          {chips ? <DockBand /> : <DockFade />}
+          <DockBand />
         </View>
         {/* In a browser a press would take the focus from the field first, and the button would drop with the keyboard from
             under the finger before the press arrived */}

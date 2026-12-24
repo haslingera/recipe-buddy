@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors, controlHeight } from '@/theme';
 
 /**
- * What is painted behind a control docked over the page (`DockedLine` on a phone, `PageSubmit`, `AnswerDock`): the page's
+ * What is painted behind a control docked over the page (`PageSubmit`, `AnswerDock`; over the tabs it is `DockBand`): the page's
  * color, clear at the control's top edge and solid from its bottom edge down. The page stays sharp up to the control and
  * fades out beside its round ends. Put it in a view that starts at the control's top edge (one `controlHeight` tall) and
  * ends at the window's bottom or below. Where something stands over the control, `DockBand` goes behind it all.
