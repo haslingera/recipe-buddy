@@ -1,9 +1,10 @@
 import { useEffect, useState, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
-import { colors, controlHeight, disabledOpacity, fonts, motion, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, disabledOpacity, fonts, motion, radius, spacing } from '@/theme';
 
 import { ConfirmIcon } from './ConfirmIcon';
+import { floatingShadow } from './floatingShadow';
 import { withTap } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   fit: { alignSelf: 'flex-start' },
-  floating: { ...shadow.floatingAction },
+  floating: { ...floatingShadow.action },
   wide: { alignSelf: 'stretch' },
   label: { fontFamily: fonts.bodyMedium },
   shrinkLabel: { flexShrink: 1 },

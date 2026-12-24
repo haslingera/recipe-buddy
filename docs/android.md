@@ -22,6 +22,9 @@ native library is tried on Android before the change is handed over: the owner t
   Where the `elevation` also keeps it above its neighbours (a toast over the tab bar) it stays, with a shadow that can't
   be seen: `fadingShadow`, which `Toast`, `Sheet`, the timer chips and
   `SuggestionCard` have.
+- **`elevation` ignores the theme's shadow.** Android draws its shadow by its own rules, without the opacity, blur and
+  offset we set, so a shadow tuned on the web hardly changes on the phone. A soft shadow that has to look the same has a
+  `boxShadow` there: `floatingShadow`, which the docked line, its plus, `Button floating` and `AnswerDock` have.
 - **Alarms aren't exact by themselves.** Without the "Alarms & reminders" permission a timer's notification comes
   minutes late with the screen off. See Timers in `docs/features/cooking-mode.md`.
 - **Hermes and regular expressions.** Lookbehind (`(?<=…)`, `(?<!…)`) and named groups (`(?<name>…)`) aren't safe on

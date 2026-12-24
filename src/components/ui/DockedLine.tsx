@@ -2,12 +2,13 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, controlHeight, floating, motion, pagePadding, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, floating, motion, pagePadding, radius, spacing } from '@/theme';
 
 import { Appear } from './Appear';
 import { Button } from './Button';
 import { ChoiceChips, type ChoiceOption } from './ChoiceChips';
 import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
+import { floatingShadow } from './floatingShadow';
 import { KeyboardLift } from './KeyboardLift';
 import { Presence } from './Presence';
 import { TabsAwayView } from './TabsAwayView';
@@ -276,7 +277,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     paddingStart: 14,
     paddingEnd: paperEnd,
-    ...shadow.floatingBar,
+    ...floatingShadow.bar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
   // With the add button beside it, the paper takes what is left of the row
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.accentPressed,
-    ...shadow.floatingAction,
+    ...floatingShadow.action,
   },
   line: { flex: 1 },
 });
