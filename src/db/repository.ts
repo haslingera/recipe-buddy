@@ -47,6 +47,11 @@ export type RecipeRepository = {
    * translation, a change for sync that leaves the recipe where it is in the list: changing a tag isn't editing it.
    */
   setTags: (changes: TagChange[]) => Promise<string[]>;
+  /**
+   * The person's own notes or rating, whichever is given. Like a translation, a change for sync that leaves the recipe
+   * where it is in the list: saying what one thinks of a recipe doesn't change it.
+   */
+  setMine: (id: string, mine: Partial<Pick<Recipe, 'notes' | 'rating'>>) => Promise<void>;
   /** The cookbooks a recipe is in (replacing the ones it was in). */
   setCookbooks: (id: string, cookbookIds: string[]) => Promise<void>;
   /** Every cookbook, by name. */

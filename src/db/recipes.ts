@@ -150,6 +150,28 @@ export async function setRecipeCookbooks(db: SQLiteDatabase, id: string, cookboo
 }
 
 /**
+ * Stores the person's own notes or rating, whichever is given. One millisecond later than it was, like its cookbooks,
+ * so sync passes it on without moving the recipe in the list.
+ */
+export async function setRecipeMine(db: SQLiteDatabase, id: string, mine: Partial<Pick<Recipe, 'notes' | 'rating'>>) {
+  await db.withTransactionAsync(async () => {
+    const before = await db.getFirstAsync<Pick<RecipeRow, 'notes' | 'rating' | 'updated_at'>>(
+      'SELECT notes, rating, updated_at FROM recipes WHERE id = ? AND deleted_at IS NULL',
+      id,
+    );
+    if (!before) return;
+    const { notes, rating } = { ...before, ...mine };
+    await db.runAsync(
+      'UPDATE recipes SET notes = ?, rating = ?, updated_at = ?, changed = 1 WHERE id = ? AND deleted_at IS NULL',
+      notes,
+      rating,
+      new Date(Date.parse(before.updated_at) + 1).toISOString(),
+      id,
+    );
+  });
+}
+
+/**
  * Stores what a translation found (the recipe's language, its translations), only if the recipe is still the version
  * it was made from. One millisecond later, so sync passes it on, without moving the recipe in the list.
  */
