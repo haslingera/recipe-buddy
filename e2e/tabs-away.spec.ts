@@ -160,7 +160,7 @@ test('on a phone the tabs stay where they are while the page is flicked to its e
   for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
 });
 
-test('on a phone the tabs finish their way before they turn round', async ({ page }, info) => {
+test('on a phone scrolling up has the tabs back at once, and small moves of the thumb don\'t have them flicker', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
   await writeRecipe(page, long);
   const tab = page.getByRole('tab', { name: 'Recipes' });
@@ -175,30 +175,33 @@ test('on a phone the tabs finish their way before they turn round', async ({ pag
       )!;
       const element = document.querySelector('[role="tab"]')!;
       const under: number[] = [];
+      const times: number[] = [];
       const began = performance.now();
       const start = scroller.scrollTop;
       while (performance.now() - began < distances.length * 80 + 1300) {
         const at = (performance.now() - began) / 80;
         scroller.scrollTop = start + distances.reduce((sum, distance, index) => sum + distance * Math.min(1, Math.max(0, at - index)), 0);
         await new Promise((next) => requestAnimationFrame(next));
+        times.push(performance.now() - began);
         under.push(element.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
       }
-      return under;
+      return { under, times };
     }, moves);
   /** How often they turned round. */
   const turns = (under: number[]) => {
     const steps = under.map((value, index) => Math.sign(Math.round(value - (under[index - 1] ?? value)))).filter(Boolean);
     return steps.filter((step, index) => index > 0 && step !== steps[index - 1]).length;
   };
-  // Down, and up again while they are still on their way out: nearly all the way, then back, once
+  // Down for 240ms, and up again while they are still on their way out: they turn round there and then
   const once = await thumb([25, 25, 25, -30]);
-  expect(Math.max(...once)).toBeGreaterThan(80);
-  expect(turns(once)).toBe(1);
-  expect(Math.round(once.at(-1)!)).toBe(0);
-  // Up and down again meanwhile: they just go
-  const wobble = await thumb([25, 25, 25, -20, 40]);
-  expect(turns(wobble)).toBe(0);
-  expect(Math.round(wobble.at(-1)!)).toBe(90);
+  expect(Math.max(...once.under)).toBeGreaterThan(0);
+  expect(once.times[once.under.indexOf(Math.max(...once.under))]).toBeLessThan(420);
+  expect(turns(once.under)).toBe(1);
+  expect(Math.round(once.under.at(-1)!)).toBe(0);
+  // Down again while they come back: they come all the way
+  const wobble = await thumb([25, 25, 25, -20, 40, -20, 40]);
+  expect(turns(wobble.under)).toBeLessThanOrEqual(1);
+  expect(Math.round(wobble.under.at(-1)!)).toBe(0);
 });
 
 test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {

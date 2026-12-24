@@ -1044,7 +1044,7 @@ th,td{text-align:left;vertical-align:top;padding:10px 20px 10px 0;border-bottom:
 <tr><td>Tabs alone (a recipe), with the fade over them</td><td>From 90px down (66 + the 24px fade), over the last 90px</td><td>The same. Over a gesture bar, longer by as much as they sit higher</td></tr>
 <tr><td>Turning round before they are fully in</td><td>Back down with the page; after 12px up they glide in</td><td>The glide of today, 400ms (0.4, 0, 0.2, 1)</td></tr>
 <tr><td>Flicking up and down near the end</td><td>Tabs that are there don’t leave in the last 240px, or while a flick would be at the end within 500ms</td><td>So they don’t leave only to come straight back (decided after the first build)</td></tr>
-<tr><td>Changing direction while they slide</td><td>They finish first, then turn round if the scroll still says so</td><td>Released after 340 of the 400ms, so nothing flickers (decided after the first build). The page’s end and another page still interrupt</td></tr>
+<tr><td>Changing direction while they slide</td><td>Scrolling up brings them back at once, from wherever they are; on their way back they arrive before they can go again</td><td>Back in within 340 of the 400ms, so small moves don’t flicker (decided after the first build)</td></tr>
 <tr><td>Reduced motion</td><td>The same</td><td>It is the page moving, not an animation</td></tr>
 <tr><td>From 640px wide, or with a screen reader on</td><td>Nothing changes</td><td>The tabs never hide there</td></tr></table></div></section>
 <section><h2>Build map</h2><div class="scroll"><table><tr><th>Piece</th><th>Where</th><th>New?</th><th>Atlas state</th><th>Android</th></tr>
@@ -1062,8 +1062,8 @@ Next time: a squeeze of lime.</div><div data-presence-item="true" class="css-vie
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const words={today:'Scroll to the end: the tabs stay away and leave an empty strip.',stay:'Scroll to the end: the tabs come up with the page, then stay.',out:'Scroll to the end, then back up: the tabs go out the way they came.'};
 const dress=(n,box)=>{const el=document.createElement('div');el.className='snap';el.append($('#t-'+n).content.cloneNode(true));box.append(el);return{el,sc:$('[data-ui-scroller]',el)}};
-const box=$('#live'),snaps={};let how='stay',cur=null,turn=0,quiet=0,lock=0,later=0,last={y:0,t:0,v:Infinity};
-const away=(on,jump)=>{const now=performance.now();if(jump){clearTimeout(later);later=0;lock=0}else if(on!==isAway()){if(now<lock){if(!on&&!later){const sc=snaps[cur].sc,y=sc.scrollTop;later=setTimeout(()=>{later=0;if(sc.scrollTop<=y+12)away(false)},lock-now)}return}lock=now+340}if(jump)box.classList.add('now');box.classList.toggle('away',on);if(jump){void getComputedStyle(box).getPropertyValue('--a');box.offsetHeight;box.classList.remove('now')}};
+const box=$('#live'),snaps={};let how='stay',cur=null,turn=0,quiet=0,lock=0,last={y:0,t:0,v:Infinity};
+const away=(on,jump)=>{const now=performance.now();if(jump)lock=0;else if(on!==isAway()){if(on&&now<lock)return;lock=on?0:now+340}if(jump)box.classList.add('now');box.classList.toggle('away',on);if(jump){void getComputedStyle(box).getPropertyValue('--a');box.offsetHeight;box.classList.remove('now')}};
 const isAway=()=>box.classList.contains('away');
 const follow=()=>{const sc=snaps[cur].sc,end=sc.scrollHeight-sc.clientHeight,y=Math.min(sc.scrollTop,end),left=Math.max(0,end-y);
  box.style.setProperty('--left',(how==='today'?999:left)+'px');
