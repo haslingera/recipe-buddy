@@ -5,6 +5,7 @@ import { KeyboardEvents } from '@/components/ui/keyboard';
 
 import {
   Appear,
+  Button,
   CheckRow,
   Divider,
   DockedLine,
@@ -624,6 +625,12 @@ export default function GroceriesScreen() {
     />
   );
 
+  // The same as Return, for whoever doesn't know that Return adds
+  const addWritten = () => {
+    addLine(writing);
+    // Reached with Tab, the button goes as it is pressed: the writing goes on in the line
+    if (keyboard === 'physical') newLine.current?.focus();
+  };
   const dockedLine = (
     <ListLine
         ref={placeNewLine}
@@ -634,6 +641,7 @@ export default function GroceriesScreen() {
         placeholder={t('groceries.emptyLine')}
         mark="write"
         noHover
+        trailing={writing.trim() ? <Button variant="text" size="small" keepKeyboard label={t('groceries.addWritten')} onPress={addWritten} style={styles.add} /> : null}
         ghost={keyboard === 'physical' && active === 'new' ? suggestions.ghost || undefined : undefined}
         tabLabel={t('groceries.keyTab')}
         onFocus={() => {
@@ -950,6 +958,8 @@ const stillLayout = true;
 
 const styles = StyleSheet.create({
   // A line being written, with its card floating over what comes after it
+  // As far from the paper's end as from its top, so the word ends as far in as the pencil starts
+  add: { marginEnd: -spacing.m },
   writing: { zIndex: 2 },
   // The pencil and the cross a row shows while hovered (with a mouse)
   rowButtons: { flexDirection: 'row', gap: rowButtonGap },

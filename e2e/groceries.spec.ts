@@ -391,3 +391,20 @@ test('ticking a row while writing in the line ticks it and keeps the line, so th
   }
   expect(errors).toEqual([]);
 });
+
+test('Add at the end of the line adds exactly what is written, and the writing goes on', async ({ page }) => {
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  const add = page.getByRole('button', { name: 'Add', exact: true });
+  await line.click();
+  await expect(add).toHaveCount(0);
+  await line.pressSequentially('tom');
+  await add.click();
+  await expect(page.getByRole('checkbox', { name: 'Tom', exact: true })).toBeVisible();
+  await expect(line).toHaveValue('');
+  await expect(line).toBeFocused();
+  await expect(add).toHaveCount(0);
+  await line.pressSequentially('2 l milk');
+  await add.click();
+  await expect(page.getByRole('checkbox', { name: /milk/ })).toBeVisible();
+});

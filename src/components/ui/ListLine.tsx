@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
@@ -35,8 +35,9 @@ type Props = {
    */
   mark?: 'add' | 'open' | 'ticked' | 'search' | 'write';
   /**
-   * A small control at the line's end, like a cross that clears a search (`IconButton size="row"`). Given at all (null
-   * too), its room is kept, so the text never moves as the control comes and goes; it fades in as it comes.
+   * A small control at the line's end: a cross that clears a search (`IconButton size="row"`), or a word that does what
+   * Return does ("Add", a small text button). Given at all (null too), a cross's room is kept, so the text never moves as
+   * it comes and goes; it fades in as it comes.
    */
   trailing?: ReactNode;
   /**
@@ -101,6 +102,13 @@ export function ListLine({
   // The last control at the end, kept while it fades out
   const [keptTrailing, setKeptTrailing] = useState<ReactNode>(trailing ?? null);
   if (trailing && trailing !== keptTrailing) setKeptTrailing(trailing);
+  const trails = Boolean(trailing);
+  // Gone once it has faded, so Tab never lands on a control nobody sees
+  useEffect(() => {
+    if (trails) return;
+    const timer = setTimeout(() => setKeptTrailing(null), motion.fast);
+    return () => clearTimeout(timer);
+  }, [trails]);
   const search = kind === 'search';
   // The room around the mark of a `CheckRow` of this size, so the line's mark sits where the rows' do
   const room = (controlMetrics(size).height - mark) / 2;
@@ -253,7 +261,7 @@ const styles = StyleSheet.create({
   },
   mark: { width: mark, height: mark },
   // An `IconButton size="row"` (28px)
-  trailing: { width: 28, height: 28 },
+  trailing: { minWidth: 28, height: 28, justifyContent: 'center' },
   text: { flex: 1, justifyContent: 'center' },
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },
