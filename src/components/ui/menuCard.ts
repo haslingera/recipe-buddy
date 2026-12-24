@@ -7,20 +7,6 @@ export const menuInset = 5;
 /** How tall one row is. */
 export const menuRowHeight = 40;
 
-/** How the card unfolds and goes (`MenuPopup`, `useMenuMotion`). */
-export const menuMotion = {
-  /** How tall the card starts, as a share of its height: it only unfolds the rest, so it is quick. */
-  startHeight: 0.8,
-  /** How visible its rows start: never fully transparent, the card's own fade carries them in. */
-  startRows: 0.4,
-  /** How far its rows start towards the trigger. */
-  rowShift: 4,
-  /** Opening: one move for the card's height and opacity and its rows. */
-  openTime: 170,
-  openCurve: [0.2, 0.8, 0.2, 1],
-  closeCurve: [0.4, 0, 1, 1],
-} as const;
-
 /** How tall the card is with this many rows (and no group lines), e.g. to decide whether it fits below its trigger. */
 export function menuCardHeight(rows: number) {
   return rows * menuRowHeight + 2 * menuInset + 2 * StyleSheet.hairlineWidth;
@@ -42,11 +28,10 @@ export const menuCard = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    // The card fades, and Android draws an elevation's shadow under the whole card, where it shows through as a grey frame
-    // while the card is half transparent; this one is only drawn around it
+    // On Android a shadow drawn around the card rather than an elevation, so it looks as it does everywhere else
     ...(Platform.OS === 'android' ? shadowAround(shadow.raised) : shadow.raised),
   },
-  // In front, a clip of the same shape: the rows inside it, which it cuts off while the card unfolds
+  // In front, a clip of the same shape: the rows inside it, which a long `Select` scrolls under its corners
   clip: { borderRadius: radius.medium, overflow: 'hidden' },
   // The rows, inset from the card's edge (and its hairline)
   content: { padding: menuInset + StyleSheet.hairlineWidth },

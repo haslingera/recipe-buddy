@@ -68,7 +68,7 @@ function ideasKept(value: unknown): Session['ideas'] {
   });
   const ideas = usable(list);
   const earlier = usable(before).filter((each) => each.recipe);
-  return request && ideas.length ? { asked: request, list: ideas, rounds: Number(rounds) || 1, ...(earlier.length ? { before: earlier } : {}) } : null;
+  return request && (ideas.length || earlier.length) ? { asked: request, list: ideas, rounds: ideas.length ? Number(rounds) || 1 : 0, ...(earlier.length ? { before: earlier } : {}) } : null;
 }
 
 /** What was stored, as far as it can be used, and only while it is no older than a day. */
@@ -144,6 +144,30 @@ export function changeIdea(id: string, change: Partial<Pick<KeptIdea, 'recipe' |
   if (!ideas || !ideaIn(ideas, id)) return;
   const changed = (each: KeptIdea) => (each.id === id ? { ...each, ...change } : each);
   changeSession({ ideas: { ...ideas, list: ideas.list.map(changed), ...(ideas.before ? { before: ideas.before.map(changed) } : {}) } });
+}
+
+/** Everything chosen is gone, but for the recipes that were written: one may still be on the stove. */
+export function startedOver({ ideas }: Session): Session {
+  if (!ideas) return freshSession;
+  const before = [...ideas.list.filter((idea) => idea.recipe), ...(ideas.before ?? [])].slice(0, mostBefore);
+  return { ...freshSession, ideas: before.length ? { asked: ideas.asked, list: [], rounds: 0, before } : null };
+}
+
+// Whether an idea's page was in front since Just cook was
+let ideaOpened = false;
+export const openedIdea = () => {
+  ideaOpened = true;
+};
+
+/**
+ * As the page comes in front, and not back from one of its ideas: once a dish was saved it is done, and the next visit
+ * starts afresh.
+ */
+export function startAfterSaved() {
+  const back = ideaOpened;
+  ideaOpened = false;
+  const { session } = now();
+  if (!back && session.ideas?.list.some((idea) => idea.savedId)) changeSession(startedOver(session));
 }
 
 /** As the page comes in front: what was left there more than a day ago is gone. */

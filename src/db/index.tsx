@@ -45,6 +45,7 @@ import {
   moveRecipe,
   recipesInCookbook,
   setRecipeCookbooks,
+  setRecipeMine,
   setRecipeTranslations,
   setRecipeNutrition,
   setRecipeTags,
@@ -158,6 +159,10 @@ export function useRecipeRepository(): RecipeRepository {
         const stored = await setRecipeTags(db, changes);
         if (stored.length) notify();
         return stored;
+      },
+      setMine: async (id, mine) => {
+        await setRecipeMine(db, id, mine);
+        notify();
       },
       setCookbooks: async (id, cookbookIds) => {
         await setRecipeCookbooks(db, id, cookbookIds);

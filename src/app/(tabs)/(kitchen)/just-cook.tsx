@@ -8,7 +8,8 @@ import { HomeLine } from '@/components/justCook/HomeLine';
 import { IdeasStep } from '@/components/justCook/IdeasStep';
 import { HomeStep } from '@/components/justCook/HomeStep';
 import { StepHead } from '@/components/justCook/StepHead';
-import { AnswerDock, Appear, dockedChipsRoom, Screen, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { AnswerDock, Appear, dockedChipsRoom, Menu, Screen, Toast, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
+import { RestartIcon } from '@/components/ui/icons';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 import { useKeyboardShown } from '@/components/ui/floating';
 import { usePageScroll } from '@/components/ui/scrollContext';
@@ -21,7 +22,7 @@ import { useFoodPreferences } from '@/lib/foodPreferences';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { boughtThings, flavour, flavoursFor, jarsOf, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
 import { longestName, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
-import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
+import { atHome, changeSession, freshenSession, hasAtHome, startAfterSaved, startedOver, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
 import { useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useIdeas, type IdeasState } from '@/lib/justCook/useIdeas';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
@@ -62,6 +63,13 @@ function JustCook() {
   const knobs = useKnobs('justCook');
   const [sample, setSample] = useState<JustCookSample | null>(null);
   const [text, setText] = useState('');
+  // What was there before starting over, for as long as it can be undone
+  const [left, setLeft] = useState<Session | null>(null);
+  useEffect(() => {
+    if (!left) return;
+    const timer = setTimeout(() => setLeft(null), motion.toast);
+    return () => clearTimeout(timer);
+  }, [left]);
   useOnKnob(knobs.state, (value) => {
     setSample(justCookSample(value));
     setText(value === 'typing' ? 'sp' : '');
@@ -76,9 +84,22 @@ function JustCook() {
   const ownBought = useMemo(() => boughtThings(history, ownPreferences, language), [history, ownPreferences, language]);
   const bought = sample?.bought ?? ownBought;
   // Made-up choices are never kept
-  const change = (next: Partial<Session>) =>
-    sample ? setSample({ ...sample, session: { ...sample.session, ...next } }) : changeSession(next);
-  useFocusEffect(useCallback(() => freshenSession(), []));
+  const change = (next: Partial<Session>) => {
+    // Something else was chosen since: Undo would take it away again
+    setLeft(null);
+    return sample ? setSample({ ...sample, session: { ...sample.session, ...next } }) : changeSession(next);
+  };
+  const startOver = () => {
+    change(startedOver(session));
+    setText('');
+    setLeft(session);
+  };
+  useFocusEffect(
+    useCallback(() => {
+      freshenSession();
+      startAfterSaved();
+    }, []),
+  );
   useSavedIdeas();
 
   const { things } = session;
@@ -157,8 +178,12 @@ function JustCook() {
   const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
   // On a phone what is at home is written in a line like the grocery list's, with Next beside it
   const line = compact && step === 'home';
+  const toast = { visible: left !== null, title: t('justCook.startedOver'), action: { label: t('groceries.undo'), onPress: () => left && change(left) } };
   const docked = compact || fontScale > largeText;
   const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
+
+  // Beside the title on every step, once there is something to clear
+  const menu = <Menu besideTitle label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('cook.startOver'), icon: RestartIcon, onPress: startOver }]} />;
 
   // What the table doesn't know has no part to be shown in
   const others = step === 'dish' ? unplaced(things) : [];
@@ -168,7 +193,7 @@ function JustCook() {
     <>
       {/* On iOS and Android the page ends at the keyboard; a browser sees to that itself */}
       <KeyboardAvoidingView style={styles.page} behavior="padding">
-        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title') }}>
+        <Screen floating="bar" shrinkingTitle={{ title: t('justCook.title'), trailing: things.length || home.length ? menu : undefined }}>
           <ToTop step={step} />
           <View>
             <StepHead step={step} text={last && !ideas.list.length ? (ideas.asking ? t('justCook.ideas.asking') : null) : undefined} also={also} buttons={buttons} />
@@ -196,7 +221,7 @@ function JustCook() {
                   onToggle={(thing) => change(toggledInDish(session, thing))}
                 />
               ) : step === 'ideas' ? (
-                <IdeasStep {...ideas} />
+                <IdeasStep {...ideas} onStartOver={startOver} />
               ) : (
                 <FlavourStep
                   things={things}
@@ -217,10 +242,11 @@ function JustCook() {
         </Screen>
       </KeyboardAvoidingView>
       {line ? (
-        <HomeLine text={text} onChangeText={setText} onAdd={add} history={history} preferences={preferences} next={next} typing={knobs.state === 'typing'} />
+        <HomeLine text={text} onChangeText={setText} onAdd={add} history={history} preferences={preferences} toast={toast} next={next} typing={knobs.state === 'typing'} />
       ) : docked ? (
         <AnswerDock steps="overTabs" no={previous} yes={next} />
       ) : null}
+      {line ? null : <Toast {...toast} floating="bar" />}
     </>
   );
 }

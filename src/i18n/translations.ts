@@ -11,6 +11,7 @@ const de = {
     step: 'Schritt %{number} von 4',
     next: 'Weiter',
     back: 'Zurück',
+    startedOver: 'Alles auf Anfang',
     showIdeas: 'Ideen zeigen',
     home: {
       title: 'Was hast du zu Hause?',
@@ -218,6 +219,7 @@ const de = {
     removed: '%{count} Artikel entfernt',
     addLine: 'Hinzufügen…',
     newItem: 'Neuer Eintrag',
+    addWritten: 'Hinzufügen',
     emptyLine: 'Was brauchst du?',
     emptyTitle: 'Die Liste ist leer',
     emptyText: 'Setz die Zutaten eines Rezepts darauf oder tipp ein, was du brauchst.',
@@ -1419,6 +1421,7 @@ const en: Translations = {
     step: 'Step %{number} of 4',
     next: 'Next',
     back: 'Back',
+    startedOver: 'Started over',
     showIdeas: 'Show ideas',
     home: {
       title: 'What do you have at home?',
@@ -1625,6 +1628,7 @@ const en: Translations = {
     removed: '%{count} items removed',
     addLine: 'Add…',
     newItem: 'New item',
+    addWritten: 'Add',
     emptyLine: 'What do you need?',
     emptyTitle: 'Nothing on the list',
     emptyText: 'Put the ingredients of a recipe on it, or type in what you need.',

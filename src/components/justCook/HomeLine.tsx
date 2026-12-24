@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import { DockedLine, ListLine, useKeyboardKind, type ListLineRef } from '@/components/ui';
-import { useKeyboardShown } from '@/components/ui/floating';
+import { DockedLine, ListLine, Toast, useKeyboardKind, type ListLineRef } from '@/components/ui';
+import { useKeyboardShown, type ToastAction } from '@/components/ui/floating';
 import { PlusIcon } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import type { FoodPreferences } from '@/lib/diet/diet';
@@ -18,6 +18,8 @@ type Props = {
   /** All that was ever bought, for finishing what is typed. */
   history: BoughtBefore;
   preferences: FoodPreferences;
+  /** Rises over the line: the toast with Undo after starting over. */
+  toast: { visible: boolean; title: string; action: ToastAction };
   next: { label: string; onPress: () => void; disabled?: boolean };
   /** Opens being typed in, with the names over it as on a phone's keyboard (the screen atlas). */
   typing?: boolean;
@@ -27,7 +29,7 @@ type Props = {
  * Step 1's line on a phone: docked over the tabs and riding on the keyboard like the grocery list's, with Next beside it.
  * On the on-screen keyboard the chips over it add what is typed as it is (the first one) or what it could become.
  */
-export function HomeLine({ text, onChangeText, onAdd, history, preferences, next, typing = false }: Props) {
+export function HomeLine({ text, onChangeText, onAdd, history, preferences, toast, next, typing = false }: Props) {
   const { t } = useLanguage();
   const line = useRef<ListLineRef>(null);
   const [writing, setWriting] = useState(false);
@@ -45,6 +47,8 @@ export function HomeLine({ text, onChangeText, onAdd, history, preferences, next
       onKeyboard={onScreen && !typing}
       onPressPaper={() => line.current?.focus()}
       action={{ ...next, words: true }}
+      above={<Toast {...toast} inBar="row" />}
+      aboveShown={toast.visible}
       chips={
         chips.length
           ? {

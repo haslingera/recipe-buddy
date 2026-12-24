@@ -2484,10 +2484,11 @@ function ListWritingPlayground() {
           <ListLine value={name} onChangeText={noop} placeholder={t('groceries.addLine')} mark="ticked" />
         </View>
       </Specimen>
-      <Specimen name='ListLine mark="search" · "write" trailing (on a paper of its own, DockedLine: a magnifier for a line that searches, a pencil for one that adds; a small control at the end, like the cross that clears a search, its room kept while it is away)'>
+      <Specimen name='ListLine mark="search" · "write" trailing (on a paper of its own, DockedLine: a magnifier for a line that searches, a pencil for one that adds; a small control at the end, like the cross that clears a search or a word that adds, the room of a cross kept while it is away)'>
         <View style={[styles.narrow, { gap: spacing.s }]}>
           <ListLine value={name.slice(0, 3)} onChangeText={noop} placeholder={t('list.search')} mark="search" noHover trailing={<IconButton size="row" tone="muted" icon={XIcon} label={t('list.clearSearch')} onPress={noop} />} />
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" noHover />
+          <ListLine value={name.slice(0, 3)} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" noHover trailing={<Button variant="text" size="small" label={t('groceries.addWritten')} onPress={noop} />} />
         </View>
       </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
