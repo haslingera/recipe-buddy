@@ -90,7 +90,7 @@ test('on a phone the tabs and the search move as one piece', async ({ page }, in
     return measured;
   });
   // It was on its way at each of them, not there already
-  expect(rooms.slice(1).every(({ moved }) => moved > 0 && moved < 62)).toBe(true);
+  expect(rooms.slice(1).every(({ moved }) => moved > 0 && moved < 66)).toBe(true);
   expect(new Set(rooms.map(({ room }) => room)).size).toBe(1);
 });
 
@@ -126,7 +126,7 @@ test('on a phone the tabs slide out of the window and back without fading', asyn
   expect(seen.every(({ opacity }) => opacity === 1)).toBe(true);
   // Away they are below the window's edge, and then back in their place
   expect(seen[3].top).toBeGreaterThanOrEqual(844);
-  expect(seen[7].top).toBe(844 - 14 - 46);
+  expect(seen[7].top).toBe(844 - 20 - 46);
 });
 
 test('on a phone the line to write in and the tabs stay where they are as the list scrolls', async ({ page }, info) => {

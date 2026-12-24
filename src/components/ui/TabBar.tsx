@@ -5,6 +5,7 @@ import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth,
 
 import { useReduceMotion } from './Appear';
 import { DockBand } from './DockBand';
+import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
 import {
   useFloatingAddState,
@@ -87,7 +88,7 @@ const bandHeight = 480;
 // From the dock's bottom edge (the tabs') to the bottom of what floats over them
 const rowBottom = floating.barHeight + floating.gap;
 // How far over the dock's bottom edge it reaches with the add button and the chips over the tabs, and the band's fade on top
-const dockReach = rowBottom + controlHeight + floating.gap + floating.chipHeight + floating.fade;
+const dockReach = rowBottom + controlHeight + floating.toastGap + floating.chipHeight + floating.fade;
 
 /**
  * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on a solid band in the page's
@@ -187,7 +188,7 @@ export function TabBar({
   // shows beside or between them. A docked line brings its own, also behind the chips above it (`DockedLine`): the bar's is drawn
   // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
-  const overRow = addShown ? controlHeight + floating.gap : dockRoom;
+  const overRow = addShown ? controlHeight + floating.toastGap : dockRoom;
   // A toast that doesn't take the add button's place pushes the chips up by its own height
   const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
   const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight : 0);
@@ -196,7 +197,8 @@ export function TabBar({
   const bandMove = highest > 0 ? 'drop' : 'sink';
   // Nothing fades, so the tabs go all the way out, over the safe area too, and with their band its fade as well
   const further = layout.bottom - floating.bottom + (highest > 0 || dockRoom > 0 ? 0 : floating.fade);
-  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them
+  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them. The add button alone has
+  // no fade, but the page's color along its outline (`DockOutline`)
   const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
   const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
@@ -243,7 +245,7 @@ export function TabBar({
             gone && styles.hidden,
           ]}
         >
-          <DockBand />
+          {addShown && !chipsShown ? <DockOutline left={layout.left} right={layout.right} /> : <DockBand />}
         </Animated.View>
       </TabsAwayView>
       <Animated.View
@@ -273,7 +275,7 @@ export function TabBar({
                   styles.aboveRow,
                   {
                     bottom: addShown
-                      ? rowBottom + controlHeight + floating.gap
+                      ? rowBottom + controlHeight + floating.toastGap
                       : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
                   },
                 ]}
@@ -282,11 +284,11 @@ export function TabBar({
               </Animated.View>
             ) : null}
             {keptToast ? (
-              // `floating.toastGap` above the bar
+              // Where the add button is, or over the docked line
               <Animated.View
                 pointerEvents="box-none"
                 onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-                style={[styles.toastRow, { bottom: floating.barHeight + floating.toastGap + dockRoom }]}
+                style={[styles.toastRow, { bottom: rowBottom + dockRoom }]}
               >
                 <Toast
                   visible={rowToast !== null}

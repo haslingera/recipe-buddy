@@ -5,8 +5,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colors, floating } from '@/theme';
 
 /**
- * What is painted behind the tabs, and behind what stands over a docked line (`TabBar`, `DockedLine`; the line alone has
- * `DockFade`): the page's color, solid over the whole view it is
+ * What is painted behind the tabs alone, behind what stands over a docked control (chips, a switch), and behind a docked line from
+ * 640px (`TabBar`, `DockedLine`, `AnswerDock`; a control alone on a phone has `DockOutline`): the page's color, solid over the whole view it is
  * put in, with a short fade (`floating.fade`) on top of that view, so the page scrolling on behind fades out rather than
  * being cut off.
  */

@@ -13,6 +13,15 @@ import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
 import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
+// Android's bar with three buttons is taller than any gesture bar's safe area, and fills all of it
+const buttonsFrom = 40;
+
+/** How far up from the window's bottom the system's own bar reaches: the gesture bar's line, or all of a bar with buttons. */
+function systemBar(inset: number) {
+  if (inset >= buttonsFrom) return inset;
+  return Math.min(inset, Platform.OS === 'ios' ? floating.gestureBarIOS : floating.gestureBar);
+}
+
 /**
  * Where the tab bar sits, for the window as it is: centered at the bottom. On a phone what floats above it (the add
  * button, a docked line, the toasts) spans the window `pagePadding` in from its edges (on the page's own edges, so it
@@ -22,7 +31,7 @@ export function useFloatingLayout() {
   const compact = useCompact();
   const chips = useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
   const insets = useSafeAreaInsets();
-  const bottom = floating.bottom + insets.bottom;
+  const bottom = floating.bottom + systemBar(insets.bottom);
   const barHeight = floating.barHeight;
   return {
     compact,
@@ -42,7 +51,7 @@ export function useFloatingLayout() {
       bottom +
       barHeight +
       spacing.xl +
-      ((compact && kind === 'action') || kind === 'docked' || chips ? spacing.l : floating.bottom) +
+      (kind === 'docked' ? floating.gap : (compact && kind === 'action') || chips ? spacing.l : floating.bottom) +
       (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
       (chips ? floating.chipHeight + floating.gap : 0),
   };
