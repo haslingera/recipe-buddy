@@ -48,8 +48,8 @@ type Props = {
 };
 
 /**
- * Told whether a menu inside is on screen (its fade out included), so the row it belongs to (`MediaRow`) keeps its hover
- * while it is, and it is clear which row the menu is for.
+ * Told whether a menu inside is on screen, so the row it belongs to (`MediaRow`) keeps its hover while it is, and it is
+ * clear which row the menu is for.
  */
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
 
@@ -113,7 +113,7 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
 
   return (
     <>
-      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} squeeze />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} />
 
       <MenuPopup place={position} onClose={close} closeLabel={closeLabel} onShownChange={onShownChange} style={styles.menu}>
         {actions.map((action, index) => (
