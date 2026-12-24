@@ -207,8 +207,14 @@ export const floating = {
    * so it lines up with what the page shows.)
    */
   toastGap: 16,
-  /** Room below the bar everywhere (plus the safe area). */
-  bottom: 20,
+  /** Room below the bar, the same as `gap` above it: to the window's bottom, or to the system's bar there (`systemBar`). */
+  bottom: 24,
+  /**
+   * How far up from the window's bottom the line of a phone's gesture bar reaches (Android's, and iOS's a little higher).
+   * The safe area goes on above it, which would leave more room below the tabs than above them.
+   */
+  gestureBar: 10,
+  gestureBarIOS: 13,
   /**
    * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
    * and the page's last row (from its mark). Between the tabs and the line is `gap`.

@@ -75,7 +75,7 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await tab.focus();
   await expect(tab).toBeInViewport();
   // In their own place, with nothing of the page pushed out of the window for them
-  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(844 - 20 - 46);
+  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(844 - 24 - 46);
 
   // Another tab has them at once, and so does coming back to the page where it was left
   await tab.click();
@@ -154,7 +154,7 @@ test('on a phone the tabs slide out of the window and back without fading', asyn
   expect(seen.every(({ opacity }) => opacity === 1)).toBe(true);
   // Away they are below the window's edge, and then back in their place
   expect(seen[3].top).toBeGreaterThanOrEqual(844);
-  expect(seen[7].top).toBe(844 - 20 - 46);
+  expect(seen[7].top).toBe(844 - 24 - 46);
 });
 
 test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {

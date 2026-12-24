@@ -21,7 +21,7 @@ const tabRoom = `(100vw - ${tabs.length * floating.tabWidth}px) / ${tabs.length 
 const css = `
 .opening { position: absolute; inset: 0; overflow: hidden; background-color: ${colors.frame}; }
 .opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(0)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
-.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + env(safe-area-inset-bottom, 0px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: clamp(0px, ${tabRoom}, ${floating.tabGap}px); gap: clamp(0px, round(down, ${tabRoom}, 1px), ${floating.tabGap}px); }
+.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + min(env(safe-area-inset-bottom, 0px), ${floating.gestureBar}px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: clamp(0px, ${tabRoom}, ${floating.tabGap}px); gap: clamp(0px, round(down, ${tabRoom}, 1px), ${floating.tabGap}px); }
 .opening-tab { width: ${floating.tabWidth}px; display: flex; justify-content: center; }
 .opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.frame}; }
 @media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(compactBelow)}; } }
