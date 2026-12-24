@@ -134,7 +134,7 @@ export function CheckRow({
   const { fill, draw } = useCheckProgress(checked, checked || mixed);
   // The mark's room on the left, as much as above and below it, so a hover reaches equally far past the mark on every
   // side and its corners run alongside the mark's
-  const room = (height - mark) / 2;
+  const { start: room, end: reach, corners } = checkRowReach(size);
 
   // Done: crossed out and muted, so the rows still to do stand out. Chosen (done false): the text stays as it is
   // It fades with the mark's fill, so the colour moves with the tick instead of switching
@@ -240,7 +240,7 @@ export function CheckRow({
           trailingSize === 'row' && { borderTopLeftRadius: markRadius + room, borderBottomLeftRadius: markRadius + room, borderTopRightRadius: markRadius + room, borderBottomRightRadius: markRadius + room },
           { minHeight: trail.height, paddingVertical: (trail.height - lineHeight) / 2, paddingStart: trail.room, marginStart: -trail.room,
             // A row of buttons reaches as far past the content's edge as a plain row does, so both end together
-            marginEnd: trailingSize === 'row' ? -Tappable.inset : -trailingInset },
+            marginEnd: trailingSize === 'row' ? -reach : -trailingInset },
           // As much room after the last button as above and below it, in a row of either size (4 in a 36px row, 10 in 48)
           // Beside the first line, like the mark, when the text takes several
           trailingSize === 'row' && { paddingEnd: (trail.height - rowButton) / 2, alignItems: 'flex-start' },
@@ -279,7 +279,7 @@ export function CheckRow({
         styles.row,
         // Pulled back by its own padding, so the mark sits on the content's left edge (as in a Tappable row). Its
         // corners are the mark's plus the room around it
-        { minHeight: height, paddingVertical: (height - lineHeight) / 2, paddingStart: room, marginStart: -room, paddingEnd: Tappable.inset, marginEnd: -Tappable.inset, borderRadius: markRadius + room },
+        { minHeight: height, paddingVertical: (height - lineHeight) / 2, paddingStart: room, marginStart: -room, paddingEnd: reach, marginEnd: -reach, borderRadius: corners },
         fillStyle(interaction(state), fills),
       ]}
     >
@@ -357,6 +357,15 @@ const rowRoom = (rowHeight - mark) / 2;
 const trailingRow = { small: { height: rowHeight, room: rowRoom } };
 /** Above and below the mark of a row of this size (also with `trailingSize="row"`): half the step between two marks. */
 export const checkRowMarkRoom = (size: ControlSize) => (controlMetrics(size).height - mark) / 2;
+/**
+ * How far a row of this size (without a small control at its end) reaches past the content's edges, and its corners: at
+ * the start by the mark's room. A default row reaches as far at the end, so its fill is as far from both sides of the
+ * window; a small one ends where the `Tappable` rows around it do. `SwipeAway` draws its shape by it too.
+ */
+export const checkRowReach = (size: ControlSize) => {
+  const room = checkRowMarkRoom(size);
+  return { start: room, end: size === 'small' ? Tappable.inset : room, corners: markRadius + room };
+};
 /** Above and below a small row's mark. */
 export const rowMarkRoom = checkRowMarkRoom('small');
 // The line heights of the text, default and small

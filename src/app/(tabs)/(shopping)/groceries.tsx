@@ -858,7 +858,7 @@ type GroceryRowViewProps = {
 const GroceryRowView = memo(function GroceryRowView({ rowKey, value, label, name, checked, preview, hasTouch, keepFocus, act }: GroceryRowViewProps) {
   const { t } = useLanguage();
   return (
-    <SwipeAway removeLabel={t('groceries.removeItem')} onRemove={() => act('remove', rowKey)} preview={preview}>
+    <SwipeAway size={rowSize} removeLabel={t('groceries.removeItem')} onRemove={() => act('remove', rowKey)} preview={preview}>
       <CheckRow
         size={rowSize}
         valueWeight="regular"

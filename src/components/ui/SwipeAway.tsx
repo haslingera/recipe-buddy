@@ -4,12 +4,16 @@ import { Dimensions, Easing, PanResponder, Platform, StyleSheet, View } from 're
 import { colors, motion } from '@/theme';
 
 import { useReduceMotionNow } from './Appear';
+import { checkRowReach } from './CheckRow';
 import { haptics } from './haptics';
 import { TrashIcon } from './icons';
+import type { ControlSize } from './size';
 import { Animated } from './animated';
 
 type Props = {
   children: ReactNode;
+  /** The size of the `CheckRow` in it: the shape behind it and the held grey reach as far past the content as the row. */
+  size?: ControlSize;
   /** Called once the row has slid off: the screen takes it away (and its room closes, `Presence`) and offers Undo. */
   onRemove: () => void;
   /** The accessible action that does the same, e.g. "Remove" (a swipe is never the only way). */
@@ -49,17 +53,13 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 const binGrow = 1.08;
 const binSize = 22;
 const native = Platform.OS !== 'web';
-// The row and its shape reach past the content's edges as a row does (CheckRow small: 6 on the left, 14 on the right)
-const start = 6;
-const end = 14;
-const corners = 15;
 
 /**
  * The gesture of one row, made once and kept: what it keeps between its events (the row's width, whether it is past the
  * threshold, where the finger was when the swipe was claimed, the newest handler) lives in this closure, so a render in
  * the middle of a swipe can't replace or reset it.
  */
-function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.Value, setHeld: (held: boolean) => void) {
+function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.Value, end: number, setHeld: (held: boolean) => void) {
   let width = 0;
   let past = false;
   // The row follows the finger from where the swipe was claimed, so it doesn't jump by that distance
@@ -156,14 +156,15 @@ function createSwipe(dx: Animated.Value, ready: Animated.Value, gone: Animated.V
  * it, the row springs back (`motion.back`). The threshold's change runs on one value (90ms), so the drag never makes
  * the bin jump. With reduced motion it goes at once.
  */
-export function SwipeAway({ children, onRemove, removeLabel, enabled = true, preview, nudge = 0 }: Props) {
+export function SwipeAway({ children, size = 'small', onRemove, removeLabel, enabled = true, preview, nudge = 0 }: Props) {
   const still = useReduceMotionNow();
+  const { start, end, corners } = checkRowReach(size);
   // A preview stands still a little short of a third of a phone's row, or past it
   const [dx] = useState(() => new Animated.Value(preview === 'ready' ? -150 : preview === 'held' ? -84 : 0));
   const [ready] = useState(() => new Animated.Value(preview === 'ready' ? 1 : 0));
   const [gone] = useState(() => new Animated.Value(0));
   const [held, setHeld] = useState(!!preview);
-  const [swipe] = useState(() => createSwipe(dx, ready, gone, setHeld));
+  const [swipe] = useState(() => createSwipe(dx, ready, gone, checkRowReach(size).end, setHeld));
   useEffect(() => {
     swipe.update({ still, onRemove });
   }, [swipe, still, onRemove]);
@@ -194,7 +195,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
       <Animated.View
         pointerEvents="none"
         // Only there while the row has moved: a row fading as a whole mustn't show grey through it (Android)
-        style={[styles.shape, { opacity: Animated.multiply(uncovered.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }]}
+        style={[styles.shape, { start: -start, end: -end, borderRadius: corners }, { opacity: Animated.multiply(uncovered.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }), gone.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) }]}
       >
         <Animated.View style={[styles.bin, { opacity: shown, transform: [{ translateX: Animated.multiply(dx, 0.5) }] }]}>
           <Animated.View
@@ -213,7 +214,7 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
           </Animated.View>
         </Animated.View>
       </Animated.View>
-      <Animated.View style={[styles.row, held && styles.held, { transform: [{ translateX: dx }] }]}>{children}</Animated.View>
+      <Animated.View style={[styles.row, { marginStart: -start, marginEnd: -end, paddingStart: start, paddingEnd: end, borderRadius: corners }, held && styles.held, { transform: [{ translateX: dx }] }]}>{children}</Animated.View>
     </View>
   );
 }
@@ -221,15 +222,12 @@ export function SwipeAway({ children, onRemove, removeLabel, enabled = true, pre
 const styles = StyleSheet.create({
   shape: {
     ...StyleSheet.absoluteFill,
-    start: -start,
-    end: -end,
-    borderRadius: corners,
     backgroundColor: colors.pressedFill,
     overflow: 'hidden',
   },
   // Centred on the row's end, and moved by half of what is uncovered: the middle of that part, without laying it out again
   bin: { position: 'absolute', top: 0, bottom: 0, end: -binSize / 2, width: binSize, alignItems: 'center', justifyContent: 'center' },
   // The row covers the shape where it still is; held, it takes the hover grey with its own rounded ends
-  row: { marginStart: -start, marginEnd: -end, paddingStart: start, paddingEnd: end, borderRadius: corners, backgroundColor: colors.background },
+  row: { backgroundColor: colors.background },
   held: { backgroundColor: colors.hoverFill },
 });
