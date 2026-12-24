@@ -12,9 +12,16 @@ export const backAfter = 12;
 export const awayFrom = 120;
 /**
  * This near the page's top they are there whatever the direction, before the title starts to grow; a little less than
- * `awayFrom`, so a resting thumb there doesn't flip them. Its end is no reason to come back: the owner asked.
+ * `awayFrom`, so a resting thumb there doesn't flip them.
  */
 export const nearTop = 96;
+/**
+ * This near the page's end, tabs that are there stay. While they are away they are part of its end and come up with it
+ * (`tabsAwayMove`, `tabsAtEnd.web.ts`), so leaving here they would only come straight back.
+ */
+export const nearEnd = 120;
+/** Scrolled to the page's end they are all the way in, and count as there from then on. Positions are fractions. */
+export const atEnd = 1;
 
 /**
  * The tabs after the page has scrolled to `at` of at most `end`. `settling`: the page moved by itself (it glides
@@ -24,11 +31,12 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, settling
   // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
   const offset = Math.min(at, Math.max(0, end));
   if (offset < nearTop) return { away: false, turn: offset };
+  if (tabs.away && end - offset <= atEnd) return { away: false, turn: offset };
   if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };
   if (tabs.away) {
     const turn = Math.max(tabs.turn, offset);
     return turn - offset >= backAfter ? { away: false, turn: offset } : { away: true, turn };
   }
   const turn = Math.min(tabs.turn, offset);
-  return offset >= awayFrom && offset - turn >= awayAfter ? { away: true, turn: offset } : { away: false, turn };
+  return offset >= awayFrom && end - offset > nearEnd && offset - turn >= awayAfter ? { away: true, turn: offset } : { away: false, turn };
 }

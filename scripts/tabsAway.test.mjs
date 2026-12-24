@@ -25,12 +25,24 @@ test('from the top they go only once the title has finished shrinking, and a res
   assert.deepEqual(scroll([0, 120, 115, 120, 115]), [false, true, true, true, true]);
 });
 
-test('back near the top, but not at the end, also bounced past them', () => {
+test('back near the top, also bounced past it', () => {
   assert.deepEqual(scroll([300, 400, 95]), [false, true, false]);
-  assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, true]);
-  assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, true, true, true, true]);
-  assert.deepEqual(scroll([300, 400, 1000, 988]), [false, true, true, false]);
   assert.deepEqual(scroll([0, -60, 0]), [false, false, false]);
+});
+
+test('there once the page has reached its end, and they stay as it scrolls back up', () => {
+  assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, false]);
+  assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, false, false, false, false]);
+  assert.deepEqual(scroll([300, 400, 1000, 995, 950, 700]), [false, true, false, false, false, false]);
+  // Short of it they still come with 12px up
+  assert.deepEqual(scroll([300, 400, 960, 950, 948]), [false, true, true, true, false]);
+  // A page gliding to its end by itself brings them too
+  assert.deepEqual(followScroll({ away: true, turn: 500 }, 1000, end, true), { away: false, turn: 1000 });
+});
+
+test('near the end, tabs that are there stay', () => {
+  assert.deepEqual(scroll([800, 879, 1000]), [false, true, false]);
+  assert.deepEqual(scroll([870, 900, 960, 1000, 970, 1000]), [false, false, false, false, false, false]);
 });
 
 test('a page left scrolled down shows them until it is scrolled down again', () => {
@@ -40,6 +52,7 @@ test('a page left scrolled down shows them until it is scrolled down again', () 
 test('a page with hardly anything to scroll keeps them', () => {
   assert.deepEqual(scroll([0, 10, 20], undefined, 20), [false, false, false]);
   assert.deepEqual(scroll([0, 60, 119], undefined, 119), [false, false, false]);
+  assert.deepEqual(scroll([0, 130, 200], undefined, 240), [false, false, false]);
 });
 
 test('a page moving by itself changes nothing, but its top still brings them back', () => {

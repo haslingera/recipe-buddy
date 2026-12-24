@@ -60,11 +60,11 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await expect.poll(() => fadesInView(page)).toBe(1);
   await expect(tab).toBeInViewport();
 
-  // Still away at the end of the page, and back with a little up from there
+  // They come up with the end of the page, and stay as it scrolls back up
   await scrollBy(page, 100);
   await expect(tab).not.toBeInViewport();
   await scrollBy(page, 9000);
-  await expect(tab).not.toBeInViewport();
+  await expect(tab).toBeInViewport();
   await scrollBy(page, -30);
   await expect(tab).toBeInViewport();
 
@@ -84,6 +84,50 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await expect(tab).toBeInViewport();
   expect(errors).toEqual([]);
 });
+
+for (const timeline of [true, false]) {
+  test(`on a phone the tabs come up with the page's end as far as it scrolls, ${timeline ? 'along the scroll' : 'by the scroll events'}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+    if (!timeline) await page.addInitScript(() => delete (window as { ScrollTimeline?: unknown }).ScrollTimeline);
+    await writeRecipe(page, long);
+    const tab = page.getByRole('tab', { name: 'Recipes' });
+    await expect(tab).toBeInViewport();
+    await page.waitForTimeout(700);
+    await scrollBy(page, 200);
+    await expect(tab).not.toBeInViewport();
+    // How far under their place the tabs are with this much of the page left
+    const under = (left: number) =>
+      page.evaluate(async (rest) => {
+        const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
+          (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
+        )!;
+        scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight - rest;
+        // The last scroll event comes a moment after
+        await new Promise((done) => setTimeout(done, 200));
+        return Math.round(document.querySelector('[role="tab"]')!.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
+      }, left);
+    expect(await under(110)).toBe(90);
+    expect(await under(60)).toBe(60);
+    expect(await under(25)).toBe(25);
+    // Back a little, and they go back with it
+    expect(await under(30)).toBe(30);
+    expect(await under(0)).toBe(0);
+    // All the way in, they stay
+    expect(await under(40)).toBe(0);
+    expect(await under(200)).toBe(0);
+    // Near the end they don't leave only to come back
+    expect(await under(100)).toBe(0);
+    expect(await under(0)).toBe(0);
+    // Turned round halfway in, a little up has them glide in from where they are
+    expect(await under(400)).toBe(0);
+    expect(await under(300)).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(await under(40)).toBe(40);
+    await under(60);
+    await page.waitForTimeout(500);
+    expect(await under(60)).toBe(0);
+  });
+}
 
 test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');

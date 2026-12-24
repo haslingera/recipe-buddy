@@ -195,7 +195,7 @@ export function useCollapsingTitle({
         check();
         // On a phone the tabs step away while the page scrolls down
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
+        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height, scroll.current);
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {

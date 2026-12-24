@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Platform,
   ScrollView,
@@ -20,7 +21,7 @@ import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
 import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
-import { useFloatingLayout, type FloatingKind } from './floating';
+import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
 import { roomCurve, roomTime } from './Presence';
@@ -166,6 +167,17 @@ export function Screen({
   const scope = useRef<ComponentRef<typeof View>>(null);
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
+  // iOS and Android: what the page has left to scroll, for the tabs, which are part of its end (`tabsAwayMove`)
+  const [scrollEnd] = useState(() => new Animated.Value(0));
+  const left = useMemo(() => Animated.subtract(scrollEnd, scrollY), [scrollEnd, scrollY]);
+  useFocusEffect(
+    useCallback(() => (tracked && Platform.OS !== 'web' ? setFloatingPageLeft(left) : undefined), [tracked, left]),
+  );
+  const heights = useRef({ window: 0, content: 0 });
+  const measured = (next: { window?: number; content?: number }) => {
+    heights.current = { ...heights.current, ...next };
+    scrollEnd.setValue(Math.max(0, heights.current.content - heights.current.window));
+  };
   // Under the back-to line the large title fades out as it reaches the line's bar (`LargeTitle`)
   const fade = useMemo(() => ({ scrollY, timeline, bar: line.safe + line.bar - raise }), [scrollY, timeline, line.safe, line.bar, raise]);
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
@@ -219,10 +231,12 @@ export function Screen({
   );
   const onLayout = (event: LayoutChangeEvent) => {
     collapsing.scrollProps.onLayout(event);
+    measured({ window: event.nativeEvent.layout.height });
     setViewport(event.nativeEvent.layout.height);
   };
   const onContentSizeChange = (scrollWidth: number, contentHeight: number) => {
     collapsing.scrollProps.onContentSizeChange(scrollWidth, contentHeight);
+    measured({ content: contentHeight });
     setColumn(scrollWidth);
   };
 

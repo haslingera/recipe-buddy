@@ -4,12 +4,13 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { followScroll, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followScroll, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 
 import { Animated } from './animated';
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
+import { tieTabsToEnd, untieTabs } from './tabsAtEnd';
 import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
@@ -92,28 +93,31 @@ const tabsAway = new Animated.Value(0);
 let tabsAwayTarget = 0;
 
 // On the web `WebStyles` moves them, by these two marks on the document (`TabsAwayView`)
-function markTabs(away: boolean) {
+function markTabs(away: boolean, still: boolean) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   // Still first, so a jump is never begun as a glide
-  root.toggleAttribute('data-tabs-still', hidingStill);
+  root.toggleAttribute('data-tabs-still', still);
   root.toggleAttribute('data-tabs-away', away);
 }
 
-function moveTabs() {
+/** `arrived`: they are all the way in with the page's end, so there is nothing left to glide. */
+function moveTabs(arrived = false) {
+  const still = hidingStill || arrived;
   const next = heldAway || (hiding && tabsScroll.away) ? 1 : 0;
   if (Platform.OS === 'web') {
+    if (next === 0 && tabsAwayTarget === 1) untieTabs(() => markTabs(false, still));
+    else markTabs(next === 1, still);
     tabsAwayTarget = next;
-    markTabs(next === 1);
     return;
   }
   if (next === tabsAwayTarget) {
     // Asked to be still while on its way: it is there
-    if (hidingStill) tabsAway.setValue(next);
+    if (still) tabsAway.setValue(next);
     return;
   }
   tabsAwayTarget = next;
-  if (hidingStill) {
+  if (still) {
     tabsAway.stopAnimation();
     tabsAway.setValue(next);
     return;
@@ -130,15 +134,49 @@ export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
   moveTabs();
 }
 
-/** A page has scrolled to `offset` of at most `end`: the tabs follow (`followScroll`). Only `useCollapsingTitle` calls it. */
-export function trackFloatingScroll(offset: number, end: number) {
+// iOS and Android: how much the page in front has left to scroll, on the native side, for `tabsAwayMove`
+let pageLeft: Animated.AnimatedInterpolation<number> | null = null;
+const pageLeftListeners = new Set<() => void>();
+
+/** The page in front hands over how much it has left to scroll (`Screen`). Gives back what takes it away again. */
+export function setFloatingPageLeft(left: Animated.AnimatedInterpolation<number>) {
+  pageLeft = left;
+  pageLeftListeners.forEach((listener) => listener());
+  return () => {
+    // The next page may have handed over its own already
+    if (pageLeft !== left) return;
+    pageLeft = null;
+    pageLeftListeners.forEach((listener) => listener());
+  };
+}
+
+export function useFloatingPageLeft() {
+  return useSyncExternalStore(
+    (listener) => {
+      pageLeftListeners.add(listener);
+      return () => pageLeftListeners.delete(listener);
+    },
+    () => pageLeft,
+    () => null,
+  );
+}
+
+/**
+ * A page has scrolled to `offset` of at most `end`: the tabs follow (`followScroll`). `scroller` is its scroll view.
+ * Only `useCollapsingTitle` calls it.
+ */
+export function trackFloatingScroll(offset: number, end: number, scroller: unknown) {
   if (!hiding) return;
   const now = Date.now();
   // A long glide takes as long as it takes: it lasts until the scroll has been quiet for a moment
   // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
+  const wasAway = tabsScroll.away;
   tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
-  moveTabs();
+  const left = Math.max(0, end - offset);
+  // In a browser what is away is tied to the page's end as that comes near
+  if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
+  moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
 }
 
 // Until then the scroll is the page moving by itself, not the person
@@ -189,13 +227,18 @@ export const tabsAwayDrop = floating.barHeight + floating.gap;
  * behind them, with nothing over them) go `further` than what floats over them drops: over the safe area and out of the
  * window. In step with it for most of the way, and further only towards its end, where the curve is slow and they are
  * nearly out: going faster all the way they lagged behind on the way back (see `tabsAwayDrop`).
+ *
+ * Over the page's last pixels (`left`, what it has left to scroll) they are part of its end: away they are never further
+ * down than that, so they come up from under the window with the page, as far as it scrolls, and nothing plays by itself.
  */
-export function tabsAwayMove(further: number) {
+export function tabsAwayMove(further: number, left: Animated.AnimatedInterpolation<number> | null) {
   const at = [0, 0.6, 0.7, 0.8, 0.9, 1];
-  return tabsAway.interpolate({
+  const away = tabsAway.interpolate({
     inputRange: at,
     outputRange: at.map((part) => part * tabsAwayDrop + further * (Math.max(0, part - 0.6) / 0.4) ** 2),
   });
+  if (!left) return away;
+  return Animated.multiply(away, left.interpolate({ inputRange: [0, tabsAwayDrop + further], outputRange: [0, 1], extrapolate: 'clamp' }));
 }
 
 /** Web: whether the browser makes its window smaller for the on-screen keyboard (Chrome on Android) rather than covering it (iOS Safari). */
