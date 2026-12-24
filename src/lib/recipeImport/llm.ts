@@ -283,6 +283,9 @@ export async function reviewDraft(draft: ImportedDraft, options: Options, knownT
  */
 export class RecitationError extends Error {}
 
+/** The model's own quota for all of the app is used up (429): asking again helps only later. */
+export class QuotaError extends Error {}
+
 /** Added to a question that was refused as a recitation: the steps in the model's own words, every fact kept. */
 export const inOwnWords = `- Copying the steps word for word is not possible here. Write each step in your own words instead: short and clear,
   in the same order and language, keeping every ingredient, amount, time, temperature and tool the step itself names, and
@@ -304,7 +307,7 @@ export const overloadFallbackModel = 'gemini-3.5-flash';
  */
 export type Thinking = 'minimal';
 
-export async function askModel(parts: Part[], options: Options, timeoutMs = 25_000, thinking?: Thinking): Promise<string> {
+export async function askModel(parts: Part[], options: Options, timeoutMs = 25_000, thinking?: Thinking, temperature = 0): Promise<string> {
   const { apiKey } = options;
   let model = options.model;
   // Dropped again if Google turns it down (a model that doesn't know the level), so the question is still answered
@@ -318,7 +321,7 @@ export async function askModel(parts: Part[], options: Options, timeoutMs = 25_0
         contents: [{ role: 'user', parts }],
         generationConfig: {
           responseMimeType: 'application/json',
-          temperature: 0,
+          temperature,
           ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
         },
       }),
@@ -352,7 +355,9 @@ export async function askModel(parts: Part[], options: Options, timeoutMs = 25_0
     } catch {
       // No details
     }
-    throw new Error(`Gemini answered ${response.status} for ${model}${message ? `: ${message.slice(0, 300)}` : ''}`);
+    // Which quota it was, and until when, stands at the end of a long message
+    const said = `Gemini answered ${response.status} for ${model}${message ? `: ${message.slice(0, 900)}` : ''}`;
+    throw response.status === 429 ? new QuotaError(said) : new Error(said);
   }
   const body = (await response.json()) as { candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[] };
   const candidate = body.candidates?.[0];

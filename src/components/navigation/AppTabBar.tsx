@@ -17,6 +17,7 @@ import {
   SlidersHorizontalIcon,
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
+import { useJustCookOn } from '@/lib/beta';
 import { ideaOfRecipeId } from '@/lib/justCook/ideas';
 import { changeSession } from '@/lib/justCook/session';
 import { setStepTarget } from '@/lib/stepTarget';
@@ -104,11 +105,13 @@ export function AppTabBar() {
   const [shownTab, setShownTab] = useState<TabKey>('recipes');
   if (place.tab && place.tab !== shownTab) setShownTab(place.tab);
 
+  // Turned on in Settings › Beta. While it is in front it has its tab either way (opened by its address)
+  const justCook = useJustCookOn() || place.tab === 'justCook';
   // The same while nothing in them changes, so the bar's tabs that stay as they are don't render as it does
   const items = useMemo((): Tab[] => [
     { key: 'recipes', label: t('tabs.recipes'), icon: ForkKnifeIcon, selectedIcon: ForkKnifeFilledIcon },
     { key: 'cookbooks', label: t('tabs.cookbooks'), icon: BookIcon, selectedIcon: BookFilledIcon },
-    { key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon },
+    ...(justCook ? [{ key: 'justCook', label: t('tabs.justCook'), icon: PotIcon, selectedIcon: PotFilledIcon }] : []),
     {
       key: 'groceries',
       label: t('tabs.groceries'),
@@ -117,7 +120,7 @@ export function AppTabBar() {
       badge: groceries || undefined,
     },
     { key: 'settings', label: t('tabs.settings'), icon: SlidersHorizontalIcon, selectedIcon: SlidersFilledIcon },
-  ], [t, groceries]);
+  ], [t, groceries, justCook]);
 
   const choose = useCallback((key: string) => {
     const now = placeOf(navigation.getRootState());

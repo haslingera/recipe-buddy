@@ -14,7 +14,7 @@ import type { ImportedDraft } from '../recipeImport/jsonLd';
 import type { KeptIdea } from './ideas';
 import { changeIdea, ideaIn, ideaKept, useSession } from './session';
 
-export type RecipeProblem = 'offline' | 'limit' | 'failed';
+export type RecipeProblem = 'offline' | 'limit' | 'busy' | 'failed';
 
 /** `problem` while busy: it is being tried again, and the page that says what went wrong stays until there is an answer. */
 type Writing = { busy: boolean; problem: RecipeProblem | null };
@@ -51,7 +51,7 @@ async function post(id: string): Promise<ImportedDraft | RecipeProblem> {
     try {
       const body = (await response.json()) as { draft?: ImportedDraft; error?: string; reason?: string };
       if (response.ok && body.draft && Array.isArray(body.draft.ingredients) && Array.isArray(body.draft.steps)) return body.draft;
-      if (body.error === 'limit') return 'limit';
+      if (body.error === 'limit' || body.error === 'busy') return body.error;
       console.warn(`No recipe for the idea: ${body.error ?? response.status}${body.reason ? ` (${body.reason})` : ''}`);
     } catch {
       // Not our answer

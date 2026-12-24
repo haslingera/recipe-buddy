@@ -1,4 +1,4 @@
-import { tabs } from '@/lib/tabs';
+import { tabs as allTabs } from '@/lib/tabs';
 import { colors, compactBelow, floating, radius, textStyles, titlePlace } from '@/theme';
 
 // Where the sheet starts on a tab's page, as `useShrinkingTitleSize` has it once the app runs
@@ -6,6 +6,9 @@ const sheetTop = (windowWidth: number) => {
   const { top, under } = titlePlace(windowWidth);
   return `calc(${top + textStyles.title.lineHeight + under}px + env(safe-area-inset-top, 0px))`;
 };
+
+// The server can't know who turned Just cook on (Settings › Beta)
+const tabs = allTabs.filter((each) => each.key !== 'justCook');
 
 /** The mark in each tab's place, about its icon's size. */
 const mark = { width: 44, height: 32 };

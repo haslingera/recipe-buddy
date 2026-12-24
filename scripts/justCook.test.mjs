@@ -175,6 +175,9 @@ test('ideas: the question, its key and the answer', async () => {
 
   const prompt = ideasPrompt({ ...asked, seen: ['Smoky tomato soup'] });
   for (const said of ['vegetarian', 'nuts and peanuts', 'mushrooms', 'celeriac', 'SEEN']) assert.ok(prompt.includes(said), said);
+  // All at once, or what is missing
+  assert.ok(ideasPrompt(asked).includes('Think up 6 dishes'));
+  assert.ok(prompt.includes('Think up 5 dishes'));
   assert.ok(!ideasPrompt({ ...asked, diet: 'everything', without: [], dislikes: [] }).includes('DISLIKES'));
 });
 

@@ -16,7 +16,7 @@ const nutritionLimits = { anonymous: 60, account: 300 };
 const tidyLimits = { anonymous: 10, account: 30 };
 /** Ingredients looked up a day, counted apart too: one per ingredient, and an answer is kept on the device. */
 const substituteLimits = { anonymous: 30, account: 150 };
-/** Rounds of three dish ideas a day (Just cook), counted apart too. */
+/** Questions for dish ideas a day, six at once (Just cook), counted apart too. */
 const ideasLimits = { anonymous: 10, account: 40 };
 /** Recipes written for them, one for each idea that is opened. */
 const ideaRecipeLimits = { anonymous: 15, account: 60 };

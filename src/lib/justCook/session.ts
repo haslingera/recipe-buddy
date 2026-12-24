@@ -11,7 +11,7 @@ export type Step = (typeof steps)[number];
 
 /**
  * `before`: ideas of an earlier dish whose recipe was written. The list shows them no more, but one may still be on the
- * stove, with a timer that leads back to it.
+ * stove, with a timer that leads back to it. `rounds`: how often three of the list were shown; the rest wait for "More ideas".
  */
 type IdeasOfDay = { asked: IdeasRequest; list: KeptIdea[]; rounds: number; before?: KeptIdea[] };
 
@@ -123,6 +123,12 @@ export function keepIdeas(asked: IdeasRequest, found: Idea[]) {
   const list = [...(same?.list ?? []), ...found.map((idea) => ({ ...idea, id: newId() }))];
   const earlier = [...(same ? [] : (before?.list ?? []).filter((idea) => idea.recipe)), ...(before?.before ?? [])].slice(0, mostBefore);
   changeSession({ ideas: { asked: { ...asked, seen: [] }, list, rounds: (same?.rounds ?? 0) + 1, ...(earlier.length ? { before: earlier } : {}) } });
+}
+
+/** Shows the next of the ideas that are there. */
+export function showMoreIdeas() {
+  const { ideas } = now().session;
+  if (ideas) changeSession({ ideas: { ...ideas, rounds: ideas.rounds + 1 } });
 }
 
 /** An idea that is kept, with what it was asked for. */

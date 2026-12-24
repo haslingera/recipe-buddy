@@ -2,6 +2,7 @@ import { recipeBody } from '@/lib/justCook/ideas';
 import { writeIdeaRecipe } from '@/lib/recipeImport/ideaRecipe';
 import { withinImportLimit } from '@/lib/recipeImport/importLimit';
 import { defaultModel } from '@/lib/recipeImport/importRecipe';
+import { QuotaError } from '@/lib/recipeImport/llm';
 
 // POST /idea-recipe with a RecipeRequest (src/lib/justCook/ideas.ts). Answers { draft }, an import's draft, or { error }.
 // The page of an idea asks (src/lib/justCook/useIdeaRecipe.ts).
@@ -27,6 +28,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     console.warn(`Writing an idea's recipe failed: ${reason}`);
-    return Response.json({ error: 'unavailable', reason }, { status: 502 });
+    return Response.json({ error: error instanceof QuotaError ? 'busy' : 'unavailable', reason }, { status: 502 });
   }
 }

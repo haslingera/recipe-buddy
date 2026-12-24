@@ -827,6 +827,12 @@ function Catalog() {
             <ListRow title={languageNames.de} accessory="radio" onPress={noop} />
           </ListGroup>
         </Specimen>
+        <Specimen name='ListRow accessory="switch" (something that is on or off; the whole row turns it)'>
+          <ListGroup>
+            <ListRow title={t('tabs.justCook')} description={t('settings.justCookHint')} accessory="switch" selected onPress={noop} />
+            <ListRow title={t('tabs.justCook')} accessory="switch" onPress={noop} />
+          </ListGroup>
+        </Specimen>
         <Specimen name="ListRow expanded · count (a row that opens onto what it holds, and how many of it are chosen; Just cook's parts of a dish)">
           <ListGroup>
             <ListRow title={t('justCook.dish.parts.vegetable')} description={`${t('catalog.sampleLongIngredient')}, ${t('catalog.sampleLongIngredient')}`} descriptionOneLine count={3} expanded={false} onPress={noop} />
@@ -2424,7 +2430,7 @@ function ListWritingPlayground() {
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
   // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
-  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search'>('off');
+  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search' | 'words'>('off');
   const [searchText, setSearchText] = useState('');
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
@@ -2514,7 +2520,7 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end, or with words the way on in a page's steps; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
@@ -2522,6 +2528,9 @@ function ListWritingPlayground() {
           ) : null}
           {dock !== 'off' ? (
             <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
+          ) : null}
+          {dock !== 'off' ? (
+            <Button variant="secondary" size="small" label={dock === 'words' ? t('catalog.dockedLineRest') : t('justCook.next')} onPress={() => setDock((current) => (current === 'words' ? 'rest' : 'words'))} />
           ) : null}
         </View>
         {dock === 'search' ? (
@@ -2537,7 +2546,7 @@ function ListWritingPlayground() {
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}
             onKeyboard={dock === 'chips'}
-            action={{ label: t('groceries.add'), onPress: noop }}
+            action={dock === 'words' ? { label: t('justCook.next'), words: true, onPress: noop } : { label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'

@@ -32,8 +32,9 @@ export const ideaRecipeId = (id: string) => `${ownIds}${id}`;
 /** The idea such an id means, or null for a saved recipe's. */
 export const ideaOfRecipeId = (id: string) => (id.startsWith(ownIds) ? id.slice(ownIds.length) : null);
 
+/** Shown at a time. */
 export const ideasAtOnce = 3;
-/** The first ones, and once more. */
+/** The first ones, and once more. All are asked for at once, so more of them are there without another question. */
 export const mostIdeas = 2 * ideasAtOnce;
 
 /** Ideas are kept for as long as this is the same: the dish, its flavour, what someone eats and the language. */
@@ -68,7 +69,7 @@ const texts = (value: unknown, count: number, most: number): value is string[] =
 export function ideasBody(body: unknown): IdeasRequest | null {
   const { language, things, flavour, jars, diet, without, dislikes, seen } = (body ?? {}) as Record<string, unknown>;
   if (language !== 'de' && language !== 'en') return null;
-  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, maxDislikes, longestName) || !texts(seen, mostIdeas, 120)) return null;
+  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, maxDislikes, longestName) || !texts(seen, mostIdeas - 1, 120)) return null;
   if (typeof flavour !== 'string' || flavour.length > longestName) return null;
   const eats = diets.find((each) => each === diet);
   if (!eats || !Array.isArray(without) || !without.every((each) => exclusions.includes(each))) return null;

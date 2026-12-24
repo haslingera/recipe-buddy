@@ -73,7 +73,7 @@ export default function IdeaPage() {
           <EmptyState
             drawing={SpillDrawing}
             title={problem === 'offline' ? t('common.offlineTitle') : t('send.loadFailedTitle')}
-            text={problem === 'offline' ? t('justCook.recipe.offline') : t('common.loadFailedText')}
+            text={problem === 'offline' || problem === 'busy' ? t(`justCook.recipe.${problem}`) : t('common.loadFailedText')}
             action={{ label: t('common.tryAgain'), onPress: retry, busy }}
           />
         )}

@@ -33,13 +33,10 @@ const offFills = { idle: colors.borderStrong, hovered: colors.borderStrongHover,
 // On is a state, so green (see the color roles in CLAUDE.md)
 const onFills = { idle: colors.green, hovered: colors.greenHover, pressed: colors.greenPressed };
 
-/**
- * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
- * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
- * it too. The thumb slides, and an icon in it tips a little as the switch turns on or off.
- */
-export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
-  const { height, hitSlop } = controlMetrics(size);
+type TrackProps = { value: boolean; icon?: Icon; /** How the pointer is on it: a darker track. */ state?: keyof typeof offFills };
+
+/** The switch itself, without a label or a press of its own: in a `Toggle`, and at the end of a `ListRow accessory="switch"`. */
+export function SwitchTrack({ value, icon: IconComponent, state: current = 'idle' }: TrackProps) {
   const still = useReduceMotionNow();
   const reduce = useReduceMotion();
   const [progress] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -93,6 +90,38 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
       : [style((off, on) => (value ? on : off)), reduce ? null : styles.slides];
 
   return (
+    <View style={[styles.track, { backgroundColor: offFills[current] }]}>
+      {/* The on color fades in over the off color: an opacity, which the native driver can move */}
+      <Animated.View style={[styles.trackOn, { backgroundColor: onFills[current] }, slides((at) => ({ opacity: at(0, 1) }))]} />
+      <Animated.View
+        style={[
+          styles.thumb,
+          slides((at) => ({ transform: [{ translateX: at(0, trackWidth - thumb - 2 * margin) }] })),
+        ]}
+      >
+        {IconComponent ? (
+          <Animated.View style={[styles.icon, { transform: [{ rotate: tilt.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) }] }]}>
+            <Animated.View style={slides((at) => ({ opacity: at(1, 0) }))}>
+              <IconComponent size={iconSize} color={colors.muted} />
+            </Animated.View>
+            <Animated.View style={[styles.onIcon, slides((at) => ({ opacity: at(0, 1) }))]}>
+              <IconComponent size={iconSize} color={colors.green} />
+            </Animated.View>
+          </Animated.View>
+        ) : null}
+      </Animated.View>
+    </View>
+  );
+}
+
+/**
+ * An on/off switch with its label to the right of it. It is a switch, not a button: no fill behind it, the hover and
+ * pressed states show on the switch itself (a darker track), and the label is part of it, so pressing the label turns
+ * it too. The thumb slides, and an icon in it tips a little as the switch turns on or off.
+ */
+export function Toggle({ label, value, onChange, size = 'default', icon: IconComponent }: Props) {
+  const { height, hitSlop } = controlMetrics(size);
+  return (
     <Pressable
       {...instantPress}
       accessibilityRole="switch"
@@ -115,32 +144,9 @@ export function Toggle({ label, value, onChange, size = 'default', icon: IconCom
             </Text>
           </View>
         );
-        const track = (
-          <View style={[styles.track, { backgroundColor: offFills[current] }]}>
-            {/* The on color fades in over the off color: an opacity, which the native driver can move */}
-            <Animated.View style={[styles.trackOn, { backgroundColor: onFills[current] }, slides((at) => ({ opacity: at(0, 1) }))]} />
-            <Animated.View
-              style={[
-                styles.thumb,
-                slides((at) => ({ transform: [{ translateX: at(0, trackWidth - thumb - 2 * margin) }] })),
-              ]}
-            >
-              {IconComponent ? (
-                <Animated.View style={[styles.icon, { transform: [{ rotate: tilt.interpolate({ inputRange: [-20, 20], outputRange: ['-20deg', '20deg'] }) }] }]}>
-                  <Animated.View style={slides((at) => ({ opacity: at(1, 0) }))}>
-                    <IconComponent size={iconSize} color={colors.muted} />
-                  </Animated.View>
-                  <Animated.View style={[styles.onIcon, slides((at) => ({ opacity: at(0, 1) }))]}>
-                    <IconComponent size={iconSize} color={colors.green} />
-                  </Animated.View>
-                </Animated.View>
-              ) : null}
-            </Animated.View>
-          </View>
-        );
         return (
           <>
-            {track}
+            <SwitchTrack value={value} icon={IconComponent} state={current} />
             {words}
           </>
         );
