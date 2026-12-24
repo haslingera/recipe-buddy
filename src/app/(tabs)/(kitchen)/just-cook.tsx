@@ -183,7 +183,7 @@ function JustCook() {
   const buttons = docked ? undefined : <AnswerDock steps="inHeading" no={previous} yes={next} />;
 
   // Beside the title on every step, once there is something to clear
-  const menu = <Menu label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('cook.startOver'), icon: RestartIcon, onPress: startOver }]} />;
+  const menu = <Menu besideTitle label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('cook.startOver'), icon: RestartIcon, onPress: startOver }]} />;
 
   // What the table doesn't know has no part to be shown in
   const others = step === 'dish' ? unplaced(things) : [];

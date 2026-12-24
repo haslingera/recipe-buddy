@@ -447,6 +447,13 @@ test('starting over clears the dish, and Undo brings it back', async ({ page }) 
   // On every other step it is in the menu beside the title
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'More actions' }).click();
+  // It opens to the left, as in the grocery list, however short the title is
+  const dots = (await page.getByRole('button', { name: 'More actions' }).boundingBox())!;
+  await expect(async () => {
+    const entry = (await page.getByRole('menuitem', { name: 'Start over' }).boundingBox())!;
+    expect(entry.x).toBeLessThan(dots.x);
+    expect(entry.x + entry.width).toBeLessThanOrEqual(dots.x + dots.width + 1);
+  }).toPass();
   await page.getByRole('menuitem', { name: 'Start over' }).click();
   await expect(heading(page, 'What do you have at home?')).toBeVisible();
   await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);

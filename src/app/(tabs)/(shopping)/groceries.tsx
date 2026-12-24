@@ -598,6 +598,7 @@ export default function GroceriesScreen() {
 
   const menu = (
     <Menu
+      besideTitle
       label={t('detail.more')}
       closeLabel={t('common.close')}
       actions={[
