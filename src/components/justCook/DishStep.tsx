@@ -120,7 +120,7 @@ function PartChips({ part, things, preferences, onToggle }: Pick<Props, 'things'
 function useKeepInView() {
   const page = usePageScroll();
   const reduce = useReduceMotion();
-  const { safe, band, fold } = useShrinkingTitleSize();
+  const { safe, bar } = useShrinkingTitleSize();
   const rows = useRef<Partial<Record<Part, ComponentRef<typeof View> | null>>>({});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -135,7 +135,7 @@ function useKeepInView() {
         const frame = await page?.frame();
         if (!page || !frame) return;
         rows.current[part]?.measureInWindow((_x, top) => {
-          const under = top - (frame.top + safe + band - fold);
+          const under = top - (frame.top + safe + bar);
           if (under < 0) page.scrollTo(Math.max(0, page.offset() + under - spacing.xl), !reduce);
         });
       }, foldMotion.time + 20);

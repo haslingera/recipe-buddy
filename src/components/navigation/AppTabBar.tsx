@@ -143,8 +143,8 @@ export function AppTabBar() {
       page={place.page?.key}
       onSelect={choose}
       visible={visible}
-      // The tabs stay while a page scrolls: stepping away distracted (the owner). `hideOnScroll` brings it back
-      hideOnScroll={false}
+      // Only once a tab page's title has done its shrinking, so the two never move together (`awayFrom` in tabsAway.ts)
+      hideOnScroll
       actions={visible ? actions : null}
       // Always there, so the last chip can sink away instead of vanishing with the row
       above={

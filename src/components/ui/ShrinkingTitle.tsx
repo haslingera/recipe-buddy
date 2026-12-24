@@ -26,8 +26,9 @@ export type ShrinkingTitleProps = {
 
 /**
  * Where the shrinking title is. At rest the large title is where a title under a back-to line is (`titlePlace`; `band` in
- * all); scrolling by `fold` takes the band down to the bar, the
- * title rising by `rise` as it shrinks, so it ends centred in the bar.
+ * all). Scrolling moves it in two steps, one after the other: over the first `lift` it goes up with the page at its full
+ * size, until the room above it equals the room under it; from there to `fold` it shrinks in the middle of the band,
+ * which closes by `close` down to the `bar`.
  */
 export function useShrinkingTitleSize() {
   const { top: safe } = useSafeAreaInsets();
@@ -36,9 +37,8 @@ export function useShrinkingTitleSize() {
   const bar = compact ? shrinkingTitle.bar : shrinkingTitle.wideBar;
   const place = titlePlace(width);
   const band = place.top + textStyles.title.lineHeight + place.under;
-  // The title's middle, from where it is at rest to the middle of the bar
-  const rise = place.top + (textStyles.title.lineHeight - bar) / 2;
-  return { safe, titleTop: place.top, band, fold: band - bar, rise, top: safe + band };
+  const lift = place.top - place.under;
+  return { safe, titleTop: place.top, band, bar, lift, close: band - lift - bar, fold: lift + shrinkingTitle.shrinkOver, top: safe + band };
 }
 
 /**
@@ -75,9 +75,9 @@ export function useScrollTimeline(scope: RefObject<unknown>, scroller: RefObject
 
 
 /**
- * The top of a tab's own page: the large title, which shrinks into the bar as the page scrolls, following it and never
- * snapping. The band under the status bar shrinks as fast as the page rises, so the page's first line stays against
- * it, and the title rises with it, ending centred in the bar. The band is the frame's color, and
+ * The top of a tab's own page: the large title, which goes up with the page until the room above and under it is equal,
+ * and then shrinks into the bar with that room staying equal, following the scroll and never snapping. While it shrinks
+ * the page goes on under the band, which closes more slowly than the page rises. The band is the frame's color, and
  * the sheet's corners hang under it (`SheetCorners`), so they stay round as the sheet scrolls on under the bar. What is
  * at the end of its line stays there.
  *
@@ -94,7 +94,7 @@ export function ShrinkingTitle({
   timeline,
   width,
 }: ShrinkingTitleProps & { scrollY: Animated.Value; timeline: string | null; width: number }) {
-  const { safe, titleTop, band, fold, rise } = useShrinkingTitleSize();
+  const { safe, titleTop, band, lift, close, fold } = useShrinkingTitleSize();
   // The window's width until the bar's own is measured, so the title is drawn with the page's first frame
   const windowWidth = useWindowWidth();
   const [measured, setOuter] = useState(0);
@@ -103,24 +103,25 @@ export function ShrinkingTitle({
   // The content's edge in the page's scroll view, which may be narrower than the band
   const edge = (outer - (width || outer)) / 2 + contentEdge(width || outer);
 
-  const along = (to: number) => scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, to], extrapolate: 'clamp' });
+  // Up with the page by `lift`, then on by `by` as the title shrinks: all of `close` for the band's edge, half for its middle
+  const along = (by: number) => scrollY.interpolate({ inputRange: [0, lift, fold], outputRange: [0, -lift, -lift - by], extrapolate: 'clamp' });
+  const rising = (by: number) => `${(100 * lift) / fold}% { transform: translateY(${-lift}px); } to { transform: translateY(${-lift - by}px); }`;
   const fillRef = useRef<ComponentRef<typeof View>>(null);
   const rowRef = useRef<ComponentRef<typeof View>>(null);
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   // What follows the title moves left as the title shrinks towards its start, so it stays right beside it
   const [titleWidth, setTitleWidth] = useState(0);
   const shift = alwaysSmall || trailingAtEnd ? 0 : -Math.round((1 - small) * titleWidth);
-  const f = Math.round(fold);
-  useAlongScroll(fillRef, timeline, `shrink-fill-${f}`, `to { transform: translateY(${-fold}px); }`, 0, fold);
-  useAlongScroll(rowRef, timeline, `shrink-row-${f}-${Math.round(rise)}`, `to { transform: translateY(${-rise}px); }`, 0, fold);
+  useAlongScroll(fillRef, timeline, `shrink-fill-${lift}-${close}`, rising(close), 0, fold);
+  useAlongScroll(rowRef, timeline, `shrink-row-${lift}-${close}`, rising(close / 2), 0, fold);
   const s = Math.round(small * 1000);
-  useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, 0, fold);
+  useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, lift, fold);
   const css = timeline !== null;
 
   return (
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
       {/* The bar's background: it rises with the page, so it ends where the sheet's edge is, its corners under it */}
-      <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(-fold) }] }]}>
+      <Animated.View ref={fillRef} style={[styles.fill, { height: safe + band }, !css && { transform: [{ translateY: along(close) }] }]}>
         <SheetCorners top={safe + band} />
       </Animated.View>
     <Animated.View
@@ -128,7 +129,7 @@ export function ShrinkingTitle({
         style={[
           styles.row,
           { top: safe + titleTop + textStyles.title.lineHeight / 2 - controlHeight / 2, left: edge, right: edge },
-          !css && { transform: [{ translateY: along(-rise) }] },
+          !css && { transform: [{ translateY: along(close / 2) }] },
         ]}
         pointerEvents="box-none"
       >
@@ -138,7 +139,7 @@ export function ShrinkingTitle({
           style={[
             styles.title,
             !alwaysSmall &&
-              !css && { transform: [{ scale: scrollY.interpolate({ inputRange: [0, fold], outputRange: [1, small], extrapolate: 'clamp' }) }] },
+              !css && { transform: [{ scale: scrollY.interpolate({ inputRange: [lift, fold], outputRange: [1, small], extrapolate: 'clamp' }) }] },
           ]}
         >
           {alwaysSmall ? (
@@ -150,7 +151,7 @@ export function ShrinkingTitle({
           )}
         </Animated.View>
         {trailing ? (
-          <Trailing shift={shift} fold={fold} scrollY={scrollY} timeline={alwaysSmall ? null : timeline} css={css} atEnd={trailingAtEnd}>
+          <Trailing shift={shift} lift={lift} fold={fold} scrollY={scrollY} timeline={alwaysSmall ? null : timeline} css={css} atEnd={trailingAtEnd}>
             {trailing}
           </Trailing>
         ) : null}
@@ -160,11 +161,12 @@ export function ShrinkingTitle({
 }
 
 /**
- * What follows the title, moving by `shift` along the scroll. A component of its own, so it takes up the movement
+ * What follows the title, moving by `shift` along the scroll while the title shrinks. A component of its own, so it takes up the movement
  * whenever it comes: the grocery list's "⋯" is only there once something is on the list, after the title.
  */
 function Trailing({
   shift,
+  lift,
   fold,
   scrollY,
   timeline,
@@ -173,6 +175,7 @@ function Trailing({
   children,
 }: {
   shift: number;
+  lift: number;
   fold: number;
   scrollY: Animated.Value;
   timeline: string | null;
@@ -181,12 +184,12 @@ function Trailing({
   children: ReactNode;
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
-  useAlongScroll(ref, timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, 0, fold);
+  useAlongScroll(ref, timeline, `shrink-trailing-${-shift}`, `to { transform: translateX(${shift}px); }`, lift, fold);
   const moves = !css && shift !== 0;
   return (
     <Animated.View
       ref={ref}
-      style={[atEnd && styles.atEnd, moves && { transform: [{ translateX: scrollY.interpolate({ inputRange: [0, fold], outputRange: [0, shift], extrapolate: 'clamp' }) }] }]}
+      style={[atEnd && styles.atEnd, moves && { transform: [{ translateX: scrollY.interpolate({ inputRange: [lift, fold], outputRange: [0, shift], extrapolate: 'clamp' }) }] }]}
     >
       {children}
     </Animated.View>

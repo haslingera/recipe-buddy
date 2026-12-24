@@ -8,8 +8,13 @@ export type TabsScroll = { away: boolean; turn: number | null };
 export const awayAfter = 24;
 /** Up this far, they are back: quicker than they went, as whoever scrolls up may be after them. */
 export const backAfter = 12;
-/** This near the page's top they are there whatever the direction. Its end is no reason to come back: the owner asked. */
-export const nearTop = 24;
+/** Nowhere before this, so a tab page's title has long finished shrinking (after 72px at most) when they start to go. */
+export const awayFrom = 120;
+/**
+ * This near the page's top they are there whatever the direction, before the title starts to grow; a little less than
+ * `awayFrom`, so a resting thumb there doesn't flip them. Its end is no reason to come back: the owner asked.
+ */
+export const nearTop = 96;
 
 /**
  * The tabs after the page has scrolled to `at` of at most `end`. `settling`: the page moved by itself (it glides
@@ -25,5 +30,5 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, settling
     return turn - offset >= backAfter ? { away: false, turn: offset } : { away: true, turn };
   }
   const turn = Math.min(tabs.turn, offset);
-  return offset - turn >= awayAfter ? { away: true, turn: offset } : { away: false, turn };
+  return offset >= awayFrom && offset - turn >= awayAfter ? { away: true, turn: offset } : { away: false, turn };
 }

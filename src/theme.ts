@@ -265,6 +265,8 @@ export const shrinkingTitle = {
   bar: 60,
   /** …and from 640px. */
   wideBar: 76,
+  /** How much scroll it shrinks over, once it has moved up to where the room above it equals the room under it. */
+  shrinkOver: 36,
   /** Its size in that bar, the same as every other page's bar title. */
   smallTitle: 20,
 };

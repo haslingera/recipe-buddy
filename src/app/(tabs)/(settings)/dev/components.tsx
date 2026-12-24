@@ -2222,14 +2222,14 @@ function Specimen({ name, children }: { name: string; children: ReactNode }) {
 
 
 /**
- * A tab page's shrinking title at rest, halfway and shrunk (`Screen shrinkingTitle` moves it with the page's scroll),
+ * A tab page's shrinking title at rest, moved up to even room, halfway and shrunk (`Screen shrinkingTitle` moves it with the page's scroll),
  * with the grocery list's ⋯ at the end of its line.
  */
 function ShrinkingTitleSpecimens() {
   const { t } = useLanguage();
   const size = useShrinkingTitleSize();
-  const [values] = useState(() => [0, size.fold / 2, size.fold].map((y) => new Animated.Value(y)));
-  const names = ['at rest', 'halfway', 'shrunk into the bar, the sheet’s corners under it'];
+  const [values] = useState(() => [0, size.lift, (size.lift + size.fold) / 2, size.fold].map((y) => new Animated.Value(y)));
+  const names = ['at rest', 'moved up, the room above and under it even', 'halfway shrunk', 'shrunk into the bar, the sheet’s corners under it'];
   return (
     <>
       {values.map((scrollY, index) => (
