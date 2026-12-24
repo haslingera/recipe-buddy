@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, motion, radius, shadow, spacing } from '@/theme';
+import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { useShowRowToast, type FloatingKind, type ToastAction } from './floating';
+import { fadingShadow } from './fadingShadow';
 import { haptics } from './haptics';
 import { DrawnCheck } from './DrawnCheck';
 import { instantPress, interaction } from './interaction';
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     paddingEnd: spacing.l + spacing.xs,
     borderRadius: radius.medium,
     backgroundColor: colors.text,
-    ...shadow.raised,
+    ...fadingShadow.raised,
   },
   // As wide as the bar and as round
   inBar: { position: 'relative', bottom: 0 },

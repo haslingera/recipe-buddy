@@ -14,9 +14,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Moves with the keyboard as it moves (React Native's own jumps on Android, before or after the keyboard)
 import { KeyboardAvoidingView } from './keyboard';
 
-import { colors, motion, radius, shadow, spacing, textStyles } from '@/theme';
+import { colors, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { fadingShadow } from './fadingShadow';
 import { useSheetUp } from './floating';
 import { ArrivalContext, type Arrival } from './Presence';
 import { PageScrollContext } from './scrollContext';
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
   sheetWrap: { width: '100%' },
   // As wide as the window to center the card, so it must let clicks beside the card through to the backdrop
   cardWrap: { width: '100%', alignItems: 'center', pointerEvents: 'box-none' },
-  panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...shadow.raised },
+  panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...fadingShadow.raised },
   // Room at the top for the handle
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large, paddingTop: spacing.xl + spacing.xs },
   swipeZone: { position: 'absolute', top: 0, left: 0, right: 0, height: spacing.xl + spacing.xs },
