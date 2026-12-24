@@ -10,15 +10,14 @@ native library is tried on Android before the change is handed over: the owner t
 - **No views inside `Text`.** A `View` nested in a `Text` crashed cooking mode on Android. Inline pieces of a line are
   `Text` too.
 - **Content inside a room or card of height 0 measures 0.** iOS and Android fit a child into its parent's own height, so
-  what is measured to learn how far a room has to open came back as 0 (a menu as only its padding) while a browser gave
-  the full height. Rows then popped in half a second late and menus opened as a thin strip. What is measured lies free
-  of the closed parent (`position: 'absolute'` in `Presence`) or the parent has no height until it is known
-  (`useMenuMotion`).
+  what is measured to learn how far a room has to open came back as 0 while a browser gave
+  the full height. Rows then popped in half a second late. What is measured lies free of the closed parent
+  (`position: 'absolute'` in `Presence`) or the parent has no height until it is known.
 - **`elevation` needs a background on the same view.** Without one Android draws the shadow inside the view too, as a
   grey frame over a white card. The view with the `elevation` is the one with the background.
 - **Nothing with an `elevation` fades.** Android draws the shadow under the whole view, and a parent's opacity goes to
   each layer by itself, so while a card is half transparent its shadow shows through it as a grey frame. A card that
-  fades has a `boxShadow` instead, which is only drawn around it (`shadowAround` in the theme, used by `menuCard.ts`).
+  fades has a `boxShadow` instead, which is only drawn around it (`shadowAround` in the theme).
   Where the `elevation` also keeps it above its neighbours (a toast over the tab bar) it stays, with a shadow that can't
   be seen: `fadingShadow`, which `Toast`, `Sheet`, the timer chips and
   `SuggestionCard` have.

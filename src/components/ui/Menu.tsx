@@ -43,13 +43,18 @@ type Props = {
   tone?: 'default' | 'muted';
   /** At the end of a row: the card ends where its trigger does and lies over the row, wherever on the page the row is. */
   atRowEnd?: boolean;
+  /**
+   * Beside a tab's title: the card always ends where its trigger does, over the title. Otherwise the title's length and
+   * the window's width would decide the side, and one tab's menu would open the other way than the next one's.
+   */
+  besideTitle?: boolean;
   /** Opens once it has been laid out, without a press: for the screen atlas (`recipe.menu`). */
   startOpen?: boolean;
 };
 
 /**
- * Told whether a menu inside is on screen (its fade out included), so the row it belongs to (`MediaRow`) keeps its hover
- * while it is, and it is clear which row the menu is for.
+ * Told whether a menu inside is on screen, so the row it belongs to (`MediaRow`) keeps its hover while it is, and it is
+ * clear which row the menu is for.
  */
 export const MenuOpenContext = createContext<((open: boolean) => void) | null>(null);
 
@@ -62,7 +67,7 @@ const hoverReturns = 50;
 const rowEndRoom = 320;
 
 /** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
-export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false, startOpen }: Props) {
+export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false, besideTitle = false, startOpen }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
   const [position, setPosition] = useState<MenuPlace | null>(null);
@@ -87,7 +92,7 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
       const top = y + h + 4;
       // Open towards the side with room, so a trigger near the left edge doesn't push the menu off screen
       setPosition(
-        x + w / 2 < width / 2 && !(atRowEnd && x + w >= rowEndRoom) ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
+        x + w / 2 < width / 2 && !besideTitle && !(atRowEnd && x + w >= rowEndRoom) ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
       );
     });
   }
@@ -113,7 +118,7 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
 
   return (
     <>
-      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} squeeze />
+      <IconButton ref={trigger} icon={DotsThreeIcon} label={label} onPress={open} size={size} tone={tone} held={lit} />
 
       <MenuPopup place={position} onClose={close} closeLabel={closeLabel} onShownChange={onShownChange} style={styles.menu}>
         {actions.map((action, index) => (

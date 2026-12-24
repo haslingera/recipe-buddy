@@ -281,55 +281,45 @@ test('a long list has its last recipe at its end, and as many rows as were scrol
   expect(errors).toEqual([]);
 });
 
-test('the dots of a row\'s menu squeeze while pressed, the button keeps still, and the menu opens on letting go', async ({ page }) => {
+test('a row\'s menu is simply there and simply gone: neither its dots nor its card move', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
   await page.goto('/');
   const button = page.getByRole('button', { name: `Actions for “${curry.title}”` });
-  const dots = button.locator('svg');
-  // The dots only show on the hovered row where there is a mouse
   await button.hover();
-  const [buttonBefore, dotsBefore] = [await button.boundingBox(), await dots.boundingBox()];
-
-  await page.mouse.down();
-  await expect.poll(async () => (await dots.boundingBox())!.width / dotsBefore!.width).toBeCloseTo(0.75, 2);
-  expect(await button.boundingBox()).toEqual(buttonBefore);
+  // From before the press until well after the menu has closed: every size the dots and the card were drawn at, and how
+  // visible the card was
+  const seen = page.evaluate(
+    (label) =>
+      new Promise<{ dots: number[]; heights: number[]; opacities: string[] }>((resolve) => {
+        const dots = document.querySelector(`[aria-label="${label}"] svg`)!;
+        const all = { dots: new Set<number>(), heights: new Set<number>(), opacities: new Set<string>() };
+        const start = performance.now();
+        const look = () => {
+          all.dots.add(dots.getBoundingClientRect().width);
+          const card = document.querySelector('[role="menu"]');
+          if (card) {
+            all.heights.add(Math.round(card.getBoundingClientRect().height));
+            all.opacities.add(getComputedStyle(card).opacity);
+          }
+          if (performance.now() - start < 2000) requestAnimationFrame(look);
+          else resolve({ dots: [...all.dots], heights: [...all.heights], opacities: [...all.opacities] });
+        };
+        look();
+      }),
+    `Actions for “${curry.title}”`,
+  );
+  await button.click();
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click({ position: { x: 5, y: 5 } });
   await expect(page.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0);
 
-  await page.mouse.up();
-  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
-  await expect.poll(async () => (await dots.boundingBox())!.width).toBeCloseTo(dotsBefore!.width, 1);
+  const { dots, heights, opacities } = await seen;
+  expect(dots).toHaveLength(1);
+  expect(heights).toHaveLength(1);
+  expect(opacities).toEqual(['1']);
   expect(errors).toEqual([]);
 });
-
-for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-  test(`a quick press on a row's menu ${reducedMotion === 'reduce' ? 'leaves its dots still with reduced motion' : 'still plays the whole squeeze'}`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    await writeRecipe(page);
-    await page.goto('/');
-    const button = page.getByRole('button', { name: `Actions for “${curry.title}”` });
-    await button.hover();
-    // The smallest the dots get, as a share of their size, from the press until well after it
-    const smallest = button.locator('svg').evaluate(
-      (dots) =>
-        new Promise<number>((resolve) => {
-          const full = dots.getBoundingClientRect().width;
-          const start = performance.now();
-          let least = 1;
-          const look = () => {
-            least = Math.min(least, dots.getBoundingClientRect().width / full);
-            if (performance.now() - start < 1500) requestAnimationFrame(look);
-            else resolve(least);
-          };
-          look();
-        }),
-    );
-    await button.click();
-    await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
-    if (reducedMotion === 'reduce') expect(await smallest).toBe(1);
-    else expect(await smallest).toBeLessThan(0.8);
-  });
-}
 
 test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while selecting its place ticks the row', async ({ page }) => {
   const errors = collectErrors(page);
@@ -360,5 +350,29 @@ test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while select
 
   await page.getByRole('button', { name: 'Cancel' }).first().click();
   await expect(more).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('rating a recipe or writing a note leaves it where it is in the list', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  const older = page.url();
+  await writeRecipe(page, { title: 'Lemon pasta', ingredients: ['200 g spaghetti', '1 lemon'], steps: ['Cook the pasta.'] });
+
+  await page.goto(older);
+  await page.getByRole('radio', { name: '4 of 5 stars' }).click();
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await page.getByRole('button', { name: 'Add a note' }).click();
+  await page.getByRole('textbox').last().fill('Half the oil next time.');
+  await page.getByRole('button', { name: 'Save notes' }).click();
+  await expect(page.getByText('Half the oil next time.')).toBeVisible();
+  // The note kept the rating
+  await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+
+  await page.goto('/');
+  const top = async (title: string) => (await page.getByText(title).first().boundingBox())!.y;
+  await expect(page.getByText(curry.title).first()).toBeVisible();
+  await expect(page.getByText('Lemon pasta').first()).toBeVisible();
+  expect(await top('Lemon pasta')).toBeLessThan(await top(curry.title));
   expect(errors).toEqual([]);
 });

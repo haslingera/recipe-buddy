@@ -224,4 +224,12 @@ test('a written recipe outlasts ideas for another dish', async () => {
   // And after the app was closed
   const again = sessionFrom(JSON.parse(globalThis.localStorage.getItem('justCook.session')), Date.now()).session.ideas;
   assert.deepEqual([again.list.map((each) => each.title), again.before.map((each) => each.title)], [['Three'], ['One']]);
+  // Starting over keeps it too, and the same dish asked about again gets its ideas from the start
+  const { changeSession, startedOver } = await import('../src/lib/justCook/session.ts');
+  const over = sessionFrom({ at: Date.now(), session: startedOver({ step: 'ideas', things: [], home: [], flavour: null, ideas: again }) }, Date.now()).session;
+  assert.deepEqual([over.step, over.ideas.list, over.ideas.rounds, over.ideas.before.map((each) => each.title)], ['home', [], 0, ['One']]);
+  changeSession(over);
+  keepIdeas(asked('rice'), [idea('Four')]);
+  assert.equal(JSON.parse(globalThis.localStorage.getItem('justCook.session')).session.ideas.rounds, 1);
+  assert.equal(ideaKept(kept[0].id)?.idea.title, 'One');
 });

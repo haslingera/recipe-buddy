@@ -420,11 +420,49 @@ test('an idea opens as a recipe, is cooked, saved and found among the recipes', 
   await expect(page).toHaveURL(/\/recipe\//);
   await expect(page.getByText('Source: RecipeBuddy').filter({ visible: true })).toBeVisible();
 
-  // In the list of ideas it says so
-  await page.goto('/just-cook');
+  // Back in the list of ideas it says so
+  await page.goBack();
+  await expect(page).toHaveURL(/\/cook\//);
+  await page.goBack();
   await expect(page.getByText('35 min. Saved in your recipes.')).toHaveCount(1);
+  // Opened again later, there is a new dish to build, and the recipe is among the others
   await page.goto('/');
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await page.goto('/just-cook');
+  await expect(heading(page, 'What do you have at home?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'tomatoes', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('/');
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+});
+
+test('starting over clears the dish, and Undo brings it back', async ({ page }) => {
+  const asked = await toIdeas(page, () => ({ json: { ideas: firstIdeas } }));
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(heading(page, 'What do you have at home?')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Next/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  // The same ideas, not new ones
+  expect(asked).toHaveLength(1);
+  // On every other step it is in the menu beside the title
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  // It opens to the left, as in the grocery list, however short the title is
+  const dots = (await page.getByRole('button', { name: 'More actions' }).boundingBox())!;
+  await expect(async () => {
+    const entry = (await page.getByRole('menuitem', { name: 'Start over' }).boundingBox())!;
+    expect(entry.x).toBeLessThan(dots.x);
+    expect(entry.x + entry.width).toBeLessThanOrEqual(dots.x + dots.width + 1);
+  }).toPass();
+  await page.getByRole('menuitem', { name: 'Start over' }).click();
+  await expect(heading(page, 'What do you have at home?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(heading(page, 'Pick your flavour')).toBeVisible();
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('button', { name: 'tomatoes', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Next/ })).toBeEnabled();
 });
 
 test('a timer of an idea leads back to it from another tab', async ({ page }) => {

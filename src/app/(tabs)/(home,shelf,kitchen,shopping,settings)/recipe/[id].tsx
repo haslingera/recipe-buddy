@@ -102,8 +102,7 @@ export default function RecipeDetailScreen() {
   // The person's own notes and rating are saved straight from this page, without the form
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
     if (!recipe) return;
-    const { id: _id, collectionId: _collection, addedBy: _addedBy, cookbookIds: _cookbooks, createdAt: _created, updatedAt: _updated, ...input } = recipe;
-    await repository.update(recipe.id, { ...input, ...mine });
+    await repository.setMine(recipe.id, mine);
   }
 
   // The ticks, servings and cooking mode as this device keeps them for the recipe as written, and its timers, so its
