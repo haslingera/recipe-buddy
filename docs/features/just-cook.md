@@ -11,7 +11,7 @@ The page (`src/app/(tabs)/(kitchen)/just-cook.tsx`) keeps its title and its butt
 1. **What do you have at home?** (`HomeStep`) A field to type in, then up to twelve chips of what was bought lately (the grocery list's memory, `useBoughtBefore`), only things the table knows and the person eats. **Add**, at the field's end while something is written, adds exactly that, and so does Enter; amounts are dropped. What it could become is offered beside it: with a real keyboard as the faint rest of the name that tab takes (→ only fills it in), on a touch screen as up to three chips under the field. What is typed lands as a chip under the field, or is selected among the bought ones when it is one of them; tapped away, it is gone. Next brings along what is typed and not added.
 2. **Build your dish** (`DishStep`) Six parts: vegetable, protein and carbs make it a meal; fat, acid and crunch make it interesting. A row says what is in it and how many, and opens onto what goes with it; one thing can fill several (tomatoes are a vegetable and sour). One row is open in each of the two cards at most: opening one closes only the other in its own card. The first part without anything is open on arrival; after that only the person opens and closes them. What a row offers is put in order as it opens, so nothing in it moves. When the row above closes and takes the title under the page's bar, the page glides back to it. Things the table doesn't know are named over the parts ("Also in it"). All of it can be left out.
 3. **Pick your flavour** (`FlavourStep`) All six flavours as one choice, each with its spices, the best match first and chosen, "As it is" last. Under them the spices of the chosen one as chips: one tapped away also leaves the flavour's line and is remembered on the device for good, in every flavour (`useMissingJars`).
-4. **What sounds good?** (`IdeasStep`) Three ideas, each only a title, how long it takes, what it is like in a few words, and a drawing, quiet as in the recipe list. "More ideas" brings three more, once; then it stays, greyed out. While they are thought up three grey rows stand in their place (`MediaRowSkeleton`), under the last idea when it is for more; the ideas fade in there (250 ms), and the page never scrolls by itself. Without an answer the step says so and its button is "Try again"; at the day's limit it says that, and the ideas that are there stay.
+4. **What sounds good?** (`IdeasStep`) Three ideas, each only a title, how long it takes, what it is like in a few words, and a drawing, in the rows of the recipe list (`RowList`: the same quiet drawing, a hairline between two). "More ideas" brings three more, once; then it stays, greyed out. While they are thought up three grey rows stand in their place (`MediaRowSkeleton`), under the last idea when it is for more; the ideas fade in there (250 ms), and the page never scrolls by itself. Without an answer the step says so and its button is "Try again"; at the day's limit it says that, and the ideas that are there stay.
 
 **Step 1 holds only what the person says is at home.** What is chosen in step 2 belongs to the dish and is not shown in step 1 (`Session.home` says what was). Things from step 1 show as chosen in step 2; taken out there, they are out of step 1 too, and put straight back they are in it again.
 
@@ -27,7 +27,7 @@ The page (`src/app/(tabs)/(kitchen)/just-cook.tsx`) keeps its title and its butt
 
 It has a daily limit of its own, a round of three counting once: 40 a day with an account, 10 without (`importLimit.ts`, kind `ideas`), so it never takes away imports.
 
-The ideas belong to the question (`ideasKey`: things, jars, flavour, food preferences, language). Going back and changing nothing shows the same ones; any change asks anew when the step is opened. A question on its way goes on when the step is left, and is not asked twice.
+The ideas belong to the question (`ideasKey`: things, jars, flavour, food preferences, language). Going back and changing nothing shows the same ones; any change asks anew when the step is opened, never while the page is in the background. A question on its way goes on when the step is left, and is not asked twice.
 
 ## Food preferences
 
@@ -35,4 +35,4 @@ Suggestions leave out what the person doesn't eat, in the chips, in the parts, i
 
 ## What is kept
 
-The step, the things (and which of them came in step 2) the flavour and the ideas are kept on the device for a day without use (`session.ts`), not synced.
+The step, the things (and which of them came in step 2), the flavour and the ideas are kept on the device for a day without use (`session.ts`), not synced.

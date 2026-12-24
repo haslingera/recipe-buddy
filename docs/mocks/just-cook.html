@@ -1051,7 +1051,7 @@ body{margin:0;background:#fff;color:#1F2322;font:16px/24px IBMPlexSans_400Regula
 .jc-room{display:grid;grid-template-rows:0fr;transition:grid-template-rows 250ms cubic-bezier(.4,0,.2,1)}.jc-room>div{overflow:hidden;min-height:0;opacity:0;transition:opacity 250ms cubic-bezier(.4,0,.2,1)}
 .jc-row[data-exp=true]>.jc-room{grid-template-rows:1fr}.jc-row[data-exp=true]>.jc-room>div{opacity:1}
 .jc-in{padding:0 18px 14px;display:flex;flex-direction:column;gap:8px}
-.jc-ideas{display:flex;flex-direction:column}.jc-idea{display:flex;gap:12px;padding:8px;margin:0 -8px;align-items:center}
+.jc-ideas{display:flex;flex-direction:column}.jc-idea{display:flex;gap:12px;padding:12px 8px;margin:0 -8px;align-items:center;position:relative}.jc-idea+.jc-idea::before{content:'';position:absolute;top:0;left:8px;right:8px;height:1px;background:#E3E6E2}
 .jc-pic{width:64px;height:48px;border-radius:12px;background:#ECEFEB;flex:none;display:flex;align-items:center;justify-content:center}
 .frame u{display:block;height:16px;border-radius:6px;background:#E3E6E2;text-decoration:none;animation:jcp 1.6s ease-in-out infinite}@keyframes jcp{50%{opacity:.55}}@media(prefers-reduced-motion:reduce){.frame u,.jc-spin{animation:none!important}.jc-room,.jc-room>div{transition:none!important}}
 .jc-btn{height:48px;border-radius:999px;border:0;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:16px;font:17px/22px IBMPlexSans_500Medium,sans-serif;white-space:nowrap}.jc-btn span{display:inline-flex;align-items:center;gap:8px}

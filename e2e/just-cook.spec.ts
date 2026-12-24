@@ -282,3 +282,38 @@ test('no connection says so and tries again, and the limit of the day has no mor
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'More ideas' })).toBeDisabled();
 });
+
+test('a question that failed while the step was closed is asked again on coming back', async ({ page }) => {
+  let works = false;
+  let answered = 0;
+  await toIdeas(page, () => ({ json: {} }));
+  await page.unroute('**/dish-ideas');
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/dish-ideas', async (route) => {
+    if (!works) await held;
+    await (works && answered > 0 ? route.fulfill({ json: { ideas: firstIdeas } }) : route.abort());
+    answered += 1;
+  });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  works = true;
+  release();
+  await expect.poll(() => answered).toBe(1);
+  await page.getByRole('button', { name: /^Show ideas/ }).click();
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+});
+
+test('a food preference changed meanwhile asks for ideas only once the page is in front again', async ({ page }) => {
+  const asked = await toIdeas(page, ({ diet }) => ({ json: { ideas: diet === 'vegan' ? moreIdeas : firstIdeas } }));
+  await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByText('Diet and dislikes', { exact: true }).click();
+  await page.getByRole('radio', { name: 'Vegetarian' }).click();
+  await page.getByRole('radio', { name: 'Vegan' }).click();
+  await expect(page.getByRole('radio', { name: 'Vegan' })).toBeChecked();
+  expect(asked).toHaveLength(1);
+  await page.getByRole('tab', { name: 'Just cook' }).click();
+  await expect(page.getByText('Tomato stew', { exact: true })).toBeVisible();
+  expect(asked.map(({ diet }) => diet)).toEqual(['everything', 'vegan']);
+});

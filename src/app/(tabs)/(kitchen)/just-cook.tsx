@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useNavigation } from 'expo-router';
+import { Redirect, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -16,7 +16,7 @@ import { listed } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
 import { parseIngredientLine } from '@/lib/ingredient';
 import { boughtThings, flavour, flavoursFor, jarsOf, thingFor, thingName, unplaced } from '@/lib/justCook/dish';
-import { longestName, mostDislikes, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
+import { longestName, mostThings, type IdeasRequest } from '@/lib/justCook/ideas';
 import { justCookShown } from '@/lib/justCook/ready';
 import { atHome, changeSession, freshenSession, hasAtHome, steps, toggledAtHome, toggledInDish, toggleJar, useMissingJars, useSession, type Session, type Step } from '@/lib/justCook/session';
 import { useIdeas, type IdeasState } from '@/lib/justCook/useIdeas';
@@ -87,10 +87,12 @@ function JustCook() {
     jars: jarsOf(flavour(chosen), preferences).filter(({ id }) => !missing.includes(id)).map((jar) => jar[language]),
     diet: preferences.diet,
     without: preferences.without,
-    dislikes: preferences.dislikes.slice(0, mostDislikes).map((each) => each.slice(0, longestName)),
+    dislikes: preferences.dislikes.map((each) => each.slice(0, longestName)),
     seen: [],
   };
-  const ideas = useIdeas(request, last, sample ? (sample.ideas?.(language) ?? nothingAsked) : undefined);
+  // Never from the background: a food preference changed in Settings would use up the day's ideas
+  const focused = useIsFocused();
+  const ideas = useIdeas(request, last && focused, sample ? (sample.ideas?.(language) ?? nothingAsked) : undefined);
   const canGoOn = (at === 0 ? home.length > 0 || nameIn(text) !== '' : things.length > 0) && !last;
   /** The choices with what is written in the field. */
   const withWritten = (written: string): Partial<Session> => {

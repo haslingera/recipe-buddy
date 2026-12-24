@@ -1,6 +1,6 @@
 // What is asked for the ideas of Just cook (step 4), and what comes back. Pure, so it is tested with `npm test`.
 import { dishKind, dishKinds, type DishKind } from '../dishDrawing';
-import { diets, exclusions, type Diet, type Exclusion } from '../diet/diet';
+import { diets, exclusions, maxDislikes, type Diet, type Exclusion } from '../diet/diet';
 
 /** A dish that could be cooked, only by name: its recipe is written when it is opened. */
 export type Idea = { title: string; /** In all, from start to table. */ minutes: number; /** What it is like, in a few words. */ note: string; /** The drawing that shows it. */ kind: DishKind };
@@ -55,7 +55,7 @@ const texts = (value: unknown, count: number, most: number): value is string[] =
 export function ideasBody(body: unknown): IdeasRequest | null {
   const { language, things, flavour, jars, diet, without, dislikes, seen } = (body ?? {}) as Record<string, unknown>;
   if (language !== 'de' && language !== 'en') return null;
-  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, mostDislikes, longestName) || !texts(seen, mostIdeas, 120)) return null;
+  if (!texts(things, mostThings, longestName) || !things.length || !texts(jars, 10, longestName) || !texts(dislikes, maxDislikes, longestName) || !texts(seen, mostIdeas, 120)) return null;
   if (typeof flavour !== 'string' || flavour.length > longestName) return null;
   const eats = diets.find((each) => each === diet);
   if (!eats || !Array.isArray(without) || !without.every((each) => exclusions.includes(each))) return null;
@@ -64,5 +64,4 @@ export function ideasBody(body: unknown): IdeasRequest | null {
 
 /** As much as the server takes: a longer name is cut and what is over is left out, rather than refused. */
 export const mostThings = 40;
-export const mostDislikes = 200;
 export const longestName = 80;

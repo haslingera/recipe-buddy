@@ -26,6 +26,10 @@ const subscribe = (listener: () => void) => {
   };
 };
 
+const forgetProblem = () => {
+  if (round && !round.asking) setRound(null);
+};
+
 async function post(request: IdeasRequest): Promise<Idea[] | IdeasProblem> {
   // Longer than the server gives the model
   const stop = new AbortController();
@@ -64,7 +68,7 @@ async function ask(request: IdeasRequest) {
 
 const noIdeas: Idea[] = [];
 
-/** The ideas for `request`, asked for once `on` (the step is open). `made` are made-up ones (the screen atlas), and nothing is asked. */
+/** The ideas for `request`, asked for once `on` (the step is open, and the page in front). `made` are made-up ones (the screen atlas), and nothing is asked. */
 export function useIdeas(request: IdeasRequest, on: boolean, made?: IdeasState): IdeasState & { ask: () => void } {
   const key = ideasKey(request);
   const { ideas } = useSession();
@@ -78,12 +82,11 @@ export function useIdeas(request: IdeasRequest, on: boolean, made?: IdeasState):
     // Once per question; `request` is new on every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needed, key]);
-  // Coming back to the step tries again by itself
+  // Coming back to the step tries again by itself, also when it failed while the step was closed
   useEffect(() => {
     if (!on) return;
-    return () => {
-      if (round && !round.asking) setRound(null);
-    };
+    forgetProblem();
+    return forgetProblem;
   }, [on]);
   const next = useCallback(() => {
     if (!made) void ask({ ...request, seen: list.map(({ title }) => title) });

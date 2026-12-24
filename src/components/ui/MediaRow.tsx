@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, motion, photoAspectRatio, radius, spacing } from '@/theme';
 
 import { Breathing } from './Breathing';
+import { Divider } from './Divider';
 import { CheckMark } from './CheckRow';
 import { haptics, withTap } from './haptics';
 import { ChefHatIcon } from './icons';
@@ -49,8 +50,8 @@ type Props = {
 const endWidth = controlMetrics('small').height;
 
 /**
- * A row of a list without a frame: a small picture, then a title and a note, each on one line. Every row is as tall as
- * the next. Its hover fill reaches past the content's edges, so
+ * A row of a list without a frame: a small picture, then a title and a note, each on one line, so every row is
+ * as tall as the next (unless they may `wrap`). Its hover fill reaches past the content's edges, so
  * the text stays on them.
  */
 export function MediaRow({
@@ -84,7 +85,7 @@ export function MediaRow({
           {title}
         </Text>
         {description ? (
-          <View style={styles.meta}>
+          <View style={[styles.meta, wrap && styles.looser]}>
             <Text variant="hint" numberOfLines={wrap ? 2 : 1} style={styles.description} color={descriptionTone === 'accent' ? colors.accent : undefined}>
               {description}
             </Text>
@@ -191,21 +192,24 @@ export function MediaRow({
   );
 }
 
-/** Rows on their way: grey pictures and lines in a `MediaRow`'s places, breathing softly. */
+/** Rows on their way: grey pictures and lines in a `MediaRow`'s places, breathing softly, with the hairlines and the room of a `RowList`. */
 export function MediaRowSkeleton({ rows, label }: { rows: number; /** Read out in their place. */ label: string }) {
   return (
     <View accessible accessibilityLabel={label} accessibilityRole="progressbar">
-      <Breathing breath="waiting">
-        {Array.from({ length: rows }, (_, index) => (
-          <View key={index} style={[styles.row, styles.alone]}>
-            <View style={styles.media} />
-            <View style={[styles.text, styles.waiting]}>
-              <View style={[styles.bar, { width: barWidths[index % barWidths.length][0] }]} />
-              <View style={[styles.bar, styles.noteBar, { width: barWidths[index % barWidths.length][1] }]} />
+      {Array.from({ length: rows }, (_, index) => (
+        <View key={index}>
+          {index ? <Divider tight /> : null}
+          <Breathing breath="waiting" style={styles.waitingRow}>
+            <View style={[styles.row, styles.alone]}>
+              <View style={styles.media} />
+              <View style={[styles.text, styles.waiting]}>
+                <View style={[styles.bar, { width: barWidths[index % barWidths.length][0] }]} />
+                <View style={[styles.bar, styles.noteBar, { width: barWidths[index % barWidths.length][1] }]} />
+              </View>
             </View>
-          </View>
-        ))}
-      </Breathing>
+          </Breathing>
+        </View>
+      ))}
     </View>
   );
 }
@@ -228,8 +232,11 @@ const endInset = spacing.xs;
 
 const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
+  // Two lines of title and one of note read as two things
+  looser: { marginTop: 2 },
   // As long as a title is, not as wide as a computer's page
   waiting: { gap: spacing.s, maxWidth: 360 },
+  waitingRow: { paddingVertical: spacing.xs },
   bar: { height: 14, borderRadius: 7, backgroundColor: colors.track },
   noteBar: { height: 12, borderRadius: 6 },
   row: {

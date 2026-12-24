@@ -22,7 +22,7 @@ type Answer = {
   hint?: string;
   /** `steps` only: something one can do here, but not the way on ("More ideas"): white, like Back. */
   quiet?: boolean;
-  /** It is being done. */
+  /** It is being done. In the heading's row it is only greyed out: a spinner would widen it and push Back aside. */
   busy?: boolean;
 };
 
@@ -68,7 +68,7 @@ export function AnswerDock({ no, yes, error, arrows = false, placement = 'page',
           </View>
         ) : null}
         <View style={yes.quiet && styles.solid}>
-          <Button fit variant={yes.quiet ? 'secondary' : 'primary'} label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled} busy={yes.busy} />
+          <Button fit variant={yes.quiet ? 'secondary' : 'primary'} label={yes.label} hint={yes.hint} onPress={yes.onPress} disabled={yes.disabled || yes.busy} />
         </View>
       </View>
     );

@@ -290,7 +290,7 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'justCook',
         route: 'just-cook',
-        knobs: [{ key: 'state', options: ['first', 'chosen', 'typing', 'dish', 'full', 'flavour', 'ideas', 'ideasLoading', 'ideasMore', 'ideasAll', 'ideasFailed', 'ideasLimit'] }],
+        knobs: [{ key: 'state', options: ['first', 'chosen', 'typing', 'dish', 'full', 'flavour', 'ideas', 'ideasLoading', 'ideasMore', 'ideasAll', 'ideasFailed', 'ideasLimit', 'ideasMoreFailed', 'ideasLimitFirst'] }],
         states: [
           { key: 'start', label: 'cookStart', path: '/just-cook', knobs: { state: 'chosen' } },
           { key: 'startFirst', label: 'cookFirst', path: '/just-cook', knobs: { state: 'first' } },
@@ -306,6 +306,8 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'ideasAll', label: 'cookIdeasAll', path: '/just-cook', knobs: { state: 'ideasAll' } },
           { key: 'ideasFailed', label: 'cookIdeasFailed', path: '/just-cook', knobs: { state: 'ideasFailed' } },
           { key: 'ideasLimit', label: 'cookIdeasLimit', path: '/just-cook', knobs: { state: 'ideasLimit' } },
+          { key: 'ideasMoreFailed', label: 'cookIdeasMoreFailed', path: '/just-cook', knobs: { state: 'ideasMoreFailed' } },
+          { key: 'ideasLimitFirst', label: 'cookIdeasLimitFirst', path: '/just-cook', knobs: { state: 'ideasLimitFirst' } },
         ],
       },
     ],

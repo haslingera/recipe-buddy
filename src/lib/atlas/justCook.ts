@@ -22,7 +22,7 @@ const ideas: Record<'de' | 'en', Idea[]> = {
     { title: 'Smoky roasted tomatoes and celeriac with feta', minutes: 45, note: 'All on one tray, crisp at the edges.', kind: 'tomato' },
     { title: 'Smoky tomato and celeriac soup with feta', minutes: 35, note: 'Something warm for a spoon.', kind: 'soup' },
     { title: 'Warm celeriac salad with eggs and breadcrumbs', minutes: 30, note: 'Half warm, good the next day too.', kind: 'salad' },
-    { title: 'Tomato and celeriac bake with feta', minutes: 75, note: 'Bubbling in the middle, brown on top.', kind: 'stew' },
+    { title: 'Tomato and celeriac bake with feta', minutes: 75, note: 'Bubbling in the middle, brown on top.', kind: 'pie' },
     { title: 'Smoky tomato stew with toasted bread', minutes: 40, note: 'One pot, little to wash up.', kind: 'pot' },
   ],
   de: [
@@ -30,7 +30,7 @@ const ideas: Record<'de' | 'en', Idea[]> = {
     { title: 'Rauchige Ofentomaten mit Sellerie und Feta', minutes: 45, note: 'Alles auf einem Blech, knusprig am Rand.', kind: 'tomato' },
     { title: 'Rauchige Tomaten-Sellerie-Suppe mit Feta', minutes: 35, note: 'Etwas Warmes zum Löffeln.', kind: 'soup' },
     { title: 'Lauwarmer Selleriesalat mit Eiern und Bröseln', minutes: 30, note: 'Halb warm, auch am nächsten Tag gut.', kind: 'salad' },
-    { title: 'Tomaten-Sellerie-Auflauf mit Feta', minutes: 75, note: 'In der Mitte blubbert es, oben ist er braun.', kind: 'stew' },
+    { title: 'Tomaten-Sellerie-Auflauf mit Feta', minutes: 75, note: 'In der Mitte blubbert es, oben ist er braun.', kind: 'pie' },
     { title: 'Rauchiger Tomateneintopf mit geröstetem Brot', minutes: 40, note: 'Ein Topf, wenig Abwasch.', kind: 'pot' },
   ],
 };
@@ -52,6 +52,9 @@ const samples: Record<string, JustCookSample> = {
   ideasAll: ideasSample(6, { more: false }),
   ideasFailed: ideasSample(0, { problem: 'failed' }),
   ideasLimit: ideasSample(3, { problem: 'limit' }),
+  // More of them failed; the limit was reached before the first
+  ideasMoreFailed: ideasSample(3, { problem: 'failed' }),
+  ideasLimitFirst: ideasSample(0, { problem: 'limit', more: false }),
   missing: sample({ step: 'flavour', things: chosen, flavour: 'plain' }, { missing: ['cumin', 'turmeric', 'salt', 'blackPepper', 'cookingOil'] }),
 };
 
