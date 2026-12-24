@@ -45,4 +45,6 @@ Suggestions leave out what the person doesn't eat, in the chips, in the parts, i
 
 ## What is kept
 
+**Starting over.** "Start over" under the ideas clears everything chosen and goes to step 1 (`startedOver`); a toast offers Undo until something else is chosen. Once an idea was saved the dish is done: coming back from its page still shows the ideas, but the next visit to Just cook starts afresh (`startAfterSaved`; on the web a reload is a visit too). An unsaved dish stays for the day. Recipes already written are kept either way (`before`, the last six), as one may be on the stove with a timer leading back to it.
+
 The step, the things (and which of them came in step 2), the flavour and the ideas with their recipes are kept on the device for a day without use (`session.ts`), not synced.

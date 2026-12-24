@@ -1,4 +1,4 @@
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { usePageTrail } from '@/components/navigation/pageTrail';
@@ -14,7 +14,7 @@ import { showDevTools } from '@/lib/devTools';
 import { dietHints } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
 import { ideaRecipeId } from '@/lib/justCook/ideas';
-import { changeIdea } from '@/lib/justCook/session';
+import { changeIdea, openedIdea } from '@/lib/justCook/session';
 import { keepIdeaNutrition, useIdeaRecipe, useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useKnobs } from '@/lib/knobs';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
@@ -37,6 +37,8 @@ export default function IdeaPage() {
   const made = showDevTools && id.startsWith('atlas-') ? atlasIdea(id, language, knobs.state) : null;
   const real = useIdeaRecipe(id, focused && !made);
   useSavedIdeas();
+  // Going back from here shows the ideas again, also once this one is saved
+  useFocusEffect(openedIdea);
   const { idea, problem, busy, retry } = made ? { ...made, busy: false, retry: () => {} } : real;
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);

@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Appear, Divider, MediaRow, MediaRowSkeleton, RowList, Text } from '@/components/ui';
+import { Appear, Button, Divider, MediaRow, MediaRowSkeleton, RowList, Text } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
+import { RestartIcon } from '@/components/ui/icons';
+import { controlMetrics } from '@/components/ui/size';
 import { useLanguage } from '@/i18n';
 import { formatMinutes } from '@/lib/format';
 import { ideasAtOnce } from '@/lib/justCook/ideas';
@@ -10,7 +12,7 @@ import type { IdeasState } from '@/lib/justCook/useIdeas';
 import { motion, spacing } from '@/theme';
 
 /** Step 4: a few dishes it could be, only by name. */
-export function IdeasStep({ list, asking, problem }: IdeasState) {
+export function IdeasStep({ list, asking, problem, onStartOver }: IdeasState & { onStartOver: () => void }) {
   const { t } = useLanguage();
   return (
     <View style={styles.step}>
@@ -48,10 +50,17 @@ export function IdeasStep({ list, asking, problem }: IdeasState) {
           </Appear>
         ) : null}
       </View>
+      {list.length || !asking ? (
+        <Appear distance={0} duration={motion.base} style={styles.over}>
+          <Button variant="text" size="small" fit icon={RestartIcon} label={t('cook.startOver')} onPress={onStartOver} />
+        </Appear>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   step: { marginTop: spacing.l - spacing.xs, gap: spacing.m },
+  // Its icon under the first letter of what is above; pressed, its field reaches out
+  over: { alignItems: 'flex-start', marginStart: -controlMetrics('small').padding },
 });
