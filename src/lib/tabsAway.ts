@@ -1,11 +1,8 @@
 // When the tab bar steps away on a phone: the rules alone, without a screen, so they can be tested
 // (scripts/tabsAway.test.mjs). `src/components/ui/floating.ts` feeds them the scroll and moves what floats.
 
-/**
- * Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it).
- * `stays`: they came back near the page's end, and stay until the page is scrolled well away from it (`staysFor`).
- */
-export type TabsScroll = { away: boolean; turn: number | null; stays?: boolean };
+/** Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it). */
+export type TabsScroll = { away: boolean; turn: number | null };
 
 /** Down this far from where the scroll last turned, the tabs go. */
 export const awayAfter = 24;
@@ -24,13 +21,6 @@ export const nearTop = 96;
  */
 export const nearEnd = 240;
 /**
- * Tabs that came back with the page's end, or by scrolling up within `endStretch` of it, stay until the page is scrolled
- * further than `staysFor` from it: flicking up and down there had them leave and come back each time (the owner). Not
- * simply never leaving in this stretch, or a short page would never hide them at all.
- */
-export const endStretch = 600;
-export const staysFor = 1200;
-/**
  * At the speed the page is scrolled at, it must be at least this long (ms) before the page is at its end, or the tabs
  * don't go: on their way out for 400ms, a flick to the end had them come straight back. They go once it slows down.
  */
@@ -47,16 +37,15 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, settling
   const offset = Math.min(at, Math.max(0, end));
   if (offset < nearTop) return { away: false, turn: offset };
   const left = end - offset;
-  if (left <= atEnd) return { away: false, turn: offset, stays: true };
-  const stays = Boolean(tabs.stays) && left <= staysFor;
-  if (settling || tabs.turn === null) return { away: tabs.away, turn: offset, stays };
+  if (left <= atEnd) return { away: false, turn: offset };
+  if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };
   if (tabs.away) {
     const turn = Math.max(tabs.turn, offset);
-    return turn - offset >= backAfter ? { away: false, turn: offset, stays: stays || left <= endStretch } : { away: true, turn, stays };
+    return turn - offset >= backAfter ? { away: false, turn: offset } : { away: true, turn };
   }
   const turn = Math.min(tabs.turn, offset);
-  const goes = !stays && offset >= awayFrom && left > Math.max(nearEnd, speed * timeAway) && offset - turn >= awayAfter;
-  return goes ? { away: true, turn: offset, stays } : { away: false, turn, stays };
+  const goes = offset >= awayFrom && left > Math.max(nearEnd, speed * timeAway) && offset - turn >= awayAfter;
+  return goes ? { away: true, turn: offset } : { away: false, turn };
 }
 
 /** How fast a page is scrolled: `speed` in px/ms, Infinity while that isn't known yet. The rest is what it is worked out from. */

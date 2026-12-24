@@ -37,7 +37,7 @@ test('there once the page has reached its end, and they stay as it scrolls back 
   // Short of it they still come with 12px up
   assert.deepEqual(scroll([300, 400, 960, 950, 948]), [false, true, true, true, false]);
   // A page gliding to its end by itself brings them too
-  assert.deepEqual(followScroll({ away: true, turn: 500 }, 1000, end, true), { away: false, turn: 1000, stays: true });
+  assert.deepEqual(followScroll({ away: true, turn: 500 }, 1000, end, true), { away: false, turn: 1000 });
 });
 
 test('near the end, tabs that are there stay', () => {
@@ -45,13 +45,7 @@ test('near the end, tabs that are there stay', () => {
   assert.deepEqual(scroll([750, 780, 900, 960, 1000, 970, 1000]), [false, false, false, false, false, false, false]);
 });
 
-test('back near the end they stay while one flicks up and down there, until the page is well away from it', () => {
-  assert.deepEqual(scroll([1000, 1500, 2000, 1600, 1700, 1450, 1900, 2000], undefined, 2000), [false, true, false, false, false, false, false, false]);
-  // Also back by scrolling up, before they came with the end
-  assert.deepEqual(scroll([1000, 1600, 1580, 1700, 1500, 1750], undefined, 2000), [false, true, false, false, false, false]);
-  // Well away from it, they go again
-  assert.deepEqual(scroll([1000, 2000, 1300, 1340, 790, 830], undefined, 2000), [false, false, false, false, false, true]);
-  // A short page still hides them on the way down
+test('a short page hides them on the way down, and has them back with its end', () => {
   assert.deepEqual(scroll([0, 60, 130, 250, 500], undefined, 500), [false, false, true, true, false]);
 });
 
@@ -88,7 +82,7 @@ test('a page with hardly anything to scroll keeps them', () => {
 });
 
 test('a page moving by itself changes nothing, but its top still brings them back', () => {
-  assert.deepEqual(followScroll({ away: false, turn: 100 }, 500, end, true), { away: false, turn: 500, stays: false });
-  assert.deepEqual(followScroll({ away: true, turn: 500 }, 300, end, true), { away: true, turn: 300, stays: false });
+  assert.deepEqual(followScroll({ away: false, turn: 100 }, 500, end, true), { away: false, turn: 500 });
+  assert.deepEqual(followScroll({ away: true, turn: 500 }, 300, end, true), { away: true, turn: 300 });
   assert.deepEqual(followScroll({ away: true, turn: 500 }, 0, end, true), { away: false, turn: 0 });
 });
