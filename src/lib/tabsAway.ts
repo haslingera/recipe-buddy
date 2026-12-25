@@ -20,9 +20,10 @@ export const awayFrom = 120;
 export const nearTop = 96;
 /**
  * This near the page's end, tabs that are there never go. While they are away they are part of its end and come up with it
- * (`tabsAwayMove`, `tabsAtEnd.web.ts`), so leaving here they would only come straight back.
+ * (`tabsAwayMove`, `tabsAtEnd.web.ts`), so leaving here they would only come straight back. With `awayFrom` it also says
+ * how short a page can be for them to go at all: at 240 a list of eleven recipes (about 300px to scroll) kept them.
  */
-export const nearEnd = 240;
+export const nearEnd = 120;
 /**
  * At the speed the page is scrolled at, it must be at least this long (ms) before the page is at its end, or the tabs
  * don't go: on their way out for 400ms, a flick to the end had them come straight back. They go once it slows down.
