@@ -49,12 +49,14 @@ test('there once the page has reached its end, and they stay as it scrolls back 
 });
 
 test('near the end, tabs that are there stay', () => {
-  assert.deepEqual(scroll([670, 759, 1000]), [false, true, false]);
-  assert.deepEqual(scroll([750, 780, 900, 960, 1000, 970, 1000]), [false, false, false, false, false, false, false]);
+  assert.deepEqual(scroll([790, 879, 1000]), [false, true, false]);
+  assert.deepEqual(scroll([800, 850, 880, 960, 1000, 970, 1000]), [false, false, false, false, false, false, false]);
 });
 
 test('a short page hides them on the way down, and has them back with its end', () => {
   assert.deepEqual(scroll([0, 60, 130, 250, 500], undefined, 500), [false, false, true, true, false]);
+  // A list of eleven recipes on a phone
+  assert.deepEqual(scroll([0, 60, 120, 250, 300], undefined, 300), [false, false, true, true, false]);
 });
 
 test('flicked towards the end they stay, as they would only come straight back, and go once it slows down', () => {
