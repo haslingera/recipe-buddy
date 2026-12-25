@@ -204,9 +204,9 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'swapped', label: 'swapped', path: '/recipe/{recipe:full}', knobs: { swap: 'swapped' }, needsRecipes: true },
           { key: 'swappedOut', label: 'swappedOut', path: '/recipe/{recipe:full}', knobs: { swap: 'swappedOut' }, needsRecipes: true },
           { key: 'swappedCooking', label: 'swappedCooking', path: '/recipe/{recipe:full}', knobs: { swap: 'swapped', cooking: 'on' }, needsRecipes: true },
-          // On a phone, as while the page scrolls down
+          // As while the page scrolls down
           { key: 'tabsAway', label: 'tabsAway', path: '/recipe/{recipe:full}', knobs: { scroll: 'scrolled', tabs: 'away' }, needsRecipes: true },
-          // On a phone, where the tabs have come up with the page's last rows
+          // Where the tabs have come up with the page's last rows
           { key: 'tabsEnd', label: 'tabsEnd', path: '/recipe/{recipe:full}', scroll: 'end', needsRecipes: true },
           { key: 'chipsTabsAway', label: 'chipsTabsAway', path: '/recipe/{recipe:long}', knobs: { timer: 'several', tabs: 'away' }, needsRecipes: true },
           { key: 'dietHint', label: 'dietHint', path: '/recipe/{recipe:full}', knobs: { diet: 'chosen' }, needsRecipes: true },

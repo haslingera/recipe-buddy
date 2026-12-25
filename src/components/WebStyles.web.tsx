@@ -216,7 +216,7 @@ textarea[data-list-line="true"]:hover {
   border-style: solid !important;
   box-shadow: 0 0 0 4px ${colors.filled}33;
 }
-/* The tabs stepping away on a phone (TabsAwayView, floating.ts): transitions of transform alone, each on a
+/* The tabs stepping away (TabsAwayView, floating.ts): transitions of transform alone, each on a
    layer of its own, so the browser plays them beside the page's scripts */
 [data-tabs-move] {
   will-change: transform;

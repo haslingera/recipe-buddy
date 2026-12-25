@@ -31,7 +31,9 @@ export async function writeRecipe(page: Page, recipe: TestRecipe = curry) {
   }
   await page.getByRole('button', { name: 'Add step' }).click();
   for (const [index, text] of recipe.steps.entries()) {
-    await page.keyboard.type(text);
+    // A very long step goes in at once, as pasted: typed key by key it takes most of a minute
+    if (text.length > 200) await page.keyboard.insertText(text);
+    else await page.keyboard.type(text);
     if (index < recipe.steps.length - 1) await page.keyboard.press('Enter');
   }
   if (recipe.tags?.length) {

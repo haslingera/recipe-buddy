@@ -4,7 +4,7 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { atEnd, followPace, followScroll, type Pace, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followPace, followScroll, scrollPause, type Pace, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 
 import { Animated } from './animated';
@@ -78,7 +78,7 @@ export function useFloatingChipsShown(): boolean {
   return useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
 }
 
-// On a phone the tabs step away while a page scrolls down (`TabBar hideOnScroll`, spec mock
+// The tabs step away, at every width, while a page scrolls down (`TabBar hideOnScroll`, spec mock
 // docs/mocks/tabs-hide-on-scroll.html). One value for all that moves (the tabs, what floats over them, a page's docked
 // line, the bands behind them), set from the scroll itself, so nothing renders while one scrolls and it all moves as one piece
 let tabsScroll: TabsScroll = { away: false, turn: null };
@@ -178,6 +178,25 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
   moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
+  // A mouse wheel without smooth scrolling jumps once per notch. A single jump has no speed, so it counts as a flick,
+  // which the tabs wait for to slow down (`timeAway`): with no other after it, it is over, and they may go
+  if (notchTimer) clearTimeout(notchTimer);
+  notchTimer = null;
+  if (lastScroll.speed !== Infinity || !scrolledWithMouse()) return;
+  if (now < settlingUntil || now < glidingUntil) return;
+  notchTimer = setTimeout(() => {
+    notchTimer = null;
+    if (!hiding || tabsScroll.turn === null) return;
+    tabsScroll = followScroll(tabsScroll, offset, end);
+    moveTabs();
+  }, scrollPause);
+}
+
+let notchTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** A browser on a computer: only there does a page jump by notches. */
+function scrolledWithMouse() {
+  return Platform.OS === 'web' && typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
 // How fast the page is scrolled, from its scroll events
