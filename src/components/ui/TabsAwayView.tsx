@@ -8,7 +8,7 @@ import { Animated } from './animated';
 export type TabsAwayMove = 'sink' | 'drop';
 
 /**
- * A view that moves as the tabs step away on a phone (`TabBar hideOnScroll`, `floating.ts`); without `moves` it stays.
+ * A view that moves as the tabs step away (`TabBar hideOnScroll`, `floating.ts`); without `moves` it stays.
  * It only does that move, without fading: what else its content animates goes in a view of its own inside. On iOS and Android the native
  * driver moves it; on the web a CSS transition (`WebStyles`), which the browser plays beside the page's scripts, so it
  * stays smooth while the page is busy scrolling. Over the page's last pixels it comes back with the page

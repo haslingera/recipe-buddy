@@ -1,4 +1,4 @@
-// When the tab bar steps away on a phone: the rules alone, without a screen, so they can be tested
+// When the tab bar steps away: the rules alone, without a screen, so they can be tested
 // (scripts/tabsAway.test.mjs). `src/components/ui/floating.ts` feeds them the scroll and moves what floats.
 
 /** Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it). */
@@ -56,13 +56,13 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, settling
 export type Pace = { offset: number; time: number; began: number; down: boolean; kept: number; speed: number };
 
 /** A pause this long (ms) starts a new scroll, whose first step says nothing about its speed. */
-const pause = 100;
+export const scrollPause = 100;
 /** A flick speeds up at first and would look slow: its speed counts once it has gone one way for this long (ms). */
 const speedingUp = 100;
 
 /** The pace after a scroll event at `time`, given the one before (null: another page). It slows down gradually, so one short step between two long ones doesn't count as slow. */
 export function followPace(before: Pace | null, offset: number, time: number): Pace {
-  if (!before || time - before.time >= pause) return { offset, time, began: time, down: true, kept: 0, speed: Infinity };
+  if (!before || time - before.time >= scrollPause) return { offset, time, began: time, down: true, kept: 0, speed: Infinity };
   const since = time - before.time;
   // Two events in the same millisecond are taken together
   if (since <= 0) return before;

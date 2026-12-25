@@ -65,7 +65,7 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
- * and render `bar` beside the scroll view. `Screen` does all of this itself. On a phone the tabs also step
+ * and render `bar` beside the scroll view. `Screen` does all of this itself. The tabs also step
  * away as it scrolls down (`trackFloatingScroll`).
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
@@ -193,7 +193,7 @@ export function useCollapsingTitle({
         offset.current = event.nativeEvent.contentOffset.y;
         listeners.current.forEach((listener) => listener());
         check();
-        // On a phone the tabs step away while the page scrolls down
+        // The tabs step away while the page scrolls down
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
         if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height, scroll.current);
       },

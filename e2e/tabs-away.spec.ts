@@ -53,28 +53,22 @@ function fadesInView(page: Page) {
   );
 }
 
-const long = {
-  title: 'Slow stew',
-  ingredients: Array.from({ length: 14 }, (_, index) => `${index + 1} carrots, kind ${index + 1}`),
-  steps: Array.from({ length: 5 }, (_, index) => `Stir the pot well and wait for a while, round ${index + 1}.`),
-};
+const ingredients = Array.from({ length: 14 }, (_, index) => `${index + 1} carrots, kind ${index + 1}`);
+const stir = 'Stir the pot well and wait for a while';
+const long = { title: 'Slow stew', ingredients, steps: Array.from({ length: 5 }, (_, index) => `${stir}, round ${index + 1}.`) };
+/** On a computer the preparation is beside the ingredients, so it takes longer steps to have as much to scroll. */
+const longWide = { ...long, steps: long.steps.map((step) => `${step} ${`${stir}. `.repeat(28).trim()}`) };
+const longFor = (page: Page) => (page.viewportSize()!.width < 640 ? long : longWide);
 
-test('on a phone the tabs step away as the page scrolls down, and a little up brings them back', async ({ page }, info) => {
-  const phone = info.project.name === 'phone';
+test('the tabs step away as the page scrolls down, and a little up brings them back', async ({ page }) => {
   const errors = collectErrors(page);
-  await writeRecipe(page, long);
+  await writeRecipe(page, longFor(page));
   const tab = page.getByRole('tab', { name: /^Groceries|^Grocery/ });
   await expect(tab).toBeInViewport();
   // A page that has just changed its size isn't scrolled by the person for a moment
   await page.waitForTimeout(700);
 
   await scrollBy(page, 200);
-  if (!phone) {
-    // A computer has room for them
-    await expect(tab).toBeInViewport();
-    expect(errors).toEqual([]);
-    return;
-  }
   await expect(tab).not.toBeInViewport();
   // Their fade goes with them, with nothing else floating there
   await expect.poll(() => fadesInView(page)).toBe(0);
@@ -98,7 +92,7 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
   await tab.focus();
   await expect(tab).toBeInViewport();
   // In their own place, with nothing of the page pushed out of the window for them
-  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(844 - 20 - 46);
+  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(page.viewportSize()!.height - 20 - 46);
 
   // Another tab has them at once, and so does coming back to the page where it was left
   await tab.click();
@@ -109,10 +103,9 @@ test('on a phone the tabs step away as the page scrolls down, and a little up br
 });
 
 for (const timeline of [true, false]) {
-  test(`on a phone the tabs come up with the page's end as far as it scrolls, ${timeline ? 'along the scroll' : 'by the scroll events'}`, async ({ page }, info) => {
-    test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
-    if (!timeline) await page.addInitScript(() => delete (window as { ScrollTimeline?: unknown }).ScrollTimeline);
-    await writeRecipe(page, long);
+  test(`the tabs come up with the page's end as far as it scrolls, ${timeline ? 'along the scroll' : 'by the scroll events'}`, async ({ page }) => {
+      if (!timeline) await page.addInitScript(() => delete (window as { ScrollTimeline?: unknown }).ScrollTimeline);
+    await writeRecipe(page, longFor(page));
     const tab = page.getByRole('tab', { name: 'Recipes' });
     await expect(tab).toBeInViewport();
     await page.waitForTimeout(700);
@@ -151,18 +144,16 @@ for (const timeline of [true, false]) {
   });
 }
 
-test('on a phone the tabs stay where they are while the page is flicked to its end and around it', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
-  await writeRecipe(page, long);
+test('the tabs stay where they are while the page is flicked to its end and around it', async ({ page }) => {
+  await writeRecipe(page, longFor(page));
   await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
   await page.waitForTimeout(700);
   // From the top to the end, up most of the page and down again, and back from the top
   for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
 });
 
-test('on a phone small ups and downs of the thumb leave the tabs as they are', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
-  await writeRecipe(page, long);
+test('small ups and downs of the thumb leave the tabs as they are', async ({ page }) => {
+  await writeRecipe(page, longFor(page));
   const tab = page.getByRole('tab', { name: 'Recipes' });
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(700);
@@ -199,8 +190,7 @@ test('on a phone small ups and downs of the thumb leave the tabs as they are', a
   expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([90, 90]);
 });
 
-test('on a phone the tabs and the search move as one piece', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+test('the tabs and the search move as one piece', async ({ page }) => {
   await page.goto('/groceries');
   await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
   // The tabs know of the line over them a moment after it shows; until then they would sink further, as with nothing there
@@ -238,9 +228,8 @@ test('on a phone the tabs and the search move as one piece', async ({ page }, in
   expect(new Set(rooms.map(({ room }) => room)).size).toBe(1);
 });
 
-test('on a phone the tabs slide out of the window and back without fading', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
-  await writeRecipe(page, long);
+test('the tabs slide out of the window and back without fading', async ({ page }) => {
+  await writeRecipe(page, longFor(page));
   await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
   const seen = await page.evaluate(() => {
     const root = document.documentElement;
@@ -269,12 +258,11 @@ test('on a phone the tabs slide out of the window and back without fading', asyn
   });
   expect(seen.every(({ opacity }) => opacity === 1)).toBe(true);
   // Away they are below the window's edge, and then back in their place
-  expect(seen[3].top).toBeGreaterThanOrEqual(844);
-  expect(seen[7].top).toBe(844 - 20 - 46);
+  expect(seen[3].top).toBeGreaterThanOrEqual(page.viewportSize()!.height);
+  expect(seen[7].top).toBe(page.viewportSize()!.height - 20 - 46);
 });
 
-test('on a phone the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The tabs stay on a computer');
+test('the line to write in stays in reach while the tabs are away, and brings them back once it is done', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/groceries');
   const line = page.getByPlaceholder('What do you need?');
@@ -287,8 +275,8 @@ test('on a phone the line to write in stays in reach while the tabs are away, an
   // The list glides to its top for each line added
   await page.waitForTimeout(1000);
   const before = (await line.boundingBox())!;
-  // The line's backdrop is solid along its outline: no fade over the list
-  expect(await fadesInView(page)).toBe(0);
+  // On a phone the line's backdrop is solid along its outline: no fade over the list. From 640px it has a band with one
+  expect(await fadesInView(page)).toBe(page.viewportSize()!.width < 640 ? 0 : 1);
   const tab = page.getByRole('tab', { name: 'Recipes' });
 
   await scrollBy(page, 200);
@@ -304,3 +292,30 @@ test('on a phone the line to write in stays in reach while the tabs are away, an
   await expect(tab).toBeInViewport();
   expect(errors).toEqual([]);
 });
+
+for (const smooth of [true, false]) {
+  test(`with a mouse wheel ${smooth ? 'that scrolls smoothly' : 'that jumps with each notch'} the tabs step away and come back`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'computer', 'A phone has no wheel');
+    await writeRecipe(page, longFor(page));
+    const tab = page.getByRole('tab', { name: 'Recipes' });
+    await expect(tab).toBeInViewport();
+    await page.waitForTimeout(700);
+    const box = page.viewportSize()!;
+    await page.mouse.move(box.width / 2, box.height / 2);
+    // Notches of 100px, slowly, one by one
+    const notches = async (count: number, by: number) => {
+      for (let notch = 0; notch < count; notch += 1) {
+        for (let part = 0; part < (smooth ? 10 : 1); part += 1) {
+          await page.mouse.wheel(0, smooth ? by / 10 : by);
+          if (smooth) await page.waitForTimeout(16);
+        }
+        await page.waitForTimeout(300);
+      }
+      await page.waitForTimeout(500);
+    };
+    await notches(3, 100);
+    await expect(tab).not.toBeInViewport();
+    await notches(1, -100);
+    await expect(tab).toBeInViewport();
+  });
+}

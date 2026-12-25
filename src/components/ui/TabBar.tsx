@@ -58,7 +58,7 @@ type Props = {
   /** The phone's look wherever it is shown, as in the catalog: the selection's actions span the row, each icon above its label. */
   compact?: boolean;
   /**
-   * Floating only, on a phone: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
+   * Floating only: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
    * is at its top (`trackFloatingScroll`). What floats over them drops into their place, and the band behind it with it; with nothing there the band goes with the tabs.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
@@ -99,7 +99,7 @@ const dockReach = rowBottom + controlHeight + floating.toastGap + floating.chipH
  * What floats over the tabs sits `floating.gap` above them, the band reaching up behind it: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
  * (adding a recipe) has them slide down out of the window, never fading. A page without an add button (Settings) has the button slide out
- * of sight off the right edge. With `hideOnScroll` the tabs step away on a phone while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
+ * of sight off the right edge. With `hideOnScroll` the tabs step away while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({
   tabs,
@@ -177,7 +177,7 @@ export function TabBar({
   // tabs are back once that closes. Another tab or page has them there at once
   const screenReader = useScreenReader();
   const reduceMotion = useReduceMotion();
-  const mayHide = hideOnScroll && compact && !actions && !aside && !screenReader;
+  const mayHide = hideOnScroll && !actions && !aside && !screenReader;
   const jumps = reduceMotion || switching;
   useEffect(() => {
     // A browser that shrinks its window for the keyboard puts the line on it in one jump: the tabs' place goes with it

@@ -1,6 +1,6 @@
 import { floating, motion } from '@/theme';
 
-// While they are away on a phone, the tabs and what floats over them are part of the page's end: over its last pixels
+// While they are away, the tabs and what floats over them are part of the page's end: over its last pixels
 // they come up from under the window exactly as far as the page scrolls (docs/mocks/tabs-at-page-end.html). Where the
 // browser can, it moves them along the scroll itself, in the same frame as the page; otherwise they follow the scroll
 // events. Every one is tied from where it is, so a page flung to its end while they are still on their way out has them
