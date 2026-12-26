@@ -592,3 +592,33 @@ export function withSuggestion(line: WrittenLine, name: string, language: 'en' |
   const shown = language === 'en' ? name.charAt(0).toLocaleLowerCase() + name.slice(1) : name;
   return before + shown;
 }
+
+/**
+ * Which of a recipe's lines are the things named to buy ("limes" is "lime juice"), by their place. The closest name
+ * counts: the same one, else one with all its words, else one that is part of it ("basil" for "fresh basil"), so rice at
+ * home isn't bought for "rice vinegar".
+ */
+export function linesNamed(lines: string[], names: string[]): Set<number> {
+  const own = lines.map(wordsIn);
+  const found = new Set<number>();
+  for (const name of names) {
+    const words = wordsIn(name);
+    if (!words.length) continue;
+    const ways = [
+      (line: string[]) => within(words, line) && within(line, words),
+      (line: string[]) => within(words, line),
+      (line: string[]) => line.length > 0 && within(line, words),
+    ];
+    const way = ways.find((each) => own.some(each));
+    if (way) own.forEach((line, index) => way(line) && found.add(index));
+  }
+  return found;
+}
+
+const wordsIn = (name: string) => name.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2);
+const within = (few: string[], many: string[]) => few.every((word) => many.some((other) => sameWord(word, other)));
+/** "lime" and "limes", "Limette" and "Limetten", but not "rice" and "ricotta". */
+function sameWord(one: string, other: string): boolean {
+  const [short, long] = one.length <= other.length ? [one, other] : [other, one];
+  return long.startsWith(short) && ['', 's', 'es', 'n', 'en', 'e', 'er'].includes(long.slice(short.length));
+}

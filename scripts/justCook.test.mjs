@@ -171,3 +171,14 @@ test('the recipe of an idea: the question and the answer', () => {
   assert.equal(ideaRecipeFrom(JSON.stringify({ ...answer, steps: [] }), request), null);
   assert.equal(ideaRecipeFrom('sorry', request), null);
 });
+
+test('what an idea asks one to buy is found among its ingredients, the closest name first', async () => {
+  const { linesNamed } = await import('../src/lib/groceries.ts');
+  const named = (lines, names) => [...linesNamed(lines, names)].map((index) => lines[index]);
+  assert.deepEqual(named(['tofu', 'juice of 2 limes', 'coconut milk'], ['limes', 'coconut milk']), ['juice of 2 limes', 'coconut milk']);
+  assert.deepEqual(named(['rice', 'rice vinegar'], ['rice vinegar']), ['rice vinegar']);
+  assert.deepEqual(named(['rice', 'rice vinegar'], ['rice']), ['rice']);
+  assert.deepEqual(named(['basil', 'tomatoes'], ['fresh basil']), ['basil']);
+  assert.deepEqual(named(['Limette', 'Reis', 'Ricotta'], ['Limetten']), ['Limette']);
+  assert.deepEqual(named(['Tofu'], []), []);
+});

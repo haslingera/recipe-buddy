@@ -316,9 +316,10 @@ export const atlasGroups: AtlasGroup[] = [
       {
         key: 'cookRecipe',
         route: 'cook/[idea]',
-        knobs: [{ key: 'state', options: ['writing', 'saved', 'failed', 'offline', 'limit', 'gone'] }],
+        knobs: [{ key: 'state', options: ['writing', 'saved', 'failed', 'offline', 'limit', 'gone'] }, { key: 'sheet', options: ['groceries'] }],
         states: [
           { key: 'recipe', label: 'ideaRecipe', path: '/cook/atlas-0' },
+          { key: 'groceries', label: 'ideaGroceries', path: '/cook/atlas-0', knobs: { sheet: 'groceries' } },
           { key: 'writing', label: 'ideaWriting', path: '/cook/atlas-0', knobs: { state: 'writing' } },
           { key: 'saved', label: 'ideaSaved', path: '/cook/atlas-0', knobs: { state: 'saved' } },
           { key: 'failed', label: 'ideaFailed', path: '/cook/atlas-0', knobs: { state: 'failed' } },

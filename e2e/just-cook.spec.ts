@@ -326,6 +326,22 @@ test('an idea opens as a recipe, is cooked, saved and found among the recipes', 
   await expect(page.getByText('Tomato soup', { exact: true })).toBeVisible();
 });
 
+test('only what an idea asks one to buy goes on the grocery list', async ({ page }) => {
+  await writesRecipes(page, () => ({ json: { draft: { ...soupDraft, ingredients: ['400 g tomatoes', '1 tsp cumin', 'juice of 2 limes', '400 ml coconut milk'], stepIngredients: [[0, 3], [1, 2]] } } }));
+  await toIdeas(page, () => said({ say: 'With tomatoes:', next: 'ideas', ideas: [{ ...firstIdeas[2], buy: ['limes', 'coconut milk'] }] }));
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await page.getByRole('button', { name: 'Add to grocery list' }).click();
+  await expect(page.getByRole('button', { name: 'Add 2 items' })).toBeVisible();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('checkbox', { name: /coconut milk/i })).toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: /tomatoes/i })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Add 2 items' }).click();
+  await expect(page.getByText('2 items', { exact: false }).first()).toBeVisible();
+  await page.getByRole('tab', { name: /^Grocery list/ }).click();
+  await expect(page.getByRole('checkbox', { name: /coconut milk/i }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /tomatoes/i }).filter({ visible: true })).toHaveCount(0);
+});
+
 test('a timer of an idea leads back to it from another tab', async ({ page }) => {
   await writesRecipes(page);
   await toIdeas(page);

@@ -32,6 +32,8 @@ Pressing an idea opens it in its tab (`/cook/[idea]`, `src/app/(tabs)/(kitchen)/
 
 It is cooked like any recipe before it is saved: servings, ticks, cooking mode, substitutes, timers (one leads back to this page), nutrition and the hints for food preferences, which are kept with the idea rather than in the database (`keepIdeaNutrition`). For ticks and timers it goes by `idea-<id>` (`ideaRecipeId`).
 
+**Add to grocery list** opens the sheet every recipe has, with only what the idea said would have to be bought ticked (`GrocerySheet only`, matched by `linesNamed` in `src/lib/groceries.ts`); what is on the list already is left out as always. The items carry the recipe's title, and lead to it only once it is saved: an idea's id is no recipe's.
+
 **Save** puts it among the recipes with the source "RecipeBuddy", from then on a recipe like any other; the note then has "Open", and its row in the conversation says it is saved. Deleted there, it can be saved again (`useSavedIdeas`). Saved, its cover drawing goes by its title, as for every recipe, so it can differ from the idea's. If writing fails, the page says so with "Try again"; at the day's limit it says that. Either way the idea stays in the conversation, and opening it again tries again by itself.
 
 The model gets what the idea was made for (`about`: what was at home, the place, the parts, the spices and wishes, as they stood then) and what it said would have to be bought, so the recipe needs nothing else that wasn't named. Every idea of the conversation keeps its recipe; ticks and timers stay with the idea when it is saved, and the saved recipe starts fresh.
