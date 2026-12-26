@@ -481,8 +481,8 @@ const styles = StyleSheet.create({
   barLayerStretch: { flex: 1 },
   // Reaches up to the window's top and holds the bar at its bottom: Android leaves what sticks out of a view out of the
   // accessibility tree (and so out of TalkBack and the flow tests), and the add button, the row above and the toast sit
-  // above the bar
-  dock: { ...overWindow, top: 0, justifyContent: 'flex-end' },
+  // above the bar. In a browser it is only as tall as the bar (`overWindow`)
+  dock: { top: 0, ...overWindow, justifyContent: 'flex-end' },
   // From 640px: a column as wide as the page's content, with the bar centered in it
   dockWide: { left: 0, right: 0, alignItems: 'center' },
   rowWide: {

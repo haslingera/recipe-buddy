@@ -46,6 +46,41 @@ test('every kind of page that scrolls lets the browser hide its address bar', as
   expect(errors).toEqual([]);
 });
 
+/**
+ * What is fixed over the page and not held at the window's bottom alone: Chrome moves only that along with its bar
+ * (`ComputedStyle::IsFixedToBottom`), the rest would stay behind until the finger lifts. `computedStyleMap` says
+ * `auto` where it is, `getComputedStyle` would say pixels.
+ */
+async function heldAtBothEnds(page: Page) {
+  return page.evaluate(() => {
+    const fixed = Array.from(document.querySelectorAll<HTMLElement>('body *')).filter(
+      (element) => getComputedStyle(element).position === 'fixed' && element.checkVisibility({ visibilityProperty: true }) && !element.closest('[aria-modal]'),
+    );
+    const held = fixed.filter((element) => element.computedStyleMap().get('bottom')?.toString() !== 'auto');
+    return { found: held.length, wrong: held.filter((element) => element.computedStyleMap().get('top')?.toString() !== 'auto').map((element) => element.outerHTML.slice(0, 200)) };
+  });
+}
+
+test('what floats at the bottom of the window goes along with the address bar', async ({ page }) => {
+  const check = async () => {
+    const { found, wrong } = await heldAtBothEnds(page);
+    expect(wrong).toEqual([]);
+    return found;
+  };
+  await writeRecipe(page, long);
+  // The tabs, and the band behind them
+  expect(await check()).toBeGreaterThanOrEqual(2);
+  // The line one writes on the grocery list, over the tabs
+  await page.goto('/groceries');
+  await expect(page.getByRole('tab', { name: 'Recipes' })).toBeVisible();
+  await expect.poll(check).toBeGreaterThanOrEqual(3);
+  if (page.viewportSize()!.width >= 640) return;
+  // The form's Save
+  await page.goto('/recipe/new');
+  await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible();
+  await expect.poll(check).toBeGreaterThanOrEqual(1);
+});
+
 test('the document stays where it is, though nothing in it clips the page', async ({ page }) => {
   await writeRecipe(page, long);
   await page.evaluate(() => {
