@@ -1,10 +1,10 @@
-import { recipeBody } from '@/lib/justCook/ideas';
+import { recipeBody } from '@/lib/justCook/chat';
 import { writeIdeaRecipe } from '@/lib/recipeImport/ideaRecipe';
 import { withinImportLimit } from '@/lib/recipeImport/importLimit';
 import { defaultModel } from '@/lib/recipeImport/importRecipe';
 import { QuotaError } from '@/lib/recipeImport/llm';
 
-// POST /idea-recipe with a RecipeRequest (src/lib/justCook/ideas.ts). Answers { draft }, an import's draft, or { error }.
+// POST /idea-recipe with a RecipeRequest (src/lib/justCook/chat.ts). Answers { draft }, an import's draft, or { error }.
 // The page of an idea asks (src/lib/justCook/useIdeaRecipe.ts).
 export async function POST(request: Request) {
   let body: unknown;

@@ -7,7 +7,7 @@ export type DictionaryEntry = { en: string | null; de: string | null };
 
 type Pair = [en: string | null, de: string | null];
 
-// Not food, and brands: on the grocery list, but nothing to cook with (`foodIn`)
+// Not food, and brands: on the grocery list, but nothing to cook with
 const household: Pair[] = [
   // Household
   ['Aluminium foil', 'Alufolie'], ['Baking paper', 'Backpapier'], ['Bin bags', 'Müllbeutel'], ['Cling film', 'Frischhaltefolie'], ['Dishwasher tablets', 'Spülmaschinentabs'],
@@ -392,11 +392,6 @@ export type DictionaryWord = { name: string; also: string[] };
 
 /** The dictionary in one language, each name with its other names. */
 export const dictionaryIn = (language: 'en' | 'de') => words(groceryDictionary, language);
-
-const notFood = new Set([...household, ...householdMore, ...householdRest, ...brands].map(([en, de]) => `${en}|${de}`));
-
-/** Only what one cooks with or eats and drinks, for Just cook. */
-export const foodIn = (language: 'en' | 'de') => words(groceryDictionary.filter(({ en, de }) => !notFood.has(`${en}|${de}`)), language);
 
 function words(entries: DictionaryEntry[], language: 'en' | 'de'): DictionaryWord[] {
   return entries.flatMap((entry) => {

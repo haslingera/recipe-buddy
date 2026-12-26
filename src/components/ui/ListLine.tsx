@@ -1,8 +1,8 @@
-import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import { colors, motion, textStyles } from '@/theme';
+import { colors, motion, spacing, textStyles } from '@/theme';
 
 import { Appear } from './Appear';
 
@@ -11,6 +11,7 @@ import { MagnifierIcon, PencilLineIcon } from './icons';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { GhostText } from './GhostText';
 import { controlMetrics, type ControlSize } from './size';
+import { fitTextarea } from './TextField';
 
 /** The line's text field, to focus or blur it. */
 export type ListLineRef = ComponentRef<typeof TextInput>;
@@ -31,9 +32,15 @@ type Props = {
    * list being changed in place, looking as the row does: a ticked one keeps its check, and its words stay crossed out
    * and muted while they are written in. search and write: a line docked on its own paper (`DockedLine`), its mark a
    * muted icon in the mark's place: a magnifier for a line that searches the page (a search field), a pencil for one
-   * that adds (the grocery list).
+   * that adds (the grocery list). message: words to someone, on a docked paper too: no mark, whole sentences (the
+   * phone corrects them and starts them with a capital), growing with the text up to four lines; Return sends it, and
+   * with a real keyboard Shift+Return starts a new line.
    */
-  mark?: 'add' | 'open' | 'ticked' | 'search' | 'write';
+  mark?: 'add' | 'open' | 'ticked' | 'search' | 'write' | 'message';
+  /** Nothing can be written for now; the placeholder says why (`DockedLine off`). */
+  off?: boolean;
+  /** The longest text it takes. */
+  maxLength?: number;
   /**
    * A small control at the line's end: a cross that clears a search (`IconButton size="row"`), or a word that does what
    * Return does ("Add", a small text button). Given at all (null too), a cross's room is kept, so the text never moves as
@@ -70,6 +77,10 @@ type Props = {
 };
 
 const mark = 24;
+// A message's text starts as far in as the paper's round end asks, and grows to this many lines before it scrolls
+const messageStart = 9;
+const mostLines = 4;
+const lineHeight = textStyles.body.lineHeight;
 
 /**
  * A line of a list being written, like on a note: a mark and the text, no field frame or ring, only the caret
@@ -97,8 +108,11 @@ export function ListLine({
   noHover = false,
   size = 'small',
   trailing,
+  off = false,
+  maxLength,
   ref,
 }: Props) {
+  const message = kind === 'message';
   // The last control at the end, kept while it fades out
   const [keptTrailing, setKeptTrailing] = useState<ReactNode>(trailing ?? null);
   if (trailing && trailing !== keptTrailing) setKeptTrailing(trailing);
@@ -124,10 +138,24 @@ export function ListLine({
     } else setPlace({ start: length, end: length });
   };
 
+  // iOS and Android grow it with its text by themselves; a web textarea is measured
+  const area = useRef<ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(ref, () => area.current as FieldRef);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (Platform.OS === 'web' && message && area.current) fitTextarea(area.current as unknown as HTMLTextAreaElement, mostLines * lineHeight);
+  }, [message, value, width]);
+
   const onKeyPress = (event: TextInputKeyPressEvent) => {
     const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
     const { key } = native;
     if (native.metaKey || native.ctrlKey || native.altKey) return;
+    if (message && key === 'Enter' && Platform.OS === 'web') {
+      if (native.shiftKey || (event.nativeEvent as { isComposing?: boolean }).isComposing) return;
+      event.preventDefault();
+      onReturn?.();
+      return;
+    }
     if (key === 'Escape' && onEscape) {
       onEscape();
       event.preventDefault();
@@ -158,18 +186,18 @@ export function ListLine({
   const field = {
     onChangeText,
     onKeyPress,
-    onSubmitEditing: () => onReturn?.(),
+    onSubmitEditing: message && Platform.OS === 'web' ? undefined : () => onReturn?.(),
     // Return adds the line and the keyboard stays for the next
     blurOnSubmit: false,
-    enterKeyHint: search ? ('search' as const) : ('enter' as const),
+    enterKeyHint: message ? ('send' as const) : search ? ('search' as const) : ('enter' as const),
     // A search line is a search field (on the web a textarea, which `oneLine` names a searchbox)
     inputMode: search ? ('search' as const) : undefined,
   };
 
   return (
     // Hovered like the rows above it, as one more line of the list
-    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
-      <View style={styles.mark}>
+    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: message ? messageStart : room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
+      {message ? null : <View style={styles.mark}>
         {kind === 'add' ? (
           <AddMark />
         ) : kind === 'search' ? (
@@ -179,13 +207,13 @@ export function ListLine({
         ) : (
           <CheckMark checked={kind === 'ticked'} />
         )}
-      </View>
-      <View style={styles.text}>
+      </View>}
+      <View style={[styles.text, message && styles.message]} onLayout={message ? (event) => setWidth(event.nativeEvent.layout.width) : undefined}>
         {ghost ? (
           <GhostText value={value} ghost={ghost} keyLabel={tabLabel} />
         ) : null}
         <TextInput
-          ref={ref}
+          ref={area}
           value={value}
           placeholder={placeholder}
           accessibilityLabel={label ?? placeholder}
@@ -193,8 +221,12 @@ export function ListLine({
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           autoFocus={autoFocus}
-          autoCorrect={false}
-          autoCapitalize="none"
+          autoCorrect={message}
+          autoCapitalize={message ? 'sentences' : 'none'}
+          editable={!off}
+          maxLength={maxLength}
+          multiline={message || undefined}
+          numberOfLines={message && Platform.OS === 'web' ? 1 : undefined}
           onFocus={(event) => {
             caretToEnd(event);
             onFocus?.();
@@ -209,10 +241,10 @@ export function ListLine({
           submitBehavior="submit"
           {...field}
           {...noAutofill}
-          {...oneLine(field)}
+          {...(message ? {} : oneLine(field))}
           // The caret is enough: no frame or ring on the web (WebStyles)
           {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
-          style={[textStyles.body, styles.input, oneLineStyle, kind === 'ticked' && styles.crossed]}
+          style={[textStyles.body, styles.input, message ? styles.grows : oneLineStyle, kind === 'ticked' && styles.crossed]}
         />
       </View>
       {trailing !== undefined ? (
@@ -263,6 +295,8 @@ const styles = StyleSheet.create({
   // An `IconButton size="row"` (28px)
   trailing: { minWidth: 28, height: 28, justifyContent: 'center' },
   text: { flex: 1, justifyContent: 'center' },
+  message: { paddingVertical: spacing.s },
+  grows: { maxHeight: mostLines * lineHeight, textAlignVertical: 'center' },
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },

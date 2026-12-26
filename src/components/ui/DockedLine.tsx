@@ -15,7 +15,7 @@ import { TabsAwayView } from './TabsAwayView';
 import { DockBand } from './DockBand';
 import { DockOutline } from './DockOutline';
 import { IconButton } from './IconButton';
-import { PlusIcon } from './icons';
+import { PlusIcon, type Icon } from './icons';
 import { controlMetrics } from './size';
 import { useToggleValue } from './useToggleValue';
 import { Animated } from './animated';
@@ -33,7 +33,15 @@ type Props = {
    * The chips above the line while one writes (suggestions; the grocery list gives them only on an on-screen keyboard): their room opens when they are given and
    * closes when they go. A press on one leaves the focus (and the keyboard) where it is.
    */
-  chips?: { options: ChoiceOption[]; selectedKeys?: string[]; onSelect: (key: string) => void };
+  chips?: {
+    options: ChoiceOption[];
+    selectedKeys?: string[];
+    onSelect: (key: string) => void;
+    /** From 640px too all of them are there, on to the window's edge, not only the first three: answers to a question rather than suggestions. */
+    all?: boolean;
+  };
+  /** The chips' room stays open while there are none for a moment (an answer is on its way), so the line and the page don't move. */
+  keepChipsRoom?: boolean;
   /**
    * A row that stays above the line while the page is read, e.g. the grocery list's switch for what was ticked off: on
    * the line's band, so the page scrolls on behind it, `floating.lineGap` over the line. It steps aside while an
@@ -53,7 +61,9 @@ type Props = {
    * dark fill needs to show it floats), its label the accessible name ("Add recipe", "Add cookbook"). With `words` it
    * is a button that says its label, as wide as that: the way on in a page's steps ("Next"). That one never steps aside.
    */
-  action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean };
+  action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean; /** Instead of the plus, e.g. an arrow that sends a message. */ icon?: Icon };
+  /** Nothing can be written for now: the paper lies flat and grey. Give the `ListLine` in it `off` too. */
+  off?: boolean;
   /**
    * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
    * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
@@ -86,7 +96,7 @@ type Props = {
  */
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown = false, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
+export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false, bar, above, aboveShown = false, action, off = false, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: the tab bar's top, and the gap
@@ -94,7 +104,9 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   const [chipsHeight, setChipsHeight] = useState(0);
   const [lineHeight, setLineHeight] = useState(0);
   const [barHeight, setBarHeight] = useState(0);
-  const hasChips = Boolean(chips);
+  const hasChips = Boolean(chips) || keepChipsRoom;
+  // Other answers fade in as new ones; suggestions change while one types, and stay
+  const fresh = chips?.all ? chips.options.map(({ key }) => key).join() : 'chips';
   const showBar = Boolean(bar) && !onKeyboard;
   useEffect(() => {
     onHeight?.({ line: lineHeight, chips: hasChips ? chipsHeight : 0, bar: showBar ? barHeight : 0 });
@@ -164,7 +176,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         </View>
         <Presence
           items={
-            chips
+            hasChips
               ? [
                   {
                     key: 'chips',
@@ -175,15 +187,19 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
                     node: (
                       <View
                         // On a phone they scroll on to the window's edge; from 640px they keep to the line's width
-                        style={[styles.chips, !layout.compact && styles.chipsWide]}
+                        style={[styles.chips, !layout.compact && (chips?.all ? { marginEnd: beside.right + pagePadding } : styles.chipsWide)]}
                         onLayout={(event) => setChipsHeight(event.nativeEvent.layout.height)}
                         // The line keeps the focus while a chip is pressed (web: a press would otherwise move it away first,
                         // and the chips would go with the keyboard before the press arrived)
                         {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
                       >
-                        <Appear distance={0} duration={motion.fast}>
-                          <ChoiceChips options={layout.compact ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard backdrop={layout.compact} />
+{chips ? (
+                        <Appear key={fresh} distance={0} duration={motion.fast}>
+                          <ChoiceChips options={layout.compact || chips.all ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard backdrop={layout.compact} />
                         </Appear>
+                        ) : (
+                          <View style={styles.noChips} />
+                        )}
                       </View>
                     ),
                   },
@@ -198,13 +214,13 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             cover the line). As the tabs step away it drops with the line */}
         {layout.compact ? (
           <View style={[styles.backdrop, beside]} pointerEvents="none">
-            <DockOutline left={layout.left} right={layout.right} />
+            <DockOutline left={layout.left} right={layout.right} height={lineHeight || controlHeight} />
           </View>
         ) : null}
         <AnimatedPressable
           accessible={false}
           onPress={onPressPaper}
-          style={[styles.paper, styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
+          style={[styles.paper, styles.line, off ? styles.off : styles.raised, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
           onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
           // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
           {...(Platform.OS === 'web'
@@ -234,7 +250,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
               },
             ]}
           >
-            <IconButton filled flush icon={PlusIcon} label={action.label} onPress={action.onPress} />
+            <IconButton filled flush icon={action.icon ?? PlusIcon} label={action.label} onPress={action.onPress} />
           </Animated.View>
         ) : null}
         </View>
@@ -267,6 +283,7 @@ const styles = StyleSheet.create({
   gapFill: { position: 'absolute', left: 0, right: 0, bottom: -controlHeight / 2, height: controlHeight + floating.lineGap, backgroundColor: colors.background },
   chips: { paddingBottom: floating.lineGap },
   chipsWide: { overflow: 'hidden' },
+  noChips: { height: scrollChipHeight },
   // The line's paper: surface, hairline, pill and shadow; the line inside as far in as a row's box is in a list
   paper: {
     minHeight: controlHeight,
@@ -274,15 +291,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.s,
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    // Round ends, also once a message has grown to several lines
+    borderRadius: controlHeight / 2,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     paddingStart: 14,
     paddingEnd: paperEnd,
-    ...floatingShadow.bar,
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
+  raised: floatingShadow.bar,
+  off: { backgroundColor: colors.track },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
   // On the page's own color, as a greyed out one would let the page show through
@@ -293,6 +312,8 @@ const styles = StyleSheet.create({
   action: {
     position: 'absolute',
     end: 0,
+    // At the line's last line, where it has grown
+    bottom: 0,
     // As tall as the line: the hairline is drawn inside the circle, not around it
     width: controlHeight,
     height: controlHeight,

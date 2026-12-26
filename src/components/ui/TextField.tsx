@@ -140,7 +140,7 @@ function heightFor(lines: number) {
  * it can be a fraction of a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is
  * something to scroll to.
  */
-function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
+export function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
   const style = getComputedStyle(element);
   const copy = element.cloneNode(false) as HTMLTextAreaElement;
   copy.removeAttribute('id');

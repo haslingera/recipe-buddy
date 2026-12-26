@@ -19,6 +19,8 @@ import { Animated } from './animated';
 type Props = {
   title: string;
   description?: string;
+  /** A line under the description, in the text's own color: what the row needs of the person (an idea's things to buy). */
+  extra?: string;
   /** A small 4:3 picture at the start of the row. Without one a placeholder takes its place, so the titles stay in line. */
   media?: ReactNode;
   /** Small, over the picture's bottom right corner, e.g. a rating (`StarRating` without `onChange`). */
@@ -57,6 +59,7 @@ const endWidth = controlMetrics('small').height;
 export function MediaRow({
   title,
   description,
+  extra,
   media,
   mediaBadge,
   wrap = false,
@@ -90,6 +93,11 @@ export function MediaRow({
               {description}
             </Text>
           </View>
+        ) : null}
+        {extra ? (
+          <Text variant="hint" color={colors.text} numberOfLines={wrap ? 2 : 1}>
+            {extra}
+          </Text>
         ) : null}
       </View>
     </>

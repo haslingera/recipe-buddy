@@ -13,7 +13,7 @@ import { spaceName, useCollections } from '@/lib/collections';
 import { showDevTools } from '@/lib/devTools';
 import { dietHints } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
-import { ideaRecipeId } from '@/lib/justCook/ideas';
+import { ideaRecipeId } from '@/lib/justCook/chat';
 import { changeIdea, openedIdea } from '@/lib/justCook/session';
 import { keepIdeaNutrition, useIdeaRecipe, useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useKnobs } from '@/lib/knobs';
@@ -35,7 +35,7 @@ export default function IdeaPage() {
   // Made up for the screen atlas, and never kept (src/lib/knobs.ts)
   const knobs = useKnobs('cookRecipe');
   const made = showDevTools && id.startsWith('atlas-') ? atlasIdea(id, language, knobs.state) : null;
-  const real = useIdeaRecipe(id, focused && !made);
+  const real = useIdeaRecipe(id, focused && !made, language, preferences);
   useSavedIdeas();
   // Going back from here shows the ideas again, also once this one is saved
   useFocusEffect(openedIdea);
