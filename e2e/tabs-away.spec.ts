@@ -155,28 +155,30 @@ test('a flick down sends the tabs away too, and the end of the page has them bac
   await expect(tab).toBeInViewport();
 });
 
-test('scrolled up and down quickly the tabs come back once and stay', async ({ page }) => {
+test('scrolled up and down quickly only the first move counts for the tabs', async ({ page }) => {
   await writeRecipe(page, longFor(page));
   const tab = page.getByRole('tab', { name: 'Recipes' });
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(700);
-  // Scrolls by each distance over 130ms, one right after the other, and says how far under their place the tabs were at least and at most
+  // Scrolls by each distance over 130ms, one right after the other, and says how often the tabs went or came
   const thumb = (moves: number[]) =>
     page.evaluate(async (distances) => {
       const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
         (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
       )!;
-      const element = document.querySelector('[role="tab"]')!;
-      const under: number[] = [];
+      const isAway = () => document.documentElement.hasAttribute('data-tabs-away');
+      let away = isAway();
+      let changes = 0;
       const began = performance.now();
       const start = scroller.scrollTop;
       while (performance.now() - began < distances.length * 130 + 600) {
         const at = (performance.now() - began) / 130;
         scroller.scrollTop = start + distances.reduce((sum, distance, index) => sum + distance * Math.min(1, Math.max(0, at - index)), 0);
         await new Promise((next) => requestAnimationFrame(next));
-        under.push(Math.round(element.getBoundingClientRect().top - (window.innerHeight - 20 - 46)));
+        if (isAway() !== away) changes += 1;
+        away = isAway();
       }
-      return [Math.min(...under), Math.max(...under)];
+      return changes;
     }, moves);
   // As the owner's thumb moved
   const small = [37, -22, 28, -22, 36, -47, 37, -37];
@@ -186,17 +188,13 @@ test('scrolled up and down quickly the tabs come back once and stay', async ({ p
   await scrollBy(page, -60);
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(500);
-  expect(await thumb(small)).toEqual([0, 0]);
-  // Far up and down again and again: still there
-  expect(await thumb([-120, 150, -150, 150, -150, 150, -120])).toEqual([0, 0]);
-  // Away, the first move up has them back, and down right after it they stay
-  await scrollBy(page, 150);
+  expect(await thumb(small)).toBe(1);
   await expect(tab).not.toBeInViewport();
-  await thumb([-60, 150]);
+  // Far up and down, starting from away: back with the first move up, and there they stay
+  expect(await thumb([-120, 150, -150, 150, -150, 150, -120])).toBe(1);
   await expect(tab).toBeInViewport();
-  // Scrolled down again a moment later they go
-  await scrollBy(page, -100);
-  await scrollBy(page, 150);
+  // Scrolled down for longer they go
+  await scrollBy(page, 100);
   await expect(tab).not.toBeInViewport();
 });
 
