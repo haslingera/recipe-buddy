@@ -294,14 +294,18 @@ export function WebStyles() {
     }
     // The browser's own areas around the page (its bars, round the phone's gesture bar, and behind the keyboard while it
     // slides in after the page has shrunk) take this color where the browser lets a page choose it, instead of white: the
-    // dark of the text, so the browser frames the page rather than running into it
+    // dark of the text, so the browser frames the page rather than running into it. Opened from the home screen there is
+    // no browser to frame it, only the phone's status bar, which takes the page's frame as in the iOS and Android apps
     let theme = document.querySelector('meta[name="theme-color"]');
     if (!theme) {
       theme = document.createElement('meta');
       theme.setAttribute('name', 'theme-color');
       document.head.appendChild(theme);
     }
-    theme.setAttribute('content', colors.text);
+    const installed = window.matchMedia('(display-mode: standalone)');
+    const color = () => theme.setAttribute('content', installed.matches ? colors.frame : colors.text);
+    color();
+    installed.addEventListener('change', color);
     // The body never scrolls, but a browser scrolls it anyway to show something focused outside the window (the tabs,
     // reached with the keyboard while they are away): take that back, as they come back into the window themselves
     const body = document.body;
@@ -312,7 +316,11 @@ export function WebStyles() {
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
-    if (!viewport) return () => body.removeEventListener('scroll', stay);
+    if (!viewport)
+      return () => {
+        body.removeEventListener('scroll', stay);
+        installed.removeEventListener('change', color);
+      };
     const root = document.documentElement;
     const follow = () => {
       root.style.setProperty('--visible-height', `${viewport.height}px`);
@@ -324,6 +332,7 @@ export function WebStyles() {
     viewport.addEventListener('scroll', follow);
     return () => {
       body.removeEventListener('scroll', stay);
+      installed.removeEventListener('change', color);
       viewport.removeEventListener('resize', follow);
       viewport.removeEventListener('scroll', follow);
     };
