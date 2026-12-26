@@ -49,6 +49,9 @@ test('an answer holds what it says, or it is none', () => {
     kind: 'meal',
     rows: [{ part: 'vegetable', name: null }, { part: 'protein', name: 'tofu' }, { part: 'carbs', name: null }],
   });
+  // Nor is one missing that is known to be there
+  assert.equal(answer({ next: 'meal', known: { ...known, dish: { carbs: 'rice' } }, card: { rows: [{ part: 'protein', name: 'tofu' }] } }).card.rows[2].name, 'rice');
+  assert.equal(answer({ next: 'talk', say: 'three things.' }).say, 'Three things.');
   assert.equal(answer({ next: 'interesting', card: { rows: [] } }), null);
   assert.equal(answer({ next: 'taste', card: { groups: [{ name: 'One', spices: 'salt' }] } }), null);
   assert.equal(answer({ next: 'taste', card: { groups: [{ name: 'One', spices: ['salt', 'dill'] }, { name: 'Two', spices: 'cumin' }] } }).card.groups[0].spices, 'salt, dill');

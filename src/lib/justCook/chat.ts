@@ -170,7 +170,8 @@ export function cardIn(value: unknown): Card | null {
 /** What the server (or the model) answered, or null when it doesn't hold what it says. */
 export function answerIn(value: unknown, { known: before, ideasNow, seen }: Pick<ChatRequest, 'known' | 'ideasNow' | 'seen'>): ChatAnswer | null {
   const given = (value ?? {}) as Record<string, unknown>;
-  const say = line(given.say, 900);
+  const said = line(given.say, 900);
+  const say = said && said[0].toLocaleUpperCase() + said.slice(1);
   const next = stages.find((each) => each === given.next);
   if (!say || !next || (ideasNow && next !== 'ideas')) return null;
   const known = given.known && typeof given.known === 'object' ? knownIn(given.known) : before;
@@ -182,6 +183,8 @@ export function answerIn(value: unknown, { known: before, ideasNow, seen }: Pick
   }
   if (next === 'meal' || next === 'interesting' || next === 'taste') {
     const card = cardIn({ ...((given.card ?? {}) as object), kind: next });
+    // What is known to be there isn't shown as missing, whatever the model's card says
+    if (card && card.kind !== 'taste') card.rows = card.rows.map(({ part, name }) => ({ part, name: name ?? (known.dish[part] || null) }));
     return card ? { say, next, known, card, answers } : null;
   }
   return { say, next, known, answers };
