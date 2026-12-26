@@ -40,7 +40,7 @@ h1{font:400 33px/40px D,sans-serif;letter-spacing:-.5px;transform-origin:0 50%;w
 <div id="band" class="away"></div><div id="line" class="away"><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M11.5 7a4.5 4.5 0 1 1-9 0a4.5 4.5 0 0 1 9 0m-.82 4.74a6 6 0 1 1 1.06-1.06l2.79 2.79a.75.75 0 1 1-1.06 1.06z" clip-rule="evenodd" /></svg> Search</div><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1.75a.75.75 0 0 1 .75.75v4.75h4.75a.75.75 0 0 1 0 1.5H8.75v4.75a.75.75 0 0 1-1.5 0V8.75H2.5a.75.75 0 0 1 0-1.5h4.75V2.5A.75.75 0 0 1 8 1.75" clip-rule="evenodd" /></svg></div></div><div id="tabs" class="away"><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M2.25 1.75v3.5a2.75 2.75 0 0 0 5.5 0v-3.5M5 1.75v12.5" /> <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M2.25 4.75h5.5v.5a2.75 2.75 0 0 1-5.5 0z" /> <path fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M13.25 14.25V1.75C11.2 2.6 10.25 4.9 10.25 7.5C10.25 9.1 11.1 9.75 13.25 9.75" /></svg></div><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3.5 11.937V13a.5.5 0 0 0 .5.5h7a1.5 1.5 0 0 0 1.5-1.5v-.401A3 3 0 0 1 11 12H4q-.26 0-.5-.063M2 10V3q0-.103.01-.204a2 2 0 0 1 .676-1.304A2 2 0 0 1 4 1h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H4a2 2 0 0 1-2-2zm1.5 0a.5.5 0 0 0 .5.5h7A1.5 1.5 0 0 0 12.5 9V4q0-.156-.03-.302A1.5 1.5 0 0 0 11 2.5H4a.5.5 0 0 0-.5.5zm2-4.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75" clip-rule="evenodd" /></svg></div><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 4.5h1.307a2.193 2.193 0 0 1 2.109 2.795l-1.294 4.53A3 3 0 0 1 11.237 14H4.763a3 3 0 0 1-2.885-2.176L.584 7.295A2.193 2.193 0 0 1 2.693 4.5H4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2zm-6.5 0V3a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v1.5zm5.737 8H4.763a1.5 1.5 0 0 1-1.442-1.088L2.027 6.883A.693.693 0 0 1 2.693 6h10.614a.693.693 0 0 1 .666.883l-1.294 4.53a1.5 1.5 0 0 1-1.442 1.087m-4.59-1.265a.75.75 0 0 1-.882-.588l-.5-2.5a.75.75 0 0 1 1.47-.294l.5 2.5a.75.75 0 0 1-.588.882m4.088-3.088a.75.75 0 1 0-1.47-.294l-.5 2.5a.75.75 0 1 0 1.47.294z" clip-rule="evenodd" /></svg></div><div><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7.5 5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0m1.405.75a3.001 3.001 0 0 1-5.81 0H1.747a.75.75 0 0 1 0-1.5h1.348a3.001 3.001 0 0 1 5.81 0h5.345a.75.75 0 0 1 0 1.5zm-7.158 4.5h5.345a3.001 3.001 0 0 1 5.811 0h1.347a.75.75 0 1 1 0 1.5h-1.347a3.001 3.001 0 0 1-5.81 0H1.746a.75.75 0 0 1 0-1.5m8.25-.75a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3" clip-rule="evenodd" /></svg></div></div></div>
 <script>{
 const $=i=>document.getElementById(i),sc=document.scrollingElement,h1=document.querySelector('h1'),k=20/33;
-let isNew=true,over=36,tabs=2,anims=[],away=false,turn=0;
+let isNew=true,over=36,tabs=2,anims=[],away=false,turn=0,low=0,upAt=-1e4;
 // Each part: [scroll offset, movement] stops, straight lines between them
 const stops=()=>{const l=isNew?32:0,e=isNew?32+over:44;return{end:e,
  fill:[[0,0],[l,-l],[e,-44]],row:[[0,0],[l,-l],[e,-38]],size:[[0,1],[l,1],[e,k]]}};
@@ -58,10 +58,12 @@ function setup(){anims.forEach(a=>a.cancel());anims=[];const s=stops();
 function draw(){const s=stops();for(const p in el)el[p].style.transform=css[p](at(s[p],sc.scrollTop))}
 function show(a){away=a;$('phone').classList.toggle('gone',a)}
 addEventListener('scroll',()=>{if(!native)draw();
- const y=Math.min(sc.scrollTop,sc.scrollHeight-sc.clientHeight),from=tabs===2?120:24,near=tabs===2?96:24;
+ const y=Math.max(0,Math.min(sc.scrollTop,sc.scrollHeight-sc.clientHeight)),now=Date.now(),from=tabs===2?120:24,near=tabs===2?96:24;
+ // The app's rules (src/lib/tabsAway.ts): 80px down they go, 12px up they are back and stay for 600ms
+ low=Math.max(low,y);const up=low-y>=12;if(up){upAt=now;low=y}
  if(!tabs||y<near){turn=y;return show(false)}
- if(away){turn=Math.max(turn,y);if(turn-y>=12){turn=y;show(false)}}
- else{turn=Math.min(turn,y);if(y>=from&&y-turn>=24){turn=y;show(true)}}},{passive:true});
+ if(up){turn=y;return show(false)}
+ if(!away){turn=Math.min(turn,y);if(y>=from&&y-turn>=80&&now-upAt>=600)show(true)}},{passive:true});
 $('t').onclick=()=>{isNew=!isNew;setup()};
 $('s').onclick=()=>{over={12:36,36:60,60:12}[over];setup()};
 $('n').onclick=()=>{tabs=(tabs+2)%3;show(false);turn=sc.scrollTop;setup()};

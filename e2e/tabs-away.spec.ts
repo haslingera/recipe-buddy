@@ -73,7 +73,7 @@ test('the tabs step away as the page scrolls down, and a little up brings them b
   // Their fade goes with them, with nothing else floating there
   await expect.poll(() => fadesInView(page)).toBe(0);
 
-  await scrollBy(page, -60);
+  await scrollBy(page, -20);
   await expect.poll(() => fadesInView(page)).toBe(1);
   await expect(tab).toBeInViewport();
 
@@ -144,15 +144,18 @@ for (const timeline of [true, false]) {
   });
 }
 
-test('the tabs stay where they are while the page is flicked to its end and around it', async ({ page }) => {
+test('a flick down sends the tabs away too, and the end of the page has them back', async ({ page }) => {
   await writeRecipe(page, longFor(page));
-  await expect(page.getByRole('tab', { name: 'Recipes' })).toBeInViewport();
+  const tab = page.getByRole('tab', { name: 'Recipes' });
+  await expect(tab).toBeInViewport();
   await page.waitForTimeout(700);
-  // From the top to the end, up most of the page and down again, and back from the top
-  for (const left of [0, 700, 0, 400, 0, 1000, 0, 9000, 0]) expect(await flickTo(page, left), `flicked to ${left} from the end`).toBe(0);
+  expect(await flickTo(page, 250)).toBe(90);
+  await expect(tab).not.toBeInViewport();
+  await flickTo(page, 0);
+  await expect(tab).toBeInViewport();
 });
 
-test('small ups and downs of the thumb leave the tabs as they are', async ({ page }) => {
+test('scrolled up and down quickly the tabs come back once and stay', async ({ page }) => {
   await writeRecipe(page, longFor(page));
   const tab = page.getByRole('tab', { name: 'Recipes' });
   await expect(tab).toBeInViewport();
@@ -175,7 +178,7 @@ test('small ups and downs of the thumb leave the tabs as they are', async ({ pag
       }
       return [Math.min(...under), Math.max(...under)];
     }, moves);
-  // As the owner's thumb moved: there they stay there, away they stay away
+  // As the owner's thumb moved
   const small = [37, -22, 28, -22, 36, -47, 37, -37];
   // Down and back up a little first: from the very top the way down counts from there
   await scrollBy(page, 300);
@@ -184,10 +187,17 @@ test('small ups and downs of the thumb leave the tabs as they are', async ({ pag
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(500);
   expect(await thumb(small)).toEqual([0, 0]);
+  // Far up and down again and again: still there
+  expect(await thumb([-120, 150, -150, 150, -150, 150, -120])).toEqual([0, 0]);
+  // Away, the first move up has them back, and down right after it they stay
   await scrollBy(page, 150);
   await expect(tab).not.toBeInViewport();
-  await page.waitForTimeout(500);
-  expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([90, 90]);
+  await thumb([-60, 150]);
+  await expect(tab).toBeInViewport();
+  // Scrolled down again a moment later they go
+  await scrollBy(page, -100);
+  await scrollBy(page, 150);
+  await expect(tab).not.toBeInViewport();
 });
 
 test('the tabs and the search move as one piece', async ({ page }) => {
