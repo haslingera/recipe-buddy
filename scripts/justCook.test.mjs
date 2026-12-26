@@ -107,6 +107,7 @@ test('places change from one conversation to the next, and eggs are not for ever
   const places = (seed) => placeAnswers(seed, 'de').map((each) => each.label);
   assert.equal(new Set([0, 1, 2, 3, 4, 5, 6].flatMap((seed) => places(seed).slice(0, 3))).size, 21);
   assert.ok(!stockAnswers(4, 'en', { ...noPreferences, diet: 'vegan' }).some((each) => /egg/i.test(each.label)));
+  assert.ok(!stockAnswers(4, 'en', { ...noPreferences, dislikes: ['Potato'] }).some((each) => /potato/i.test(each.label)));
   assert.ok(!stockAnswers(4, 'de', { ...noPreferences, dislikes: ['linsen'] }).some((each) => /Linsen/.test(each.label)));
 });
 
@@ -180,5 +181,9 @@ test('what an idea asks one to buy is found among its ingredients, the closest n
   assert.deepEqual(named(['rice', 'rice vinegar'], ['rice']), ['rice']);
   assert.deepEqual(named(['basil', 'tomatoes'], ['fresh basil']), ['basil']);
   assert.deepEqual(named(['Limette', 'Reis', 'Ricotta'], ['Limetten']), ['Limette']);
+  assert.deepEqual(named(['Apfel', 'Ei', 'Eisbergsalat', 'Öl'], ['Äpfel', 'Eier', 'Öl']), ['Apfel', 'Ei', 'Öl']);
+  assert.deepEqual(named(['strawberry jam', 'cherry'], ['strawberries', 'cherries']), ['strawberry jam', 'cherry']);
+  assert.deepEqual(named(['Limettensaft', 'Reis'], ['Limetten']), ['Limettensaft']);
+  assert.deepEqual(named(['Limettensaft', 'Limette'], ['Limetten']), ['Limette']);
   assert.deepEqual(named(['Tofu'], []), []);
 });

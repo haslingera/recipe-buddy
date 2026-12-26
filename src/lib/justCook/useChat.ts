@@ -1,6 +1,7 @@
 // Asking for RecipeBuddy's next answer in Just cook. Nothing about the person goes along but what they said and what
 // they eat.
 import { useEffect, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { sessionHeaders } from '../account';
 import type { FoodPreferences } from '../diet/diet';
@@ -12,7 +13,7 @@ import { addAnswer, seenIdeas, sessionNow } from './session';
 export type ChatProblem = 'limit' | 'busy' | 'failed';
 /** `ideasNow`: they were asked for, so the page shows where they will stand. */
 export type ChatState = { asking: boolean; ideasNow: boolean; problem: ChatProblem | null };
-type Round = ChatState & { stop?: AbortController; /** When it was turned down. */ at?: string };
+type Round = ChatState & { /** The conversation it belongs to. */ seed?: number; stop?: AbortController; /** When it was turned down. */ at?: string };
 
 export const quiet: ChatState = { asking: false, ideasNow: false, problem: null };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -58,31 +59,47 @@ async function post(request: ChatRequest, stop: AbortController): Promise<ChatAn
 export async function ask(language: 'de' | 'en', preferences: FoodPreferences, ideasNow: boolean) {
   round.stop?.abort();
   const stop = new AbortController();
-  setRound({ asking: true, ideasNow, problem: null, stop });
   const { chat } = sessionNow();
-  const answer = await post({ ...eatsOf(preferences), language, turns: turnsOf(chat.messages), known: chat.known, stage: chat.stage, ideasNow, seen: seenIdeas() }, stop);
+  const { seed } = chat;
+  setRound({ asking: true, ideasNow, problem: null, seed, stop });
+  // One that is there may come back changed, when they ask for that; asked for others, it may not
+  const here = new Set(ideasNow ? [] : chat.messages.flatMap(({ ideas }) => ideas?.map(({ title }) => title) ?? []));
+  const seen = seenIdeas().filter((title) => !here.has(title));
+  const answer = await post({ ...eatsOf(preferences), language, turns: turnsOf(chat.messages), known: chat.known, stage: chat.stage, ideasNow, seen }, stop);
   // Something was said since, or it was started over
   if (round.stop !== stop) return;
-  if (typeof answer === 'string') return setRound({ asking: false, ideasNow, problem: answer, at: today() });
+  if (typeof answer === 'string') return setRound({ asking: false, ideasNow, problem: answer, seed, at: today() });
+  // Another conversation began by itself meanwhile (a day later, or after a dish was saved)
+  if (sessionNow().chat.seed !== seed) return setRound(quiet);
   addAnswer(answer);
   setRound(quiet);
 }
 
-/** Drops the question on its way and what went wrong, as the conversation starts over. */
+/** Drops the question on its way and what went wrong, as the conversation starts over. The day's limit stays reached. */
 export function stopAsking() {
   round.stop?.abort();
-  setRound(quiet);
+  setRound(round.problem === 'limit' ? { ...round, ideasNow: false, stop: undefined } : quiet);
 }
 
 /** What is going on. A message nobody answered (the app was closed meanwhile) counts as failed, to be tried again. */
-export function useChatState(unanswered: boolean): ChatState {
-  const { asking, ideasNow, problem } = useSyncExternalStore(subscribe, () => round, () => quiet);
+export function useChatState(seed: number, unanswered: boolean): ChatState {
+  const last = useSyncExternalStore(subscribe, () => round, (): Round => quiet);
+  // What went on in the conversation before is no matter of this one, but the limit is
+  const { asking, ideasNow, problem } = last.seed === seed || last.problem === 'limit' ? last : quiet;
   return { asking, ideasNow, problem: problem ?? (unanswered && !asking ? 'failed' : null) };
 }
 
-/** The day's limit is over the next day: as the page comes in front, it can be tried again. */
+/** The day's limit is over the next day: as the page or the app comes in front, it can be tried again. */
 export function useNewDay(focused: boolean) {
   useEffect(() => {
-    if (focused && round.problem === 'limit' && round.at !== today()) setRound({ ...round, problem: null });
+    if (!focused) return;
+    const check = () => {
+      if (round.problem === 'limit' && round.at !== today()) setRound(quiet);
+    };
+    check();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => appState.remove();
   }, [focused]);
 }

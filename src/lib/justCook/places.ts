@@ -66,7 +66,7 @@ export const firstPlace = (seed: number, language: 'de' | 'en') => placeAnswer(p
 export function stockAnswers(count: number, language: 'de' | 'en', eats: FoodPreferences): QuickAnswer[] {
   const disliked = eats.dislikes.map((each) => each.toLocaleLowerCase());
   return stocks
-    .filter((stock) => !stock.not?.(eats) && ![...stock.en, ...stock.de].some((each) => disliked.includes(each.toLocaleLowerCase())))
+    .filter((stock) => !stock.not?.(eats) && ![...stock.en, ...stock.de].some((each) => disliked.some((dislike) => each.toLocaleLowerCase().includes(dislike) || dislike.includes(each.toLocaleLowerCase()))))
     .slice(0, count)
     .map((stock) => {
       const [one, two] = stock[language];

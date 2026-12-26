@@ -151,7 +151,7 @@ export function ListLine({
     const { key } = native;
     if (native.metaKey || native.ctrlKey || native.altKey) return;
     if (message && key === 'Enter' && Platform.OS === 'web') {
-      if (native.shiftKey || (event.nativeEvent as { isComposing?: boolean }).isComposing) return;
+      if (native.shiftKey || (event.nativeEvent as { isComposing?: boolean }).isComposing || (event.nativeEvent as { keyCode?: number }).keyCode === 229) return;
       event.preventDefault();
       onReturn?.();
       return;

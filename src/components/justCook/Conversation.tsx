@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Appear, ChatLog, ChatMessage, MediaRow, MediaRowSkeleton, RowList, useReduceMotionNow, useWindowWidth } from '@/components/ui';
+import { Appear, chatGap, ChatLog, ChatMessage, MediaRow, MediaRowSkeleton, RowList, useReduceMotionNow, useWindowWidth } from '@/components/ui';
 import { DishDrawing } from '@/components/ui/dishDrawings';
-import { useFloatingLayout } from '@/components/ui/floating';
+import { useFloatingLayout, useKeyboardShown } from '@/components/ui/floating';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useShrinkingTitleSize } from '@/components/ui/ShrinkingTitle';
 import { useLanguage } from '@/i18n';
@@ -26,6 +26,7 @@ type Props = {
 export function Conversation({ messages, state: { asking, ideasNow, problem }, endRoom }: Props) {
   const { t } = useLanguage();
   const start = useRef<ComponentRef<typeof View>>(null);
+  const app = t('justCook.chat.app');
   const end = useRef<ComponentRef<typeof View>>(null);
   const mine = useRef<ComponentRef<typeof View>>(null);
   const lastMine = messages.findLast(({ from }) => from === 'me')?.id ?? null;
@@ -38,9 +39,9 @@ export function Conversation({ messages, state: { asking, ideasNow, problem }, e
   const [there] = useState(() => new Set([...messages.map(keyOf), pendingKey]));
   const shown = messages.some(({ ideas }) => ideas?.length);
   return (
-    <ChatLog onLayout={follow}>
+    <ChatLog onLayout={follow} last={messages.findLast(({ from }) => from === 'app')?.text}>
       <View ref={start} collapsable={false}>
-        <ChatMessage from="app" text={t('justCook.chat.hello')} />
+        <ChatMessage from="app" speaker={app} text={t('justCook.chat.hello')} />
       </View>
       {messages.map((message, index) => {
         const key = keyOf(message, index);
@@ -49,10 +50,10 @@ export function Conversation({ messages, state: { asking, ideasNow, problem }, e
             <Arriving still={there.has(key)}>
               {message.from === 'me' ? (
                 <View ref={message.id === lastMine ? mine : undefined} collapsable={false}>
-                  <ChatMessage from="me" text={message.text} />
+                  <ChatMessage from="me" speaker={t('justCook.chat.me')} text={message.text} />
                 </View>
               ) : (
-                <ChatMessage from="app" text={message.text} />
+                <ChatMessage from="app" speaker={app} text={message.text} />
               )}
             </Arriving>
             {message.card ? (
@@ -69,6 +70,7 @@ export function Conversation({ messages, state: { asking, ideasNow, problem }, e
           <Arriving still={there.has(pendingKey)}>
             <ChatMessage
               from="app"
+              speaker={app}
               waiting={asking}
               waitingLabel={t('justCook.chat.thinking')}
               text={asking ? (ideasNow ? t('justCook.chat.moment') : undefined) : problem ? t(`justCook.chat.${problem === 'limit' && shown ? 'limitIdeas' : problem}`) : undefined}
@@ -81,7 +83,7 @@ export function Conversation({ messages, state: { asking, ideasNow, problem }, e
           ) : null}
         </Fragment>
       ) : null}
-      <View ref={end} collapsable={false} style={{ height: endRoom }} />
+      <View ref={end} collapsable={false} style={{ height: endRoom, marginTop: -chatGap }} />
     </ChatLog>
   );
 }
@@ -131,7 +133,6 @@ function useFollow(start: Spot, end: Spot, mine: Spot, lastMine: string | null) 
   const atEnd = useRef(true);
   const followed = useRef<string | null>(null);
   const opened = useRef(false);
-  const gliding = useRef(0);
 
   // Where the page has to be scrolled to for its end, and for the person's last message under the title. Measured from
   // the conversation's start, so it is right while the page still glides
@@ -147,19 +148,23 @@ function useFollow(start: Spot, end: Spot, mine: Spot, lastMine: string | null) 
   useEffect(() => {
     latest.current = measure;
   });
-  useEffect(
-    () =>
-      page?.subscribe(() => {
-        // Its own glide says nothing about where the person wants to be
-        if (Date.now() < gliding.current) return;
-        void latest.current().then((to) => {
-          if (to) atEnd.current = to.end - page.offset() < near;
-        });
-      }),
-    [page],
-  );
+  useEffect(() => {
+    let resting: ReturnType<typeof setTimeout> | undefined;
+    const stop = page?.subscribe(() => {
+      // Once it rests, also after a glide of its own: measuring takes its time on a phone
+      clearTimeout(resting);
+      resting = setTimeout(async () => {
+        const to = await latest.current();
+        if (to) atEnd.current = to.end - page.offset() < near;
+      }, 100);
+    });
+    return () => {
+      clearTimeout(resting);
+      stop?.();
+    };
+  }, [page]);
 
-  return async () => {
+  const follow = async () => {
     const said = lastMine !== followed.current;
     followed.current = lastMine;
     // Opened again it is at its very end; an answer longer than the room starts with what it answers
@@ -170,10 +175,25 @@ function useFollow(start: Spot, end: Spot, mine: Spot, lastMine: string | null) 
     if (!to) return;
     const target = Math.round(first || to.mine === null ? to.end : Math.min(to.end, to.mine));
     if (target <= page.offset()) return;
-    gliding.current = Date.now() + 2 * motion.slow;
     atEnd.current = true;
     page.scrollTo(target, !first && !reduced());
   };
+
+  // On iOS and Android the page only has its new height once the keyboard has come up
+  const keyboardUp = useKeyboardShown();
+  const latestFollow = useRef(follow);
+  useEffect(() => {
+    latestFollow.current = follow;
+  });
+  useEffect(() => {
+    if (!keyboardUp || !atEnd.current) return;
+    const timer = setTimeout(() => {
+      atEnd.current = true;
+      void latestFollow.current();
+    }, motion.slow);
+    return () => clearTimeout(timer);
+  }, [keyboardUp]);
+  return follow;
 }
 
 type Spot = RefObject<ComponentRef<typeof View> | null>;

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { colors, floating, motion, radius, spacing } from '@/theme';
 
@@ -14,6 +14,8 @@ type Props = {
   text?: string;
   /** RecipeBuddy is thinking: the hat breathes, alone or beside `text`. Its answer then takes the same place. */
   waiting?: boolean;
+  /** Who is speaking, for a screen reader: the hat and the bubble say it to everyone else. */
+  speaker?: string;
   /** What a screen reader says while it waits without words. */
   waitingLabel?: string;
 };
@@ -22,16 +24,18 @@ type Props = {
  * One message of a conversation (Just cook). RecipeBuddy's stands on the page itself, like the words of a cookbook; what
  * the person said is a card of its own. Whoever shows it lets it arrive (`Appear`).
  */
-export function ChatMessage({ from, text, waiting = false, waitingLabel }: Props) {
+export function ChatMessage({ from, text, waiting = false, speaker, waitingLabel }: Props) {
+  // One thing to a screen reader, with who says it
+  const read = speaker && text ? ({ role: 'group', accessible: true, accessibilityLabel: Platform.OS === 'web' ? speaker : `${speaker}: ${text}` } as const) : null;
   if (from === 'me')
     return (
-      <View style={styles.mine}>
+      <View style={styles.mine} {...read}>
         <Text>{text}</Text>
       </View>
     );
   const hat = <ChefHatFaceIcon size={24} color={colors.text} />;
   return (
-    <View style={styles.app} accessible={waiting && !text ? true : undefined} accessibilityLabel={waiting && !text ? waitingLabel : undefined}>
+    <View style={styles.app} {...read} {...(waiting && !text ? { accessible: true, accessibilityRole: 'progressbar', accessibilityLabel: waitingLabel } : null)}>
       <View style={styles.hat} aria-hidden>
         {waiting ? <Breathing breath="waiting">{hat}</Breathing> : hat}
       </View>
@@ -46,7 +50,13 @@ export function ChatMessage({ from, text, waiting = false, waitingLabel }: Props
 }
 
 /** A conversation's column: its messages one under the other, from 640px as wide as the docked line, and centred over it. A screen reader reads each one out as it arrives. */
-export function ChatLog({ children, onLayout }: { children: ReactNode; onLayout?: (event: LayoutChangeEvent) => void }) {
+export function ChatLog({ children, last, onLayout }: { children: ReactNode; /** The app's last words: iOS has no live region and is told them. */ last?: string; onLayout?: (event: LayoutChangeEvent) => void }) {
+  const told = useRef(last);
+  useEffect(() => {
+    if (last === told.current) return;
+    told.current = last;
+    if (Platform.OS === 'ios' && last) AccessibilityInfo.announceForAccessibility(last);
+  }, [last]);
   return (
     <View role="log" accessibilityLiveRegion="polite" style={styles.log} onLayout={onLayout}>
       {children}
@@ -57,8 +67,11 @@ export function ChatLog({ children, onLayout }: { children: ReactNode; onLayout?
 // No single word left on the last line, where the browser can see to it
 const balanced = Platform.OS === 'web' ? ({ textWrap: 'pretty' } as object) : undefined;
 
+/** Between two messages. */
+export const chatGap = 18;
+
 const styles = StyleSheet.create({
-  log: { width: '100%', maxWidth: floating.lineWidth, alignSelf: 'center', gap: 18 },
+  log: { width: '100%', maxWidth: floating.lineWidth, alignSelf: 'center', gap: chatGap },
   app: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   hat: { width: 24, height: 24 },
   words: { flex: 1, minWidth: 0 },

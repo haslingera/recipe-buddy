@@ -608,6 +608,7 @@ export function linesNamed(lines: string[], names: string[]): Set<number> {
       (line: string[]) => within(words, line) && within(line, words),
       (line: string[]) => within(words, line),
       (line: string[]) => line.length > 0 && within(line, words),
+      (line: string[]) => within(words, line, startsWord),
     ];
     const way = ways.find((each) => own.some(each));
     if (way) own.forEach((line, index) => way(line) && found.add(index));
@@ -615,10 +616,18 @@ export function linesNamed(lines: string[], names: string[]): Set<number> {
   return found;
 }
 
-const wordsIn = (name: string) => name.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 2);
-const within = (few: string[], many: string[]) => few.every((word) => many.some((other) => sameWord(word, other)));
-/** "lime" and "limes", "Limette" and "Limetten", but not "rice" and "ricotta". */
+/** Without accents, so a plural that changes the vowel is still the word (Apfel, \u00c4pfel). Short words only count alone (Ei). */
+const wordsIn = (name: string) => {
+  const all = name.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const long = all.filter((word) => word.length > 2);
+  return long.length ? long : all;
+};
+const within = (few: string[], many: string[], same = sameWord) => few.every((word) => many.some((other) => same(word, other)));
+/** "lime" and "limes", "cherry" and "cherries", "Limette" and "Limetten", but not "rice" and "ricotta". */
 function sameWord(one: string, other: string): boolean {
   const [short, long] = one.length <= other.length ? [one, other] : [other, one];
+  if (short.endsWith('y') && long === `${short.slice(0, -1)}ies`) return true;
   return long.startsWith(short) && ['', 's', 'es', 'n', 'en', 'e', 'er'].includes(long.slice(short.length));
 }
+/** A German word made of the other and more: "Limettensaft" for "Limetten". */
+const startsWord = (word: string, other: string) => word.length > 3 && other.startsWith(word);

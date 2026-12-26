@@ -11,7 +11,7 @@ export { Card } from './Card';
 export { CheckMark, CheckRow, checkRowMarkRoom, rowMarkRoom } from './CheckRow';
 export { DockedLine, dockedChipsRoom } from './DockedLine';
 export { DockedSearch } from './DockedSearch';
-export { ChatLog, ChatMessage } from './ChatMessage';
+export { chatGap, ChatLog, ChatMessage } from './ChatMessage';
 export { Composer } from './Composer';
 export { Chip, type ChipTone } from './Chip';
 export { ChoiceChips, type ChoiceOption } from './ChoiceChips';

@@ -289,6 +289,62 @@ async function writesRecipes(page: Page, reply: () => { status?: number; json: u
   return asked;
 }
 
+test('an answer on its way as a new day begins, and the error before it, stay in the old conversation', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('beta.justCook', 'on'));
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let offline = false;
+  await page.clock.install();
+  await replies(page, async () => {
+    if (offline) return 'offline';
+    await held;
+    return said({ say: 'Too late.', next: 'talk' });
+  });
+  await page.goto('/just-cook');
+  await say(page, 'Tomatoes');
+  await expect(page.getByLabel('RecipeBuddy is thinking')).toBeVisible();
+  const awayFor = async (hours: number) => {
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/settings/);
+    await page.clock.setSystemTime(Date.now() + hours * 3_600_000);
+    await page.getByRole('tab', { name: 'Just cook' }).click();
+    await expect(page.getByText(hello)).toBeVisible();
+  };
+  await awayFor(30);
+  release();
+  await expect(answer(page, 'Surprise me')).toBeVisible();
+  await expect(page.getByText('Too late.')).toHaveCount(0);
+  offline = true;
+  await say(page, 'Eggs');
+  await expect(answer(page, 'Try again')).toBeVisible();
+  await awayFor(60);
+  await expect(answer(page, 'Surprise me')).toBeVisible();
+  await expect(answer(page, 'Try again')).toHaveCount(0);
+});
+
+test('starting over and Undo: the limit stays, and a question broken off is asked again', async ({ page }) => {
+  let now: 'waits' | 'works' | 'limit' = 'waits';
+  await replies(page, () => (now === 'waits' ? new Promise<Reply>(() => {}) : now === 'limit' ? { status: 429, json: { error: 'limit' } } : said({ say: 'Here I am.', next: 'talk' })));
+  const startOver = async () => {
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Start over' }).click();
+  };
+  await page.goto('/just-cook');
+  await say(page, 'Tomatoes');
+  await startOver();
+  now = 'works';
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Here I am.')).toBeVisible();
+  now = 'limit';
+  await say(page, 'Eggs');
+  await expect(page.getByRole('textbox')).not.toBeEditable();
+  await startOver();
+  await expect(page.getByRole('textbox')).not.toBeEditable();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText(/^That didn’t get through/)).toHaveCount(0);
+  await expect(page.getByText('Eggs', { exact: true })).toBeVisible();
+});
+
 test('an idea opens as a recipe, is cooked, saved and found among the recipes', async ({ page }) => {
   const asked = await writesRecipes(page);
   await toIdeas(page);
@@ -340,6 +396,8 @@ test('only what an idea asks one to buy goes on the grocery list', async ({ page
   await page.getByRole('tab', { name: /^Grocery list/ }).click();
   await expect(page.getByRole('checkbox', { name: /coconut milk/i }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /tomatoes/i }).filter({ visible: true })).toHaveCount(0);
+  // A recipe's ingredients are no suggestions for the list
+  expect(await page.evaluate(() => localStorage.getItem('groceries.boughtBefore') ?? '[]')).not.toMatch(/coconut/i);
 });
 
 test('a timer of an idea leads back to it from another tab', async ({ page }) => {

@@ -193,10 +193,10 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
                         // and the chips would go with the keyboard before the press arrived)
                         {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
                       >
-{chips ? (
-                        <Appear key={fresh} distance={0} duration={motion.fast}>
-                          <ChoiceChips options={layout.compact || chips.all ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard backdrop={layout.compact} />
-                        </Appear>
+                        {chips ? (
+                          <Appear key={fresh} distance={0} duration={motion.fast}>
+                            <ChoiceChips options={layout.compact || chips.all ? chips.options : chips.options.slice(0, wideChips)} selectedKeys={chips.selectedKeys} onSelect={chips.onSelect} scroll keepKeyboard backdrop={layout.compact} />
+                          </Appear>
                         ) : (
                           <View style={styles.noChips} />
                         )}
@@ -219,7 +219,7 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
         ) : null}
         <AnimatedPressable
           accessible={false}
-          onPress={onPressPaper}
+          onPress={off ? undefined : onPressPaper}
           style={[styles.paper, styles.line, off ? styles.off : styles.raised, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}
           onLayout={(event) => setLineHeight(event.nativeEvent.layout.height)}
           // Web: a press beside the field never takes the focus from it first (the chips would close and open again)
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'text' } as object) : {}),
   },
   raised: floatingShadow.bar,
-  off: { backgroundColor: colors.track },
+  off: { backgroundColor: colors.track, ...(Platform.OS === 'web' ? ({ cursor: 'default' } as object) : {}) },
   // With the add button beside it, the paper takes what is left of the row
   lineRow: { flexDirection: 'row', alignItems: 'center' },
   // On the page's own color, as a greyed out one would let the page show through

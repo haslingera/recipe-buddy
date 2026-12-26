@@ -56,7 +56,7 @@ function JustCook() {
   const own = useSession();
   const chat = sample?.chat ?? own.chat;
   const { messages } = chat;
-  const ownState = useChatState(own.chat.messages[own.chat.messages.length - 1]?.from === 'me');
+  const ownState = useChatState(own.chat.seed, unanswered(own));
   const state = sample?.state ?? ownState;
   const { asking, problem } = state;
   const focused = useIsFocused();
@@ -100,6 +100,8 @@ function JustCook() {
     stopAsking();
     changeSession(left);
     setLeft(null);
+    // Starting over broke off its last question
+    if (unanswered(left) && problem !== 'limit') void ask(language, preferences, false);
   };
 
   // The page's end clears what is docked: beyond the room kept for the tabs, the line, the answers over it, and some air
@@ -107,7 +109,7 @@ function JustCook() {
   const layout = useFloatingLayout();
   const keyboardUp = useKeyboardShown();
   const under = keyboardUp ? floating.keyboardGap : layout.bottom + layout.barHeight + floating.gap;
-  const endRoom = Math.max(0, under + dock.line + dock.chips + spacing.l - layout.room('bar'));
+  const endRoom = Math.max(0, under + dock.line + dock.chips + spacing.l + spacing.xs - layout.room('bar'));
 
   // Beside the title, once there is something to clear
   const menu = <Menu besideTitle label={t('detail.more')} closeLabel={t('common.close')} actions={[{ label: t('cook.startOver'), icon: RestartIcon, onPress: startOver }]} />;
@@ -133,5 +135,7 @@ function JustCook() {
     </>
   );
 }
+
+const unanswered = ({ chat }: Session) => chat.messages[chat.messages.length - 1]?.from === 'me';
 
 const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: colors.background } });
