@@ -5,6 +5,7 @@ import { floating, motion } from '@/theme';
 
 import { Animated } from './animated';
 import { useLayoutReduceMotion } from './Appear';
+import { overWindow } from './browserBar';
 import { thinKeyboard } from './floating';
 import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 import { roomCurve } from './Presence';
@@ -177,5 +178,5 @@ function WebLift({ rest, on, children }: Props) {
 const jumpTime = 400;
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
+  overlay: { ...StyleSheet.absoluteFill, ...overWindow, justifyContent: 'flex-end' },
 });

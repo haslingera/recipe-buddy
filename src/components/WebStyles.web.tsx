@@ -40,6 +40,16 @@ body {
   /* The page's own color, so no white shows where the browser's bars or the keyboard move the page */
   background-color: ${colors.background};
 }
+/* Chrome on Android hides its address bar while a page scrolls down, though it isn't the document that scrolls: it lets a
+   scroll view that fills the window do that (its "implicit root scroller"), unless anything around it clips it. So the
+   body and what holds the tabs' pages don't; \`html\` above does, for the whole window. Tested in
+   e2e/address-bar.spec.ts, as one clipping view is enough to bring the bar back */
+@supports not (-webkit-touch-callout: none) {
+  html body,
+  div:has([data-tab-pages="true"]) {
+    overflow: visible;
+  }
+}
 /* iOS Safari doesn't resize the page for the keyboard (and the bars come and go): the page is pinned to what is
    visible, which the effect below measures, so sheets and fields sit above the keyboard instead of being cut off */
 @supports (-webkit-touch-callout: none) {
@@ -309,21 +319,30 @@ export function WebStyles() {
       if (body.scrollTop || body.scrollLeft) body.scrollTo(0, 0);
     };
     body.addEventListener('scroll', stay);
+    // The same for the document, which it is where the body doesn't clip
+    const stayAtTop = () => {
+      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+    };
+    window.addEventListener('scroll', stayAtTop);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the
     // scroll it adds to show a focused field, so nothing is cut off and no white strip opens at the bottom
     const viewport = window.visualViewport;
-    if (!viewport) return () => body.removeEventListener('scroll', stay);
+    const unwatch = () => {
+      body.removeEventListener('scroll', stay);
+      window.removeEventListener('scroll', stayAtTop);
+    };
+    if (!viewport) return unwatch;
     const root = document.documentElement;
     const follow = () => {
       root.style.setProperty('--visible-height', `${viewport.height}px`);
       root.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
-      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      stayAtTop();
     };
     follow();
     viewport.addEventListener('resize', follow);
     viewport.addEventListener('scroll', follow);
     return () => {
-      body.removeEventListener('scroll', stay);
+      unwatch();
       viewport.removeEventListener('resize', follow);
       viewport.removeEventListener('scroll', follow);
     };
