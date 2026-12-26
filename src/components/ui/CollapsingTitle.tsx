@@ -24,6 +24,8 @@ import {
 
 import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
+import { setCheckedPage } from '@/lib/atlas/check';
+
 import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
@@ -100,8 +102,14 @@ export function useCollapsingTitle({
   useFocusEffect(
     useCallback(() => {
       inFront.current = true;
+      // The iPhone check scrolls the page in front to photograph all of it (nothing in any other build)
+      const unchecked = setCheckedPage({
+        measure: () => ({ y: offset.current, height: viewport.current, full: content.current }),
+        scrollTo: (y) => scroll.current?.scrollTo({ y, animated: false }),
+      });
       return () => {
         inFront.current = false;
+        unchecked();
       };
     }, []),
   );

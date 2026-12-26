@@ -1,0 +1,114 @@
+name: iPhone check
+
+# Photographs the iPhone app in a simulator, in the states of the screen atlas, so iOS can be looked at without a phone
+# (docs/how-to-test.md, "The iPhone app in a simulator"). Started by hand (Actions > iPhone check > Run workflow); a
+# branch that changes the check itself tries it too. Runs on GitHub's Macs, so it uses no Expo builds, and needs no Apple
+# account and no secrets: the app runs signed out on made-up recipes. It never makes an app anyone installs.
+on:
+  workflow_dispatch:
+    inputs:
+      states:
+        description: "Screens or screen.state from src/lib/atlas/screens.ts, comma separated, or: all"
+        default: overview,recipe,add,groceries
+      data:
+        description: How many made-up recipes
+        type: choice
+        options: [some, many, few, none]
+        default: some
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/ios-check.yml
+      - scripts/ios/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build for the simulator
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_IOS_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Without over-the-air updates, so what is photographed is always this commit
+      - name: Native project
+        run: |
+          node -e "
+            const fs = require('fs');
+            const config = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            config.expo.updates = { enabled: false };
+            delete config.expo.runtimeVersion;
+            fs.writeFileSync('app.json', JSON.stringify(config, null, 2));
+          "
+          npx expo prebuild --platform ios --no-install
+      - name: Pods
+        run: pod install
+        working-directory: ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/RecipeBuddy.xcworkspace -scheme RecipeBuddy -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -nE "error:|error |BUILD FAILED" "$RUNNER_TEMP/xcodebuild.log" | tail -40; tail -40 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+          tar -czf "$RUNNER_TEMP/app.tgz" -C "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator" RecipeBuddy.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-app
+          path: ${{ runner.temp }}/app.tgz
+          retention-days: 3
+
+  photograph:
+    name: Photograph (${{ matrix.lang }}, ${{ matrix.shard }})
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, de]
+        shard: ["1/2", "2/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulator-app
+          path: ${{ runner.temp }}
+      - name: Photograph the states
+        env:
+          STATES: ${{ inputs.states || 'overview,recipe,add,groceries' }}
+          DATA: ${{ inputs.data || 'some' }}
+        run: |
+          tar -xzf "$RUNNER_TEMP/app.tgz" -C "$RUNNER_TEMP"
+          node --no-warnings scripts/ios/shoot.mjs --app "$RUNNER_TEMP/RecipeBuddy.app" --states "$STATES" --data "$DATA" \
+            --lang "${{ matrix.lang }}" --shard "${{ matrix.shard }}" --out "$RUNNER_TEMP/shots"
+      - name: Crash reports
+        if: failure()
+        run: cp ~/Library/Logs/DiagnosticReports/RecipeBuddy* "$RUNNER_TEMP/shots/" 2>/dev/null || true
+      - name: Name for the pictures
+        if: always()
+        id: name
+        run: echo "name=iphone-${{ matrix.lang }}-$(echo '${{ matrix.shard }}' | cut -d/ -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
