@@ -138,6 +138,8 @@ for (const timeline of [true, false]) {
     await scrollBy(page, 200);
     await expect(tab).not.toBeInViewport();
     expect(await under(40)).toBe(40);
+    // Turned round sooner, it would be a quick turn, which is ignored
+    await page.waitForTimeout(500);
     await under(95);
     await page.waitForTimeout(500);
     expect(await under(95)).toBe(0);
