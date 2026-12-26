@@ -18,8 +18,7 @@ import {
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useJustCookOn } from '@/lib/beta';
-import { ideaOfRecipeId } from '@/lib/justCook/ideas';
-import { changeSession } from '@/lib/justCook/session';
+import { ideaOfRecipeId } from '@/lib/justCook/chat';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
@@ -127,8 +126,6 @@ export function AppTabBar() {
     // The tab already shown goes back to its start
     if (now.tab === key) {
       if (now.depth > 1 && now.stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: now.stackKey });
-      // Just cook's start is its first step, with what is chosen still there
-      else if (key === 'justCook') changeSession({ step: 'home' });
       return;
     }
     showTab(navigation, now, key as TabKey);

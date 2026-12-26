@@ -42,6 +42,13 @@ export function ListGroup({ children, accessibilityRole, fill }: GroupProps) {
 
 type RowProps = {
   title: string;
+  /**
+   * What the title names, in bold right after it ("Protein: **tofu**"), or muted while it is `missing` ("Carbs: still
+   * missing"). One text, so a long one wraps. For a `readOnly` row.
+   */
+  value?: { text: string; missing?: boolean };
+  /** The row only says something (title, value, description): it is no button, not even a dimmed one. */
+  readOnly?: boolean;
   description?: string;
   icon?: Icon;
   /** A person's name: their avatar takes the icon's place (people in a shared collection). */
@@ -80,6 +87,8 @@ type RowProps = {
 
 export function ListRow({
   title,
+  value,
+  readOnly = false,
   description,
   icon: IconComponent,
   avatar,
@@ -104,6 +113,21 @@ export function ListRow({
   // A row whose control at the end takes the press isn't a button itself (nor a dimmed one): screen readers reach
   // its title and the control on their own
   const holder = trailing !== undefined && !onPress;
+
+  const words = (
+    <View style={styles.text}>
+      <Text style={styles.title}>
+        {title}
+        {value ? (
+          <Text style={[styles.title, !value.missing && styles.value]} color={value.missing ? colors.muted : undefined}>
+            {value.text}
+          </Text>
+        ) : null}
+      </Text>
+      {description ? <Text variant="hint">{description}</Text> : null}
+    </View>
+  );
+  if (readOnly) return <View style={styles.row}>{words}</View>;
 
   const row = (
     <Pressable
@@ -227,6 +251,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 17, lineHeight: 22 },
+  value: { fontFamily: fonts.bodySemiBold },
   // Clear of the title's focus ring above it
   opened: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: spacing.l },
   count: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: radius.pill, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },

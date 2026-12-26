@@ -46,6 +46,8 @@ import {
   ListLine,
   SuggestionCard,
   SwipeAway,
+  ChatLog,
+  ChatMessage,
   Chip,
   ChoiceChips,
   Divider,
@@ -120,7 +122,7 @@ import {
 import { ServingsControl } from '@/components/recipe/ServingsControl';
 import { Animated } from '@/components/ui/animated';
 import { hoverGroup } from '@/components/ui/interaction';
-import { BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, PotFilledIcon, PotIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
+import { ArrowUpIcon, BasketFilledIcon, BasketIcon, BookFilledIcon, BookIcon, CameraIcon, CheckCircleIcon, CheckIcon, ChefHatFaceIcon, ChefHatIcon, ClipboardTextIcon, ClockIcon, FileTextIcon, FilterIcon, ForkKnifeFilledIcon, ForkKnifeIcon, CloudUploadIcon, CopyIcon, DangerCircleIcon, DownloadSimpleIcon, FireIcon, ImageSquareIcon, LinkIcon, MagnifierIcon, MoveToFolderIcon, PencilLineIcon, PencilSimpleIcon, PlusIcon, PotFilledIcon, PotIcon, ShareIcon, SlidersFilledIcon, SlidersHorizontalIcon, TagIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { allDrawings, CardsDoneDrawing, ChefHatDrawing, EmptyPlateDrawing, SpillDrawing } from '@/components/ui/drawings';
 import { DishDrawing } from '@/components/ui/dishDrawings';
 import { dishKinds } from '@/lib/dishDrawing';
@@ -484,8 +486,9 @@ function Catalog() {
           />
         </Specimen>
         <SelectionPlayground />
-        <Specimen name="MediaRow wrap (a title and note that may take two lines), MediaRowSkeleton rows label (rows on their way)">
-          <MediaRow wrap title={t('catalog.sampleLongIngredient') + ' ' + t('catalog.sampleTitle')} description={t('justCook.ideas.failed')} />
+        <Specimen name="MediaRow wrap (a title and note that may take two lines), extra (what it needs), MediaRowSkeleton rows label (rows on their way)">
+          <MediaRow wrap title={t('catalog.sampleLongIngredient') + ' ' + t('catalog.sampleTitle')} description={t('justCook.chat.failed')} />
+          <MediaRow wrap title={t('catalog.sampleTitle')} description={t('catalog.sampleSource')} extra={t('justCook.ideas.buy', { names: t('catalog.sampleLongIngredient') })} onPress={noop} />
           <MediaRowSkeleton rows={2} label={t('justCook.ideas.asking')} />
         </Specimen>
         <Specimen name="MediaRow dimmed, no onPress">
@@ -833,16 +836,30 @@ function Catalog() {
             <ListRow title={t('tabs.justCook')} accessory="switch" onPress={noop} />
           </ListGroup>
         </Specimen>
-        <Specimen name="ListRow expanded · count (a row that opens onto what it holds, and how many of it are chosen; Just cook's parts of a dish)">
+        <Specimen name="ListRow readOnly · value (a row that only says something: what the title names in bold, or muted while it is missing)">
           <ListGroup>
-            <ListRow title={t('justCook.dish.parts.vegetable')} description={`${t('catalog.sampleLongIngredient')}, ${t('catalog.sampleLongIngredient')}`} descriptionOneLine count={3} expanded={false} onPress={noop} />
-            <ListRow title={t('justCook.dish.parts.protein')} description={t('justCook.dish.why.protein')} expanded={partOpen} onPress={() => setPartOpen((current) => !current)}>
+            <ListRow readOnly title={t('justCook.chat.part', { part: t('justCook.chat.parts.protein') })} value={{ text: t('catalog.sampleLongIngredient') }} description={t('justCook.chat.why.protein')} />
+            <ListRow readOnly title={t('justCook.chat.part', { part: t('justCook.chat.parts.carbs') })} value={{ text: t('justCook.chat.missing'), missing: true }} description={t('justCook.chat.why.carbs')} />
+          </ListGroup>
+        </Specimen>
+        <Specimen name='ChatLog · ChatMessage from="app" · "me" · waiting (a conversation: the app beside its hat, the person in a white bubble; while an answer is on its way the hat breathes)'>
+          <ChatLog>
+            <ChatMessage from="app" text={t('justCook.chat.hello')} />
+            <ChatMessage from="me" text={t('catalog.sampleLongIngredient')} />
+            <ChatMessage from="app" text={t('justCook.chat.moment')} />
+            <ChatMessage from="app" waiting waitingLabel={t('justCook.chat.thinking')} />
+          </ChatLog>
+        </Specimen>
+        <Specimen name="ListRow expanded · count (a row that opens onto what it holds, and how many of it are chosen)">
+          <ListGroup>
+            <ListRow title={t('justCook.chat.parts.vegetable')} description={`${t('catalog.sampleLongIngredient')}, ${t('catalog.sampleLongIngredient')}`} descriptionOneLine count={3} expanded={false} onPress={noop} />
+            <ListRow title={t('justCook.chat.parts.protein')} description={t('justCook.chat.why.protein')} expanded={partOpen} onPress={() => setPartOpen((current) => !current)}>
               <ChoiceChips
                 quiet
                 options={['a', 'b', 'c'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['eggs', 'soy', 'fish'] as const)[index]}`) }))}
                 selectedKeys={['a']}
                 onSelect={noop}
-                more={{ label: t('justCook.dish.more'), options: ['d', 'e'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['nuts', 'gluten'] as const)[index]}`) })) }}
+                more={{ label: t('detail.more'), options: ['d', 'e'].map((key, index) => ({ key, label: t(`foodPreferences.without.${(['nuts', 'gluten'] as const)[index]}`) })) }}
               />
             </ListRow>
           </ListGroup>
@@ -935,16 +952,16 @@ function Catalog() {
             <FittingRoom>
               <ChoiceChips quiet options={Array.from({ length: roomChips }, (_, index) => ({ key: String(index), label: t('catalog.sampleLongIngredient') }))} onSelect={noop} />
             </FittingRoom>
-            <Button variant="text" size="small" label={t('justCook.dish.more')} onPress={() => setRoomChips((count) => (count % 5) + 1)} />
+            <Button variant="text" size="small" label={t('detail.more')} onPress={() => setRoomChips((count) => (count % 5) + 1)} />
           </View>
         </Specimen>
         <Specimen name="TextField ghost · ghostKey (the rest of a name it could become and the key that takes it) with a text button in it that adds what is typed: Just cook">
           <TextField
-            label={t('justCook.home.type')}
+            label={t('groceries.emptyLine')}
             value="tom"
             ghost="atoes"
             ghostKey={t('groceries.keyTab')}
-            trailing={<Button variant="text" size="small" label={t('justCook.home.add')} onPress={noop} />}
+            trailing={<Button variant="text" size="small" label={t('groceries.add')} onPress={noop} />}
           />
         </Specimen>
         <Specimen name="TextField (accessibilityLabel)">
@@ -1808,11 +1825,11 @@ function QuestionCatalog() {
         ) : null}
       </Specimen>
       <Specimen name='AnswerDock steps="inHeading" (Back and Next in the row of the heading of a step from 640px, the first step has only Next; on a phone steps="overTabs" docks them over the tabs, a third and two thirds)'>
-        <AnswerDock steps="inHeading" yes={{ label: t('justCook.next'), onPress: noop, disabled: true }} />
-        <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
-        <AnswerDock steps="inHeading" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.ideas.more'), onPress: noop, quiet: true }} />
-        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.ideas.more'), onPress: noop, quiet: true, busy: true }} />
-        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('justCook.back'), onPress: noop }} yes={{ label: t('justCook.next'), onPress: noop }} />
+        <AnswerDock steps="inHeading" yes={{ label: t('catalog.next'), onPress: noop, disabled: true }} />
+        <AnswerDock steps="inHeading" no={{ label: t('common.back'), onPress: noop }} yes={{ label: t('catalog.next'), onPress: noop, hint: 'Ctrl+Enter' }} />
+        <AnswerDock steps="inHeading" no={{ label: t('common.back'), onPress: noop }} yes={{ label: t('justCook.chat.answers.others'), onPress: noop, quiet: true }} />
+        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('common.back'), onPress: noop }} yes={{ label: t('justCook.chat.answers.others'), onPress: noop, quiet: true, busy: true }} />
+        <AnswerDock steps="overTabs" placement="inline" no={{ label: t('common.back'), onPress: noop }} yes={{ label: t('catalog.next'), onPress: noop }} />
       </Specimen>
       <Specimen name='AnswerDock placement="inline" compact (on a phone: docked at the bottom over the same fade as PageSubmit)'>
         <AnswerDock placement="inline" compact no={{ label: t('tagTidy.mergeNo'), onPress: noop }} yes={{ label: t('tagTidy.mergeYes'), onPress: noop }} />
@@ -2430,7 +2447,7 @@ function ListWritingPlayground() {
   const [highlighted, setHighlighted] = useState<number | null>(0);
   const [open, setOpen] = useState(false);
   // The docked line over the catalog: hidden, at rest, or with chips over it as while writing
-  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search' | 'words'>('off');
+  const [dock, setDock] = useState<'off' | 'rest' | 'chips' | 'search' | 'words' | 'message'>('off');
   const [searchText, setSearchText] = useState('');
   const typed = line.trim();
   const name = t('catalog.sampleIngredient');
@@ -2491,6 +2508,13 @@ function ListWritingPlayground() {
           <ListLine value={name.slice(0, 3)} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" noHover trailing={<Button variant="text" size="small" label={t('groceries.addWritten')} onPress={noop} />} />
         </View>
       </Specimen>
+      <Specimen name='ListLine mark="message" · off (a line one writes to someone in, DockedLine: no mark, up to four lines, Return sends; off, there is nothing more to say today)'>
+        <View style={[styles.narrow, { gap: spacing.s }]}>
+          <ListLine value="" onChangeText={noop} placeholder={t('justCook.chat.placeholder')} mark="message" noHover />
+          <ListLine value={`${t('justCook.chat.hello')} ${t('justCook.chat.where')}`} onChangeText={noop} placeholder={t('justCook.chat.placeholder')} mark="message" noHover />
+          <ListLine value="" onChangeText={noop} placeholder={t('justCook.chat.off')} mark="message" noHover off />
+        </View>
+      </Specimen>
       <Specimen name="ListLine, empty list (its own sentence)">
         <View style={styles.narrow}>
           <ListLine value="" onChangeText={noop} placeholder={t('groceries.emptyLine')} />
@@ -2523,7 +2547,7 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end, or with words the way on in a page's steps; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end, or with words the way on in a page's steps, or with an icon of its own what sends a message, its answers over it; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
@@ -2533,7 +2557,10 @@ function ListWritingPlayground() {
             <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
           ) : null}
           {dock !== 'off' ? (
-            <Button variant="secondary" size="small" label={dock === 'words' ? t('catalog.dockedLineRest') : t('justCook.next')} onPress={() => setDock((current) => (current === 'words' ? 'rest' : 'words'))} />
+            <Button variant="secondary" size="small" label={dock === 'words' ? t('catalog.dockedLineRest') : t('catalog.next')} onPress={() => setDock((current) => (current === 'words' ? 'rest' : 'words'))} />
+          ) : null}
+          {dock !== 'off' ? (
+            <Button variant="secondary" size="small" label={dock === 'message' ? t('catalog.dockedLineRest') : t('catalog.dockedLineMessage')} onPress={() => setDock((current) => (current === 'message' ? 'rest' : 'message'))} />
           ) : null}
         </View>
         {dock === 'search' ? (
@@ -2546,10 +2573,19 @@ function ListWritingPlayground() {
             action={{ label: t('list.add'), onPress: noop }}
             filter={{ label: t('filters.open'), on: Boolean(searchText), onPress: noop }}
           />
+        ) : dock === 'message' ? (
+          <DockedLine
+            followsTabs={false}
+            onKeyboard={false}
+            action={{ label: t('justCook.chat.send'), icon: ArrowUpIcon, onPress: noop }}
+            chips={{ all: true, options: (['surprise', 'choose', 'good', 'ideas', 'others'] as const).map((key) => ({ key, label: t(`justCook.chat.answers.${key}`) })), onSelect: noop }}
+          >
+            <ListLine value={name} onChangeText={noop} placeholder={t('justCook.chat.placeholder')} mark="message" noHover />
+          </DockedLine>
         ) : dock !== 'off' ? (
           <DockedLine followsTabs={false}
             onKeyboard={dock === 'chips'}
-            action={dock === 'words' ? { label: t('justCook.next'), words: true, onPress: noop } : { label: t('groceries.add'), onPress: noop }}
+            action={dock === 'words' ? { label: t('catalog.next'), words: true, onPress: noop } : { label: t('groceries.add'), onPress: noop }}
             bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
             chips={
               dock === 'chips'

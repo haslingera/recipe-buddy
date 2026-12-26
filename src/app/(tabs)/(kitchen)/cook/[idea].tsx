@@ -13,11 +13,12 @@ import { spaceName, useCollections } from '@/lib/collections';
 import { showDevTools } from '@/lib/devTools';
 import { dietHints } from '@/lib/diet/diet';
 import { useFoodPreferences } from '@/lib/foodPreferences';
-import { ideaRecipeId } from '@/lib/justCook/ideas';
+import { ideaRecipeId } from '@/lib/justCook/chat';
 import { changeIdea, openedIdea } from '@/lib/justCook/session';
 import { keepIdeaNutrition, useIdeaRecipe, useSavedIdeas } from '@/lib/justCook/useIdeaRecipe';
 import { useKnobs } from '@/lib/knobs';
 import { shownNutrition } from '@/lib/nutrition/nutrition';
+import { useGroceries } from '@/lib/useGroceries';
 import { useNutrition } from '@/lib/useNutrition';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
@@ -29,13 +30,14 @@ export default function IdeaPage() {
   const { idea: id } = useLocalSearchParams<{ idea: string }>();
   const { t, language } = useLanguage();
   const repository = useRecipeRepository();
+  const groceries = useGroceries();
   const { newRecipeCollection } = useCollections();
   const preferences = useFoodPreferences();
   const focused = useIsFocused();
   // Made up for the screen atlas, and never kept (src/lib/knobs.ts)
   const knobs = useKnobs('cookRecipe');
   const made = showDevTools && id.startsWith('atlas-') ? atlasIdea(id, language, knobs.state) : null;
-  const real = useIdeaRecipe(id, focused && !made);
+  const real = useIdeaRecipe(id, focused && !made, language, preferences);
   useSavedIdeas();
   // Going back from here shows the ideas again, also once this one is saved
   useFocusEffect(openedIdea);
@@ -111,6 +113,17 @@ export default function IdeaPage() {
       version={version}
       nutrition={{ shown: written ? shownNutrition(recipe) : null, working }}
       dietHints={hints}
+      knobs={{ sheet: groceries.items ? knobs.sheet : undefined }}
+      // An idea is no recipe the list could lead to until it is saved
+      groceries={
+        written
+          ? {
+              items: groceries.items ?? [],
+              only: idea.buy,
+              onAdd: (items) => groceries.add(items.map((item) => ({ ...item, recipeId: savedId ?? null }))),
+            }
+          : undefined
+      }
       top={
         <Notice
           icon={ChefHatFaceIcon}

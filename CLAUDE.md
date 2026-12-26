@@ -41,7 +41,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Import from a link or photos, the model on every import, links while offline | `docs/features/import.md` |
 | The browser extension: its popup and build, the page it hands over, the line on the Add page | `docs/features/browser-extension.md` |
 | Nutrition: the sentence under the ingredients, the food table, `/nutrition` | `docs/features/nutrition.md` |
-| Just cook: a dish from what is at home, step by step | `docs/features/just-cook.md` |
+| Just cook: a conversation from what is at home to three ideas, and an idea's recipe | `docs/features/just-cook.md` |
 | Food preferences (diet, always without, dislikes) and the hints after ingredients | `docs/features/food-preferences.md` |
 | Translations | `docs/features/translations.md` |
 | Notes and rating | `docs/features/notes-and-rating.md` |
