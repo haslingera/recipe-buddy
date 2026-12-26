@@ -2291,6 +2291,8 @@ const styles = StyleSheet.create({
   panesFrame: { height: 160, borderWidth: 1, borderColor: colors.border, borderRadius: radius.small, overflow: 'hidden' },
   paneText: { padding: spacing.l },
   section: { gap: spacing.l },
+  // What hangs from the window's bottom hangs from this instead: a browser counts `fixed` from a transformed view
+  ownWindow: { gap: spacing.s, transform: [{ translateX: 0 }] },
   specimen: { gap: spacing.s },
   caption: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.s },
@@ -2524,49 +2526,51 @@ function ListWritingPlayground() {
         </View>
       </Specimen>
       <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end, or with words the way on in a page's steps; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
-        <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
-          {dock !== 'off' ? (
-            <Button variant="secondary" size="small" label={dock === 'chips' ? t('catalog.dockedLineRest') : t('catalog.dockedLineChips')} onPress={() => setDock((current) => (current === 'chips' ? 'rest' : 'chips'))} />
-          ) : null}
-          {dock !== 'off' ? (
-            <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
-          ) : null}
-          {dock !== 'off' ? (
-            <Button variant="secondary" size="small" label={dock === 'words' ? t('catalog.dockedLineRest') : t('justCook.next')} onPress={() => setDock((current) => (current === 'words' ? 'rest' : 'words'))} />
+        <View style={styles.ownWindow}>
+          <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
+            <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
+            {dock !== 'off' ? (
+              <Button variant="secondary" size="small" label={dock === 'chips' ? t('catalog.dockedLineRest') : t('catalog.dockedLineChips')} onPress={() => setDock((current) => (current === 'chips' ? 'rest' : 'chips'))} />
+            ) : null}
+            {dock !== 'off' ? (
+              <Button variant="secondary" size="small" label={dock === 'search' ? t('catalog.dockedLineRest') : t('catalog.dockedSearch')} onPress={() => setDock((current) => (current === 'search' ? 'rest' : 'search'))} />
+            ) : null}
+            {dock !== 'off' ? (
+              <Button variant="secondary" size="small" label={dock === 'words' ? t('catalog.dockedLineRest') : t('justCook.next')} onPress={() => setDock((current) => (current === 'words' ? 'rest' : 'words'))} />
+            ) : null}
+          </View>
+          {dock === 'search' ? (
+            <DockedSearch
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder={t('list.searchShort')}
+              label={t('list.search')}
+              clearLabel={t('list.clearSearch')}
+              action={{ label: t('list.add'), onPress: noop }}
+              filter={{ label: t('filters.open'), on: Boolean(searchText), onPress: noop }}
+            />
+          ) : dock !== 'off' ? (
+            <DockedLine followsTabs={false}
+              onKeyboard={dock === 'chips'}
+              action={dock === 'words' ? { label: t('justCook.next'), words: true, onPress: noop } : { label: t('groceries.add'), onPress: noop }}
+              bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
+              chips={
+                dock === 'chips'
+                  ? {
+                      options: [
+                        { key: 'a', label: name, icon: ClockIcon },
+                        { key: 'b', label: t('tabs.groceries'), icon: PlusIcon },
+                        { key: 'c', label: t('catalog.sampleLongIngredient'), icon: ClockIcon },
+                      ],
+                      onSelect: noop,
+                    }
+                  : undefined
+              }
+            >
+              <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
+            </DockedLine>
           ) : null}
         </View>
-        {dock === 'search' ? (
-          <DockedSearch
-            value={searchText}
-            onChangeText={setSearchText}
-            placeholder={t('list.searchShort')}
-            label={t('list.search')}
-            clearLabel={t('list.clearSearch')}
-            action={{ label: t('list.add'), onPress: noop }}
-            filter={{ label: t('filters.open'), on: Boolean(searchText), onPress: noop }}
-          />
-        ) : dock !== 'off' ? (
-          <DockedLine followsTabs={false}
-            onKeyboard={dock === 'chips'}
-            action={dock === 'words' ? { label: t('justCook.next'), words: true, onPress: noop } : { label: t('groceries.add'), onPress: noop }}
-            bar={<FoldLine label={t('groceries.tickedOff')} open={open} onToggle={() => setOpen((current) => !current)} />}
-            chips={
-              dock === 'chips'
-                ? {
-                    options: [
-                      { key: 'a', label: name, icon: ClockIcon },
-                      { key: 'b', label: t('tabs.groceries'), icon: PlusIcon },
-                      { key: 'c', label: t('catalog.sampleLongIngredient'), icon: ClockIcon },
-                    ],
-                    onSelect: noop,
-                  }
-                : undefined
-            }
-          >
-            <ListLine value={dock === 'chips' ? name.slice(0, 3) : ''} onChangeText={noop} placeholder={t('groceries.emptyLine')} mark="write" ghost={dock === 'chips' ? name.slice(3) : undefined} tabLabel={t('groceries.keyTab')} noHover />
-          </DockedLine>
-        ) : null}
       </Specimen>
     </>
   );

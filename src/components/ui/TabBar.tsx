@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
+import { overWindow } from './browserBar';
 import { DockBand } from './DockBand';
 import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
@@ -236,7 +237,7 @@ export function TabBar({
     <>
       {/* The band: moved down so its edge is at `reach` (natively), and slid out with the bar (natively too). As the tabs step
           away it drops with what floats over them, or sinks out of the window with them when nothing does (`bandMove`) */}
-      <TabsAwayView moves={bandMove} further={further} pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <TabsAwayView moves={bandMove} further={further} pointerEvents="none" style={styles.bandPlace}>
         <Animated.View
           pointerEvents="none"
           style={[
@@ -481,7 +482,7 @@ const styles = StyleSheet.create({
   // Reaches up to the window's top and holds the bar at its bottom: Android leaves what sticks out of a view out of the
   // accessibility tree (and so out of TalkBack and the flow tests), and the add button, the row above and the toast sit
   // above the bar
-  dock: { position: 'absolute', top: 0, justifyContent: 'flex-end' },
+  dock: { ...overWindow, top: 0, justifyContent: 'flex-end' },
   // From 640px: a column as wide as the page's content, with the bar centered in it
   dockWide: { left: 0, right: 0, alignItems: 'center' },
   rowWide: {
@@ -503,6 +504,7 @@ const styles = StyleSheet.create({
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
+  bandPlace: { ...StyleSheet.absoluteFill, ...overWindow },
   band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandHeight },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
