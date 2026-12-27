@@ -1,6 +1,8 @@
 import { Platform, StyleSheet } from 'react-native';
 
-import { colors, radius, shadow, shadowAround } from '@/theme';
+import { colors, radius, shadowAround } from '@/theme';
+
+import { shadow } from './shadow';
 
 /** The room between the card's edge and its rows. */
 export const menuInset = 5;

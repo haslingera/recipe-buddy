@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, motion, radius, shadow, spacing } from '@/theme';
+import { colors, motion, radius, spacing } from '@/theme';
 
 import { useReduceMotion, useReduceMotionNow } from './Appear';
 import { haptics } from './haptics';
@@ -10,6 +10,7 @@ import { instantPress, interaction } from './interaction';
 import { controlMetrics, type ControlSize } from './size';
 import { Text } from './Text';
 import { Animated } from './animated';
+import { shadow } from './shadow';
 
 type Props = {
   label: string;

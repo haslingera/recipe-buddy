@@ -24,6 +24,8 @@ import {
 
 import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, textStyles } from '@/theme';
 
+import { setCheckedPage } from '@/lib/atlas/check';
+
 import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
@@ -75,6 +77,7 @@ export function useCollapsingTitle({
   glideKey,
   edge = 0,
   meetsBar = false,
+  coveredTop = 0,
 }: {
   back?: boolean;
   /** How far under the scroll view's top the title goes under what covers it (a page's back-to line, `Screen header`). */
@@ -84,6 +87,8 @@ export function useCollapsingTitle({
    * (`TitleFadeProvider`), rather than once all of it is under the edge.
    */
   meetsBar?: boolean;
+  /** How tall the bar over the page's top is once the page has scrolled (`PageScroll.coveredTop`). */
+  coveredTop?: number;
   /** Changes when the page should glide to its top (the grocery list: a line was added there). Not on the first render. */
   glideKey?: unknown;
 } = {}) {
@@ -94,14 +99,24 @@ export function useCollapsingTitle({
   const content = useRef(0);
   const listeners = useRef(new Set<() => void>());
   const covered = useRef(0);
+  const barOver = useRef(coveredTop);
+  useEffect(() => {
+    barOver.current = coveredTop;
+  }, [coveredTop]);
   const held = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The pages behind (other tabs, the stack) stay mounted: only the one in front moves the tabs
   const inFront = useRef(false);
   useFocusEffect(
     useCallback(() => {
       inFront.current = true;
+      // The iPhone check scrolls the page in front to photograph all of it (nothing in any other build)
+      const unchecked = setCheckedPage({
+        measure: () => ({ y: offset.current, height: viewport.current, full: content.current }),
+        scrollTo: (y) => scroll.current?.scrollTo({ y, animated: false }),
+      });
       return () => {
         inFront.current = false;
+        unchecked();
       };
     }, []),
   );
@@ -128,6 +143,7 @@ export function useCollapsingTitle({
     coverBottom: (height) => {
       covered.current = height;
     },
+    coveredTop: () => barOver.current,
     holdStill: (ms) => {
       if (Platform.OS !== 'web') return;
       const view = scroll.current as unknown as (HTMLElement & { getNativeScrollRef?: () => HTMLElement | null }) | null;

@@ -15,6 +15,8 @@ export type PageScroll = {
    */
   coveredBottom: () => number;
   coverBottom: (height: number) => void;
+  /** How far down from the top of the scroll view the page's bar covers it once the page has scrolled (`Screen`). */
+  coveredTop: () => number;
   /**
    * Has the page stay where it is scrolled for `ms`, while a control on it changes what is around it. Chrome scrolls a
    * page by itself to keep a text it shows in place as something above that text comes or goes, which would move the

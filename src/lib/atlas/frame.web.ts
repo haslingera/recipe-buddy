@@ -1,7 +1,7 @@
 // The screen atlas (/dev/screens) shows the app in frames: each opens /dev/frame with the profile, language and
 // state it is to show, and that page sends it on to the screen. What the frame was opened with is read here once, when
 // the app starts, because the address changes as soon as the frame moves on. Only where the developer tools show.
-import { findState } from '@/lib/atlas/screens';
+import { findState, knobsOf } from '@/lib/atlas/screens';
 import { showDevTools } from '@/lib/devTools';
 import { knobs } from '@/lib/knobs';
 
@@ -54,8 +54,4 @@ if (framed && (atlasScroll === 'end' || atlasScroll === 'start') && typeof docum
 // A state is a set of its screen's knobs (src/lib/knobs.ts): the frame opens with them switched, for that screen only
 // (a component's, such as `recipeForm.sheet`, wherever the component is)
 const opened = search && window.location.pathname === '/dev/frame' ? findState(search.get('screen') ?? '', search.get('state') ?? '') : null;
-if (opened?.state.knobs) {
-  const { screen, state } = opened;
-  knobs.setAll(Object.fromEntries(Object.entries(state.knobs ?? {}).map(([knob, value]) => [knob.includes('.') ? knob : `${screen.key}.${knob}`, value])));
-}
-
+if (opened?.state.knobs) knobs.setAll(knobsOf(opened));

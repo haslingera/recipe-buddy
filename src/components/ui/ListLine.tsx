@@ -4,12 +4,14 @@ import Svg, { Path, Rect } from 'react-native-svg';
 
 import { colors, motion, spacing, textStyles } from '@/theme';
 
-import { Appear } from './Appear';
+import { Appear, useReduceMotion } from './Appear';
 
 import { CheckMark } from './CheckRow';
 import { MagnifierIcon, PencilLineIcon } from './icons';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { GhostText } from './GhostText';
+import { KeyboardEvents } from './keyboard';
+import { usePageScroll } from './scrollContext';
 import { controlMetrics, type ControlSize } from './size';
 import { fitTextarea } from './TextField';
 
@@ -146,6 +148,33 @@ export function ListLine({
     if (Platform.OS === 'web' && message && area.current) fitTextarea(area.current as unknown as HTMLTextAreaElement, mostLines * lineHeight);
   }, [message, value, width]);
 
+  // On iOS a page that is at its end goes up with the keyboard (`Screen liftWithKeyboard`), and a list that just fits the
+  // window is always at its end: a line near its top would go out of view as it is written in. Once the keyboard is up,
+  // the page glides back just far enough
+  const line = useRef<ComponentRef<typeof View>>(null);
+  const written = useRef(false);
+  const page = usePageScroll();
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !page) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const shown = KeyboardEvents.addListener('keyboardDidShow', () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const frame = written.current ? await page.frame() : null;
+        if (!frame) return;
+        line.current?.measureInWindow((_x, top) => {
+          const above = frame.top + page.coveredTop() + spacing.s - top;
+          if (written.current && above > 0) page.scrollTo(Math.max(0, page.offset() - above), !reduce);
+        });
+      }, 60);
+    });
+    return () => {
+      clearTimeout(timer);
+      shown.remove();
+    };
+  }, [page, reduce]);
+
   const onKeyPress = (event: TextInputKeyPressEvent) => {
     const native = event.nativeEvent as { key: string } & { repeat?: boolean; shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
     const { key } = native;
@@ -196,7 +225,7 @@ export function ListLine({
 
   return (
     // Hovered like the rows above it, as one more line of the list
-    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: message ? messageStart : room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
+    <View ref={line} style={[styles.line, { minHeight: mark + 2 * room, paddingStart: message ? messageStart : room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
       {message ? null : <View style={styles.mark}>
         {kind === 'add' ? (
           <AddMark />
@@ -228,10 +257,14 @@ export function ListLine({
           multiline={message || undefined}
           numberOfLines={message && Platform.OS === 'web' ? 1 : undefined}
           onFocus={(event) => {
+            written.current = true;
             caretToEnd(event);
             onFocus?.();
           }}
-          onBlur={onBlur}
+          onBlur={() => {
+            written.current = false;
+            onBlur?.();
+          }}
           selection={place}
           onSelectionChange={(event) => {
             // Placed once; from then on the caret is the person's
@@ -244,7 +277,7 @@ export function ListLine({
           {...(message ? {} : oneLine(field))}
           // The caret is enough: no frame or ring on the web (WebStyles)
           {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
-          style={[textStyles.body, styles.input, message ? styles.grows : oneLineStyle, kind === 'ticked' && styles.crossed]}
+          style={[textStyles.body, styles.input, message ? styles.grows : oneLineStyle, !message && Platform.OS === 'ios' && styles.iosLine, kind === 'ticked' && styles.crossed]}
         />
       </View>
       {trailing !== undefined ? (
@@ -300,4 +333,7 @@ const styles = StyleSheet.create({
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
+  // iOS centers a one-line field's text itself, and sets it too low with a line height: at least as tall as the line it
+  // leaves out, and taller with larger system text
+  iosLine: { lineHeight: undefined, minHeight: textStyles.body.lineHeight },
 });

@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
 
 import { Field, ListGroup, ListRow, PhotoField, PhotoViewer, Sheet, Text, SheetPresence, usePastedImages, usePasteShortcut } from '@/components/ui';
 import { CameraIcon, ImageIcon } from '@/components/ui/icons';
@@ -49,6 +49,8 @@ export function CoverPhotoField({ source, title, onPicked, onRemove, fill = fals
 
   function choose() {
     setError(null);
+    // A field was being written in: the choices have nothing to type
+    Keyboard.dismiss();
     // A browser with a mouse would offer "Choose photo" alone (no camera, no paste row), so its file picker opens at
     // once, straight from the press as the browser needs
     if (Platform.OS === 'web' && !canTakePhoto) void pick('library');
