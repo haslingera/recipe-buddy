@@ -105,7 +105,7 @@ export default function SentRecipeScreen() {
       repository,
       sent,
       newRecipeCollection?.id ?? null,
-      t('send.fromSource', { name: sent.senderName }),
+      sent.senderName ? t('send.fromSource', { name: sent.senderName }) : null,
     );
     setBusy(false);
     haptics.success();
@@ -159,7 +159,7 @@ export default function SentRecipeScreen() {
         <Stack.Screen options={{ title: t('tryIt.savedTitle', { title }) }} />
         <View style={styles.blocks}>
           <View style={styles.heading}>
-            <Button variant="secondary" label={t('tryIt.openSaved', { title })} onPress={() => openInTabs(`/recipe/${savedId}`)} />
+            <Button variant="secondary" label={t('tryIt.openSaved')} onPress={() => openInTabs(`/recipe/${savedId}`)} />
           </View>
           <View style={styles.heading}>
             <Text variant="heading">{t('tryIt.nextTitle')}</Text>
@@ -174,8 +174,8 @@ export default function SentRecipeScreen() {
   const where = newRecipeCollection ? spaceName(newRecipeCollection, t) : null;
   const note = (
     <Notice
-      avatar={sent.senderName}
-      title={t('send.from', { name: sent.senderName })}
+      {...(sent.senderName ? { avatar: sent.senderName } : { icon: LinkIcon })}
+      title={sent.senderName ? t('send.from', { name: sent.senderName }) : t('send.fromNoName')}
       text={
         savedId
           ? where
@@ -213,7 +213,7 @@ export default function SentRecipeScreen() {
                 { icon: UsersGroupIcon, title: t('tryIt.shareTitle'), text: t('tryIt.shareText') },
                 { icon: ShareIcon, title: t('tryIt.listTitle'), text: t('tryIt.listText') },
               ]}
-              action={{ label: t('tryIt.bandAction', { title }), onPress: startSave }}
+              action={{ label: t('tryIt.bandAction'), onPress: startSave }}
               note={t('tryIt.bandNote')}
             />
           ) : undefined
