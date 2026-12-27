@@ -283,7 +283,8 @@ export function Screen({
         <TitleFadeProvider value={headed ? fade : null}>
           <Scroller
             {...liftProps}
-            contentInsetAdjustmentBehavior="automatic"
+            // The page keeps the status bar's room itself (`size.top`, `line.safe`); iOS would add it a second time
+            contentInsetAdjustmentBehavior="never"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               styles.content,

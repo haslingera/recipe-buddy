@@ -9,7 +9,7 @@ on:
     inputs:
       states:
         description: "Screens or screen.state from src/lib/atlas/screens.ts, comma separated, or: all"
-        default: overview,recipe,add,groceries
+        default: all
       data:
         description: How many made-up recipes
         type: choice
@@ -79,7 +79,7 @@ jobs:
       fail-fast: false
       matrix:
         lang: [en, de]
-        shard: ["1/2", "2/2"]
+        shard: ["1/3", "2/3", "3/3"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -93,7 +93,7 @@ jobs:
           path: ${{ runner.temp }}
       - name: Photograph the states
         env:
-          STATES: ${{ inputs.states || 'overview,recipe,add,groceries' }}
+          STATES: ${{ inputs.states || 'all' }}
           DATA: ${{ inputs.data || 'some' }}
         run: |
           tar -xzf "$RUNNER_TEMP/app.tgz" -C "$RUNNER_TEMP"

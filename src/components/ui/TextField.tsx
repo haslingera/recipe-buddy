@@ -412,6 +412,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
         !framed && focused ? (filled ? focusedFilledFrame : focusedFrame) : null,
         !framed && error ? styles.invalid : null,
         framed ? oneLineStyle : null,
+        !multiline && Platform.OS === 'ios' ? styles.iosLine : null,
         style,
       ]}
       {...(autofill ? autofillProps[autofill] : noAutofill)}
@@ -600,6 +601,8 @@ const styles = StyleSheet.create({
   footerPress: { flex: 1, cursor: 'pointer' },
   suffix: { position: 'absolute', end: 14, top: 0, height: controlHeight, justifyContent: 'center' },
   input: { minHeight: controlHeight, paddingHorizontal: textInset, paddingVertical: verticalPadding, ...frame, ...text },
+  // iOS centers a one-line field's text itself, and sets it too low with a line height
+  iosLine: { lineHeight: undefined },
   // A one-line field on the web: the frame around the field, and the field in it with only its text (`framed`)
   // As tall as an input, whatever the screen makes of the 1.5px border; the field fills it
   frame: { ...frame, minHeight: controlHeight },

@@ -201,7 +201,7 @@ export function TabBar({
   // no fade, but the page's color along its outline (`DockOutline`)
   const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
   const reach = useGlide(top, still || switching);
-  const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, true, still || switching);
+  const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, false, still || switching);
 
   // The tabs are `tabGap` apart, closer where the window is too narrow for that: never closer to its edges than to each other
   const windowWidth = useWindowWidth();
@@ -241,11 +241,15 @@ export function TabBar({
           pointerEvents="none"
           style={[
             styles.band,
-            { opacity: ownBand, transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }, { translateY: leaving }] },
+            { transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }, { translateY: leaving }] },
             gone && styles.hidden,
           ]}
         >
-          {addShown && !chipsShown ? <DockOutline left={layout.left} right={layout.right} /> : <DockBand />}
+          {/* Its fade in a view of its own, not on the native driver: beside the moves on one view, iOS left the band unseen
+              once a docked line had gone (selecting recipes) */}
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: ownBand }]}>
+            {addShown && !chipsShown ? <DockOutline left={layout.left} right={layout.right} /> : <DockBand />}
+          </Animated.View>
         </Animated.View>
       </TabsAwayView>
       <Animated.View

@@ -81,8 +81,8 @@ When the web app these tools started stops answering, they start it again.
 The iPhone check (`.github/workflows/ios-check.yml`) builds the app for the iOS simulator on GitHub's Macs, opens it in
 the states of the screen atlas and photographs each, in German and English, so iOS can be looked at without a phone.
 Start it by hand (Actions › iPhone check › Run workflow, once the workflow is on `main`): name the screens or states as for
-`ui:shoot`, or `all`. A branch that changes the check itself runs it as well. It takes about 45 minutes (the build 20,
-then about 15 seconds a state) and needs no Apple account, no Expo build and no secrets.
+`ui:shoot`, or `all`. A branch that changes the check itself runs it as well. It takes about an hour for
+everything (the build 20 minutes, then about 15 seconds a state) and needs no Apple account, no Expo build and no secrets.
 
 The pictures are the run's artifacts (`iphone-en-1` and so on, kept 14 days), with a `results.*.json` that has the errors
 the app logged. A run fails only when a state couldn't be opened or the app crashed; how the pictures look is for a

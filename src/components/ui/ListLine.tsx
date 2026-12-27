@@ -212,7 +212,7 @@ export function ListLine({
           {...oneLine(field)}
           // The caret is enough: no frame or ring on the web (WebStyles)
           {...(Platform.OS === 'web' ? ({ dataSet: { listLine: 'true' } } as object) : {})}
-          style={[textStyles.body, styles.input, oneLineStyle, kind === 'ticked' && styles.crossed]}
+          style={[textStyles.body, styles.input, oneLineStyle, Platform.OS === 'ios' && styles.iosLine, kind === 'ticked' && styles.crossed]}
         />
       </View>
       {trailing !== undefined ? (
@@ -266,4 +266,6 @@ const styles = StyleSheet.create({
   // A ticked row's words, as `CheckRow` shows them
   crossed: { color: colors.muted, textDecorationLine: 'line-through' },
   input: { includeFontPadding: false, padding: 0, margin: 0, borderWidth: 0, minHeight: 23, backgroundColor: 'transparent' },
+  // iOS centers a one-line field's text itself, and sets it too low with a line height: as tall as the line it leaves out
+  iosLine: { lineHeight: undefined, height: textStyles.body.lineHeight },
 });
