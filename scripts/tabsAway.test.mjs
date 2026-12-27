@@ -27,12 +27,6 @@ test('a flick has them go as any other scroll down', () => {
   assert.deepEqual(scroll([0, 60, 200, 400, 600], { every: 16 }), [false, false, true, true, true]);
 });
 
-test('up and down again and again only the first move counts, whichever way it goes', () => {
-  const frantic = [500, 300, 600, 250, 550, 300, 700, 400];
-  assert.deepEqual(scroll(frantic, { start: resting(true, 500), every: 300 }), [true, ...frantic.slice(1).map(() => false)]);
-  assert.deepEqual(scroll([500, 700, 400, 650, 300, 600], { start: resting(false, 500), every: 300 }), [false, true, true, true, true, true]);
-});
-
 /** Scrolls along the points [ms, offset], with an event every 16ms, and says when the tabs went or came. */
 function play(points, start, length = end) {
   let tabs = start;
@@ -51,31 +45,38 @@ function play(points, start, length = end) {
   return changes;
 }
 
-test('scrolled up and down quickly, they follow once the page has gone one way for a while', () => {
-  // Up has them back, down 200ms later is too quick, and 1200ms further on it is calm again
-  const down = play([[0, 1000], [200, 800], [2200, 2800]], resting(true, 1000), 5000);
-  assert.deepEqual(down.map(([, change]) => change), ['come', 'go']);
-  assert.ok(down[1][0] >= 1400 && down[1][0] < 1450);
-  const up = play([[0, 3000], [200, 3200], [2200, 1200]], resting(false, 3000), 5000);
-  assert.deepEqual(up.map(([, change]) => change), ['go', 'come']);
+const ways = (changes) => changes.map(([, change]) => change);
+
+/** Up and down by 400px, each way taking as long as `swings` says, from 2000. */
+function swing(swings, first = -1) {
+  let now = 0;
+  return [[0, 2000], ...swings.map((time, index) => [(now += time), index % 2 ? 2000 : 2000 + first * 400])];
+}
+
+test('a turn after a scroll moves them at once, also when that was a short flick', () => {
+  assert.deepEqual(ways(play(swing([450, 450, 1000]), resting(true, 2000), 5000)), ['come', 'go', 'come']);
 });
 
-test('one slower swing or a short rest between quick ones changes nothing', () => {
-  const slower = [[0, 1000], [250, 700], [500, 1000], [1400, 400], [1700, 700], [2000, 400], [2300, 700]];
-  assert.equal(play(slower, resting(true, 1000), 5000).length, 1);
-  const rests = [[0, 1000], [250, 700], [500, 1000], [900, 1000], [1100, 1200], [1500, 1200], [1700, 900]];
-  assert.equal(play(rests, resting(true, 1000), 5000).length, 1);
+test('turned round again quickly, they follow once it has gone that way for a moment', () => {
+  const changes = play(swing([200, 1000]), resting(true, 2000), 5000);
+  assert.deepEqual(ways(changes), ['come', 'go']);
+  assert.ok(changes[1][0] >= 550 && changes[1][0] < 620);
+  // A short correction changes nothing
+  assert.deepEqual(ways(play(swing([200, 200]), resting(true, 2000), 5000)), ['come']);
 });
 
-test('a longer way up and then down is no quick turn, nor is one after a rest', () => {
-  assert.deepEqual(play([[0, 1000], [600, 700], [700, 800]], resting(true, 1000)).map(([, change]) => change), ['come', 'go']);
-  const rested = [[0, 1000], [200, 800], [400, 1000], [1100, 1000], [1200, 1100]];
-  assert.deepEqual(play(rested, resting(true, 1000), 5000).map(([, change]) => change), ['come', 'go']);
+test('up and down again and again only the first move counts, whichever way it goes, also with a slower swing between', () => {
+  const quick = [250, 300, 250, 300, 250, 700, 250, 300];
+  assert.deepEqual(ways(play(swing(quick), resting(true, 2000), 5000)), ['come']);
+  assert.deepEqual(ways(play(swing(quick, 1), resting(false, 2000), 5000)), ['go']);
+});
+
+test('after that they follow a long scroll one way', () => {
+  assert.deepEqual(ways(play(swing([250, 300, 250, 300, 250, 2000]), resting(true, 2000), 5000)), ['come', 'go']);
 });
 
 test('after a rest it is calm again, also when the first step is a tiny one', () => {
-  const quick = { ...resting(false, 500), way: 'up', quick: true, since: 0, last: 0 };
-  let tabs = quick;
+  let tabs = { ...resting(false, 500), way: 'up', turns: [0, -200, -400], wait: 1200, last: 0 };
   const away = [[505, 600], [510, 616], [520, 632]].map(([at, now]) => (tabs = followScroll(tabs, at, end, now)).away);
   assert.deepEqual(away, [false, false, true]);
 });
@@ -87,33 +88,64 @@ test('scrolled on after a rest is a new move, so turning round right after it is
 });
 
 test('coming up with the end they come all the way, however quickly the page is turned round there', () => {
-  assert.deepEqual(play([[0, 700], [200, 980], [400, 700], [600, 950]], { ...resting(true, 700), quick: true }).map(([, change]) => change), ['come']);
+  const restless = { ...resting(true, 700), turns: [-100, -300, -500], wait: 1200, last: -10 };
+  assert.deepEqual(ways(play([[0, 700], [200, 980], [400, 700], [600, 950]], restless)), ['come']);
 });
 
-// The owner's recording of Settings (December 2026), scrolled up and down quickly after the first way down: [ms, offset]
-const recorded = [
-  [0, 212], [468, 226], [725, 742], [907, 971], [1157, 1130], [1439, 1196], [1524, 1161], [1748, 666], [1840, 690],
-  [1998, 1044], [2074, 1030], [2165, 818], [2466, 818], [2675, 1019], [2824, 1085], [3215, 526], [3274, 546],
-  [3416, 893], [3475, 941], [3749, 355], [3817, 375], [3974, 751], [4009, 751], [4283, 163], [4367, 209], [4491, 516],
-  [4559, 499], [4717, 171], [4783, 174], [4825, 232], [4958, 593], [5008, 592], [5266, 0], [5375, 22], [5577, 467],
-  [5752, 707], [6118, 930], [6518, 974], [7000, 917], [7292, 611], [7359, 638], [7534, 1043], [7642, 856], [7760, 739],
-  [8027, 663], [8245, 1222], [8301, 1278], [8360, 1196], [8618, 603], [8692, 578], [8743, 630], [8992, 1170],
-  [9244, 1018], [9719, 1009], [9776, 1063], [9960, 1454], [10036, 1431], [10236, 1063], [10451, 847], [10569, 879],
-  [10785, 1348], [10853, 1341], [10911, 1257], [11093, 818], [11177, 859], [11352, 1256], [11604, 1027], [11778, 982],
-  [11844, 1119], [11944, 1433], [12003, 1402], [12119, 1052], [12203, 1075], [12320, 1451], [12404, 1447],
-  [12520, 1277], [12671, 1252], [12878, 1255], [12969, 1452], [13139, 1448], [13337, 910], [13421, 945], [13579, 1289],
-  [13637, 1385], [13679, 1382], [13712, 1338], [13811, 1003], [13945, 648], [14037, 665], [14173, 1003], [14254, 1090],
-  [14505, 638], [14680, 423], [14906, 282], [15212, 214], [15305, 237], [15488, 656], [15663, 914], [15712, 886],
-  [15855, 418], [15882, 418], [16072, 797], [16238, 1042], [16314, 967], [16521, 431], [16605, 454], [16788, 826],
-  [16880, 805], [17088, 406], [17148, 407], [17247, 481], [17515, 837], [17915, 994], [18014, 977], [18138, 613],
-  [18180, 613], [18230, 695], [18355, 1145], [18413, 1107], [18522, 728], [18556, 729], [18622, 879], [18714, 1239],
-  [18798, 1206], [18972, 752], [19032, 753], [19081, 824], [19307, 1451], [19523, 1419], [19756, 841], [19883, 843],
-  [20107, 1018], [20381, 1079], [20524, 811], [20564, 811], [20608, 861], [20731, 1198], [20782, 1185], [20899, 1019],
-  [21050, 970], [22699, 962],
+// Two recordings of the owner scrolling Settings (December 2026): [ms, offset]
+const upAndDownQuickly = [
+  [0, 362], [468, 376], [516, 444], [616, 686], [725, 892], [907, 1121], [1157, 1280], [1439, 1346], [1524, 1311],
+  [1606, 1100], [1748, 816], [1840, 840], [1998, 1194], [2074, 1180], [2133, 1068], [2165, 968], [2466, 968],
+  [2675, 1169], [2824, 1235], [2900, 1161], [3082, 840], [3215, 676], [3274, 696], [3416, 1043], [3443, 1093],
+  [3475, 1091], [3549, 947], [3633, 729], [3749, 505], [3817, 525], [3974, 901], [4009, 901], [4083, 780], [4107, 692],
+  [4166, 551], [4283, 313], [4333, 318], [4367, 359], [4491, 666], [4559, 649], [4608, 526], [4717, 321], [4783, 324],
+  [4825, 382], [4858, 496], [4958, 743], [5008, 742], [5042, 702], [5142, 425], [5266, 150], [5375, 172], [5509, 488],
+  [5577, 617], [5752, 857], [5943, 1007], [6118, 1080], [6518, 1124], [6668, 1075], [7000, 1067], [7292, 761],
+  [7359, 788], [7476, 1098], [7518, 1193], [7534, 1193], [7576, 1153], [7642, 1006], [7760, 889], [7925, 808],
+  [8027, 813], [8092, 944], [8109, 1016], [8245, 1372], [8277, 1430], [8301, 1428], [8360, 1346], [8459, 1080],
+  [8618, 753], [8634, 727], [8692, 728], [8743, 780], [8861, 1073], [8992, 1320], [9069, 1310], [9151, 1197],
+  [9244, 1168], [9719, 1159], [9776, 1213], [9851, 1397], [9960, 1604], [10036, 1581], [10143, 1364], [10236, 1213],
+  [10451, 997], [10529, 998], [10569, 1029], [10703, 1340], [10785, 1498], [10853, 1491], [10911, 1407], [10960, 1265],
+  [11093, 968], [11177, 1009], [11243, 1183], [11352, 1406], [11402, 1399], [11486, 1277], [11604, 1177],
+  [11719, 1127], [11778, 1132], [11844, 1269], [11853, 1319], [11944, 1583], [12003, 1552], [12119, 1202],
+  [12203, 1225], [12245, 1343], [12253, 1400], [12302, 1568], [12320, 1601], [12404, 1597], [12520, 1427],
+  [12671, 1402], [12878, 1405], [12920, 1467], [12969, 1602], [13139, 1598], [13170, 1551], [13219, 1383],
+  [13337, 1060], [13421, 1095], [13470, 1222], [13579, 1439], [13637, 1535], [13679, 1532], [13712, 1488],
+  [13811, 1153], [13945, 798], [14037, 815], [14173, 1153], [14220, 1243], [14254, 1240], [14296, 1194], [14387, 990],
+  [14505, 788], [14680, 573], [14906, 432], [15212, 364], [15305, 387], [15387, 595], [15488, 806], [15663, 1064],
+  [15712, 1036], [15855, 568], [15882, 568], [15921, 613], [16072, 947], [16238, 1192], [16271, 1188], [16314, 1117],
+  [16396, 873], [16521, 581], [16605, 604], [16788, 976], [16880, 955], [16980, 740], [17088, 556], [17148, 557],
+  [17247, 631], [17389, 855], [17515, 987], [17680, 1085], [17915, 1144], [18014, 1127], [18138, 763], [18180, 763],
+  [18230, 845], [18255, 964], [18355, 1295], [18413, 1257], [18522, 878], [18556, 879], [18590, 932], [18622, 1029],
+  [18639, 1124], [18714, 1389], [18798, 1356], [18972, 902], [19032, 903], [19081, 974], [19181, 1290], [19307, 1601],
+  [19474, 1601], [19523, 1569], [19656, 1203], [19756, 991], [19883, 993], [20107, 1168], [20381, 1229], [20440, 1148],
+  [20524, 961], [20564, 961], [20608, 1011], [20731, 1348], [20782, 1335], [20899, 1169], [21050, 1120], [22699, 1112],
+];
+const asUsual = [
+  [0, 297], [672, 308], [845, 682], [1010, 931], [1220, 1101], [1476, 1189], [1593, 1388], [1654, 1433], [1744, 1415],
+  [1945, 1050], [2028, 946], [2168, 829], [2237, 836], [2343, 1016], [2453, 1162], [2503, 1212], [2562, 1212],
+  [2653, 1135], [2820, 885], [2937, 780], [3052, 717], [3129, 711], [3347, 577], [3721, 538], [3887, 321], [4053, 209],
+  [4128, 225], [4228, 455], [4346, 676], [4436, 805], [4495, 805], [4537, 773], [4611, 635], [4770, 427], [4879, 399],
+  [4980, 275], [5097, 180], [5230, 156], [5280, 228], [5379, 484], [5480, 687], [5646, 920], [5856, 1085],
+  [6130, 1182], [6213, 1163], [6381, 896], [6523, 748], [6681, 657], [6899, 601], [7505, 588], [8023, 804],
+  [8772, 827], [8990, 975], [9098, 1017], [9582, 1043], [9832, 837], [10058, 769], [10224, 764], [10450, 867],
+  [10715, 876], [10941, 584], [11157, 449], [11273, 456], [11400, 587], [11524, 657], [11691, 702], [11916, 715],
+  [12127, 790], [12283, 907], [12400, 956], [13083, 987], [13275, 1124], [13435, 1169], [14041, 1180], [14083, 1156],
+  [14166, 1003], [14301, 819], [14535, 653], [14658, 612], [14793, 617], [15001, 831], [15209, 907], [15251, 877],
+  [15394, 677], [15527, 565], [15709, 489], [15976, 455], [16153, 289], [16352, 213], [16587, 187], [18802, 187],
 ];
 
-test('the recording: they go with the first way down, are back with the first way up, and stay', () => {
-  assert.deepEqual(play(recorded, tabsThere, 1454).map(([, change]) => change), ['go', 'come']);
+test('recorded up and down quickly: they move only around the few slower swings', () => {
+  // 14 times when each turn was judged by the one before alone
+  const changes = play(upAndDownQuickly, tabsThere, 1604);
+  assert.deepEqual(ways(changes.slice(0, 2)), ['go', 'come']);
+  assert.ok(changes.length <= 6, `${changes.length} changes`);
+});
+
+test('recorded as usual: they follow every turn, and nearly all at once', () => {
+  const changes = play(asUsual, tabsThere, 1440);
+  // Down and up eight times
+  assert.deepEqual(ways(changes), Array.from({ length: 16 }, (_, index) => (index % 2 ? 'come' : 'go')));
 });
 
 test('from the top they go only once the title has finished shrinking', () => {
