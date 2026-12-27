@@ -61,8 +61,8 @@ function give(node: HTMLElement) {
     scrollHeight: { configurable: true, get: () => root.scrollHeight },
     offsetHeight: height,
     clientHeight: height,
+    // Not `scrollTo`: React Native Web has put its own there (`{ y, animated }`), which calls this
     scroll: { configurable: true, value: scroll },
-    scrollTo: { configurable: true, value: scroll },
     getBoundingClientRect: { configurable: true, value: () => new DOMRect(0, 0, node.offsetWidth, smallWindow()) },
   });
   window.scrollTo(0, top);
@@ -74,7 +74,7 @@ function takeBack() {
   const root = document.documentElement;
   const top = window.scrollY;
   shown = null;
-  for (const name of ['scrollTop', 'scrollHeight', 'offsetHeight', 'clientHeight', 'scroll', 'scrollTo', 'getBoundingClientRect']) delete (node as unknown as Record<string, unknown>)[name];
+  for (const name of ['scrollTop', 'scrollHeight', 'offsetHeight', 'clientHeight', 'scroll', 'getBoundingClientRect']) delete (node as unknown as Record<string, unknown>)[name];
   holders.forEach((outer) => outer.removeAttribute(holder));
   holders = [];
   node.removeAttribute(front);

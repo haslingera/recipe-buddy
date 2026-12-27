@@ -166,4 +166,30 @@ test.describe('where only the document hides the address bar', () => {
     await expect.poll(() => scrolled(page)).toBe(60);
     expect(Math.abs((await title.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
   });
+
+  test('what the app scrolls to is reached, while something is written and while the document scrolls', async ({ page }) => {
+    await page.goto('/groceries');
+    const line = page.getByPlaceholder('What do you need?');
+    await line.click();
+    for (let index = 1; index <= 30; index += 1) {
+      await page.keyboard.type(`Thing ${index}`);
+      await page.keyboard.press('Enter');
+    }
+    const last = page.getByRole('checkbox', { name: 'Thing 30' });
+    await expect(last).toBeInViewport();
+    // The document scrolls to the list's end; the line is pressed there, and the page goes up to what is added
+    await line.blur();
+    await expect.poll(() => documentRoom(page)).toBeGreaterThan(200);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(last).not.toBeInViewport();
+    await line.click();
+    await page.keyboard.type('Wine');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('checkbox', { name: 'Wine' })).toBeInViewport();
+    // The same by the scroll view itself, as the document scrolls for it
+    await line.blur();
+    await expect.poll(() => documentRoom(page)).toBeGreaterThan(200);
+    await page.evaluate(() => (document.querySelector('[data-page-scroll][data-scrolls-document]') as unknown as { scrollTo: (to: { y: number; animated: boolean }) => void }).scrollTo({ y: 150, animated: false }));
+    await expect.poll(() => scrolled(page)).toBe(150);
+  });
 });
