@@ -132,6 +132,8 @@ async function scrollTo(home, y) {
   return waitFor(() => done()[count], 5000);
 }
 
+const neverOpened = 'the state never opened';
+
 async function photograph(item, home) {
   const { screen, state } = item;
   const name = `${screen.key}.${state.key}.${language}`;
@@ -144,7 +146,7 @@ async function photograph(item, home) {
     '-AppleLanguages', `(${language})`, '-AppleLocale', language === 'de' ? 'de_DE' : 'en_US',
   );
   const opened = await waitFor(() => events(home).find((each) => each.event === 'opened'), 45000);
-  if (!opened) result.failed = running() ? 'the state never opened' : 'the app crashed while opening';
+  if (!opened) result.failed = running() ? neverOpened : 'the app crashed while opening';
 
   const take = async (suffix = '') => {
     const file = `${name}${suffix}.png`;
@@ -195,6 +197,8 @@ for (const item of items) {
   let result;
   try {
     result = await photograph(item, home);
+    // A busy Mac now and then takes too long to open the app: once more. A crash is never tried again
+    if (result.failed === neverOpened) result = await photograph(item, home);
   } catch (error) {
     result = { name: `${item.screen.key}.${item.state.key}.${language}`, shots: [], errors: [], failed: String(error.stderr || error.message).split('\n')[0] };
   }

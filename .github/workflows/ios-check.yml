@@ -77,6 +77,8 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      # GitHub cancels a job that waits a quarter of an hour for a Mac, so it is asked for few at once
+      max-parallel: 3
       matrix:
         lang: [en, de]
         shard: ["1/3", "2/3", "3/3"]
