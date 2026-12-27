@@ -440,6 +440,7 @@ export function Sheet({ children, onClose, closeLabel, tall = false, shrinks = f
             {/* Never taller than most of the screen; content that can get longer scrolls in a view of its own */}
             <View style={[styles.panel, sheet ? styles.sheet : styles.card, untitled && !sheet && styles.untitledCard, tall ? styles.tall : { maxHeight: height * (hangs ? steadyCard : 0.85) }, tall && !sheet && styles.tallCard, shrinks && styles.shrinks]}>
               <ArrivalContext.Provider value={arrival}>{children}</ArrivalContext.Provider>
+              {sheet && Platform.OS === 'ios' ? <View style={styles.behindKeyboard} /> : null}
               {sheet ? (
                 // Over the top of the sheet, so the handle takes no room from what is in it
                 <View style={[styles.swipeZone, !untitled && styles.titledSwipeZone, tall && styles.tallSwipeZone]} {...swipe.handlers}>
@@ -486,6 +487,8 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...fadingShadow.raised },
   // Room at the top for the handle
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large, paddingTop: spacing.xl + spacing.xs },
+  // The sheet's white goes on behind iOS's keyboard, which is translucent and has round corners
+  behindKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0, height: 500, backgroundColor: colors.surface, pointerEvents: 'none' },
   swipeZone: { position: 'absolute', top: 0, left: 0, right: 0, height: spacing.xl + spacing.xs },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginTop: spacing.s },
   // A heading's line has 8px of its own above the letters: with them the card has the same room at its top as at its sides

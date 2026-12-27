@@ -288,6 +288,7 @@ export const radius = {
   pill: 999,
 };
 
+/** The kit takes these from `src/components/ui/shadow.ts`, never from here: iOS would draw them twice as wide. */
 export const shadow = {
   raised: {
     shadowColor: colors.text,

@@ -374,7 +374,11 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'diet', label: 'foodSet', path: '/settings', knobs: { diet: 'chosen' } },
           { key: 'shrunk', label: 'shrunk', path: '/settings', knobs: { title: 'shrunk' } },
         ] },
-      { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
+      { key: 'signIn', route: 'sign-in', knobs: [{ key: 'step', options: ['code', 'codeWrong'] }], states: [
+          { key: 'email', label: 'email', path: '/sign-in' },
+          { key: 'code', label: 'signInCode', path: '/sign-in', knobs: { step: 'code' } },
+          { key: 'codeWrong', label: 'signInCodeWrong', path: '/sign-in', knobs: { step: 'codeWrong' } },
+        ] },
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },

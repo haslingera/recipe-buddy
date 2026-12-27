@@ -86,7 +86,8 @@ everything (the build 20 minutes, then about 15 seconds a state) and needs no Ap
 
 The pictures are the run's artifacts (`iphone-en-1` and so on, kept 14 days), with a `results.*.json` that has the errors
 the app logged. A run fails only when a state couldn't be opened or the app crashed; how the pictures look is for a
-person or Claude to judge, next to the web's (`npm run ui:shoot -- --widths 402`).
+person or Claude to judge, next to the web's (`npm run ui:shoot -- --widths 402`). They are taken with reduced motion;
+the states whose end depends on an animation are taken once more without it (`….moving.png`, listed in the script).
 
 Its build is made with `EXPO_PUBLIC_IOS_CHECK=1` (`iosCheck` in `src/lib/devTools.ts`), which switches on what no other
 build has: the state named by launch arguments (`src/lib/atlas/frame.ios.ts`), and a log and a way to scroll the page for

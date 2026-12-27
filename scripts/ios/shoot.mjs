@@ -52,6 +52,8 @@ function findDevice() {
 const { udid, label } = findDevice();
 console.log(label);
 
+const reduceMotion = (on) => simctl('spawn', udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', String(on));
+
 function bootDevice() {
   // The on-screen keyboard rather than the Mac's
   execFileSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);
@@ -63,7 +65,7 @@ function bootDevice() {
   execFileSync('xcrun', ['simctl', 'bootstatus', udid, '-b'], { stdio: 'inherit', timeout: 600000 });
   simctl('status_bar', udid, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3', '--cellularBars', '4');
   // Reduced motion, so every still shows where things end up; and no introduction over the keyboard
-  simctl('spawn', udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true');
+  reduceMotion(true);
   simctl('spawn', udid, 'defaults', 'write', 'com.apple.keyboard.preferences', 'DidShowContinuousPathIntroduction', '-bool', 'true');
   simctl('install', udid, resolve(args.app));
 }
@@ -134,9 +136,9 @@ async function scrollTo(home, y) {
 
 const neverOpened = 'the state never opened';
 
-async function photograph(item, home) {
+async function photograph(item, home, moving = false) {
   const { screen, state } = item;
-  const name = `${screen.key}.${state.key}.${language}`;
+  const name = `${screen.key}.${state.key}.${language}${moving ? '.moving' : ''}`;
   const result = { name, shots: [], errors: [], failed: null };
   quit();
   emptyApp(home);
@@ -170,9 +172,13 @@ async function photograph(item, home) {
     );
   if (opened && !still && pages > 1) {
     const top = await scrollTo(home, 0);
-    const count = top?.height ? Math.min(pages, Math.ceil((top.full - 24) / top.height)) : 1;
+    // Each picture is four fifths of a screen on from the last, the final one at the page's end
+    const step = (top?.height ?? 0) * 0.8;
+    const needed = top?.height ? 1 + Math.max(0, Math.ceil((top.full - top.height - 24) / step)) : 1;
+    const count = Math.min(pages, needed);
+    if (needed > count) result.cut = `${count} of ${needed} screens`;
     for (let index = 1; index < count; index += 1) {
-      await scrollTo(home, Math.round(index * top.height * 0.8));
+      await scrollTo(home, Math.round(index * step));
       await take(`.${index + 1}`);
     }
   }
@@ -192,18 +198,23 @@ simctl('launch', udid, bundle);
 await sleep(3000);
 const home = simctl('get_app_container', udid, bundle, 'data').trim();
 const results = [];
-for (const item of items) {
+// States that end up right only if their animation does: photographed a second time without reduced motion, last
+const animated = ['overview.selecting', 'cookbooks.selecting', 'recipe.timerChips'];
+const again = items.filter(({ screen, state }) => animated.includes(`${screen.key}.${state.key}`));
+for (const [index, item] of [...items, ...again].entries()) {
+  const moving = index >= items.length;
+  if (index === items.length) reduceMotion(false);
   const started = Date.now();
   let result;
   try {
-    result = await photograph(item, home);
+    result = await photograph(item, home, moving);
     // A busy Mac now and then takes too long to open the app: once more. A crash is never tried again
-    if (result.failed === neverOpened) result = await photograph(item, home);
+    if (result.failed === neverOpened) result = await photograph(item, home, moving);
   } catch (error) {
     result = { name: `${item.screen.key}.${item.state.key}.${language}`, shots: [], errors: [], failed: String(error.stderr || error.message).split('\n')[0] };
   }
   results.push(result);
-  const notes = [result.failed && `FAILED: ${result.failed}`, ...result.errors].filter(Boolean);
+  const notes = [result.failed && `FAILED: ${result.failed}`, result.cut && `only ${result.cut}`, ...result.errors].filter(Boolean);
   console.log(`${result.name} (${((Date.now() - started) / 1000).toFixed(1)}s): ${notes.length ? notes.join(' | ').slice(0, 400) : 'ok'}`);
   // Kept as it goes, so a run that is stopped still says what it saw
   writeFileSync(join(out, `results.${language}.${part}.json`), JSON.stringify({ device: label, results }, null, 2));
