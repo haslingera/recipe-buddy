@@ -11,7 +11,7 @@ import { StepHead } from '@/components/justCook/StepHead';
 import { AnswerDock, Appear, dockedChipsRoom, Menu, Screen, Toast, useCompact, useSubmitKey, useWindowWidth } from '@/components/ui';
 import { RestartIcon } from '@/components/ui/icons';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
-import { useKeyboardShown } from '@/components/ui/floating';
+import { useFloatingChipsShown, useKeyboardShown } from '@/components/ui/floating';
 import { usePageScroll } from '@/components/ui/scrollContext';
 import { useLanguage } from '@/i18n';
 import { justCookSample, type JustCookSample } from '@/lib/atlas/justCook';
@@ -177,6 +177,7 @@ function JustCook() {
       };
   const previous = at === 0 ? undefined : { label: t('justCook.back'), onPress: goBack };
   // On a phone what is at home is written in a line like the grocery list's, with Next beside it
+  const timerChips = useFloatingChipsShown();
   const line = compact && step === 'home';
   const toast = { visible: left !== null, title: t('justCook.startedOver'), action: { label: t('groceries.undo'), onPress: () => left && change(left) } };
   const docked = compact || fontScale > largeText;
@@ -236,7 +237,7 @@ function JustCook() {
                 />
               )}
               {/* What is docked over the tabs keeps its room at the end */}
-              {docked ? <View style={{ height: controlHeight + floating.gap + (line && keyboardUp ? dockedChipsRoom : 0) }} /> : null}
+              {docked ? <View style={{ height: controlHeight + (timerChips ? floating.lineGap : floating.inset) + (line && keyboardUp ? dockedChipsRoom : 0) }} /> : null}
             </Appear>
           </View>
         </Screen>

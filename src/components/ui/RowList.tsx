@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { spacing } from '@/theme';
+import { rowRoom, spacing } from '@/theme';
 
 import { Appear } from './Appear';
 import { Divider } from './Divider';
@@ -19,6 +19,8 @@ type Props<T> = {
    * taken back, so the picture is where a first block's top is, the sheet's room under its edge.
    */
   flushTop?: boolean;
+  /** The page's last block, of `MediaRow`s: the room under the last row's picture is taken back the same way, for the sheet's end. */
+  flushEnd?: boolean;
 };
 
 // Only the first rows wait for each other, so a long list is not held back
@@ -77,10 +79,10 @@ function useRowsDrawn(count: number, all: boolean) {
  * Rows without a frame, one below the other, with a hairline between two (none under the last: the sheet holds the list
  * together, and a line there only marks where it stops). Of a long list, the rows far down come as the page nears them.
  */
-export function RowList<T>({ items, keyOf, renderItem, replay, flushTop }: Props<T>) {
+export function RowList<T>({ items, keyOf, renderItem, replay, flushTop, flushEnd }: Props<T>) {
   const { drawn, rest, measure } = useRowsDrawn(items.length, replay !== undefined);
   return (
-    <View style={flushTop && styles.flushTop}>
+    <View style={[flushTop && styles.flushTop, flushEnd && styles.flushEnd]}>
       <View onLayout={rest ? (event) => measure(event.nativeEvent.layout.height) : undefined}>
         {items.slice(0, drawn).map((item, index) => (
           // A row and the line under it arrive as one
@@ -99,5 +101,6 @@ const styles = StyleSheet.create({
   // Keeps the hover fill off the hairlines
   item: { paddingVertical: spacing.xs },
   // The list's room above a row and a `MediaRow`'s room around its picture
+  flushEnd: { marginBottom: -rowRoom },
   flushTop: { marginTop: -(spacing.xs + spacing.s) },
 });

@@ -23,13 +23,13 @@ type Props = {
    */
   action?: ToastAction;
   /**
-   * The page has the floating tab bar: on a phone the toast is as wide as the bar and as round, as far above it as it
-   * is from the window's sides; from 640px it is centered above the bar and as wide as its text. With an add button
+   * The page has the floating tab bar: on a phone the toast is as wide as the page's column, at the sheet's end where its
+   * docked line or button is; from 640px it is centered above the bar and as wide as its text. With an add button
    * (`action`), on a phone the toast takes the button's row and the button slides out while it is there.
    */
   floating?: FloatingKind;
   /**
-   * The tab bar's own copy of a floating toast, which it draws above the fade behind it: as wide as the bar (`row`, a
+   * The tab bar's own copy of a floating toast, which it draws over the page: as wide as its column, with a docked control's corners (`row`, a
    * phone; `replace` where it takes the add button's place, so it waits a moment for the button to slide out), or
    * centered above the bar (`above`).
    */
@@ -54,7 +54,7 @@ const replaceDelay = 90;
  * (`motion.toast`). Place it in the screen's own view, after its content: it floats over everything at the bottom.
  */
 export function Toast(props: Props) {
-  // Over the floating controls the tab bar draws it, above the band behind the bar that covers the page
+  // Over the floating controls the tab bar draws it, above the sheet's end, which covers the page
   const handedOver = Boolean(props.floating) && !props.inBar;
   useShowRowToast(
     handedOver && props.visible && props.floating ? { title: props.title, text: props.text, kind: props.floating, action: props.action } : null,
@@ -184,10 +184,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.text,
     ...fadingShadow.raised,
   },
-  // As wide as the bar and as round
   inBar: { position: 'relative', bottom: 0 },
   inRow: { alignItems: 'stretch', paddingHorizontal: 0 },
-  toastInRow: { borderRadius: radius.pill, paddingStart: spacing.s + spacing.xs },
+  toastInRow: { borderRadius: radius.small, paddingStart: spacing.s + spacing.xs },
   disc: { width: disc, height: disc, borderRadius: disc / 2, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   texts: { flexShrink: 1, flexGrow: 1 },
   // At the end, with room around its label for the wash and for a finger

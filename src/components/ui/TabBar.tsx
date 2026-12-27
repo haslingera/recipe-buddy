@@ -5,10 +5,11 @@ import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth,
 
 import { useReduceMotion } from './Appear';
 import { overWindow } from './browserBar';
-import { DockBand } from './DockBand';
 import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
 import {
+  dockRise,
+  tabsAwayFurther,
   useFloatingAddState,
   useRowToast,
   useFloatingAside,
@@ -27,6 +28,7 @@ import {
 import { haptics } from './haptics';
 import type { Icon } from './icons';
 import { instantPress, interaction, type Interaction } from './interaction';
+import { SheetEnd } from './SheetEnd';
 import { fillsFor, fillStyle } from './surface';
 import { Text } from './Text';
 import { Toast } from './Toast';
@@ -60,7 +62,7 @@ type Props = {
   compact?: boolean;
   /**
    * Floating only: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
-   * is at its top (`trackFloatingScroll`). What floats over them drops into their place, and the band behind it with it; with nothing there the band goes with the tabs.
+   * is at its top (`trackFloatingScroll`). The sheet's end goes with them, and what is docked in it down to the window's bottom.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;
@@ -84,20 +86,17 @@ const badgeSize = 16;
 const badgeTop = -7;
 const badgeStart = icon - 8;
 const badgeGap = 2;
-// The band's view: tall enough for what can float over the tabs, moved down to where its edge should be
-const bandHeight = 480;
-// From the dock's bottom edge (the tabs') to the bottom of what floats over them
-const rowBottom = floating.barHeight + floating.gap;
-// How far over the dock's bottom edge it reaches with the add button and the chips over the tabs, and the band's fade on top
-const dockReach = rowBottom + controlHeight + floating.toastGap + floating.chipHeight + floating.fade;
+const onFrame = fillsFor('frame');
+// How far over the dock's bottom edge (the tabs') it reaches with the add button and the chips over the tabs
+const dockReach = dockRise + controlHeight + floating.toastGap + floating.chipHeight;
 
 /**
- * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on a solid band in the page's
- * color with a short fade on top (`DockBand`), where the page scrolling on behind fades out. Each tab is only its icon (its name is its accessible name, and from 640px a tooltip on hover or
- * keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
+ * The app's tab bar: a flat row of icon tabs centered at the bottom of the window, on the frame. The page's sheet ends
+ * above it with round corners (`SheetEnd`, drawn here over the page), which cut off the page scrolling on behind. Each tab
+ * is only its icon (its name is its accessible name, and from 640px a tooltip on hover or keyboard focus); the selected one is filled (`selectedIcon`) in eucalyptus on a soft eucalyptus pill. Changing tab
  * moves nothing: the icon is filled and the pill is there at once.
  *
- * What floats over the tabs sits `floating.gap` above them, the band reaching up behind it: a page's docked line
+ * What is docked over the tabs sits on the sheet, `floating.inset` above its end, the page's color along its outline: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
  * (adding a recipe) has them slide down out of the window, never fading. A page without an add button (Settings) has the button slide out
  * of sight off the right edge. With `hideOnScroll` the tabs step away while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
@@ -137,8 +136,7 @@ export function TabBar({
   const pushUp = useToggleValue(rowToast !== null && rowToast.kind !== 'action' && (forceCompact ?? layout.compact), motion.base, undefined, false, still);
   const compact = forceCompact ?? layout.compact;
   const placed = placement === 'floating';
-  // Changing tab or page moves nothing: for a moment after it the band takes its new height at once rather than gliding
-  // or fading in (the new page's line or button arrive with it, a frame later)
+  // Changing tab or page moves nothing: for a moment after it the tabs are back at once rather than gliding
   const shownPage = `${selected}/${page ?? ''}`;
   const [lastTab, setLastTab] = useState(shownPage);
   const [switching, setSwitching] = useState(false);
@@ -185,24 +183,15 @@ export function TabBar({
     if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && windowShrinksForKeyboard()) });
   }, [placed, mayHide, jumps, instantAside]);
 
-  // How far up the band goes: to the top edge of what floats above the tabs (the add button, the timers' chips), so no row
-  // shows beside or between them. A docked line brings its own, also behind the chips above it (`DockedLine`): the bar's is drawn
-  // over the page and would cover it, so it leaves its own out meanwhile
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;
-  const overRow = addShown ? controlHeight + floating.toastGap : dockRoom;
-  // A toast that doesn't take the add button's place pushes the chips up by its own height
-  const toastPush = rowToast !== null && rowToast.kind !== 'action' && compact ? toastHeight + floating.toastGap : 0;
-  const highest = Math.max(addShown ? rowBottom + controlHeight : 0, chipsShown && !dockRoom ? rowBottom + overRow + toastPush + floating.chipHeight : 0);
-  // As the tabs step away it drops with what floats over them. With nothing there it goes with the tabs: a drop alone left
-  // its fade over the page at the window's bottom
-  const bandMove = highest > 0 ? 'drop' : 'sink';
-  // Nothing fades, so the tabs go all the way out, over the safe area too, and with their band its fade as well
-  const further = layout.bottom - floating.bottom + (highest > 0 || dockRoom > 0 ? 0 : floating.fade);
-  // Its fade starts there (`DockBand`): right at the tabs' own top when nothing floats over them. The add button alone has
-  // no fade, but the page's color along its outline (`DockOutline`)
-  const top = Math.min(bandHeight, layout.bottom + Math.max(floating.barHeight, highest));
-  const reach = useGlide(top, still || switching);
-  const ownBand = useToggleValue(dockRoom === 0, motion.base, dockRoom === 0, false, still || switching);
+  // The page's color behind the timers' chips from their middle down (above it each chip has its own), so no row shows
+  // under them. A docked line brings its own (`DockedLine`), as this one is drawn over the page and would cover it
+  const chipsBottom = dockRise + (addShown ? controlHeight + floating.toastGap : toasting ? toastHeight + floating.toastGap : dockRoom);
+  // Fading in and out with the chips
+  const underChips = useToggleValue(chipsShown && !dockRoom, motion.base, undefined, false, still || switching);
+  const pushed = pushUp.interpolate({ inputRange: [0, 1], outputRange: [0, toastHeight + floating.toastGap] });
+  // Nothing fades, so the tabs and the sheet's end go all the way out, over the safe area too
+  const further = tabsAwayFurther + layout.bottom - floating.bottom;
 
   // The tabs are `tabGap` apart, closer where the window is too narrow for that: never closer to its edges than to each other
   const windowWidth = useWindowWidth();
@@ -229,28 +218,27 @@ export function TabBar({
     </TabsAwayView>
   );
 
-  // A page without the bar: it all slides out of the window as one piece, the band with it. Always as far, whatever floats
+  // A page without the bar: it all slides out of the window as one piece, the sheet's end with it. Always as far, whatever floats
   // over the tabs, so nothing jumps when that changes on the way
   const leaving = shown.interpolate({ inputRange: [0, 1], outputRange: [layout.bottom + dockReach, 0] });
 
   return (
     <>
-      {/* The band: moved down so its edge is at `reach` (natively), and slid out with the bar (natively too). As the tabs step
-          away it drops with what floats over them, or sinks out of the window with them when nothing does (`bandMove`) */}
-      <TabsAwayView moves={bandMove} further={further} pointerEvents="none" style={styles.bandPlace}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.band,
-            { transform: [{ translateY: reach.interpolate({ inputRange: [0, bandHeight], outputRange: [bandHeight, 0] }) }, { translateY: leaving }] },
-            gone && styles.hidden,
-          ]}
-        >
-          {/* Its fade in a view of its own, not on the native driver: beside the moves on one view, iOS left the band unseen
-              once a docked line had gone (selecting recipes) */}
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: ownBand }]}>
-            {addShown && !chipsShown ? <DockOutline left={layout.left} right={layout.right} /> : <DockBand />}
-          </Animated.View>
+      {/* The page's color behind what is docked over the tabs, going down with it */}
+      <TabsAwayView moves="drop" pointerEvents="none" style={styles.underPlace}>
+        <Animated.View style={[styles.under, { transform: [{ translateY: leaving }] }, gone && styles.hidden]}>
+          <Animated.View style={[styles.underChips, { height: Animated.add(pushed, layout.bottom + chipsBottom + floating.chipHeight / 2), opacity: underChips }]} />
+          {/* The toast in the add button's row has it as the button does */}
+          {addShown || toasting ? (
+            <View style={[styles.underAdd, { height: layout.bottom + dockRise + (toasting ? toastHeight : controlHeight) }]}>
+              <DockOutline left={layout.left} right={layout.right} />
+            </View>
+          ) : null}
+        </Animated.View>
+      </TabsAwayView>
+      <TabsAwayView moves="sink" further={further} pointerEvents="box-none" style={styles.end}>
+        <Animated.View pointerEvents="box-none" style={[{ transform: [{ translateY: leaving }] }, gone && styles.hidden]}>
+          <SheetEnd height={layout.bottom + floating.barHeight + floating.gap} />
         </Animated.View>
       </TabsAwayView>
       <Animated.View
@@ -266,7 +254,7 @@ export function TabBar({
         <View style={compact ? styles.rowCompact : styles.rowWide} pointerEvents="box-none">
           {barLayer}
         </View>
-        {/* What floats over the tabs drops into their place as they step away. As tall as the dock, so it all stays inside its
+        {/* What is docked over the tabs goes down with them as they step away. As tall as the dock, so it all stays inside its
               parent, for TalkBack */}
         <TabsAwayView moves="drop" pointerEvents="box-none" style={styles.overTabs}>
           <View pointerEvents="box-none" style={styles.overTabsColumn}>
@@ -278,10 +266,10 @@ export function TabBar({
                 pointerEvents="box-none"
                 style={[
                   styles.aboveRow,
+                  // On a phone it scrolls on to the window's edges
+                  compact && { left: -layout.left, right: -layout.right },
                   {
-                    bottom: addShown
-                      ? rowBottom + controlHeight + floating.toastGap
-                      : pushUp.interpolate({ inputRange: [0, 1], outputRange: [rowBottom + dockRoom, rowBottom + dockRoom + toastHeight + floating.toastGap] }),
+                    bottom: Animated.add(pushed, chipsBottom),
                   },
                 ]}
               >
@@ -293,7 +281,7 @@ export function TabBar({
               <Animated.View
                 pointerEvents="box-none"
                 onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
-                style={[styles.toastRow, { bottom: rowBottom + dockRoom }]}
+                style={[styles.toastRow, { bottom: dockRise + dockRoom }]}
               >
                 <Toast
                   visible={rowToast !== null}
@@ -311,30 +299,10 @@ export function TabBar({
   );
 }
 
-/**
- * A number that glides to each new value over a room's time (`motion.base`), on the native driver: how far up the band
- * behind the bar goes, so it follows what comes and goes over the tabs instead of jumping. Jumps when `still` and
- * with reduced motion.
- */
-function useGlide(to: number, still: boolean) {
-  const reduce = useReduceMotion() || still;
-  const [value] = useState(() => new Animated.Value(to));
-  useEffect(() => {
-    if (reduce) {
-      value.setValue(to);
-      return;
-    }
-    const glide = Animated.timing(value, { toValue: to, duration: motion.base, useNativeDriver: Platform.OS !== 'web' });
-    glide.start();
-    return () => glide.stop();
-  }, [to, reduce, value]);
-  return value;
-}
-
-/** The color a tab's icon sits on, solid: the page's, the fill while hovered or pressed, or the selected tab's pill. */
+/** The color a tab's icon sits on, solid: the frame's, the fill while hovered or pressed, or the selected tab's pill. */
 function behindIcon(on: boolean, state: Interaction) {
   if (on) return state ? colors.accentWashActiveSolid : colors.accentWashSolid;
-  return state ? fillsFor('page')[state] : colors.background;
+  return state ? onFrame[state] : colors.frame;
 }
 
 /** One tab: its icon in a pill-shaped press area, filled and in eucalyptus on a soft eucalyptus pill while selected. */
@@ -366,7 +334,7 @@ const TabItem = memo(function TabItem({ tab, on, tooltip, onSelect }: { tab: Tab
         const current = interaction(state);
         // Hovering or pressing another tab is the kit's grey; the selected one's pill (its own view behind the icon) turns
         // a step darker (pressing it goes back to the tab's start)
-        return [styles.tab, !on && current && fillStyle(current)];
+        return [styles.tab, !on && current && fillStyle(current, onFrame)];
       }}
     >
       {(state) => (
@@ -413,7 +381,7 @@ function ActionItem({ action, compact }: { action: BarAction; compact: boolean }
           haptics.select();
           action.onPress();
         }}
-        style={(state) => [styles.action, fillStyle(interaction(state)), action.disabled && styles.disabled]}
+        style={(state) => [styles.action, fillStyle(interaction(state), onFrame), action.disabled && styles.disabled]}
       >
         <View style={compact ? styles.tabContentCompact : [styles.tabContentWide, styles.actionWide]}>
           <ActionIcon size={icon} color={color} />
@@ -431,8 +399,8 @@ function ActionItem({ action, compact }: { action: BarAction; compact: boolean }
 }
 
 /**
- * The page's add button above the bar on a phone (a cookbook's, or Recipes and Cookbooks while empty), across the row and
- * floating. It doesn't move by itself: it is there or not (a page without one, a toast in its row, the keyboard up).
+ * The page's add button above the bar on a phone (a cookbook's, or Recipes and Cookbooks while empty), across the row, at
+ * the sheet's end. It doesn't move by itself: it is there or not (a page without one, a toast in its row, the keyboard up).
  */
 function AddSlot({
   spec,
@@ -457,7 +425,7 @@ function AddSlot({
       pointerEvents={present ? 'box-none' : 'none'}
       aria-hidden={!present}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.addAbove, { bottom: rowBottom }]}
+      style={[styles.addAbove, { bottom: dockRise }]}
     >
       <Animated.View style={[{ opacity, transform: slide }, styles.addAcross]}>
         <ActionButton fullSize label={spec.label} onPress={spec.onPress} icon={spec.icon} />
@@ -504,12 +472,16 @@ const styles = StyleSheet.create({
   overTabsColumn: { flex: 1, width: '100%', maxWidth: pageWidth },
   addAbove: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
   addAcross: { alignSelf: 'stretch' },
-  // The row above the bar, as wide as the page's edges on a phone and as the page's content from 640px
+  // The row above the bar, as wide as the window on a phone and as the page's content from 640px
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
-  bandPlace: { ...StyleSheet.absoluteFill, ...overWindow },
-  band: { position: 'absolute', left: 0, right: 0, bottom: 0, height: bandHeight },
+  // Behind and around what is docked, held at the window's bottom alone in a browser (`overWindow`)
+  underPlace: { ...StyleSheet.absoluteFill, ...overWindow },
+  under: { flex: 1 },
+  underChips: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background },
+  underAdd: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  end: { ...overWindow, left: 0, right: 0, bottom: 0 },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },

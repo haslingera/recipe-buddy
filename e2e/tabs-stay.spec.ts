@@ -31,3 +31,23 @@ test('in a browser the tabs stay in their place while a page scrolls', async ({ 
   });
   expect(places).toEqual([page.viewportSize()!.height - 20 - 46]);
 });
+
+test('the sheet ends above the tabs, and the line is as far from its end as from its sides', async ({ page }) => {
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  await expect(line).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  // The tabs with 20px of the frame above and below them
+  const end = height - 20 - 46 - 20;
+  const paper = page.locator('[data-field-frame]').filter({ has: line });
+  await expect.poll(async () => { const box = (await paper.boundingBox())!; return Math.round(end - box.y - box.height); }).toBe(20);
+  if (width < 640) expect(Math.round((await paper.boundingBox())!.x)).toBe(20);
+  // The frame is over the page from there on, and takes what is pressed on it
+  const over = (y: number) =>
+    page.evaluate((at) => {
+      const element = document.elementFromPoint(4, at)!;
+      return { frame: getComputedStyle(element).backgroundColor === 'rgb(226, 229, 224)', inPage: Boolean(element.closest('[data-page-scroll]')) };
+    }, y);
+  expect(await over(end + 2)).toEqual({ frame: true, inPage: false });
+  expect((await over(end - 40)).inPage).toBe(true);
+});

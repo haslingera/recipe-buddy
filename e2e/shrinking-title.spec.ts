@@ -73,18 +73,28 @@ test('the title first goes up to where the room above and under it is equal, the
   expect(errors).toEqual([]);
 });
 
-test('a tab page that fits does not scroll, and its title stays large', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto('/cookbooks');
-  await expect(page.getByText('No cookbooks yet')).toBeVisible();
-  const title = page.getByRole('heading', { name: 'Cookbooks', level: 1 });
-  const before = (await title.boundingBox())!;
-  await page.mouse.move(200, 400);
-  await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(300);
-  expect(await title.boundingBox()).toEqual(before);
-  expect(errors).toEqual([]);
-});
+for (const [path, name, empty] of [
+  ['/', 'My recipes', 'No recipes yet'],
+  ['/cookbooks', 'Cookbooks', 'No cookbooks yet'],
+  ['/groceries', 'Grocery list', 'Nothing on the list'],
+]) {
+  test(`${name}, empty, does not scroll, and its title stays large`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto(path);
+    await expect(page.getByText(empty)).toBeVisible();
+    const title = page.getByRole('heading', { name, level: 1 });
+    // Once the page has its room (the docked line's height)
+    await page.waitForTimeout(500);
+    const before = (await title.boundingBox())!;
+    const words = (await page.getByText(empty).boundingBox())!;
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(300);
+    expect(await title.boundingBox()).toEqual(before);
+    expect(await page.getByText(empty).boundingBox()).toEqual(words);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('the grocery list’s ⋯ stays right beside the title as it shrinks, also when it came after the title', async ({ page }) => {
   const errors = collectErrors(page);

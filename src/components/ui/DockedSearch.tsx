@@ -9,7 +9,7 @@ import { IconButton } from './IconButton';
 import { FilterIcon, XIcon } from './icons';
 import { KeyboardEvents } from './keyboard';
 import { ListLine, type ListLineRef } from './ListLine';
-import { controlMetrics } from './size';
+import { controlMetrics, outlineWidth } from './size';
 
 type Props = {
   value: string;
@@ -21,7 +21,7 @@ type Props = {
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
   /**
-   * The page's add action beside the line, a round plus ("Add recipe"). It steps aside while the line has the focus, so
+   * The page's add action beside the line, a plus ("Add recipe"). It steps aside while the line has the focus, so
    * the search has the whole width.
    */
   action: { label: string; onPress: () => void };
@@ -43,7 +43,7 @@ type Props = {
 /**
  * A page's search on a phone, docked above the tab bar like the grocery list's line (`DockedLine`): a magnifier, the
  * words, a cross to clear them while there are some, the page's filters if it has them, and the page's add action as the
- * round plus at the end. Return or Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up
+ * plus at the end. Return or Escape puts the keyboard away and keeps the search. While an on-screen keyboard is up
  * for it, it rides on the keyboard, and the tab bar steps aside.
  */
 export function DockedSearch({ value, onChangeText, placeholder, label, clearLabel, action, filter, away, above, aboveShown, onHeight }: Props) {
@@ -100,6 +100,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
           <View style={styles.filter}>
             <IconButton
               size="small"
+              inField
               tone="muted"
               icon={FilterIcon}
               label={filter.label}
@@ -119,7 +120,6 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   line: { flex: 1 },
-  // As far from the pill's end as from its top and bottom (6), so its circle sits in the pill's round end: the paper keeps
-  // 18 there for the words
-  filter: { marginStart: spacing.xs, marginEnd: -(paperEnd - (controlHeight - controlMetrics('small').height) / 2) },
+  // As far from the line's end as from its top and bottom (6), as in a `TextField`: the paper keeps more there for the words
+  filter: { marginStart: spacing.xs, marginEnd: -(paperEnd + outlineWidth - (controlHeight - controlMetrics('small').height) / 2) },
 });

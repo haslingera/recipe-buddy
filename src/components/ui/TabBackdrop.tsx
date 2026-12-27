@@ -18,8 +18,7 @@ export function useReportPageShown() {
 
 /**
  * A tab's page as it will look, behind it until it is drawn: the frame with the sheet under the title's band. A tab's
- * page renders a moment after its tab is chosen the first time, and in that moment only the frame showed, with the tab
- * bar's fade in the sheet's color over it. The tab's own page has no background of its own (`tabPage`), so this shows
+ * page renders a moment after its tab is chosen the first time, and in that moment only the frame showed. The tab's own page has no background of its own (`tabPage`), so this shows
  * through until the page covers it; then it goes, so nothing of it can show past the page (a bounce at the top).
  */
 export function TabBackdrop({ children }: { children: ReactNode }) {
@@ -41,5 +40,5 @@ export function TabBackdrop({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   tab: { flex: 1 },
   frame: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.frame },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
 });

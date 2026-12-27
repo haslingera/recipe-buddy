@@ -211,7 +211,7 @@ async function heights(page: Page, title: string) {
   const top = (await heading.boundingBox())!.y;
   const sheet = await page.evaluate(() => {
     const edges = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll] div'))
-      .filter((element) => element.checkVisibility({ visibilityProperty: true }) && getComputedStyle(element).borderTopLeftRadius === '26px')
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }) && getComputedStyle(element).borderTopLeftRadius === '32px')
       .map((element) => element.getBoundingClientRect())
       .filter((box) => box.width === window.innerWidth && box.height > 300);
     return edges[0]?.top;

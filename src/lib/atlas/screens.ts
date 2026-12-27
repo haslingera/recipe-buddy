@@ -57,9 +57,11 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'filter', options: ['open', 'chosen', 'typing', 'nothing', 'zero', 'filtered', 'noFit'] },
           { key: 'tag', options: ['held'] },
           { key: 'tabs', options: ['away'] },
+          { key: 'timer', options: ['several'] },
         ],
         states: [
           { key: 'list', label: 'list', path: '/' },
+          { key: 'timerChips', label: 'timerChips', path: '/', knobs: { timer: 'several' }, data: 'many', needsRecipes: true },
           { key: 'tabsAway', label: 'tabsAway', path: '/', knobs: { tabs: 'away' }, data: 'many', needsRecipes: true },
           { key: 'queued', label: 'queuedLinks', path: '/', knobs: { links: 'waiting' } },
           { key: 'unchecked', label: 'unchecked', path: '/', knobs: { 'recipeRow.unchecked': 'show' }, needsRecipes: true },
