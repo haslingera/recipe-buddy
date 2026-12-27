@@ -6,6 +6,9 @@ const sheetTop = (windowWidth: number) => {
   const { top, under } = titlePlace(windowWidth);
   return `calc(${top + textStyles.title.lineHeight + under}px + env(safe-area-inset-top, 0px))`;
 };
+// The tabs' bottom edge, and the sheet's end over them, as `useFloatingLayout` and `TabBar` have them
+const tabsBottom = `calc(${floating.bottom}px + min(env(safe-area-inset-bottom, 0px), ${floating.gestureBar}px))`;
+const sheetEnd = `calc(${tabsBottom} + ${floating.barHeight + floating.gap}px)`;
 
 // The server can't know who turned Just cook on (Settings › Beta)
 const tabs = allTabs.filter((each) => each.key !== 'justCook');
@@ -20,10 +23,10 @@ const tabRoom = `(100vw - ${tabs.length * floating.tabWidth}px) / ${tabs.length 
 // has to pick the measures itself
 const css = `
 .opening { position: absolute; inset: 0; overflow: hidden; background-color: ${colors.frame}; }
-.opening-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: ${sheetTop(0)}; background-color: ${colors.background}; border-radius: ${radius.large}px ${radius.large}px 0 0; }
-.opening-tabs { position: absolute; left: 0; right: 0; bottom: calc(${floating.bottom}px + min(env(safe-area-inset-bottom, 0px), ${floating.gestureBar}px)); height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: clamp(0px, ${tabRoom}, ${floating.tabGap}px); gap: clamp(0px, round(down, ${tabRoom}, 1px), ${floating.tabGap}px); }
+.opening-sheet { position: absolute; left: 0; right: 0; bottom: ${sheetEnd}; top: ${sheetTop(0)}; background-color: ${colors.background}; border-radius: ${radius.sheet}px; }
+.opening-tabs { position: absolute; left: 0; right: 0; bottom: ${tabsBottom}; height: ${floating.barHeight}px; display: flex; align-items: center; justify-content: center; gap: clamp(0px, ${tabRoom}, ${floating.tabGap}px); gap: clamp(0px, round(down, ${tabRoom}, 1px), ${floating.tabGap}px); }
 .opening-tab { width: ${floating.tabWidth}px; display: flex; justify-content: center; }
-.opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.frame}; }
+.opening-tab::before { content: ''; width: ${mark.width}px; height: ${mark.height}px; border-radius: ${radius.pill}px; background-color: ${colors.framePressedFill}; }
 @media (min-width: ${compactBelow}px) { .opening-sheet { top: ${sheetTop(compactBelow)}; } }
 `;
 

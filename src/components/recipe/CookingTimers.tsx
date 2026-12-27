@@ -222,6 +222,12 @@ export function useKnobTimer(shown: { id: string; title: string; steps: { text: 
   return scene !== null;
 }
 
+/** The same knob on a page that has no recipe of its own (the overview): the timers' chips over what is docked there. */
+export function KnobTimers({ recipe, knob }: { recipe: { id: string; title: string; steps: { text: string }[] }; knob: string }) {
+  useKnobTimer(recipe, knob);
+  return null;
+}
+
 /**
  * What cooking mode adds to a step (the time links, what it takes, its timer), kept from taking the page down: if it
  * fails to show, the step shows without it (`fallback`, e.g. its plain text) rather than the app closing.

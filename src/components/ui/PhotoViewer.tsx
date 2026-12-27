@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   clip: { ...StyleSheet.absoluteFill, borderRadius: radius.medium, overflow: 'hidden' },
   caption: { position: 'absolute' },
   // Like every page's (`Screen`): the page's grey with round top corners, no shadow
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   strip: { position: 'absolute', flexDirection: 'row', gap: spacing.m },
   tile: { width: tileWidth, height: tileHeight },
   tileClip: { ...StyleSheet.absoluteFill, borderRadius: radius.small, overflow: 'hidden' },

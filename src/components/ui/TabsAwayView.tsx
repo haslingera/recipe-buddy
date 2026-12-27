@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { tabsAwayMove, useFloatingPageLeft } from './floating';
+import { tabsAwayCss, tabsAwayMove, useFloatingPageLeft } from './floating';
 import { Animated } from './animated';
 
-/** What moves as the tabs step away: the tabs `sink` out of the window (and the band behind them, with nothing over them), what floats over them and its band `drop` into their place. */
+/** What moves as the tabs step away: the tabs and the sheet's end `sink` out of the window, what is docked over them `drop`s with them. */
 export type TabsAwayMove = 'sink' | 'drop';
 
 /**
@@ -22,7 +22,7 @@ export function TabsAwayView({
   children,
 }: {
   moves?: TabsAwayMove;
-  /** `sink` only: how much further than what floats over the tabs it goes, to be out of the window. */
+  /** `sink` only: how much further than what is docked over the tabs it goes, to be out of the window. */
   further?: number;
   style?: StyleProp<ViewStyle>;
   pointerEvents?: 'none' | 'box-none';
@@ -31,11 +31,20 @@ export function TabsAwayView({
   const extra = moves === 'sink' ? further : 0;
   const left = useFloatingPageLeft();
   const moved = useMemo(() => ({ transform: [{ translateY: tabsAwayMove(extra, left) }] }), [extra, left]);
+  const css = useMemo(() => (Platform.OS === 'web' && extra ? tabsAwayCss() : null), [extra]);
   if (Platform.OS === 'web') {
     const data = moves ? ({ dataSet: { tabsMove: moves } } as object) : {};
     return (
-      <View {...data} pointerEvents={pointerEvents} style={[style, extra ? ({ '--tabs-further': `${extra}px` } as ViewStyle) : null]}>
-        {children}
+      <View {...data} pointerEvents={pointerEvents} style={style}>
+        {/* The way they share is moved here above, in the same time for all of them; what they go further is a move of its
+            own inside. As one, turning back midway had them out of step: a browser shortens a move it turns by how far it was */}
+        {extra ? (
+          <View {...({ dataSet: { tabsMove: 'further' } } as object)} pointerEvents={pointerEvents} style={{ '--tabs-further': `${extra}px`, ...(css ? { '--tabs-out': css.out, '--tabs-back': css.back } : null) } as ViewStyle}>
+            {children}
+          </View>
+        ) : (
+          children
+        )}
       </View>
     );
   }

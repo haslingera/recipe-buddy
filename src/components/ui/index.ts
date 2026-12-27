@@ -75,6 +75,7 @@ export { TabBackdrop } from './TabBackdrop';
 export { Screen } from './Screen';
 export { PageScrollbar } from './PageScrollbar';
 export { SheetCorners } from './SheetCorners';
+export { SheetEnd } from './SheetEnd';
 export { Sheet, SheetPresence } from './Sheet';
 export { SideNavLayout, sideNavFrom } from './SideNavLayout';
 export { Splitter } from './Splitter';
