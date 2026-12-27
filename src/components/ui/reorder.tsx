@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Easing, PanResponder, Platform, StyleSheet, View, type GestureResponderHandlers, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
-import { colors, motion, radius, shadow } from '@/theme';
+import { colors, motion, radius } from '@/theme';
 
 import { Animated } from './animated';
 import { useReduceMotion, useReduceMotionNow } from './Appear';
@@ -9,6 +9,7 @@ import { haptics } from './haptics';
 import { DragHandleIcon } from './icons';
 import { roomCurve } from './Presence';
 import { usePageScroll } from './scrollContext';
+import { shadow } from './shadow';
 import { controlMetrics } from './size';
 
 type Options = {

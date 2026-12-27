@@ -17,10 +17,10 @@ import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding
 
 import { useLayoutReduceMotion } from './Appear';
 import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
-import { Button } from './Button';
 import type { BackStep } from './BackLine';
+import { tallEnoughToScroll } from './browserBar';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
-import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
+import { ActionButton, FloatingAction, LineCopy, PhoneSelection, SelectionControls, type SelectionProps } from './FloatingAction';
 import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
@@ -130,9 +130,11 @@ export function Screen({
   const titleFirst = headed && Boolean(above) && !header?.photoFirst;
   const raise = titleFirst ? line.bar - titlePlace(width).top : 0;
   // The page's title has gone under the back-to line once its letters meet the line's bar, less that
-  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar - raise : 0, meetsBar: headed });
-  const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
+  const size = useShrinkingTitleSize();
+  const coveredTop = shrinking ? size.top - size.fold : headed ? line.safe + line.bar : 0;
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar - raise : 0, meetsBar: headed, coveredTop });
+  const compact = useCompact();
   // The page's top follows its scroll (a shrinking title, a large title fading under the back-to line)
   const tracked = shrinking || headed;
   // A tab's stand-in sheet behind it goes once the page is drawn
@@ -144,7 +146,6 @@ export function Screen({
   // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart
   const aboveGap = pageSide(width);
   const introPad = pageSide(width);
-  const size = useShrinkingTitleSize();
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
   // button, which step aside for the keyboard): the panel on it, and a little air. Nothing while nothing is docked
@@ -263,8 +264,7 @@ export function Screen({
     compact ? (
       // On a phone the small text buttons the bar had, so the count keeps its room
       <View style={styles.phoneSelection}>
-        <Button variant="text" size="small" fit label={selection.allSelected ? selection.selectNoneLabel : selection.selectAllLabel} onPress={selection.onToggleAll} />
-        <Button variant="text" size="small" fit label={selection.cancelLabel} onPress={selection.onCancel} />
+        <PhoneSelection {...selection} />
       </View>
     ) : (
       <SelectionControls {...selection} placement="inline" />
@@ -283,13 +283,14 @@ export function Screen({
         <TitleFadeProvider value={headed ? fade : null}>
           <Scroller
             {...liftProps}
-            contentInsetAdjustmentBehavior="automatic"
+            // The page keeps the status bar's room itself (`size.top`, `line.safe`); iOS would add it a second time
+            contentInsetAdjustmentBehavior="never"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               styles.content,
               shrinking && { paddingTop: size.top },
               headed && { paddingTop: line.safe + line.bar },
-              shrinking && overflows && { minHeight: viewport + size.fold },
+              shrinking && overflows && tallEnoughToScroll(viewport, size.fold),
             ]}
             {...pageScroll}
             {...collapsing.scrollProps}

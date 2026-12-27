@@ -5,6 +5,7 @@ import { floating, motion } from '@/theme';
 
 import { Animated } from './animated';
 import { useLayoutReduceMotion } from './Appear';
+import { overWindow } from './browserBar';
 import { thinKeyboard } from './floating';
 import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 import { roomCurve } from './Presence';
@@ -134,7 +135,8 @@ function WebLift({ rest, on, children }: Props) {
         height.stopAnimation();
         height.setValue(shrunk >= thinKeyboard ? covered + shrunk + floating.keyboardGap : restNow.current + shrunk);
       }
-      setKeyboard({ covered, shrunk });
+      // A browser's own bar coming and going says so in every frame, with nothing new for the keyboard
+      setKeyboard((now) => (now.covered === covered && now.shrunk === shrunk ? now : { covered, shrunk }));
     };
     measure();
     viewport.addEventListener('resize', measure);
@@ -177,5 +179,5 @@ function WebLift({ rest, on, children }: Props) {
 const jumpTime = 400;
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
+  overlay: { ...StyleSheet.absoluteFill, ...overWindow, justifyContent: 'flex-end' },
 });

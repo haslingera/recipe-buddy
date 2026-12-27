@@ -33,6 +33,8 @@ type Props = {
    * place it has otherwise (the grocery list while one writes), so its words aren't cut through.
    */
   raised?: boolean;
+  /** On a tab's own page: how much of the room the page keeps for what comes under it, so a page that fits doesn't scroll. */
+  under?: number;
 };
 
 /**
@@ -41,7 +43,7 @@ type Props = {
  * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`), and its drawing is pinned where the
  * room says, the same on every tab, the words under it.
  */
-export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false, raised = false }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false, raised = false, under = 0 }: Props) {
   // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
   const room = usePageRoom();
   const pinned = room !== null && DrawingComponent ? Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) : 0;
@@ -60,7 +62,7 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
     <Animated.View
       style={[
         styles.empty,
-        room !== null && { minHeight: room.height },
+        room !== null && { minHeight: Math.max(0, room.height - under) },
         // On a tab's own page the drawing is pinned (the same height on every tab) and the words hang under it
         room !== null && DrawingComponent && { justifyContent: 'flex-start', paddingTop: pinned },
         { transform: [{ translateY: lift }] },

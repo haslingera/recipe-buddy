@@ -90,6 +90,9 @@ export function LineCopy({ label, onPress, icon, hint, busy, last }: { label: st
   return <Button fit size="small" icon={icon} label={label} hint={hint} onPress={onPress} busy={busy} disabled={busy} style={[styles.lineCopy, last && styles.lineCopyLast]} />;
 }
 
+/** Narrower than this window, "Select all" (or none) beside the count is one word ("12 ausgewählt" fits from here on). */
+const shortBelow = 420;
+
 export type SelectionProps = {
   /** Everything the list shows is selected: the first button then selects none. */
   allSelected: boolean;
@@ -97,6 +100,9 @@ export type SelectionProps = {
   onCancel: () => void;
   selectAllLabel: string;
   selectNoneLabel: string;
+  /** The same in a word, shown on a narrow phone, where the count of what is selected has no room beside them otherwise. */
+  selectAllShort: string;
+  selectNoneShort: string;
   cancelLabel: string;
   /**
    * Where it sits. From 640px a page puts it in its view and it takes the add button's place; the catalog shows it in
@@ -105,12 +111,25 @@ export type SelectionProps = {
   placement?: 'floating' | 'inline' | 'line';
 };
 
+/** "Select all" (or none) and Cancel as a phone has them: small text buttons on the line of the count. */
+export function PhoneSelection({ allSelected, onToggleAll, onCancel, selectAllLabel, selectNoneLabel, selectAllShort, selectNoneShort, cancelLabel }: SelectionProps) {
+  const short = useWindowWidth() < shortBelow;
+  const label = allSelected ? selectNoneLabel : selectAllLabel;
+  return (
+    <>
+      <Button variant="text" size="small" fit label={short ? (allSelected ? selectNoneShort : selectAllShort) : label} accessibilityLabel={label} onPress={onToggleAll} />
+      <Button variant="text" size="small" fit label={cancelLabel} onPress={onCancel} />
+    </>
+  );
+}
+
 /**
  * While several rows of a list are selected, from 640px: "Select all" (or none) and Cancel where the page's add button
  * was, on the title's line, so nothing on the page moves. On a phone the navigation bar holds the two instead (the
  * page puts them there), and this shows nothing.
  */
-export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAllLabel, selectNoneLabel, cancelLabel, placement = 'floating' }: SelectionProps) {
+export function SelectionControls({ placement = 'floating', ...selection }: SelectionProps) {
+  const { allSelected, onToggleAll, onCancel, selectAllLabel, selectNoneLabel, cancelLabel } = selection;
   const compact = useCompact();
   const controls = (
     <View style={styles.selection}>
@@ -122,8 +141,7 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
   if (placement === 'line')
     return (
       <View style={styles.selection}>
-        <Button variant="text" size="small" fit label={allSelected ? selectNoneLabel : selectAllLabel} onPress={onToggleAll} />
-        <Button variant="text" size="small" fit label={cancelLabel} onPress={onCancel} />
+        <PhoneSelection {...selection} />
       </View>
     );
   if (compact) return null;

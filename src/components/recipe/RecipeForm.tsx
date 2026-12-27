@@ -8,6 +8,7 @@ import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 import { AddButton, DragHandle, Lifted, useReorder, useCompact, FormSection, Grid, GridCell, haptics, LineCopy, PageHeader, PageSubmit, Presence, Screen, TagField, useSubmitKey, Text, TextField, Toast, usePageSubmitRoom, type TextFieldRef, SheetPresence, useWindowWidth } from '@/components/ui';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { Animated } from '@/components/ui/animated';
+import { overWindow } from '@/components/ui/browserBar';
 import { afterClick, focusAtEnd, focusMovesToButton, useHasTouch } from '@/components/ui/interaction';
 import { useRecipeRepository } from '@/db';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
@@ -856,7 +857,7 @@ export function RecipeForm({ heading, initial, initialPhoto, notice, fills, fill
           </Grid>
         </Screen>
         {/* Above the docked Save button where there is one */}
-        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, compact ? { bottom: submitRoom } : null]}>
+        <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, overWindow, compact ? { bottom: submitRoom } : null]}>
           <Toast
             visible={replacedCover !== null}
             title={t('form.photoReplaced')}

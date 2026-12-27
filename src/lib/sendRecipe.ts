@@ -149,7 +149,7 @@ export async function saveSentRecipe(
   repository: RecipeRepository,
   sent: SentRecipe,
   collectionId: string | null,
-  fromSender: string,
+  fromSender: string | null,
 ): Promise<string> {
   let imagePath: string | null = null;
   if (sent.photo) {
