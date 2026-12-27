@@ -200,7 +200,7 @@ await sleep(3000);
 const home = simctl('get_app_container', udid, bundle, 'data').trim();
 const results = [];
 // States that end up right only if their animation does: photographed a second time without reduced motion, last
-const animated = ['overview.selecting', 'cookbooks.selecting', 'recipe.timerChips'];
+const animated = ['overview.selecting', 'cookbooks.selecting', 'recipe.timerChips', 'groceries.editing', 'groceries.inserting'];
 const again = items.filter(({ screen, state }) => animated.includes(`${screen.key}.${state.key}`));
 for (const [index, item] of [...items, ...again].entries()) {
   const moving = index >= items.length;

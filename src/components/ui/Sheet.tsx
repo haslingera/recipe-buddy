@@ -487,8 +487,9 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: colors.surface, padding: spacing.xl, gap: spacing.l, ...fadingShadow.raised },
   // Room at the top for the handle
   sheet: { borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large, paddingTop: spacing.xl + spacing.xs },
-  // The sheet's white goes on behind iOS's keyboard, which is translucent and has round corners
-  behindKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0, height: 500, backgroundColor: colors.surface, pointerEvents: 'none' },
+  // The sheet's white goes on behind iOS's keyboard, which is translucent and has round corners. Counted from
+  // the bottom: a percentage from the top leaves out the sheet's padding on iOS, and would cover its last button
+  behindKeyboard: { position: 'absolute', bottom: -500, left: 0, right: 0, height: 500, backgroundColor: colors.surface, pointerEvents: 'none' },
   swipeZone: { position: 'absolute', top: 0, left: 0, right: 0, height: spacing.xl + spacing.xs },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginTop: spacing.s },
   // A heading's line has 8px of its own above the letters: with them the card has the same room at its top as at its sides

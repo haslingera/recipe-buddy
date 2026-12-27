@@ -10,4 +10,6 @@ On the web, Chrome on Android (and Brave, Edge and Samsung Internet, which are b
 
 In a browser the on-screen keyboard counts as up only once it covers the window, with a field focused (`useScreenKeyboardUp` in `src/components/ui/keyboardKind.ts`), never ahead of it: on a touch screen with no keyboard coming (a real keyboard attached, or Chrome's device emulation) the tab bar stays and no chips show, instead of stepping aside and coming back a moment later.
 
-iOS's keyboard is translucent and has round top corners, so a bottom sheet's white goes on behind it (`behindKeyboard` in `src/components/ui/Sheet.tsx`); without it the dimmed page shows through the corners.
+iOS's keyboard is translucent and has round top corners, so a bottom sheet's white goes on behind it (`behindKeyboard` in `src/components/ui/Sheet.tsx`); without it the dimmed page shows through the corners. It is counted from the sheet's bottom, never as `top: '100%'`: on iOS a percentage leaves out the sheet's padding, and the white would cover its last button.
+
+The grocery list's page goes up with the keyboard on iOS when it is at its end (`Screen liftWithKeyboard`), so what is written at the end stays in view. A list that just fits the window counts as at its end too, so a row near its top would go up out of view while it is changed: once the keyboard is up, `ListLine` glides the page back until the line is under the page's bar (`coveredTop` of `usePageScroll`).

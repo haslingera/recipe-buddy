@@ -129,9 +129,11 @@ export function Screen({
   const titleFirst = headed && Boolean(above) && !header?.photoFirst;
   const raise = titleFirst ? line.bar - titlePlace(width).top : 0;
   // The page's title has gone under the back-to line once its letters meet the line's bar, less that
-  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar - raise : 0, meetsBar: headed });
-  const compact = useCompact();
   const shrinking = Boolean(shrinkingTitle);
+  const size = useShrinkingTitleSize();
+  const coveredTop = shrinking ? size.top - size.fold : headed ? line.safe + line.bar : 0;
+  const collapsing = useCollapsingTitle({ glideKey, edge: headed ? line.safe + line.bar - raise : 0, meetsBar: headed, coveredTop });
+  const compact = useCompact();
   // The page's top follows its scroll (a shrinking title, a large title fading under the back-to line)
   const tracked = shrinking || headed;
   // A tab's stand-in sheet behind it goes once the page is drawn
@@ -143,7 +145,6 @@ export function Screen({
   // phone, 32 from 640px), more than a tab's own page has, so the intro stands apart
   const aboveGap = pageSide(width);
   const introPad = pageSide(width);
-  const size = useShrinkingTitleSize();
 
   // The room the content's end needs above the keyboard, beyond the room it has anyway (for the tab bar and the add
   // button, which step aside for the keyboard): the panel on it, and a little air. Nothing while nothing is docked
