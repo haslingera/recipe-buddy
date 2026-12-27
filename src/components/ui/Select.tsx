@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, radius, spacing } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { withTap } from './haptics';
@@ -12,6 +12,7 @@ import { MenuPopup, type MenuPlace } from './MenuPopup';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle } from './surface';
 import { Text } from './Text';
+import { shadow } from './shadow';
 
 export type SelectOption = { key: string; label: string };
 

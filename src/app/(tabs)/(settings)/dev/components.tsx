@@ -499,7 +499,7 @@ function Catalog() {
               { icon: ChefHatIcon, title: t('tryIt.cookTitle'), text: t('tryIt.cookText') },
               { icon: ShareIcon, title: t('tryIt.listTitle'), text: t('tryIt.listText') },
             ]}
-            action={{ label: t('tryIt.bandAction', { title: t('catalog.sampleTitle') }), onPress: noop }}
+            action={{ label: t('tryIt.bandAction'), onPress: noop }}
             note={t('tryIt.bandNote')}
           />
         </Specimen>
@@ -2600,6 +2600,8 @@ function SelectionPlayground() {
             onCancel={() => setSelected(null)}
             selectAllLabel={t('select.all')}
             selectNoneLabel={t('select.none')}
+            selectAllShort={t('select.allShort')}
+            selectNoneShort={t('select.noneShort')}
             cancelLabel={t('common.cancel')}
           />
         </View>
