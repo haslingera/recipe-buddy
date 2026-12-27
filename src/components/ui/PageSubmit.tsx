@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { controlHeight, pagePadding, spacing } from '@/theme';
 
+import { overWindow } from './browserBar';
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
@@ -92,7 +93,7 @@ function Uncover({ page }: { page: PageScroll | null }) {
 }
 
 const styles = StyleSheet.create({
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  dock: { ...overWindow, left: 0, right: 0, bottom: 0 },
   dockInline: { alignSelf: 'stretch' },
   band: {
     paddingHorizontal: pagePadding,

@@ -1,5 +1,6 @@
 import { router, useNavigationContainerRef, useRootNavigationState } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import { CommonActions, StackActions } from 'expo-router/react-navigation';
 
 import { TabBar, TimerChips, useCompact, type Tab } from '@/components/ui';
@@ -144,7 +145,8 @@ export function AppTabBar() {
       onSelect={choose}
       visible={visible}
       // Only once a tab page's title has done its shrinking, so the two never move together (`awayFrom` in tabsAway.ts)
-      hideOnScroll
+      // Not in a browser for now: there its own address bar goes, and the tabs stay (the owner)
+      hideOnScroll={Platform.OS !== 'web'}
       actions={visible ? actions : null}
       // Always there, so the last chip can sink away instead of vanishing with the row
       above={

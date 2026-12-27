@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, controlHeight, floating, motion, pagePadding, radius, spacing } from '@/theme';
 
 import { Animated } from './animated';
+import { overWindow } from './browserBar';
 import { useToggleValue } from './useToggleValue';
 import { Button } from './Button';
 import { DockBand } from './DockBand';
@@ -183,7 +184,7 @@ function useArrows(on: boolean, no: Answer | undefined, yes: Answer) {
 }
 
 const styles = StyleSheet.create({
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  dock: { ...overWindow, left: 0, right: 0, bottom: 0 },
   dockInline: { alignSelf: 'stretch' },
   // From the top edge of the answers (or the error over them) to the window's bottom
   backdrop: { ...StyleSheet.absoluteFill, top: spacing.m },
