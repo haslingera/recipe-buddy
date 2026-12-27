@@ -201,6 +201,8 @@ export default function RecipeListScreen() {
     onCancel: selection.end,
     selectAllLabel: t('select.all'),
     selectNoneLabel: t('select.none'),
+    selectAllShort: t('select.allShort'),
+    selectNoneShort: t('select.noneShort'),
     cancelLabel: t('common.cancel'),
   };
 

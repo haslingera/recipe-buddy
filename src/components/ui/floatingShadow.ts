@@ -1,6 +1,8 @@
 import { Platform } from 'react-native';
 
-import { shadow, shadowAround } from '@/theme';
+import { shadowAround } from '@/theme';
+
+import { shadow } from './shadow';
 
 /**
  * The shadows of what floats over the page above the tab bar (a docked line, its plus, `Button floating`, `AnswerDock`).

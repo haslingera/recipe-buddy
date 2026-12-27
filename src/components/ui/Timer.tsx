@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Easing, Platform, Pressable, ScrollView, StyleSheet, Text as NativeText, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, floating, fonts, motion, radius, spacing } from '@/theme';
+import { colors, floating, fonts, motion, pagePadding, radius, spacing } from '@/theme';
 
 
 import { useReduceMotion } from './Appear';
@@ -343,8 +343,9 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
   );
 }
 
-// Above and below the chips, for their shadow
-const chipRoom = 14;
+// Around the chips, for their shadow, which falls a little down: as far as it can be seen (at the sides the row runs on by
+// a phone's page side, so chips that scroll go to the window's edge)
+const chipRoom = { top: 14, bottom: 20, side: pagePadding };
 
 const styles = StyleSheet.create({
   // Where a time's tooltip hangs from: fixed to the window, as it is placed from where the time is there
@@ -377,9 +378,9 @@ const styles = StyleSheet.create({
   timerText: { flex: 1, minWidth: 0 },
   left: { fontFamily: fonts.bodySemiBold, fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] },
   timerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  // Room above and below for the shadow and the halo, which the row would cut off otherwise; taken back outside
-  chipRow: { flexGrow: 0, marginVertical: -chipRoom },
-  chips: { justifyContent: 'center', paddingVertical: chipRoom, paddingStart: spacing.xs, paddingEnd: spacing.xs + spacing.s },
+  // Room all around for the shadow and the halo, which the row would cut off otherwise; taken back outside
+  chipRow: { flexGrow: 0, marginTop: -chipRoom.top, marginBottom: -chipRoom.bottom, marginHorizontal: -chipRoom.side },
+  chips: { justifyContent: 'center', paddingTop: chipRoom.top, paddingBottom: chipRoom.bottom, paddingStart: chipRoom.side + spacing.xs, paddingEnd: chipRoom.side + spacing.xs + spacing.s },
   // The gap between chips is part of each, so it opens and closes with its room
   chipSlot: { flexDirection: 'row' },
   chipBox: { position: 'relative', paddingStart: spacing.s },

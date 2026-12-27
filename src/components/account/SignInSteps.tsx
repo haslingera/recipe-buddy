@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text, TextField, type TextFieldRef } from '@/components/ui';
 import { useLanguage } from '@/i18n';
 import { sendCode, verifyCode, type SignInProblem } from '@/lib/account';
+import { useKnobs, useOnKnob } from '@/lib/knobs';
 import { spacing } from '@/theme';
 
 /** Supabase's email codes have this many digits (Authentication › Email › Email OTP Length). */
@@ -76,6 +77,14 @@ export function SignInSteps({ children, validate, footer }: Props) {
     else setResent(true);
     codeInput.current?.focus();
   }
+
+  // The screen atlas's states of the second step
+  useOnKnob(useKnobs('signIn').step, (value) => {
+    setStep(value ? 'code' : 'email');
+    setEmail(value ? 'anna@example.com' : '');
+    setCode(value === 'codeWrong' ? '123456' : '');
+    setProblem(value === 'codeWrong' ? 'codeWrong' : null);
+  });
 
   // Problems that aren't about what was typed sit under the button
   const general = problem === 'tooMany' || problem === 'offline' || problem === 'failed' ? t(`signIn.${problem}`) : null;

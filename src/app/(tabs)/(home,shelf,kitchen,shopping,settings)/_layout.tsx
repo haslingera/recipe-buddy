@@ -66,12 +66,15 @@ export default function TabStack({ segment }: { segment: string }) {
   if (Platform.OS !== 'web') return unseen;
   // A hidden tab keeps its layout on the web (see `detachInactiveScreens` in the tabs' layout): it is only not drawn,
   // which also takes it out of reach of a tap, the keyboard and a screen reader
-  return <View style={[styles.tab, !focused && styles.hidden]}>{unseen}</View>;
+  return <View {...tabMark} style={[styles.tab, !focused && styles.hidden]}>{unseen}</View>;
 }
 
 // The tab's pages have no background behind them of the navigation's own, so the tab's stand-in sheet shows until its
 // page is drawn (`TabBackdrop`); a page opened in the tab draws the frame itself (`contentStyle`)
 const tabTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: 'transparent' } };
+
+// Nothing around a tab's pages may clip them (`WebStyles`)
+const tabMark = { dataSet: { tabPages: 'true' } } as object;
 
 const styles = StyleSheet.create({
   tab: { flex: 1 },

@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { ringFor, type CookingTimer } from './cookingTimer';
+import { iosCheck } from './devTools';
 
 const channelId = 'timers';
 let prepared: Promise<boolean> | null = null;
@@ -23,6 +24,8 @@ Notifications.setNotificationHandler({
 
 /** Once: the timers' channel and the permission to notify (asked the first time a timer starts). */
 function prepare(timer: CookingTimer): Promise<boolean> {
+  // The iPhone check has nobody to answer the system's question, which would stay over every picture after it
+  if (iosCheck) return Promise.resolve(false);
   prepared ??= (async () => {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(channelId, {
