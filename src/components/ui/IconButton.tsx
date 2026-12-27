@@ -1,12 +1,13 @@
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, type PressableStateCallbackType, type View } from 'react-native';
 
-import { colors, controlHeight, radius, shadow, spacing } from '@/theme';
+import { colors, controlHeight, radius, spacing } from '@/theme';
 
 import { withTap } from './haptics';
 import { ConfirmIcon } from './ConfirmIcon';
 import type { Icon } from './icons';
 import { instantPress, interaction } from './interaction';
+import { shadow } from './shadow';
 import { fillStyle, useFills } from './surface';
 import { controlMetrics, outlineWidth, type ControlSize } from './size';
 

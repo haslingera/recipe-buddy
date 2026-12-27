@@ -3,7 +3,7 @@ import { BackHandler, Easing, Platform, StyleSheet, View } from 'react-native';
 import { KeyboardEvents, KeyboardStickyView } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, motion, pagePadding, pageWidth, radius, shadow, spacing } from '@/theme';
+import { colors, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { Button } from './Button';
@@ -15,6 +15,7 @@ import { SheetHandle, useSwipeDown } from './Sheet';
 import { Text } from './Text';
 import { TextField, type TextFieldRef } from './TextField';
 import { Animated } from './animated';
+import { shadow } from './shadow';
 
 type Props = {
   value: string;

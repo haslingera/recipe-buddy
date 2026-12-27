@@ -1,6 +1,8 @@
 import { Platform, type ViewStyle } from 'react-native';
 
-import { shadow, shadowAround } from '@/theme';
+import { shadowAround } from '@/theme';
+
+import { shadow } from './shadow';
 
 /**
  * The shadows of what fades in and out (`Toast`, `Sheet`, `SuggestionCard`). On Android an elevation's

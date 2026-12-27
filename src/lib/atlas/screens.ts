@@ -2,7 +2,7 @@
 // Keep it up to date in the same pull request as the change (CLAUDE.md, UI kit rule 7): a new screen, and any new state
 // that changes a screen's layout (an empty state, an error, a sheet), goes in here. `npm test` checks that every route
 // in src/app has a screen here, but it can't see a missing state.
-import type { Knob } from '@/lib/knobs';
+import type { Knob, KnobValues } from '@/lib/knobs';
 
 /**
  * Where a state opens. `{recipe:full}` and `{cookbook:weeknight}` stand for a made-up recipe or cookbook of the frame's
@@ -376,7 +376,11 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'diet', label: 'foodSet', path: '/settings', knobs: { diet: 'chosen' } },
           { key: 'shrunk', label: 'shrunk', path: '/settings', knobs: { title: 'shrunk' } },
         ] },
-      { key: 'signIn', route: 'sign-in', states: [{ key: 'email', label: 'email', path: '/sign-in' }] },
+      { key: 'signIn', route: 'sign-in', knobs: [{ key: 'step', options: ['code', 'codeWrong'] }], states: [
+          { key: 'email', label: 'email', path: '/sign-in' },
+          { key: 'code', label: 'signInCode', path: '/sign-in', knobs: { step: 'code' } },
+          { key: 'codeWrong', label: 'signInCodeWrong', path: '/sign-in', knobs: { step: 'codeWrong' } },
+        ] },
       { key: 'sharing', route: 'sharing', states: [{ key: 'start', label: 'start', path: '/sharing', needsAccount: true }] },
       { key: 'importRecipes', route: 'import-recipes', states: [{ key: 'choose', label: 'chooseFile', path: '/import-recipes' }] },
       { key: 'sentRecipes', route: 'sent-recipes', states: [{ key: 'list', label: 'list', path: '/sent-recipes', needsAccount: true }] },
@@ -489,4 +493,9 @@ export function findState(screenKey: string, stateKey: string): { screen: AtlasS
     if (screen && state) return { screen, state };
   }
   return null;
+}
+
+/** A state's knobs with their owners: its screen's own, or a component's as written (`recipeForm.sheet`). */
+export function knobsOf({ screen, state }: { screen: AtlasScreen; state: AtlasState }): KnobValues {
+  return Object.fromEntries(Object.entries(state.knobs ?? {}).map(([knob, value]) => [knob.includes('.') ? knob : `${screen.key}.${knob}`, value]));
 }

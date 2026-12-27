@@ -16,7 +16,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, compactBelow, contentEdge, contentWidth, controlHeight, motion, radius, shadow, spacing, textStyles } from '@/theme';
+import { colors, compactBelow, contentEdge, contentWidth, controlHeight, motion, radius, spacing, textStyles } from '@/theme';
 
 import { useReduceMotion } from './Appear';
 import { withTap } from './haptics';
@@ -25,6 +25,7 @@ import { CaretLeftIcon, CaretRightIcon, XIcon } from './icons';
 import { Photo } from './Photo';
 import { Text } from './Text';
 import { Animated } from './animated';
+import { shadow } from './shadow';
 
 export type ViewerPhoto = {
   /** Stays the same for a photo while the viewer is open. */

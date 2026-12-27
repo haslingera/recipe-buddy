@@ -116,6 +116,8 @@ export default function CookbooksScreen() {
     onCancel: selection.end,
     selectAllLabel: t('select.all'),
     selectNoneLabel: t('select.none'),
+    selectAllShort: t('select.allShort'),
+    selectNoneShort: t('select.noneShort'),
     cancelLabel: t('common.cancel'),
   };
   const atlasDelete = atlas === 'delete' && selected?.size === 2;
