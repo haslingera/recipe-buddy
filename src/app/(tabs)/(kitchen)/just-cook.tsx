@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { ChatLine } from '@/components/justCook/ChatLine';
 import { Conversation } from '@/components/justCook/Conversation';
 import { Menu, Screen } from '@/components/ui';
-import { useFloatingLayout, useKeyboardShown } from '@/components/ui/floating';
+import { dockRise, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from '@/components/ui/floating';
 import { RestartIcon } from '@/components/ui/icons';
 import { KeyboardAvoidingView } from '@/components/ui/keyboard';
 import { useLanguage } from '@/i18n';
@@ -104,11 +104,12 @@ function JustCook() {
     if (unanswered(left) && problem !== 'limit') void ask(language, preferences, false);
   };
 
-  // The page's end clears what is docked: beyond the room kept for the tabs, the line, the answers over it, and some air
+  // The page's end clears what is docked: beyond the room kept for the tabs, the line, the answers and the timers' chips over it, and some air
   const [dock, setDock] = useState({ line: 0, chips: 0 });
   const layout = useFloatingLayout();
   const keyboardUp = useKeyboardShown();
-  const under = keyboardUp ? floating.keyboardGap : layout.bottom + layout.barHeight + floating.gap;
+  const timers = useFloatingChipsShown() ? floating.chipHeight + floating.lineGap : 0;
+  const under = (keyboardUp ? floating.keyboardGap : layout.bottom + dockRise) + timers;
   const endRoom = Math.max(0, under + dock.line + dock.chips + spacing.l + spacing.xs - layout.room('bar'));
 
   // Beside the title, once there is something to clear

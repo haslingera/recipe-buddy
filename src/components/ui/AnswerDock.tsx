@@ -3,15 +3,16 @@ import { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, controlHeight, floating, pagePadding, radius, spacing } from '@/theme';
+import { colors, controlHeight, floating, motion, pagePadding, radius, spacing } from '@/theme';
 
+import { Animated } from './animated';
 import { overWindow } from './browserBar';
+import { useToggleValue } from './useToggleValue';
 import { Button } from './Button';
 import { DockBand } from './DockBand';
 import { DockFade } from './DockFade';
 import { DockOutline } from './DockOutline';
-import { setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
-import { floatingShadow } from './floatingShadow';
+import { dockRise, setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout, useKeyboardShown } from './floating';
 import { KeyboardLift } from './KeyboardLift';
 import { TabsAwayView } from './TabsAwayView';
 import { Text } from './Text';
@@ -112,15 +113,15 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
   return (
     <View style={styles.answers}>
       {no ? (
-        <View style={[styles.answer, styles.solid, styles.raised]}>
-          <Button variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
+        <View style={[styles.answer, styles.solidDocked]}>
+          <Button docked variant="secondary" wide label={no.label} onPress={no.onPress} disabled={no.disabled} style={styles.label} />
         </View>
       ) : null}
-      <View style={[styles.next, yes.quiet && [styles.solid, styles.raised]]}>
+      <View style={[styles.next, yes.quiet && styles.solidDocked]}>
         <Button
           variant={yes.quiet ? 'secondary' : 'primary'}
           wide={yes.quiet}
-          floating={!yes.quiet && !yes.disabled}
+          docked
           label={yes.label}
           onPress={yes.onPress}
           disabled={yes.disabled}
@@ -136,7 +137,7 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
 function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
-  // The tab bar leaves its own band out and puts what it shows over itself (timer chips) above the buttons
+  // The tab bar draws nothing behind it and puts what it shows over itself (timer chips) above the buttons
   useFocusEffect(
     useCallback(() => {
       setFloatingDockRoom(controlHeight + floating.lineGap);
@@ -146,12 +147,15 @@ function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   // While one types the tabs step aside and the buttons ride on the on-screen keyboard
   const keyboardUp = useKeyboardShown();
   const chips = useFloatingChipsShown() && !keyboardUp;
+  const underChips = useToggleValue(chips, motion.base, undefined, true, keyboardUp);
   const beside = { left: -layout.left, right: -layout.right };
   return (
-    <KeyboardLift rest={layout.bottom + layout.barHeight + floating.gap} on={keyboardUp}>
+    <KeyboardLift rest={layout.bottom + dockRise} on={keyboardUp}>
       <TabsAwayView moves="drop" pointerEvents="box-none" style={{ width: width - layout.left - layout.right, alignSelf: 'center' }}>
-        <View pointerEvents="none" style={[styles.toBottom, beside, chips && { top: -(floating.lineGap + floating.chipHeight) }]}>
-          {chips ? <DockBand /> : <DockOutline left={layout.left} right={layout.right} />}
+        {/* Behind the timers' chips over it (which have their own outline) from their middle down, fading with them */}
+        <Animated.View pointerEvents="none" style={[styles.underChips, beside, { opacity: underChips }]} />
+        <View pointerEvents="none" style={[styles.toBottom, beside]}>
+          <DockOutline left={layout.left} right={layout.right} />
         </View>
         {/* In a browser a press would take the focus from the field first, and the button would drop with the keyboard from
             under the finger before the press arrived */}
@@ -192,7 +196,8 @@ const styles = StyleSheet.create({
   label: { paddingHorizontal: spacing.s },
   // Down past the window's bottom, as a docked line's
   toBottom: { position: 'absolute', top: 0, bottom: -400 },
-  next: { flex: 2, minWidth: 0, borderRadius: radius.pill, backgroundColor: colors.background },
-  raised: { ...floatingShadow.bar },
+  underChips: { position: 'absolute', top: -(floating.lineGap + floating.chipHeight / 2), height: floating.lineGap + floating.chipHeight / 2 + controlHeight / 2, backgroundColor: colors.background },
+  next: { flex: 2, minWidth: 0, borderRadius: radius.small, backgroundColor: colors.background },
+  solidDocked: { backgroundColor: colors.surface, borderRadius: radius.small },
   solid: { backgroundColor: colors.surface, borderRadius: radius.pill },
 });

@@ -6,7 +6,6 @@ import { colors, floating, fonts, motion, pagePadding, radius, spacing } from '@
 
 
 import { useReduceMotion } from './Appear';
-import { fadingShadow } from './fadingShadow';
 import { Breathing } from './Breathing';
 import { Button } from './Button';
 import { haptics } from './haptics';
@@ -199,7 +198,8 @@ export type TimerChip = {
 
 /**
  * Timers out of view, as small dark chips in one row at the bottom of the window (above the tab bar): each a ring and
- * "Step 1 · 7:42", in the order of the steps. Never stacked: when they don't fit the row scrolls sideways; while they
+ * "Step 1 · 7:42", in the order of the steps, on the page's color along their outline. The row starts `pagePadding` in and
+ * scrolls on to the edge of what it is put in (on a phone the window's). Never stacked: when they don't fit the row scrolls sideways; while they
  * do they are centered. A chip rises into place as its timer leaves view and sinks away as it comes back (its room
  * closing, so the others close up), and one that is up pulses like its row. Pressing one brings its step into view.
  */
@@ -237,21 +237,26 @@ export function TimerChips({ chips }: { chips: TimerChip[] }) {
       style={styles.chipRow}
       contentContainerStyle={[styles.chips, width ? { minWidth: width } : null]}
     >
-      {all.map((item) => (
-        <ChipItem
-          key={item.chip.key}
-          chip={item.chip}
-          enters={!initial.has(item.chip.key)}
-          leaving={item.leaving}
-          onGone={() => setLeaving((list) => list.filter((other) => other.chip.key !== item.chip.key))}
-        />
-      ))}
+      <View style={styles.chipGroup}>
+        {/* The page's color along the row's outline, one piece, so nothing shows between two chips either */}
+        <View pointerEvents="none" style={styles.chipBack} />
+        {all.map((item) => (
+          <ChipItem
+            key={item.chip.key}
+            chip={item.chip}
+            enters={!initial.has(item.chip.key)}
+            leaving={item.leaving}
+            onGone={() => setLeaving((list) => list.filter((other) => other.chip.key !== item.chip.key))}
+          />
+        ))}
+      </View>
     </ScrollView>
   );
 }
 
 // How far a chip rises as it comes, and sinks as it goes
-const chipRise = 16;
+// (no further than the room around them, as the row cuts off what goes past it)
+const chipRise = 6;
 const native = Platform.OS !== 'web';
 
 function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: boolean; leaving: boolean; onGone: () => void }) {
@@ -343,9 +348,8 @@ function ChipItem({ chip, enters, leaving, onGone }: { chip: TimerChip; enters: 
   );
 }
 
-// Around the chips, for their shadow, which falls a little down: as far as it can be seen (at the sides the row runs on by
-// a phone's page side, so chips that scroll go to the window's edge)
-const chipRoom = { top: 14, bottom: 20, side: pagePadding };
+// Above and below the chips, for the halo of one that is up
+const chipRoom = 6;
 
 const styles = StyleSheet.create({
   // Where a time's tooltip hangs from: fixed to the window, as it is placed from where the time is there
@@ -378,12 +382,15 @@ const styles = StyleSheet.create({
   timerText: { flex: 1, minWidth: 0 },
   left: { fontFamily: fonts.bodySemiBold, fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] },
   timerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  // Room all around for the shadow and the halo, which the row would cut off otherwise; taken back outside
-  chipRow: { flexGrow: 0, marginTop: -chipRoom.top, marginBottom: -chipRoom.bottom, marginHorizontal: -chipRoom.side },
-  chips: { justifyContent: 'center', paddingTop: chipRoom.top, paddingBottom: chipRoom.bottom, paddingStart: chipRoom.side + spacing.xs, paddingEnd: chipRoom.side + spacing.xs + spacing.s },
+  // Room above and below for the halo, which the row would cut off otherwise; taken back outside
+  chipRow: { flexGrow: 0, marginVertical: -chipRoom },
+  chips: { justifyContent: 'center', paddingVertical: chipRoom, paddingStart: pagePadding - spacing.s, paddingEnd: pagePadding },
   // The gap between chips is part of each, so it opens and closes with its room
   chipSlot: { flexDirection: 'row' },
   chipBox: { position: 'relative', paddingStart: spacing.s },
+  chipGroup: { flexDirection: 'row' },
+  // From the first chip's edge (its gap is before it)
+  chipBack: { position: 'absolute', top: 0, bottom: 0, left: spacing.s, right: 0, borderRadius: radius.pill, backgroundColor: colors.background },
   chipHalo: {
     position: 'absolute',
     top: -5,
@@ -402,7 +409,6 @@ const styles = StyleSheet.create({
     paddingEnd: spacing.m,
     borderRadius: radius.pill,
     backgroundColor: colors.text,
-    ...fadingShadow.chip,
   },
   chipDoneActive: { backgroundColor: colors.accentHover },
   chipPressed: { transform: [{ scale: 0.96 }] },

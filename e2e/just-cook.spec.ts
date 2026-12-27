@@ -231,7 +231,7 @@ test('the line rides on the on-screen keyboard with the answers over it, and a t
   await page.keyboard.type('Leeks');
   await expect(async () => {
     const send = (await page.getByRole('button', { name: 'Send', exact: true }).boundingBox())!;
-    expect(Math.round(left - send.y - send.height)).toBe(8);
+    expect(Math.round(left - send.y - send.height)).toBe(20);
     const line = (await field(page).boundingBox())!;
     expect(line.x + line.width).toBeLessThan(send.x);
     const chip = (await answer(page, 'Eggs and potatoes').boundingBox())!;

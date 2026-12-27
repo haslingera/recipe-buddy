@@ -1,6 +1,6 @@
 # Just cook
 
-Cooking without a recipe, as a conversation: RecipeBuddy asks what is at home, where to tonight and whether someone can go shopping, builds the dish with them part by part (saying what each part is for), and ends with three ideas for it. Approved in `docs/mocks/just-cook-chat.html`. The mocks before it (`just-cook-steps.html`, `just-cook.html`) show the four steps it replaced; only an idea's recipe still looks as in the second one.
+Cooking without a recipe, as a conversation: RecipeBuddy asks what is at home, where to tonight and whether someone can go shopping, builds the dish with them part by part (saying what each part is for), and ends with three ideas for it. Approved in `docs/mocks/just-cook-chat.html`. The line it is answered in has since taken the look and place of every docked line (`docs/mocks/sheet-end.html`), and from 640px the conversation is as wide as it. The mocks before it (`just-cook-steps.html`, `just-cook.html`) show the four steps it replaced; only an idea's recipe still looks as in the second one.
 
 **A beta feature.** The owner isn't sure of the concept yet, so it is off until someone turns it on in Settings › Beta (`src/lib/beta.ts`, kept on the device and not synced). Off, it has no tab and `/just-cook` leads to Recipes; where the developer tools show, the address opens it anyway (the screen atlas), and its tab is there while it is in front. The empty page the web shows while it loads never counts its tab, as the server can't know.
 

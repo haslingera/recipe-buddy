@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, controlHeight } from '@/theme';
+import { colors, controlHeight, radius } from '@/theme';
 
 type Props = {
   /** Room between the sides of the view it is put in and the control. */
@@ -11,11 +11,11 @@ type Props = {
 };
 
 /**
- * What is painted behind a control docked over the tabs on a phone (a docked line and its add action, a cookbook's add
- * button, Just cook's Back and Next): the page's color, solid along the control's outline, without a fade. From the
- * middle of the control's last line down it goes across the page, and above that up around its round ends and over its top, also between
+ * What is painted behind a control docked at the sheet's end (a docked line and its add action, a cookbook's add button,
+ * Just cook's Back and Next): the page's color, solid along the control's outline, without a fade. From the
+ * middle of the control's last line down it goes across the page, and above that up around its corners and over its top, also between
  * two that stand side by side. Put it in a view that starts at the control's top edge and ends
- * at the window's bottom or below. The tabs alone, and what stands over a control, have `DockBand`.
+ * at the window's bottom or below; the sheet's end is drawn over it.
  */
 export function DockOutline({ left, right, height = controlHeight }: Props) {
   return (
@@ -28,5 +28,5 @@ export function DockOutline({ left, right, height = controlHeight }: Props) {
 
 const styles = StyleSheet.create({
   below: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background },
-  around: { position: 'absolute', top: 0, borderRadius: controlHeight / 2, backgroundColor: colors.background },
+  around: { position: 'absolute', top: 0, borderRadius: radius.small, backgroundColor: colors.background },
 });

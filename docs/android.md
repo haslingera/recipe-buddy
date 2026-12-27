@@ -19,11 +19,10 @@ native library is tried on Android before the change is handed over: the owner t
   each layer by itself, so while a card is half transparent its shadow shows through it as a grey frame. A card that
   fades has a `boxShadow` instead, which is only drawn around it (`shadowAround` in the theme).
   Where the `elevation` also keeps it above its neighbours (a toast over the tab bar) it stays, with a shadow that can't
-  be seen: `fadingShadow`, which `Toast`, `Sheet`, the timer chips and
-  `SuggestionCard` have.
+  be seen: `fadingShadow`, which `Toast`, `Sheet` and `SuggestionCard` have.
 - **`elevation` ignores the theme's shadow.** Android draws its shadow by its own rules, without the opacity, blur and
   offset we set, so a shadow tuned on the web hardly changes on the phone. A soft shadow that has to look the same has a
-  `boxShadow` there: `floatingShadow`, which the docked line, its plus, `Button floating` and `AnswerDock` have.
+  `boxShadow` there (`shadowAround` in the theme).
 - **Alarms aren't exact by themselves.** Without the "Alarms & reminders" permission a timer's notification comes
   minutes late with the screen off. See Timers in `docs/features/cooking-mode.md`.
 - **Hermes and regular expressions.** Lookbehind (`(?<=…)`, `(?<!…)`) and named groups (`(?<name>…)`) aren't safe on

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
-import { colors, floating, motion, radius, spacing } from '@/theme';
+import { colors, motion, radius, spacing } from '@/theme';
 
 import { Appear } from './Appear';
 import { Breathing } from './Breathing';
@@ -30,7 +30,7 @@ export function ChatMessage({ from, text, waiting = false, speaker, waitingLabel
   if (from === 'me')
     return (
       <View style={styles.mine} {...read}>
-        <Text>{text}</Text>
+        <Text style={styles.said}>{text}</Text>
       </View>
     );
   const hat = <ChefHatFaceIcon size={24} color={colors.text} />;
@@ -49,7 +49,7 @@ export function ChatMessage({ from, text, waiting = false, speaker, waitingLabel
   );
 }
 
-/** A conversation's column: its messages one under the other, from 640px as wide as the docked line, and centred over it. A screen reader reads each one out as it arrives. */
+/** A conversation's column: its messages one under the other, as wide as the page's content, as the docked line is. A screen reader reads each one out as it arrives. */
 export function ChatLog({ children, last, onLayout }: { children: ReactNode; /** The app's last words: iOS has no live region and is told them. */ last?: string; onLayout?: (event: LayoutChangeEvent) => void }) {
   const told = useRef(last);
   useEffect(() => {
@@ -67,14 +67,18 @@ export function ChatLog({ children, last, onLayout }: { children: ReactNode; /**
 // No single word left on the last line, where the browser can see to it
 const balanced = Platform.OS === 'web' ? ({ textWrap: 'pretty' } as object) : undefined;
 
+/** Words wider than this read badly. */
+const longestLine = 520;
+
 /** Between two messages. */
 export const chatGap = 18;
 
 const styles = StyleSheet.create({
-  log: { width: '100%', maxWidth: floating.lineWidth, alignSelf: 'center', gap: chatGap },
+  log: { width: '100%', gap: chatGap },
   app: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   hat: { width: 24, height: 24 },
-  words: { flex: 1, minWidth: 0 },
+  words: { flex: 1, minWidth: 0, maxWidth: longestLine },
+  said: { maxWidth: longestLine },
   mine: {
     alignSelf: 'flex-end',
     maxWidth: '91%',

@@ -68,7 +68,7 @@ test('what floats at the bottom of the window goes along with the address bar', 
     return found;
   };
   await writeRecipe(page, long);
-  // The tabs, and the band behind them
+  // The tabs, and the sheet's end over them
   expect(await check()).toBeGreaterThanOrEqual(2);
   // The line one writes on the grocery list, over the tabs
   await page.goto('/groceries');
