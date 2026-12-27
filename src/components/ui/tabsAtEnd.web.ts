@@ -1,7 +1,5 @@
 import { floating, motion } from '@/theme';
 
-import { tabsAwayDrop } from './tabsAwayDrop';
-
 // While they are away, the tabs and what floats over them are part of the page's end: over its last pixels
 // they come up from under the window exactly as far as the page scrolls (docs/mocks/tabs-at-page-end.html). Where the
 // browser can, it moves them along the scroll itself, in the same frame as the page; otherwise they follow the scroll
@@ -52,26 +50,6 @@ export function tieTabsToEnd(scroller: unknown, left: number) {
     }
   }
   for (const { element, from, along } of tied) if (!along) element.style.transform = `translateY(${Math.min(from, left)}px)`;
-}
-
-/** How far down each piece goes when it is away. */
-const wayOut = (element: HTMLElement) => tabsAwayDrop + (parseFloat(element.style.getPropertyValue('--tabs-further')) || 0);
-
-/** How much of their way out the tabs have gone now (0 to 1), whatever moves them. */
-export function tabsPart(): number {
-  // Of them all: a piece that isn't drawn now (the empty place of a toast) says it hasn't moved
-  const parts = Array.from(document.querySelectorAll<HTMLElement>('[data-tabs-move]'), (element) => shift(element) / wayOut(element));
-  return Math.min(1, Math.max(0, ...parts));
-}
-
-/** Puts them `part` of their way out, along with the browser's own bar, but no further down than the page has `left` to scroll. */
-export function tieTabsToBar(part: number, left: number) {
-  if (!tied || tied.some(({ along }) => along)) {
-    tied?.forEach(({ along }) => along?.cancel());
-    tied = Array.from(document.querySelectorAll<HTMLElement>('[data-tabs-move]')).map((element) => ({ element, from: wayOut(element), along: null }));
-    for (const { element } of tied) element.style.transition = 'none';
-  }
-  for (const { element, from } of tied) element.style.transform = `translateY(${Math.min(part * from, Math.max(0, left))}px)`;
 }
 
 export function untieTabs(change: () => void) {

@@ -7,10 +7,3 @@ export function tieTabsToEnd(_scroller: unknown, _left: number) {}
 export function untieTabs(change: () => void) {
   change();
 }
-
-/** How much of their way out the tabs have gone. Only a browser has a bar of its own to go along with. */
-export function tabsPart(): number {
-  return 0;
-}
-
-export function tieTabsToBar(_part: number, _left: number) {}

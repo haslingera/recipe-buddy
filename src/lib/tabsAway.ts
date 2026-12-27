@@ -73,21 +73,3 @@ export function followPace(before: Pace | null, offset: number, time: number): P
   const kept = Math.max(Math.abs(offset - before.offset) / since, turned ? 0 : before.kept * 0.8);
   return { offset, time, began, down, kept, speed: time - began < speedingUp ? Infinity : kept };
 }
-
-/**
- * The tabs in a browser whose own bar goes as the page scrolls (Chrome on Android): how much of their way out they have
- * gone (0 to 1), once that bar went from `was` to `gone` (0 there, 1 away). They go and come with it, and never turn back
- * for it: already further on its way, they wait until it has caught up.
- */
-export function followBar(tabs: number, was: number, gone: number): number {
-  return gone > was ? Math.max(tabs, gone) : Math.min(tabs, gone);
-}
-
-/**
- * What the scroll alone says (`next`), where the browser's bar leads: the tabs go by it only if that bar is away already,
- * and come by it only if it is there already, or at the page's top and end (`edge`). Otherwise they wait for the bar.
- */
-export function unlessBarLeads(before: TabsScroll, next: TabsScroll, gone: number, edge: boolean): TabsScroll {
-  const waits = next.away ? !before.away && gone < 1 : before.away && gone > 0 && !edge;
-  return waits ? { away: before.away, turn: next.turn } : next;
-}

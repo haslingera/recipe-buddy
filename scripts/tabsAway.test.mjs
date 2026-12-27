@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { followBar, followPace, followScroll, unlessBarLeads } from '../src/lib/tabsAway.ts';
+import { followPace, followScroll } from '../src/lib/tabsAway.ts';
 
 const end = 1000;
 /** Scrolls through the positions, one after the other, and says after each whether the tabs are away. */
@@ -95,24 +95,4 @@ test('a page moving by itself changes nothing, but its top still brings them bac
   assert.deepEqual(followScroll({ away: false, turn: 100 }, 500, end, true), { away: false, turn: 500 });
   assert.deepEqual(followScroll({ away: true, turn: 500 }, 300, end, true), { away: true, turn: 300 });
   assert.deepEqual(followScroll({ away: true, turn: 500 }, 0, end, true), { away: false, turn: 0 });
-});
-
-test('with a browser bar that goes, the tabs go and come as far as it does, and never turn back for it', () => {
-  assert.equal(followBar(0, 0, 0.4), 0.4);
-  assert.equal(followBar(0.4, 0.4, 1), 1);
-  assert.equal(followBar(1, 1, 0.7), 0.7);
-  // Brought back while the bar was away: they stay as it comes
-  assert.equal(followBar(0, 1, 0.5), 0);
-  assert.equal(followBar(0.8, 0.2, 0.5), 0.8);
-});
-
-test('where the browser bar leads, the scroll alone moves the tabs only once that bar is where they are going', () => {
-  const there = { away: false, turn: 0 };
-  const away = { away: true, turn: 500 };
-  assert.equal(unlessBarLeads(there, away, 0.5, false).away, false);
-  assert.equal(unlessBarLeads(there, away, 1, false).away, true);
-  assert.equal(unlessBarLeads(away, there, 0.5, false).away, true);
-  assert.equal(unlessBarLeads(away, there, 0, false).away, false);
-  // At the page's top and end they are back whatever the bar does
-  assert.equal(unlessBarLeads(away, there, 1, true).away, false);
 });

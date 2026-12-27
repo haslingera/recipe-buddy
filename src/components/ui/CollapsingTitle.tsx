@@ -26,9 +26,9 @@ import { backLine, colors, contentEdge, controlHeight, pagePadding, spacing, tex
 
 import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
-import { barAwayRoom } from './browserBar';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
+import { scrollWithDocument } from './documentScroll';
 import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
@@ -101,8 +101,10 @@ export function useCollapsingTitle({
   useFocusEffect(
     useCallback(() => {
       inFront.current = true;
+      const release = scrollWithDocument(scroll.current);
       return () => {
         inFront.current = false;
+        release();
       };
     }, []),
   );
@@ -196,7 +198,7 @@ export function useCollapsingTitle({
         check();
         // The tabs step away while the page scrolls down
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height - barAwayRoom(scroll.current), scroll.current);
+        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height, scroll.current);
       },
       scrollEventThrottle: 16,
       onLayout: (event: LayoutChangeEvent) => {

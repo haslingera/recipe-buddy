@@ -2,8 +2,8 @@ import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
 import { breaths } from '@/components/ui/breaths';
-import { tabsAwayCurve } from '@/components/ui/floating';
-import { tabsAwayDrop } from '@/components/ui/tabsAwayDrop';
+import { tabsAwayCurve, tabsAwayDrop } from '@/components/ui/floating';
+import { documentScrolls } from '@/components/ui/documentScroll';
 import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, motion, radius } from '@/theme';
@@ -51,10 +51,37 @@ body {
     overflow: visible;
   }
 }
+/* Where only the document can hide the address bar (iPhone, Firefox on a phone) it scrolls for the page in front
+   (documentScroll.web.ts): nothing from the document to that page's content clips it, or holds what is fixed. What
+   stands over the page beside its scroll view (its title's band, the back-to line) stays with the window */
+html[data-scrolls-document],
+html[data-scrolls-document] body {
+  overflow: visible;
+}
+html[data-scrolls-document]:has([aria-modal="true"]) {
+  overflow: hidden;
+}
+html [data-page-holder][data-page-holder][data-page-holder] {
+  overflow: visible;
+  transform: none;
+  will-change: auto;
+}
+html [data-page-scroll][data-scrolls-document][data-scrolls-document] {
+  overflow: visible;
+  transform: none;
+  flex: none;
+  min-height: 100%;
+}
+[data-page-scroll][data-scrolls-document] ~ * {
+  position: fixed;
+}
+html[data-scrolls-document] [data-page-holder] {
+  timeline-scope: none !important;
+}
 /* iOS Safari doesn't resize the page for the keyboard (and the bars come and go): the page is pinned to what is
    visible, which the effect below measures, so sheets and fields sit above the keyboard instead of being cut off */
 @supports (-webkit-touch-callout: none) {
-  body {
+  html:not([data-scrolls-document]) body {
     position: fixed;
     left: 0;
     right: 0;
@@ -322,7 +349,7 @@ export function WebStyles() {
     body.addEventListener('scroll', stay);
     // The same for the document, which it is where the body doesn't clip
     const stayAtTop = () => {
-      if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      if (!documentScrolls() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
     };
     window.addEventListener('scroll', stayAtTop);
     // iOS Safari: follow the visible part of the page (it shrinks and shifts when the keyboard opens), and take back the

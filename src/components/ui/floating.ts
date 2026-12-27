@@ -4,15 +4,13 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { atEnd, followBar, followPace, followScroll, scrollPause, unlessBarLeads, type Pace, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followPace, followScroll, scrollPause, type Pace, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 
 import { Animated } from './animated';
-import { barGone, watchBar } from './browserBar';
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
-import { tabsPart, tieTabsToBar, tieTabsToEnd, untieTabs } from './tabsAtEnd';
-import { tabsAwayDrop } from './tabsAwayDrop';
+import { tieTabsToEnd, untieTabs } from './tabsAtEnd';
 import type { Icon } from './icons';
 import { useCompact } from './useCompact';
 
@@ -108,10 +106,8 @@ function moveTabs(arrived = false) {
   const still = hidingStill || arrived;
   const next = heldAway || (hiding && tabsScroll.away) ? 1 : 0;
   if (Platform.OS === 'web') {
-    // Tied to the browser's bar they are let go from where they are
-    if (withBar !== null || (next === 0 && tabsAwayTarget === 1)) untieTabs(() => markTabs(next === 1, still));
+    if (next === 0 && tabsAwayTarget === 1) untieTabs(() => markTabs(false, still));
     else markTabs(next === 1, still);
-    withBar = null;
     tabsAwayTarget = next;
     return;
   }
@@ -131,51 +127,11 @@ function moveTabs(arrived = false) {
 
 /** What the tab bar allows: whether it may step away while a page scrolls (`on`), and whether it jumps (`still`). */
 export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
-  if (!watching) {
-    watching = true;
-    gone = barGone();
-    watchBar(followBrowserBar);
-  }
   hiding = on;
   hidingStill = still;
   // Not allowed any more (a selection, the keyboard): back, and it stays until the page is scrolled down again
   if (!on) tabsScroll = { away: false, turn: null };
   moveTabs();
-}
-
-// A browser whose own bar goes as the page scrolls (Chrome on Android, `browserBar.web.ts`): the tabs go and come with it, as
-// far as the finger moves it, instead of on their own a moment later (the owner). Known only once that bar has moved with a
-// scroll; a browser whose bar stays keeps to the scroll alone (`followScroll`)
-let watching = false;
-let barMoves = false;
-let gone = 0;
-/** How much of their way out the tabs are while they move with that bar; null while they don't. */
-let withBar: number | null = null;
-/** What the page in front has left to scroll. */
-let pageLeftNow = Infinity;
-
-/** Not with reduced motion: they jump then, by the scroll alone. */
-const barLeads = () => barMoves && !hidingStill && !heldAway;
-
-function followBrowserBar() {
-  const was = gone;
-  gone = barGone();
-  if (gone === was) return;
-  if (!barMoves && Date.now() - lastScroll.time < 200) barMoves = true;
-  if (!hiding || !barLeads()) return;
-  // At the page's end they are part of it, whatever the bar does
-  if (gone > was && pageLeftNow <= atEnd) return;
-  const from = withBar ?? tabsPart();
-  const part = followBar(from, was, gone);
-  if (withBar === null && part === from) return;
-  withBar = part;
-  tabsAwayTarget = 1;
-  tieTabsToBar(part, pageLeftNow);
-  if (part !== 0 && part !== 1) return;
-  // There or gone: from here on they are where the scroll has them
-  tabsScroll = { away: part === 1, turn: lastScroll.offset };
-  moveTabs(true);
-  if (part === 1 && lastScroll.scroller) tieTabsToEnd(lastScroll.scroller, pageLeftNow);
 }
 
 // iOS and Android: how much the page in front has left to scroll, on the native side, for `tabsAwayMove`
@@ -217,12 +173,8 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
   lastScroll = { ...followPace(lastScroll.scroller === scroller ? lastScroll : null, offset, now), scroller };
   const wasAway = tabsScroll.away;
-  const next = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
+  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
   const left = Math.max(0, end - offset);
-  pageLeftNow = left;
-  const edge = left <= atEnd || offset <= atEnd;
-  tabsScroll = barLeads() ? unlessBarLeads(tabsScroll, next, gone, edge) : next;
-  if (withBar !== null && !edge) return tieTabsToBar(withBar, left);
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
   moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
@@ -234,8 +186,7 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   if (now < settlingUntil || now < glidingUntil) return;
   notchTimer = setTimeout(() => {
     notchTimer = null;
-    // Where the browser's bar leads, the tabs rest where it does
-    if (!hiding || tabsScroll.turn === null || barLeads()) return;
+    if (!hiding || tabsScroll.turn === null) return;
     tabsScroll = followScroll(tabsScroll, offset, end);
     moveTabs();
   }, scrollPause);
@@ -275,7 +226,6 @@ export function floatingPageGlides(animated: boolean) {
 /** The tabs are back: another page or tab is in front, or the keyboard's focus has come to them. */
 export function showTabs() {
   tabsScroll = { away: false, turn: null };
-  pageLeftNow = Infinity;
   moveTabs();
 }
 
@@ -292,6 +242,9 @@ export function useTabsHeldAway(on: boolean) {
   }, [on]);
 }
 
+// How far the tabs and what floats over them move: into the tabs' place. The same for both, so the room between them stays
+// as it is all the way: with the tabs sinking further in the same time they lagged behind on the way back (the owner)
+export const tabsAwayDrop = floating.barHeight + floating.gap;
 /**
  * iOS and Android: how far a `TabsAwayView` has moved as the tabs step away. They never fade, so the tabs (and the band
  * behind them, with nothing over them) go `further` than what floats over them drops: over the safe area and out of the

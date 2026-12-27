@@ -96,89 +96,74 @@ test('the document stays where it is, though nothing in it clips the page', asyn
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test('while the address bar is away the tabs are back at the page’s end, which comes that much sooner', async ({ page }) => {
-  await writeRecipe(page, long);
-  await page.waitForTimeout(700);
-  const bar = 56;
-  const tab = page.getByRole('tab', { name: 'Recipes' });
-  // The window as Chrome has it then: taller than the page's scroll view, whose layout stays
-  await page.evaluate((taller) => {
-    const height = window.innerHeight + taller;
-    Object.defineProperty(window, 'innerHeight', { get: () => height });
-    Object.defineProperty(window.visualViewport, 'height', { get: () => height });
-    delete (window as { ScrollTimeline?: unknown }).ScrollTimeline;
-  }, bar);
-  const scrollTo = (left: number) =>
-    page.evaluate(async (rest) => {
-      const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find((element) => element.checkVisibility({ visibilityProperty: true }))!;
-      const to = scroller.scrollHeight - scroller.clientHeight - rest;
-      const from = scroller.scrollTop;
-      for (let step = 1; step <= 20; step += 1) {
-        scroller.scrollTop = from + ((to - from) * step) / 20;
-        await new Promise((done) => requestAnimationFrame(done));
-      }
-    }, left);
-  // Near the end first: they wait for a flick to slow down, so only the unhurried rest takes them away
-  await scrollTo(bar + 500);
-  await page.waitForTimeout(700);
-  await scrollTo(bar + 250);
-  await expect(tab).not.toBeInViewport();
-  await scrollTo(bar);
-  await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(page.viewportSize()!.height - 20 - 46);
-});
-
-test('the tabs go and come with the address bar, as far as it has moved', async ({ page }) => {
-  await writeRecipe(page, long);
-  await page.waitForTimeout(700);
-  // No browser here has a bar that goes: this is what Chrome says of one, with the window as tall as without it
-  await page.addStyleTag({ content: '[data-browser-bar] > div { height: 100px !important; }' });
-  const seen = await page.evaluate(async () => {
-    const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find((element) => element.checkVisibility({ visibilityProperty: true }))!;
-    const tab = document.querySelector('[role="tab"]')!;
-    const small = window.innerHeight;
-    let away = 0;
-    // `innerHeight` only follows once the finger lifts: until then it says how tall the window was before
-    let resized = small;
-    Object.defineProperty(window, 'innerHeight', { get: () => resized });
-    const lift = () => {
-      resized = small + away;
-      window.dispatchEvent(new Event('resize'));
-    };
-    Object.defineProperty(window.visualViewport, 'height', { get: () => small + away });
-    // The window measured anew, as after it was turned
-    const width = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { get: () => width + 0.001 });
-    const place = tab.getBoundingClientRect().top;
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
-    const drag = async (by: number) => {
-      const steps = Math.abs(by) / 10;
-      for (let step = 0; step < steps; step += 1) {
-        scroller.scrollTop += Math.sign(by) * 10;
-        away = Math.min(100, Math.max(0, away + Math.sign(by) * 10));
-        window.visualViewport!.dispatchEvent(new Event('resize'));
-        await frame();
-      }
-      await frame();
-      return Math.round(tab.getBoundingClientRect().top - place);
-    };
-    const way: number[] = [];
-    // Down with the finger, resting halfway, and on
-    way.push(await drag(50));
-    await new Promise((done) => setTimeout(done, 600));
-    way.push(await drag(0));
-    way.push(await drag(50));
-    lift();
-    way.push(await drag(100));
-    // Up again, with `innerHeight` still that of the window without the bar
-    way.push(await drag(-50));
-    way.push(await drag(-50));
-    return way;
+/** A browser that hides its address bar only for the document: Firefox on a phone, by what the app asks it (an iPhone's are the same to it). */
+async function likeFirefox(page: Page) {
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = ((name: string, value?: string) => (name === '-moz-appearance' ? true : value === undefined ? supports(name) : supports(name, value))) as typeof CSS.supports;
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) => match(query === '(pointer: coarse)' ? 'all' : query);
   });
-  const [half, rested, gone, on, back, there] = seen;
-  expect(gone).toBeGreaterThanOrEqual(66);
-  expect(Math.abs(half - gone / 2)).toBeLessThanOrEqual(1);
-  expect(rested).toBe(half);
-  expect(on).toBe(gone);
-  expect(Math.abs(back - gone / 2)).toBeLessThanOrEqual(1);
-  expect(there).toBe(0);
+}
+
+const documentRoom = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+test.describe('where only the document hides the address bar', () => {
+  test.beforeEach(async ({ page }) => {
+    await likeFirefox(page);
+  });
+
+  test('the document scrolls every page, and each is where it was left', async ({ page }) => {
+    const errors = collectErrors(page);
+    await writeRecipe(page, long);
+    await expect.poll(() => documentRoom(page)).toBeGreaterThan(200);
+    // A finger's scroll is the document's
+    await page.mouse.move(195, 400);
+    await page.mouse.wheel(0, 260);
+    await expect.poll(() => scrolled(page)).toBe(260);
+    // The tabs stay at the window's bottom, and the page's name has come into the line at its top
+    const tab = page.getByRole('tab', { name: 'Settings' });
+    expect(Math.round((await tab.boundingBox())!.y)).toBe(page.viewportSize()!.height - 20 - 46);
+
+    await tab.click();
+    await expect(page.getByText('Units', { exact: true })).toBeVisible();
+    await expect.poll(() => scrolled(page)).toBe(0);
+    await expect.poll(() => documentRoom(page)).toBeGreaterThan(200);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => scrolled(page)).toBe(400);
+    // Its title has shrunk into the bar, which stays at the window's top
+    const title = page.getByRole('heading', { name: 'Settings' });
+    await expect.poll(async () => (await title.boundingBox())!.y).toBeLessThan(40);
+    expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+
+    await page.getByRole('tab', { name: 'Recipes' }).click();
+    // And stays there: a browser puts the document somewhere itself a moment after going back
+    await page.waitForTimeout(400);
+    expect(await scrolled(page)).toBe(260);
+    await tab.click();
+    await page.waitForTimeout(400);
+    expect(await scrolled(page)).toBe(400);
+    expect(errors).toEqual([]);
+  });
+
+  test('while something is written the page is in its own scroll view, where it was, and then the document scrolls again', async ({ page }) => {
+    // Low enough for the form to scroll at every width
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
+    await page.goto('/recipe/new');
+    const title = page.getByRole('textbox', { name: 'Title' });
+    await expect(title).toBeVisible();
+    // It opens ready to write
+    await title.blur();
+    await expect.poll(() => documentRoom(page)).toBeGreaterThan(100);
+    await page.evaluate(() => window.scrollTo(0, 60));
+    await expect.poll(() => scrolled(page)).toBe(60);
+    const before = (await title.boundingBox())!.y;
+    await title.focus();
+    await expect.poll(() => documentRoom(page)).toBe(0);
+    expect(Math.abs((await title.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
+    await title.blur();
+    await expect.poll(() => scrolled(page)).toBe(60);
+    expect(Math.abs((await title.boundingBox())!.y - before)).toBeLessThanOrEqual(1);
+  });
 });
