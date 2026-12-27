@@ -12,3 +12,10 @@ export function barAwayRoom(_scroller: unknown): number {
 export function tallEnoughToScroll(window: number, by: number): ViewStyle {
   return { minHeight: window + by };
 }
+
+/** How much of the browser's own bar is away (0 to 1). An app has none. */
+export function barGone(): number {
+  return 0;
+}
+
+export function watchBar(_moved: () => void) {}

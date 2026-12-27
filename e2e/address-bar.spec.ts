@@ -125,3 +125,50 @@ test('while the address bar is away the tabs are back at the page’s end, which
   await scrollTo(bar);
   await expect.poll(async () => Math.round((await tab.boundingBox())!.y)).toBe(page.viewportSize()!.height - 20 - 46);
 });
+
+test('the tabs go and come with the address bar, as far as it has moved', async ({ page }) => {
+  await writeRecipe(page, long);
+  await page.waitForTimeout(700);
+  // No browser here has a bar that goes: this is what Chrome says of one, with the window as tall as without it
+  await page.addStyleTag({ content: '[data-browser-bar] > div { height: 100px !important; }' });
+  const seen = await page.evaluate(async () => {
+    const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find((element) => element.checkVisibility({ visibilityProperty: true }))!;
+    const tab = document.querySelector('[role="tab"]')!;
+    const small = window.innerHeight;
+    let away = 0;
+    Object.defineProperty(window.visualViewport, 'height', { get: () => small + away });
+    // The window measured anew, as after it was turned
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { get: () => width + 0.001 });
+    const place = tab.getBoundingClientRect().top;
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const drag = async (by: number) => {
+      const steps = Math.abs(by) / 10;
+      for (let step = 0; step < steps; step += 1) {
+        scroller.scrollTop += Math.sign(by) * 10;
+        away = Math.min(100, Math.max(0, away + Math.sign(by) * 10));
+        window.visualViewport!.dispatchEvent(new Event('resize'));
+        await frame();
+      }
+      await frame();
+      return Math.round(tab.getBoundingClientRect().top - place);
+    };
+    const way: number[] = [];
+    // Down with the finger, resting halfway, and on; then up again the same way
+    way.push(await drag(50));
+    await new Promise((done) => setTimeout(done, 600));
+    way.push(await drag(0));
+    way.push(await drag(50));
+    way.push(await drag(100));
+    way.push(await drag(-50));
+    way.push(await drag(-50));
+    return way;
+  });
+  const [half, rested, gone, on, back, there] = seen;
+  expect(gone).toBeGreaterThanOrEqual(66);
+  expect(Math.abs(half - gone / 2)).toBeLessThanOrEqual(1);
+  expect(rested).toBe(half);
+  expect(on).toBe(gone);
+  expect(Math.abs(back - gone / 2)).toBeLessThanOrEqual(1);
+  expect(there).toBe(0);
+});

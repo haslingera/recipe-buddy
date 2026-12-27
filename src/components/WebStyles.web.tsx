@@ -2,7 +2,8 @@ import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
 import { breaths } from '@/components/ui/breaths';
-import { tabsAwayCurve, tabsAwayDrop } from '@/components/ui/floating';
+import { tabsAwayCurve } from '@/components/ui/floating';
+import { tabsAwayDrop } from '@/components/ui/tabsAwayDrop';
 import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, motion, radius } from '@/theme';
@@ -333,9 +334,14 @@ export function WebStyles() {
     };
     if (!viewport) return unwatch;
     const root = document.documentElement;
+    // Only iOS Safari's page is pinned by them (see `css`): elsewhere they would have the browser work out the whole page's
+    // styles again in every frame its address bar moves
+    const pinned = typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none');
     const follow = () => {
-      root.style.setProperty('--visible-height', `${viewport.height}px`);
-      root.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+      if (pinned) {
+        root.style.setProperty('--visible-height', `${viewport.height}px`);
+        root.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+      }
       stayAtTop();
     };
     follow();
