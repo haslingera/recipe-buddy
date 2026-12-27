@@ -4,7 +4,7 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { atEnd, followPace, followScroll, scrollPause, type Pace, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followFinger, followScroll, tabsThere, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, pageSide, radius } from '@/theme';
 
 import { Animated } from './animated';
@@ -86,7 +86,7 @@ export function useFloatingChipsShown(): boolean {
 // The tabs step away, at every width, while a page scrolls down (`TabBar hideOnScroll`, spec mock
 // docs/mocks/tabs-hide-on-scroll.html). One value for all that moves (the tabs, what floats over them, a page's docked
 // line, the bands behind them), set from the scroll itself, so nothing renders while one scrolls and it all moves as one piece
-let tabsScroll: TabsScroll = { away: false, turn: null };
+let tabsScroll: TabsScroll = tabsThere;
 // Whether the bar may step away now, and whether it jumps instead of gliding
 let hiding = false;
 let hidingStill = false;
@@ -135,7 +135,7 @@ export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
   hiding = on;
   hidingStill = still;
   // Not allowed any more (a selection, the keyboard): back, and it stays until the page is scrolled down again
-  if (!on) tabsScroll = { away: false, turn: null };
+  if (!on) tabsScroll = { ...tabsThere, finger: tabsScroll.finger };
   moveTabs();
 }
 
@@ -176,36 +176,28 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   // A long glide takes as long as it takes: it lasts until the scroll has been quiet for a moment
   // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
-  lastScroll = { ...followPace(lastScroll.scroller === scroller ? lastScroll : null, offset, now), scroller };
   const wasAway = tabsScroll.away;
-  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil, lastScroll.speed);
+  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
   const left = Math.max(0, end - offset);
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
   moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
-  // A mouse wheel without smooth scrolling jumps once per notch. A single jump has no speed, so it counts as a flick,
-  // which the tabs wait for to slow down (`timeAway`): with no other after it, it is over, and they may go
-  if (notchTimer) clearTimeout(notchTimer);
-  notchTimer = null;
-  if (lastScroll.speed !== Infinity || !scrolledWithMouse()) return;
-  if (now < settlingUntil || now < glidingUntil) return;
-  notchTimer = setTimeout(() => {
-    notchTimer = null;
-    if (!hiding || tabsScroll.turn === null) return;
-    tabsScroll = followScroll(tabsScroll, offset, end);
-    moveTabs();
-  }, scrollPause);
 }
 
-let notchTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** A browser on a computer: only there does a page jump by notches. */
-function scrolledWithMouse() {
-  return Platform.OS === 'web' && typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+/** A finger starts to scroll a page, or is lifted from it (`followFinger`). iOS and Android: from the page's scroll view. */
+export function floatingFinger(down: boolean) {
+  tabsScroll = followFinger(tabsScroll, down);
 }
 
-// How fast the page is scrolled, from its scroll events
-let lastScroll: Pace & { scroller?: unknown } = { offset: 0, time: 0, began: 0, down: false, kept: 0, speed: Infinity };
+// In a browser the page's own scroll view doesn't say so dependably, but every touch passes the document
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const touches = { capture: true, passive: true };
+  // A second finger beside the first changes nothing
+  document.addEventListener('touchstart', (event) => event.touches.length === 1 && floatingFinger(true), touches);
+  const lifted = (event: TouchEvent) => event.touches.length === 0 && floatingFinger(false);
+  document.addEventListener('touchend', lifted, touches);
+  document.addEventListener('touchcancel', lifted, touches);
+}
 
 // Until then the scroll is the page moving by itself, not the person
 let settlingUntil = 0;
@@ -230,7 +222,7 @@ export function floatingPageGlides(animated: boolean) {
 
 /** The tabs are back: another page or tab is in front, or the keyboard's focus has come to them. */
 export function showTabs() {
-  tabsScroll = { away: false, turn: null };
+  tabsScroll = { ...tabsThere, finger: tabsScroll.finger };
   moveTabs();
 }
 

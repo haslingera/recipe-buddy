@@ -1,16 +1,18 @@
 // When the tab bar steps away: the rules alone, without a screen, so they can be tested
 // (scripts/tabsAway.test.mjs). `src/components/ui/floating.ts` feeds them the scroll and moves what floats.
 
-/** Whether the tabs are away, and where the scroll last turned (null: not known yet, the next position counts as it). */
-export type TabsScroll = { away: boolean; turn: number | null };
-
 /**
- * Down this far from where the scroll last turned, the tabs go. Less, and the small ups and downs of a resting or
- * searching thumb (20 to 60px in the owner's recording) had them go and come all the time.
+ * Whether the tabs are away, and what that is decided from: which way the page is scrolled (`way`, null: not known yet),
+ * the furthest it has come that way (`furthest`, null: the next position counts as it), whether a finger is on the page
+ * (`finger`), and whether the tabs have come back under it and stay until the next one (`held`).
  */
-export const awayAfter = 80;
-/** Up this far, they are back: quicker than they went, as whoever scrolls up may be after them. */
-export const backAfter = 48;
+export type TabsScroll = { away: boolean; way: 'up' | 'down' | null; furthest: number | null; finger: boolean; held: boolean };
+
+/** The tabs are there, and nothing is known of the scroll yet. */
+export const tabsThere: TabsScroll = { away: false, way: null, furthest: null, finger: false, held: false };
+
+/** This far down the tabs go, this far up they are back: at once for a person, but not for a finger that only trembles or lifts. */
+export const turnAfter = 12;
 /** Nowhere before this, so a tab page's title has long finished shrinking (after 72px at most) when they start to go. */
 export const awayFrom = 120;
 /**
@@ -24,52 +26,39 @@ export const nearTop = 96;
  * how short a page can be for them to go at all: at 240 a list of eleven recipes (about 300px to scroll) kept them.
  */
 export const nearEnd = 120;
-/**
- * At the speed the page is scrolled at, it must be at least this long (ms) before the page is at its end, or the tabs
- * don't go: on their way out for 400ms, a flick to the end had them come straight back. They go once it slows down.
- */
-export const timeAway = 500;
 /** Scrolled to the page's end they are all the way in, and count as there from then on. Positions are fractions. */
 export const atEnd = 1;
 
 /**
  * The tabs after the page has scrolled to `at` of at most `end`. `settling`: the page moved by itself (it glides
- * somewhere, its content changed size), which sends them neither away nor back. `speed`: how fast it is scrolled (px/ms).
+ * somewhere, its content changed size), which sends them neither away nor back.
+ *
+ * Once they have come back under a finger they stay until it is lifted and the page is touched again, so moving up and
+ * down without lifting it doesn't have them go and come each time.
  */
-export function followScroll(tabs: TabsScroll, at: number, end: number, settling = false, speed = 0): TabsScroll {
-  // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
-  const offset = Math.min(at, Math.max(0, end));
-  // Down from the very top counts from there, so they always go at `awayFrom`, however far apart the scroll events are
-  if (offset < nearTop) return { away: false, turn: tabs.away || tabs.turn === null ? offset : Math.min(tabs.turn, offset) };
+export function followScroll(tabs: TabsScroll, at: number, end: number, settling = false): TabsScroll {
+  // Bounced past its top or end (iOS) it is at its top or end, so bouncing back isn't scrolling
+  const offset = Math.max(0, Math.min(at, end));
   const left = end - offset;
-  if (left <= atEnd) return { away: false, turn: offset };
-  if (settling || tabs.turn === null) return { away: tabs.away, turn: offset };
-  if (tabs.away) {
-    const turn = Math.max(tabs.turn, offset);
-    return turn - offset >= backAfter ? { away: false, turn: offset } : { away: true, turn };
-  }
-  const turn = Math.min(tabs.turn, offset);
-  const goes = offset >= awayFrom && left > Math.max(nearEnd, speed * timeAway) && offset - turn >= awayAfter;
-  return goes ? { away: true, turn: offset } : { away: false, turn };
+  const next = turned(tabs, offset, settling);
+  const back = { ...next, away: false, held: next.held || (tabs.away && tabs.finger) };
+  if (offset < nearTop || left <= atEnd) return back;
+  // Only a step further on moves them
+  if (next.way === null || next.furthest !== offset) return next;
+  if (next.way === 'up') return back;
+  return { ...next, away: tabs.away || (!tabs.held && offset >= awayFrom && left > nearEnd) };
 }
 
-/** How fast a page is scrolled: `speed` in px/ms, Infinity while that isn't known yet. The rest is what it is worked out from. */
-export type Pace = { offset: number; time: number; began: number; down: boolean; kept: number; speed: number };
+/** A finger is put on the page or lifted from it. Each one starts afresh: the way counts from where it is put down. */
+export function followFinger(tabs: TabsScroll, down: boolean): TabsScroll {
+  return down ? { ...tabs, way: null, furthest: null, finger: true, held: false } : { ...tabs, finger: false };
+}
 
-/** A pause this long (ms) starts a new scroll, whose first step says nothing about its speed. */
-export const scrollPause = 100;
-/** A flick speeds up at first and would look slow: its speed counts once it has gone one way for this long (ms). */
-const speedingUp = 100;
-
-/** The pace after a scroll event at `time`, given the one before (null: another page). It slows down gradually, so one short step between two long ones doesn't count as slow. */
-export function followPace(before: Pace | null, offset: number, time: number): Pace {
-  if (!before || time - before.time >= scrollPause) return { offset, time, began: time, down: true, kept: 0, speed: Infinity };
-  const since = time - before.time;
-  // Two events in the same millisecond are taken together
-  if (since <= 0) return before;
-  const down = offset === before.offset ? before.down : offset > before.offset;
-  const turned = down !== before.down;
-  const began = turned ? before.time : before.began;
-  const kept = Math.max(Math.abs(offset - before.offset) / since, turned ? 0 : before.kept * 0.8);
-  return { offset, time, began, down, kept, speed: time - began < speedingUp ? Infinity : kept };
+/** Which way the page goes now that it is at `offset`; the tabs as they were. */
+function turned(tabs: TabsScroll, offset: number, settling: boolean): TabsScroll {
+  if (settling || tabs.furthest === null) return { ...tabs, way: null, furthest: offset };
+  const moved = offset - tabs.furthest;
+  if ((tabs.way === 'down' && moved >= 0) || (tabs.way === 'up' && moved <= 0)) return { ...tabs, furthest: offset };
+  if (Math.abs(moved) < turnAfter) return tabs;
+  return { ...tabs, way: moved > 0 ? 'down' : 'up', furthest: offset };
 }
