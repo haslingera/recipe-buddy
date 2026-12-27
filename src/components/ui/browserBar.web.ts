@@ -12,10 +12,14 @@ import type { ViewStyle } from 'react-native';
  */
 export const overWindow = { position: 'fixed', top: 'auto' } as unknown as ViewStyle;
 
-/** How tall the window is now. While a finger moves the bar only the visual viewport says so, `innerHeight` once it lifts. */
+/**
+ * How tall the window is now. While a finger moves the bar only the visual viewport says so, whichever way: `innerHeight`
+ * stays what it was before until the scroll is over (as the bar comes back that is the taller one). Zoomed in the visual
+ * viewport is only a part of the window.
+ */
 function windowHeight(): number {
   const visual = window.visualViewport;
-  return visual && Math.abs(visual.scale - 1) < 0.01 ? Math.max(window.innerHeight, visual.height) : window.innerHeight;
+  return visual && Math.abs(visual.scale - 1) < 0.01 ? visual.height : window.innerHeight;
 }
 
 type Scroller = { getScrollableNode?: () => HTMLElement } | HTMLElement | null;

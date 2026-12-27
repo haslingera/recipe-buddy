@@ -105,6 +105,7 @@ test('while the address bar is away the tabs are back at the page’s end, which
   await page.evaluate((taller) => {
     const height = window.innerHeight + taller;
     Object.defineProperty(window, 'innerHeight', { get: () => height });
+    Object.defineProperty(window.visualViewport, 'height', { get: () => height });
     delete (window as { ScrollTimeline?: unknown }).ScrollTimeline;
   }, bar);
   const scrollTo = (left: number) =>
@@ -136,6 +137,13 @@ test('the tabs go and come with the address bar, as far as it has moved', async 
     const tab = document.querySelector('[role="tab"]')!;
     const small = window.innerHeight;
     let away = 0;
+    // `innerHeight` only follows once the finger lifts: until then it says how tall the window was before
+    let resized = small;
+    Object.defineProperty(window, 'innerHeight', { get: () => resized });
+    const lift = () => {
+      resized = small + away;
+      window.dispatchEvent(new Event('resize'));
+    };
     Object.defineProperty(window.visualViewport, 'height', { get: () => small + away });
     // The window measured anew, as after it was turned
     const width = window.innerWidth;
@@ -154,12 +162,14 @@ test('the tabs go and come with the address bar, as far as it has moved', async 
       return Math.round(tab.getBoundingClientRect().top - place);
     };
     const way: number[] = [];
-    // Down with the finger, resting halfway, and on; then up again the same way
+    // Down with the finger, resting halfway, and on
     way.push(await drag(50));
     await new Promise((done) => setTimeout(done, 600));
     way.push(await drag(0));
     way.push(await drag(50));
+    lift();
     way.push(await drag(100));
+    // Up again, with `innerHeight` still that of the window without the bar
     way.push(await drag(-50));
     way.push(await drag(-50));
     return way;
