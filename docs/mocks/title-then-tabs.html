@@ -59,10 +59,12 @@ function draw(){const s=stops();for(const p in el)el[p].style.transform=css[p](a
 function show(a){away=a;$('phone').classList.toggle('gone',a)}
 addEventListener('scroll',()=>{if(!native)draw();
  const y=Math.max(0,Math.min(sc.scrollTop,sc.scrollHeight-sc.clientHeight)),now=Date.now(),from=tabs===2?120:24,near=tabs===2?96:24;
- // The app's rules (src/lib/tabsAway.ts): 12px the other way is a turn; one within 400ms of the last is ignored until it has lasted 400ms
- const d=y-far;if(d*way>0||(way&&!d)){far=y;if(now-last>=200){since=now;quick=false}}else if(Math.abs(d)>=12){quick=now-since<400;since=now;way=Math.sign(d);far=y}last=now;
+ // The app's rules (src/lib/tabsAway.ts): 12px the other way is a turn; from one within 500ms of the last on, turns are ignored until the scroll goes one way for 1200ms or rests for 500ms
+ const d=y-far,max=sc.scrollHeight-sc.clientHeight,rested=now-last>=500;let ends=false;if(rested){since=-1e4;quick=false}if(d*way>0||(way&&!d)){far=y;if(rested)since=now}else if(Math.abs(d)>=12){ends=d<0&&way>0&&max-far<=120;quick=quick||now-since<500;since=now;way=Math.sign(d);far=y}last=now;
  if(!tabs||y<near||sc.scrollHeight-sc.clientHeight-y<=1)return show(false);
- if(!way||far!==y||(quick&&now-since<400))return;
+ if(ends)return show(false);
+ if(!way||far!==y||(quick&&now-since<1200))return;
+ quick=false;
  if(way<0)show(false);else if(y>=from&&sc.scrollHeight-sc.clientHeight-y>120)show(true)},{passive:true});
 $('t').onclick=()=>{isNew=!isNew;setup()};
 $('s').onclick=()=>{over={12:36,36:60,60:12}[over];setup()};

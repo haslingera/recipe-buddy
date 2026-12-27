@@ -4,7 +4,7 @@
 /**
  * Whether the tabs are away, and what that is decided from: which way the page is scrolled (`way`, null: not known yet),
  * the furthest it has come that way (`furthest`, null: the next position counts as it), since when it goes that way
- * (`since`, ms), whether it turned round quickly to go there (`quick`), and when it last moved at all (`last`, ms).
+ * (`since`, ms), whether it is scrolled up and down quickly (`quick`), and when it last moved at all (`last`, ms).
  */
 export type TabsScroll = { away: boolean; way: 'up' | 'down' | null; furthest: number | null; since: number; quick: boolean; last: number };
 
@@ -14,12 +14,17 @@ export const tabsThere: TabsScroll = { away: false, way: null, furthest: null, s
 /** This far the other way, the scroll has turned, and the tabs go or come: at once for a person, but not for a finger that only trembles or lifts. */
 export const turnAfter = 12;
 /**
- * Turned round again within this long (ms), the turn is ignored: scrolled up and down quickly, the tabs stay as they are.
- * Only once the page has gone one way for this long do they follow it again.
+ * Turned round again within this long (ms), the page is scrolled up and down quickly: the turn is ignored, and so is
+ * every one after it, until the scroll is calm again (`calmAfter`, `pause`). The tabs stay as they are meanwhile.
  */
-export const quickTurn = 400;
-/** Not moved for this long (ms), the page's next move is a new one, also if it goes on the same way. */
-export const pause = 200;
+export const quickTurn = 500;
+/**
+ * Gone one way for this long (ms), it is calm again, and the tabs follow it. Longer than `quickTurn`: in the owner's
+ * recording most swings took 200 to 450ms, but one in five took longer, up to 1170, and those had moved the tabs.
+ */
+export const calmAfter = 1200;
+/** Not moved for this long (ms), it is calm again too, and the next move is a new one. A thumb rests up to 450ms between two swings. */
+export const pause = 500;
 /** Nowhere before this, so a tab page's title has long finished shrinking (after 72px at most) when they start to go. */
 export const awayFrom = 120;
 /**
@@ -46,20 +51,25 @@ export function followScroll(tabs: TabsScroll, at: number, end: number, now: num
   const left = end - offset;
   const next = { ...turned(tabs, offset, now, settling), last: now };
   if (offset < nearTop || left <= atEnd) return { ...next, away: false };
-  // Only a step further on moves them, and after a quick turn only once it has gone that way for a while
-  const follows = next.way !== null && next.furthest === offset && (!next.quick || now - next.since >= quickTurn);
-  if (!follows) return next;
-  if (next.way === 'up') return { ...next, away: false };
-  return { ...next, away: tabs.away || (offset >= awayFrom && left > nearEnd) };
+  // Only a step further on moves them
+  if (next.way === null || next.furthest !== offset) return next;
+  // Turned round just before the end, where they were coming up with it: they come all the way, rather than sink again
+  if (next.way === 'up' && tabs.way === 'down' && tabs.furthest !== null && end - tabs.furthest <= nearEnd) return { ...next, away: false };
+  if (next.quick && now - next.since < calmAfter) return next;
+  if (next.way === 'up') return { ...next, quick: false, away: false };
+  return { ...next, quick: false, away: tabs.away || (offset >= awayFrom && left > nearEnd) };
 }
 
 /** Which way the page goes now that it is at `offset`; the tabs as they were. */
-function turned(tabs: TabsScroll, offset: number, now: number, settling: boolean): TabsScroll {
-  if (settling || tabs.furthest === null) return { ...tabs, way: null, furthest: offset };
-  const moved = offset - tabs.furthest;
+function turned(before: TabsScroll, offset: number, now: number, settling: boolean): TabsScroll {
+  if (settling || before.furthest === null) return { ...before, way: null, furthest: offset };
+  const moved = offset - before.furthest;
+  const rested = now - before.last >= pause;
+  // Forgotten with the first step after a rest, however small it is: the turn may only show with the next one
+  const tabs = rested ? { ...before, since: -Infinity, quick: false } : before;
   if ((tabs.way === 'down' && moved >= 0) || (tabs.way === 'up' && moved <= 0)) {
-    return now - tabs.last >= pause ? { ...tabs, furthest: offset, since: now, quick: false } : { ...tabs, furthest: offset };
+    return { ...tabs, furthest: offset, since: rested ? now : tabs.since };
   }
   if (Math.abs(moved) < turnAfter) return tabs;
-  return { ...tabs, way: moved > 0 ? 'down' : 'up', furthest: offset, since: now, quick: now - tabs.since < quickTurn };
+  return { ...tabs, way: moved > 0 ? 'down' : 'up', furthest: offset, since: now, quick: tabs.quick || now - tabs.since < quickTurn };
 }

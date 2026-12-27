@@ -138,8 +138,6 @@ for (const timeline of [true, false]) {
     await scrollBy(page, 200);
     await expect(tab).not.toBeInViewport();
     expect(await under(40)).toBe(40);
-    // Turned round sooner, it would be a quick turn, which is ignored
-    await page.waitForTimeout(500);
     await under(95);
     await page.waitForTimeout(500);
     expect(await under(95)).toBe(0);
@@ -195,7 +193,8 @@ test('scrolled up and down quickly only the first move counts for the tabs', asy
   // Far up and down, starting from away: back with the first move up, and there they stay
   expect(await thumb([-120, 150, -150, 150, -150, 150, -120])).toBe(1);
   await expect(tab).toBeInViewport();
-  // Scrolled down for longer they go
+  // Scrolled down again after a rest they go
+  await page.waitForTimeout(500);
   await scrollBy(page, 100);
   await expect(tab).not.toBeInViewport();
 });
