@@ -30,6 +30,7 @@ import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
+import { scrollWithDocument } from './documentScroll';
 import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
@@ -109,6 +110,7 @@ export function useCollapsingTitle({
   useFocusEffect(
     useCallback(() => {
       inFront.current = true;
+      const release = scrollWithDocument(scroll.current);
       // The iPhone check scrolls the page in front to photograph all of it (nothing in any other build)
       const unchecked = setCheckedPage({
         measure: () => ({ y: offset.current, height: viewport.current, full: content.current }),
@@ -116,6 +118,7 @@ export function useCollapsingTitle({
       });
       return () => {
         inFront.current = false;
+        release();
         unchecked();
       };
     }, []),

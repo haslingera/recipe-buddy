@@ -18,6 +18,7 @@ import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding
 import { useLayoutReduceMotion } from './Appear';
 import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import type { BackStep } from './BackLine';
+import { tallEnoughToScroll } from './browserBar';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
 import { ActionButton, FloatingAction, LineCopy, PhoneSelection, SelectionControls, type SelectionProps } from './FloatingAction';
 import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
@@ -289,7 +290,7 @@ export function Screen({
               styles.content,
               shrinking && { paddingTop: size.top },
               headed && { paddingTop: line.safe + line.bar },
-              shrinking && overflows && { minHeight: viewport + size.fold },
+              shrinking && overflows && tallEnoughToScroll(viewport, size.fold),
             ]}
             {...pageScroll}
             {...collapsing.scrollProps}
