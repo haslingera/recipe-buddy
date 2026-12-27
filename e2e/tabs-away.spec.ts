@@ -41,16 +41,12 @@ async function flickTo(page: Page, left: number) {
   }, left);
 }
 
-/** How many of the fades over the page's end (`DockBand`) show in the window. */
-function fadesInView(page: Page) {
-  return page.evaluate(
-    () =>
-      Array.from(document.querySelectorAll('[id^="dockBand"]')).filter((gradient) => {
-        const svg = gradient.closest('svg')!;
-        const box = svg.getBoundingClientRect();
-        return svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && box.top < window.innerHeight && box.bottom > 0;
-      }).length,
-  );
+/** Whether the end of the page's sheet (`SheetEnd`), which the tabs stand under, shows in the window. */
+function sheetEndInView(page: Page) {
+  return page.evaluate(() => {
+    const end = Array.from(document.querySelectorAll('[data-tabs-move="further"]')).find((element) => !element.querySelector('[role="tab"]'))!;
+    return end.checkVisibility({ visibilityProperty: true }) && end.getBoundingClientRect().top < window.innerHeight;
+  });
 }
 
 const ingredients = Array.from({ length: 14 }, (_, index) => `${index + 1} carrots, kind ${index + 1}`);
@@ -70,11 +66,11 @@ test('the tabs step away as the page scrolls down, and a little up brings them b
 
   await scrollBy(page, 200);
   await expect(tab).not.toBeInViewport();
-  // Their fade goes with them, with nothing else floating there
-  await expect.poll(() => fadesInView(page)).toBe(0);
+  // The sheet's end goes with them, its round corners too
+  await expect.poll(() => sheetEndInView(page)).toBe(false);
 
   await scrollBy(page, -60);
-  await expect.poll(() => fadesInView(page)).toBe(1);
+  await expect.poll(() => sheetEndInView(page)).toBe(true);
   await expect(tab).toBeInViewport();
 
   // They come up with the end of the page, and stay as it scrolls back up
@@ -122,7 +118,8 @@ for (const timeline of [true, false]) {
         await new Promise((done) => setTimeout(done, 200));
         return Math.round(document.querySelector('[role="tab"]')!.getBoundingClientRect().top - (window.innerHeight - 20 - 46));
       }, left);
-    expect(await under(110)).toBe(90);
+    expect(await under(130)).toBe(120);
+    expect(await under(110)).toBe(110);
     expect(await under(60)).toBe(60);
     expect(await under(25)).toBe(25);
     // Back a little, and they go back with it
@@ -187,15 +184,14 @@ test('small ups and downs of the thumb leave the tabs as they are', async ({ pag
   await scrollBy(page, 150);
   await expect(tab).not.toBeInViewport();
   await page.waitForTimeout(500);
-  expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([90, 90]);
+  expect(await thumb([-37, 22, -28, 40, -22, 36, -40])).toEqual([120, 120]);
 });
 
 test('the tabs and the search move as one piece', async ({ page }) => {
   await page.goto('/groceries');
   await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
-  // The tabs know of the line over them a moment after it shows; until then they would sink further, as with nothing there
-  await expect(page.locator('[data-tabs-move="sink"][style*="--tabs-further"]').filter({ has: page.getByRole('tab', { name: 'Recipes' }) })).toHaveCount(0);
-  // The room between the two at points of the way, both ways: the transitions are held there, so a slow computer
+  // The room between the two over the first 60% of the way and back over the same (only after that do the tabs go on, out
+  // of the window), both ways: the transitions are held there, so a slow computer
   // measures the same
   const rooms = await page.evaluate(() => {
     const root = document.documentElement;
@@ -212,7 +208,7 @@ test('the tabs and the search move as one piece', async ({ page }) => {
     for (const away of [true, false]) {
       root.toggleAttribute('data-tabs-away', away);
       const moves = document.getAnimations().filter((move) => (move.effect as KeyframeEffect).target?.matches('[data-tabs-move]'));
-      for (const at of [100, 200, 300]) {
+      for (const at of away ? [60, 100, 140] : [260, 300, 340]) {
         moves.forEach((move) => {
           move.pause();
           move.currentTime = at;
@@ -224,8 +220,37 @@ test('the tabs and the search move as one piece', async ({ page }) => {
     return measured;
   });
   // It was on its way at each of them, not there already
-  expect(rooms.slice(1).every(({ moved }) => moved > 0 && moved < 66)).toBe(true);
+  expect(rooms.slice(1).every(({ moved }) => moved > 0 && moved < 60)).toBe(true);
   expect(new Set(rooms.map(({ room }) => room)).size).toBe(1);
+});
+
+test('turned back midway, the tabs, the search and the sheet’s end still move as one piece', async ({ page }) => {
+  await page.goto('/groceries');
+  await expect(page.getByPlaceholder('What do you need?')).toBeVisible();
+  const rooms = await page.evaluate(async () => {
+    const root = document.documentElement;
+    const tab = document.querySelector('[role="tab"]')!;
+    const line = document.querySelector('[placeholder="What do you need?"]')!;
+    const start = tab.getBoundingClientRect().top;
+    const hold = (at: number) => {
+      const moves = document.getAnimations().filter((move) => (move.effect as KeyframeEffect).target?.matches('[data-tabs-move]'));
+      moves.forEach((move) => {
+        move.pause();
+        move.currentTime = at;
+      });
+      const top = tab.getBoundingClientRect().top;
+      return { room: Math.round(top - line.getBoundingClientRect().bottom), moved: Math.round(top - start) };
+    };
+    root.removeAttribute('data-tabs-still');
+    root.toggleAttribute('data-tabs-away', true);
+    const out = hold(140);
+    root.toggleAttribute('data-tabs-away', false);
+    return [out, hold(40), hold(80)];
+  });
+  expect(rooms.every(({ moved }) => moved > 0)).toBe(true);
+  expect(rooms[2].moved).toBeLessThan(rooms[0].moved);
+  expect(new Set(rooms.map(({ room }) => room))).toEqual(new Set([rooms[0].room]));
+  expect(rooms[0].room).toBe(await page.evaluate(() => 20 + 20 + Math.round((document.querySelector('[placeholder="What do you need?"]')!.closest('[data-field-frame]')!.getBoundingClientRect().bottom) - document.querySelector('[placeholder="What do you need?"]')!.getBoundingClientRect().bottom)));
 });
 
 test('the tabs slide out of the window and back without fading', async ({ page }) => {
@@ -275,15 +300,18 @@ test('the line to write in stays in reach while the tabs are away, and brings th
   // The list glides to its top for each line added
   await page.waitForTimeout(1000);
   const before = (await line.boundingBox())!;
-  // On a phone the line's backdrop is solid along its outline: no fade over the list. From 640px it has a band with one
-  expect(await fadesInView(page)).toBe(page.viewportSize()!.width < 640 ? 0 : 1);
+  // As far from the sheet's end as from the window's sides on a phone
+  const end = await page.evaluate(() => window.innerHeight - 20 - 46 - 20);
+  const paper = (await page.locator('[data-field-frame]').filter({ has: line }).boundingBox())!;
+  expect(end - (paper.y + paper.height)).toBeCloseTo(20, 0);
+  if (page.viewportSize()!.width < 640) expect(paper.x).toBeCloseTo(20, 0);
   const tab = page.getByRole('tab', { name: 'Recipes' });
 
   await scrollBy(page, 200);
   await expect(tab).not.toBeInViewport();
   await expect(line).toBeInViewport();
-  // Down into the tabs' place: their height and the gap over them
-  expect((await line.boundingBox())!.y - before.y).toBeCloseTo(66, 0);
+  // Down to the window's bottom, as far above it as it was above the sheet's end
+  expect((await line.boundingBox())!.y - before.y).toBeCloseTo(86, 0);
 
   await line.click();
   await page.keyboard.type('one more');

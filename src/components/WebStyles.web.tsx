@@ -220,13 +220,17 @@ textarea[data-list-line="true"]:hover {
    layer of its own, so the browser plays them beside the page's scripts */
 [data-tabs-move] {
   will-change: transform;
-  transition: transform ${motion.slow}ms cubic-bezier(${tabsAwayCurve.join(', ')});
+  transition: transform ${motion.slow}ms var(--tabs-back, cubic-bezier(${tabsAwayCurve.join(', ')}));
 }
 [data-tabs-still] [data-tabs-move] {
   transition: none;
 }
 [data-tabs-away] [data-tabs-move] {
-  transform: translateY(calc(${tabsAwayDrop}px + var(--tabs-further, 0px)));
+  transition-timing-function: var(--tabs-out, cubic-bezier(${tabsAwayCurve.join(', ')}));
+  transform: translateY(${tabsAwayDrop}px);
+}
+[data-tabs-away] [data-tabs-move="further"] {
+  transform: translateY(var(--tabs-further));
 }
 [data-tabs-away] [data-tabs-move="sink"] {
   pointer-events: none !important;

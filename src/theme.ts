@@ -9,9 +9,9 @@ import type { FontName } from './fontFiles';
 // color of selection and done; `mustard` is honey, the color of information from the app.
 
 export const colors = {
-  /** The page: the sheet every page is drawn on, with round top corners, and what scrolls behind the tabs. */
+  /** The page: the sheet every page is drawn on, with round corners. */
   background: '#F3F4F2',
-  /** Around the sheet: under the status bar, the title's band and the page bars, and what introduces a recipe. */
+  /** Around the sheet: under the status bar, the title's band and the page bars, what introduces a recipe, and under the tabs. */
   frame: '#E2E5E0',
   surface: '#FFFFFF',
   track: '#ECEFEB',
@@ -56,6 +56,9 @@ export const colors = {
   // Hover is a darker grey, pressed a darker one still. Nothing gets lighter.
   hoverFill: '#EFF0EE',
   pressedFill: '#ECEDEB',
+  // On the frame, darker than it (the tabs)
+  frameHoverFill: '#D9DDD7',
+  framePressedFill: '#D1D6CF',
   // A quiet chip held (a recipe's tag): its own grey a step darker, as the page's pressed fill is the chip's grey
   trackPressed: '#DEE2DD',
   // On a white card on the sheet (`ListGroup`): halfway to the sheet's colour, so a hovered card stays lighter than the
@@ -69,9 +72,9 @@ export const colors = {
   accentWash: 'rgba(90, 113, 108, 0.16)',
   // A step darker, while the selected tab's pill is hovered or pressed (pressing it goes back to the tab's start)
   accentWashActive: 'rgba(90, 113, 108, 0.24)',
-  // Both washes as they look on the page, solid: the gap around the count on the selected tab's icon
-  accentWashSolid: '#DBDFDD',
-  accentWashActiveSolid: '#CED5D2',
+  // Both washes as they look on the frame, solid: the gap around the count on the selected tab's icon
+  accentWashSolid: '#CCD2CD',
+  accentWashActiveSolid: '#C1C9C4',
   // Dims the page behind a sheet
   scrim: 'rgba(31, 35, 34, 0.4)',
 };
@@ -169,12 +172,16 @@ export function pageSide(windowWidth: number): number {
 }
 
 /**
- * The room between the sheet's top edge and a tab page's first block: 12 on a phone, the page's side room from 640px, so
- * the content is as far from the sheet's edge above as at its sides.
+ * The room between the sheet's top edge and a tab page's first block: 8 on a phone, where the first row keeps 12 of its
+ * own above its photo, so that is `pagePadding` from the edge above as at its side, in the sheet's round corner; from
+ * 640px the page's side room.
  */
 export function sheetTopRoom(windowWidth: number): number {
-  return windowWidth >= compactBelow ? pageSide(windowWidth) : spacing.m;
+  return windowWidth >= compactBelow ? pageSide(windowWidth) : pagePadding - rowRoom;
 }
+
+/** The room a list's row keeps above and below its photo (`MediaRow`). */
+export const rowRoom = spacing.m;
 
 /** How far in from the window's left (and right) a page's content starts: the line headings, fields and bars meet on. */
 export function contentEdge(windowWidth: number): number {
@@ -182,9 +189,9 @@ export function contentEdge(windowWidth: number): number {
 }
 
 /**
- * The tab bar and what floats above it. The bar is a flat row of icon tabs centered at the bottom of the window, on the
- * page itself (no paper of its own), on a solid band in the page's color. On a phone the add button (a cookbook's)
- * spans the window above it, `pagePadding` in from its edges; from 640px the add button sits at the top of the page.
+ * The tab bar and what is docked above it. The bar is a flat row of icon tabs centered at the bottom of the window, on
+ * the frame: the sheet ends above it with round corners (`SheetEnd`). What is docked (search, on a phone a cookbook's add
+ * button) sits on the sheet, `inset` in from its edge; from 640px the add button sits at the top of the page.
  */
 export const floating = {
   /** Height of the row of tabs, at every width. */
@@ -192,12 +199,13 @@ export const floating = {
   /** Each tab: as wide as this, as tall as the row, `tabGap` apart (closer in a window too narrow for it, `TabBar`). */
   tabWidth: 64,
   tabGap: 12,
-  /** Room between the tabs and what floats above them: the add button, a docked line, the timer chips. */
+  /** Room between the tabs and the sheet's end above them, the same as `bottom` under them. */
   gap: 20,
+  /** From the sheet's end to what is docked in it: as far as from its sides on a phone (`pagePadding`). */
+  inset: pagePadding,
   /**
-   * The fade on top of the band behind the tabs: it starts right at the top edge of the tabs, or of what floats over them
-   * (a docked line, the add button, the timer chips), and the page scrolling on behind fades out over this height. Much
-   * taller reads as a haze over the rows (64 did).
+   * The fade on top of the band behind an error over a docked button, on a page without tabs (`DockBand`). Much taller
+   * reads as a haze over the rows (64 did).
    */
   fade: 24,
   /** Height of the row of timer chips above the bar. */
@@ -217,12 +225,11 @@ export const floating = {
   gestureBarIOS: 13,
   /**
    * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
-   * and the page's last row (from its mark). Between the tabs and the line is `gap`.
+   * and the page's last row (from its mark). Between the sheet's end and the line is `inset`.
    */
   lineGap: 6,
-  keyboardGap: 8,
-  /** Width of a docked line from 640px (on a phone it spans the window less its sides). */
-  lineWidth: 520,
+  /** From the on-screen keyboard to what rides on it: as far as from the window's sides. */
+  keyboardGap: pagePadding,
 };
 
 /** Height of every input and button, so they line up wherever they sit next to or below each other. */
@@ -282,9 +289,12 @@ export function titlePlace(width: number) {
 }
 
 export const radius = {
+  /** Inputs, and what is docked at the sheet's end: 12 and the 20 around it make the sheet's 32, so the curves run in parallel. */
   small: 12,
   medium: 18,
   large: 26,
+  /** The page's sheet, at its top and its end. */
+  sheet: 32,
   pill: 999,
 };
 
@@ -296,14 +306,6 @@ export const shadow = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  /** A docked line (search, the grocery list's), floating over the page: just enough to lift it off, its hairline does the rest. */
-  floatingBar: {
-    shadowColor: colors.text,
-    shadowOpacity: 0.105,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
   /** A panel docked at the bottom of the window (the grocery list's composer): its shadow falls upwards, onto the page. */
   sheet: {
     shadowColor: colors.text,
@@ -311,25 +313,6 @@ export const shadow = {
     shadowRadius: 24,
     shadowOffset: { width: 0, height: -8 },
     elevation: 12,
-  },
-  /** A timer's chip above the tab bar: a small dark pill lifted off the page. */
-  chip: {
-    shadowColor: colors.text,
-    shadowOpacity: 0.24,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  /**
-   * A eucalyptus button floating above the tab bar (`Button floating`, the plus beside a docked line): a little stronger
-   * than the line's, as a dark fill swallows a softer shadow.
-   */
-  floatingAction: {
-    shadowColor: colors.text,
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   /** The knob of a switch: a hairline of depth, no more. */
   thumb: {

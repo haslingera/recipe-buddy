@@ -32,7 +32,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { floating as floatingSizes, motion, spacing } from '@/theme';
+import { motion, pagePadding, spacing } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -157,7 +157,7 @@ export default function CookbooksScreen() {
         // button above the tab bar while there are no cookbooks
         action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
         selection={selected ? selectAll : null}
-        contentContainerStyle={docked ? { paddingBottom: layout.room('docked') + dock + floatingSizes.lineGap } : undefined}
+        contentContainerStyle={docked ? { paddingBottom: layout.room('docked') + dock + pagePadding } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count
         shrinkingTitle={{ title }}
       >
@@ -190,6 +190,7 @@ export default function CookbooksScreen() {
         ) : null}
         {shown.length ? (
           <RowList
+            flushEnd
             items={shown}
             keyOf={(cookbook) => cookbook.id}
             renderItem={(cookbook) => (
@@ -260,8 +261,7 @@ export default function CookbooksScreen() {
         <DockedSearch
           value={query}
           onChangeText={setQuery}
-          placeholder={t('list.searchShort')}
-          label={t('cookbooks.searchAll')}
+          placeholder={t('cookbooks.searchAll')}
           clearLabel={t('list.clearSearch')}
           action={{ label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
           away={Boolean(selected)}

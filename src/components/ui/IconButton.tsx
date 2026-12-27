@@ -27,6 +27,8 @@ type Props = {
   floating?: boolean;
   /** A solid accent circle, for the main action of a screen (e.g. adding a recipe in the header). The same size as a frameless one. */
   filled?: boolean;
+  /** Docked at the sheet's end beside the search (`DockedLine`): the corners of an input, as a `Button docked`. */
+  docked?: boolean;
   /** On the accent (a timer that is up): a light wash with a light icon. */
   inverse?: boolean;
   /** With a secondary Button's outline, for one that stands beside such a button. */
@@ -56,6 +58,7 @@ export function IconButton({
   size = 'default',
   floating = false,
   filled = false,
+  docked = false,
   framed = false,
   confirmed,
   flush = false,
@@ -84,6 +87,7 @@ export function IconButton({
         { width: metrics.height, height: metrics.height },
         inRow && styles.inRow,
         inField && styles.inField,
+        docked && styles.docked,
         floating && styles.floating,
         framed && styles.framed,
         framed && shade(state) && styles.framedActive,
@@ -157,6 +161,7 @@ const styles = StyleSheet.create({
   button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   inRow: { borderRadius: rowButtonRadius },
   inField: { borderRadius: radius.small - fieldInset },
+  docked: { borderRadius: radius.small },
   on: { backgroundColor: colors.greenWash },
   onHovered: { backgroundColor: colors.greenWashHover },
   onPressed: { backgroundColor: colors.greenWashPressed },

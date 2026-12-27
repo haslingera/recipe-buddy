@@ -1,8 +1,8 @@
-import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { createContext, useContext, useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import { colors, motion, textStyles } from '@/theme';
+import { colors, motion, spacing, textStyles } from '@/theme';
 
 import { Appear } from './Appear';
 
@@ -10,7 +10,7 @@ import { CheckMark } from './CheckRow';
 import { MagnifierIcon, PencilLineIcon } from './icons';
 import { hoverGroup, noAutofill, oneLine, oneLineStyle } from './interaction';
 import { GhostText } from './GhostText';
-import { controlMetrics, type ControlSize } from './size';
+import { controlMetrics, outlineWidth, type ControlSize } from './size';
 
 /** The line's text field, to focus or blur it. */
 export type ListLineRef = ComponentRef<typeof TextInput>;
@@ -29,8 +29,8 @@ type Props = {
   /**
    * add (default): the empty line at the end of a list, its mark a dashed box with a plus. open and ticked: a line on the
    * list being changed in place, looking as the row does: a ticked one keeps its check, and its words stay crossed out
-   * and muted while they are written in. search and write: a line docked on its own paper (`DockedLine`), its mark a
-   * muted icon in the mark's place: a magnifier for a line that searches the page (a search field), a pencil for one
+   * and muted while they are written in. search and write: a line docked on its own paper (`DockedLine`), looking
+   * like a `TextField` with a muted icon: a magnifier for a line that searches the page (a search field), a pencil for one
    * that adds (the grocery list).
    */
   mark?: 'add' | 'open' | 'ticked' | 'search' | 'write';
@@ -70,6 +70,12 @@ type Props = {
 };
 
 const mark = 24;
+// Docked, the line looks like a text field: its icon and the room after it (`TextField icon`)
+const dockedMark = { width: 20, height: 20 };
+const dockedGap = spacing.s + outlineWidth;
+
+/** Told as the line takes and leaves the focus, by the paper it is on (`DockedLine`), which shows it. */
+export const LineFocus = createContext<((focused: boolean) => void) | null>(null);
 
 /**
  * A line of a list being written, like on a note: a mark and the text, no field frame or ring, only the caret
@@ -110,6 +116,8 @@ export function ListLine({
     return () => clearTimeout(timer);
   }, [trails]);
   const search = kind === 'search';
+  const docked = search || kind === 'write';
+  const tellFocus = useContext(LineFocus);
   // The room around the mark of a `CheckRow` of this size, so the line's mark sits where the rows' do
   const room = (controlMetrics(size).height - mark) / 2;
   // Where the caret is: → only takes the faint rest of a name from the end of the text, elsewhere it moves the caret
@@ -168,14 +176,14 @@ export function ListLine({
 
   return (
     // Hovered like the rows above it, as one more line of the list
-    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: room, marginStart: -room, borderRadius: 9 + room }]} {...(noHover ? {} : hoverGroup.row('pill'))}>
-      <View style={styles.mark}>
+    <View style={[styles.line, { minHeight: mark + 2 * room, paddingStart: room, marginStart: -room, borderRadius: 9 + room }, docked && styles.docked]} {...(noHover ? {} : hoverGroup.row('pill'))}>
+      <View style={docked ? dockedMark : styles.mark}>
         {kind === 'add' ? (
           <AddMark />
         ) : kind === 'search' ? (
-          <MagnifierIcon size={mark} color={colors.muted} />
+          <MagnifierIcon size={dockedMark.width} color={colors.muted} />
         ) : kind === 'write' ? (
-          <PencilLineIcon size={mark} color={colors.muted} />
+          <PencilLineIcon size={dockedMark.width} color={colors.muted} />
         ) : (
           <CheckMark checked={kind === 'ticked'} />
         )}
@@ -189,7 +197,7 @@ export function ListLine({
           value={value}
           placeholder={placeholder}
           accessibilityLabel={label ?? placeholder}
-          placeholderTextColor={colors.borderStrongPressed}
+          placeholderTextColor={docked ? colors.muted : colors.borderStrongPressed}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           autoFocus={autoFocus}
@@ -197,9 +205,13 @@ export function ListLine({
           autoCapitalize="none"
           onFocus={(event) => {
             caretToEnd(event);
+            tellFocus?.(true);
             onFocus?.();
           }}
-          onBlur={onBlur}
+          onBlur={() => {
+            tellFocus?.(false);
+            onBlur?.();
+          }}
           selection={place}
           onSelectionChange={(event) => {
             // Placed once; from then on the caret is the person's
@@ -259,6 +271,7 @@ const styles = StyleSheet.create({
     paddingEnd: 14,
     marginEnd: -14,
   },
+  docked: { gap: dockedGap },
   mark: { width: mark, height: mark },
   // An `IconButton size="row"` (28px)
   trailing: { minWidth: 28, height: 28, justifyContent: 'center' },

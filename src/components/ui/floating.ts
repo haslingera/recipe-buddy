@@ -5,14 +5,14 @@ import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { atEnd, followPace, followScroll, scrollPause, type Pace, type TabsScroll } from '@/lib/tabsAway';
-import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, floating, motion, pagePadding, pageSide, radius } from '@/theme';
 
 import { Animated } from './animated';
 import { useHasTouch } from './interaction';
 import { recheckScreenKeyboard, useScreenKeyboardUp } from './keyboardKind';
 import { tieTabsToEnd, untieTabs } from './tabsAtEnd';
 import type { Icon } from './icons';
-import { useCompact } from './useCompact';
+import { useCompact, useWindowWidth } from './useCompact';
 
 // Android's bar with three buttons is taller than any gesture bar's safe area, and fills all of it
 const buttonsFrom = 40;
@@ -24,12 +24,19 @@ function systemBar(inset: number) {
 }
 
 /**
+ * From the tabs' bottom edge up to the bottom of what is docked over them: the tabs, the room to the sheet's end, and the
+ * room inside the sheet.
+ */
+export const dockRise = floating.barHeight + floating.gap + floating.inset;
+
+/**
  * Where the tab bar sits, for the window as it is: centered at the bottom. On a phone what floats above it (the add
  * button, a docked line, the toasts) spans the window `pagePadding` in from its edges (on the page's own edges, so it
  * lines up with the page's rows and title); from 640px the add button sits at the top of the page.
  */
 export function useFloatingLayout() {
   const compact = useCompact();
+  const width = useWindowWidth();
   const chips = useSyncExternalStore(subscribeChips, () => chipsShown, () => false);
   const insets = useSafeAreaInsets();
   const bottom = floating.bottom + systemBar(insets.bottom);
@@ -43,18 +50,16 @@ export function useFloatingLayout() {
     left: compact ? pagePadding + insets.left : 0,
     right: compact ? pagePadding + insets.right : 0,
     /**
-     * Room a page's scroll view leaves free at its end, so its last row can scroll clear of the bar and of the band's
-     * fade above it (`floating.fade`) with some air, and on a phone of the add button above it (`action`), whose row is the bar's width.
-     * Alone, the tabs have as much more room above them as there is below them;
-     * with something over them it is a little more, so the fade ends short of the last row. Under a docked line (`docked`) its page adds the line's room itself.
+     * Room a page's scroll view leaves free at its end, so its last block stops as far above the sheet's end as it is
+     * from the sheet's sides (`pageSide`), or as far above what is docked there: the add button on a phone (`action`),
+     * the timers' chips. Under a docked line (`docked`) it reaches up to the line, and its page adds the line's own room.
      */
-    room: (kind: FloatingKind | 'docked' = 'bar') =>
-      bottom +
-      barHeight +
-      spacing.xl +
-      (kind === 'docked' ? floating.gap : (compact && kind === 'action') || chips ? spacing.l : floating.bottom) +
-      (compact && kind === 'action' ? controlHeight + floating.gap : 0) +
-      (chips ? floating.chipHeight + floating.gap : 0),
+    room: (kind: FloatingKind | 'docked' = 'bar') => {
+      const add = compact && kind === 'action' ? controlHeight : 0;
+      const chipsRoom = chips ? floating.chipHeight + (kind === 'docked' ? floating.lineGap : add ? floating.toastGap : 0) : 0;
+      if (kind === 'docked') return bottom + dockRise + chipsRoom;
+      return bottom + (add || chips ? dockRise : floating.barHeight + floating.gap) + add + chipsRoom + pageSide(width);
+    },
   };
 }
 
@@ -242,14 +247,20 @@ export function useTabsHeldAway(on: boolean) {
   }, [on]);
 }
 
-// How far the tabs and what floats over them move: into the tabs' place. The same for both, so the room between them stays
-// as it is all the way: with the tabs sinking further in the same time they lagged behind on the way back (the owner)
-export const tabsAwayDrop = floating.barHeight + floating.gap;
+// How far the tabs, the sheet's end and what is docked in it move: until what is docked is as far from the window's bottom
+// as it was from the sheet's end. The same for all, so the room between them stays as it is most of the way
+export const tabsAwayDrop = dockRise;
+/** The tabs and the sheet's end go on by this and what they sit higher over a gesture bar, so its round corners are out of the window too. */
+export const tabsAwayFurther = radius.sheet + 2;
+/** The part of the way after which they do, where the curve is slow and they are nearly out. */
+const furtherFrom = 0.6;
+/** How far they are at `part` of the way (0 to 1). */
+export const tabsAwayAt = (part: number, further: number) => part * tabsAwayDrop + further * (Math.max(0, part - furtherFrom) / (1 - furtherFrom)) ** 2;
 /**
- * iOS and Android: how far a `TabsAwayView` has moved as the tabs step away. They never fade, so the tabs (and the band
- * behind them, with nothing over them) go `further` than what floats over them drops: over the safe area and out of the
- * window. In step with it for most of the way, and further only towards its end, where the curve is slow and they are
- * nearly out: going faster all the way they lagged behind on the way back (see `tabsAwayDrop`).
+ * iOS and Android: how far a `TabsAwayView` has moved as the tabs step away (the web's: `tabsAwayCss`). They never fade,
+ * so the tabs and the sheet's end go `further` than what is docked: out of the window, corners and all. In step with it
+ * for most of the way, and further only towards its end (`tabsAwayAt`): going faster all the way they lagged behind on
+ * the way back.
  *
  * Over the page's last pixels (`left`, what it has left to scroll) they are part of its end: away they are never further
  * down than that, so they come up from under the window with the page, as far as it scrolls, and nothing plays by itself.
@@ -258,10 +269,37 @@ export function tabsAwayMove(further: number, left: Animated.AnimatedInterpolati
   const at = [0, 0.6, 0.7, 0.8, 0.9, 1];
   const away = tabsAway.interpolate({
     inputRange: at,
-    outputRange: at.map((part) => part * tabsAwayDrop + further * (Math.max(0, part - 0.6) / 0.4) ** 2),
+    outputRange: at.map((part) => tabsAwayAt(part, further)),
   });
   if (!left) return away;
   return Animated.multiply(away, left.interpolate({ inputRange: [0, tabsAwayDrop + further], outputRange: [0, 1], extrapolate: 'clamp' }));
+}
+
+/** `tabsAwayCurve` at `time` (0 to 1). */
+function curveAt(time: number) {
+  const [x1, y1, x2, y2] = tabsAwayCurve;
+  const bezier = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
+  let from = 0;
+  let to = 1;
+  for (let step = 0; step < 24; step += 1) {
+    const middle = (from + to) / 2;
+    if (bezier(x1, x2, middle) < time) from = middle;
+    else to = middle;
+  }
+  return bezier(y1, y2, from);
+}
+
+const curveSteps = Array.from({ length: 25 }, (_, step) => step / 24);
+const linear = (points: number[]) => `linear(${points.map((point) => point.toFixed(4)).join(', ')})`;
+
+/**
+ * Web: what the tabs and the sheet's end go `further` (`tabsAwayAt`) as CSS timing functions, out and back, for a move of its
+ * own inside the one they share. Null in a browser without `linear()`, where they go ahead of what is docked a little.
+ */
+export function tabsAwayCss(): { out: string; back: string } | null {
+  if (typeof CSS === 'undefined' || !CSS.supports?.('transition-timing-function', 'linear(0, 1)')) return null;
+  const part = (at: number) => tabsAwayAt(at, 1) - tabsAwayAt(at, 0);
+  return { out: linear(curveSteps.map((time) => part(curveAt(time)))), back: linear(curveSteps.map((time) => 1 - part(1 - curveAt(time)))) };
 }
 
 /** Web: whether the browser makes its window smaller for the on-screen keyboard (Chrome on Android) rather than covering it (iOS Safari). */

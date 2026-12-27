@@ -224,7 +224,7 @@ test('the line and Next ride on the on-screen keyboard side by side, the names o
   const next = page.getByRole('button', { name: /^Next/ });
   await expect(async () => {
     const box = (await next.boundingBox())!;
-    expect(Math.round(left - box.y - box.height)).toBe(8);
+    expect(Math.round(left - box.y - box.height)).toBe(20);
     const line = (await field.boundingBox())!;
     expect(line.x + line.width).toBeLessThan(box.x);
     expect(Math.abs(line.y + line.height / 2 - box.y - box.height / 2)).toBeLessThan(2);

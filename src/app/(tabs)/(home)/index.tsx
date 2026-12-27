@@ -33,6 +33,8 @@ import { useLanguage } from '@/i18n';
 import { homeCollection, spaceName, useCollections, visibleCollections } from '@/lib/collections';
 import { setPendingCookbook } from '@/lib/cookbooks';
 import { useKnobs, useOnKnob } from '@/lib/knobs';
+import { stepTimes } from '@/lib/stepTimes';
+import { KnobTimers } from '@/components/recipe/CookingTimers';
 import { queuedLinks } from '@/lib/atlas/fixtures';
 import { openQueuedLink, removeQueuedLink, takeQueuedToast, useLinkQueueRunner, useQueuedLinks } from '@/lib/linkQueue';
 import { activeFilters, anyFilter, fitsFilters, indexIngredients, ingredientKey, noFilters, type RecipeFilters } from '@/lib/recipeFilters';
@@ -43,7 +45,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, floating as floatingSizes, motion, spacing } from '@/theme';
+import { colors, motion, pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
@@ -230,18 +232,21 @@ export default function RecipeListScreen() {
   // empty state has none of its own)
   const empty = Boolean(recipes && !recipes.length && !queued.length);
   const docked = compact && !empty;
+  // The atlas shows the timers' chips over the search: those of a recipe with times in its steps
+  const timed = knobs.timer ? recipes?.find((recipe) => recipe.steps.length > 4 && recipe.steps.some((step) => stepTimes(step.text).length)) : undefined;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title }} />
+      {knobs.timer && timed ? <KnobTimers recipe={timed} knob={knobs.timer} /> : null}
       <Screen
         // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds, or the
         // full-width button above the tab bar while there are no recipes
         action={docked ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
-        // On a phone the docked line's room
-        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock + floatingSizes.lineGap } : undefined}
+        // On a phone the docked line's room, its last photo as far above it as from the sheet's side
+        contentContainerStyle={docked ? { paddingBottom: floating.room('docked') + dock + pagePadding } : undefined}
         // The title shrinks into the bar as the list scrolls; with two sets of recipes it switches them
         shrinkingTitle={{ title, menu: titleMenu }}
       >
@@ -275,6 +280,7 @@ export default function RecipeListScreen() {
             any two rows */}
         {rows.length ? (
           <RowList
+            flushEnd
             items={rows}
             keyOf={(row) => (row.kind === 'link' ? `link-${row.link.id}` : row.recipe.id)}
             renderItem={(row) =>
@@ -359,8 +365,7 @@ export default function RecipeListScreen() {
         <DockedSearch
           value={query}
           onChangeText={setQuery}
-          placeholder={t('list.searchShort')}
-          label={t('list.search')}
+          placeholder={t('list.search')}
           clearLabel={t('list.clearSearch')}
           action={{ label: t('list.add'), onPress: addRecipe }}
           filter={recipes?.length === 0 ? undefined : filterButton}

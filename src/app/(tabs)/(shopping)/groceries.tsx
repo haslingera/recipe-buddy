@@ -24,7 +24,6 @@ import {
   Screen,
   SwipeAway,
   Toast,
-  useCompact,
   useKeyboardKind,
   useKeyboardShown,
   useLayoutReduceMotion,
@@ -32,7 +31,7 @@ import {
   useWindowWidth,
   StillLayout,
 } from '@/components/ui';
-import { useTabsHeldAway } from '@/components/ui/floating';
+import { useFloatingChipsShown, useTabsHeldAway } from '@/components/ui/floating';
 import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
@@ -45,7 +44,7 @@ import { formatIngredientLine, groceryQuantity, parseIngredientLine } from '@/li
 import { shownIngredientName } from '@/lib/ingredientName';
 import { useBoughtBefore, useGroceries } from '@/lib/useGroceries';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { controlHeight, floating, motion, pagePadding, pageSide, sheetTopRoom, spacing } from '@/theme';
+import { controlHeight, floating, motion, pageSide, sheetTopRoom, spacing } from '@/theme';
 import { Animated } from '@/components/ui/animated';
 
 /**
@@ -61,10 +60,10 @@ import { Animated } from '@/components/ui/animated';
  */
 export default function GroceriesScreen() {
   const hasTouch = useHasTouch();
+  const timerChips = useFloatingChipsShown();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
   const width = useWindowWidth();
-  const compact = useCompact();
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
@@ -776,9 +775,8 @@ export default function GroceriesScreen() {
           },
         ]
       : [];
-  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
-  // dock (the line), so the list stands as far from it as from the window's sides. The page's room for the tab bar ends
-  // with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. Undo floats over the line and
+  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pageSide`, which the page
+  // keeps over the sheet's end anyway) above the dock (the line), so the list stands as far from it as from the sides. Undo floats over the line and
   // keeps no room
   const overLine = writingOnScreen ? 0 : dock.chips;
   const list = (
@@ -788,7 +786,7 @@ export default function GroceriesScreen() {
       <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
+      <EndRoom height={dock.line + (timerChips ? floating.lineGap : floating.inset) + overLine - listMarkRoom} known={dock.line > 0} />
     </>
   );
 
@@ -812,9 +810,9 @@ export default function GroceriesScreen() {
             goes */}
         <View>
           <Presence items={emptyCard} />
-          {/* The first row's box as far under the sheet's edge as the first photo on Recipes and Cookbooks (24) on a
-              phone, and as the rows are from its sides from 640px: less the room the row keeps above its box */}
-          <View style={{ marginTop: (compact ? spacing.xl : pageSide(width)) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
+          {/* The first row's box as far under the sheet's edge as the rows are from its sides, like the first photo
+              on Recipes and Cookbooks: less the room the row keeps above its box */}
+          <View style={{ marginTop: pageSide(width) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
         </View>
       </Screen>
       <DockedLine

@@ -6,4 +6,4 @@ Cookbooks (`src/lib/cookbooks.ts`, `Cookbook` in `src/types/recipe.ts`): curated
 
 A cookbook's page starts with its back-to line (“← Cookbooks”, its ⋯ at the line's end on a phone), then its name and description on the frame at every width; while selecting on a phone Select all and Cancel sit at the line's end (`docs/design/layout.md`).
 
-Search: by name or description. On a phone the Cookbooks tab has a search docked above the tab bar, with the add button, a round plus, beside it, which steps aside while the search has the focus; from 640px a search field under the title, as on the overview (see `docs/features/search-and-tags.md`).
+Search: by name or description. On a phone the Cookbooks tab has a search docked above the tab bar, with the add button, a plus, beside it, which steps aside while the search has the focus; from 640px a search field under the title, as on the overview (see `docs/features/search-and-tags.md`).

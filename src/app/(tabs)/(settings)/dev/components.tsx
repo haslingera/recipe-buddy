@@ -20,6 +20,7 @@ import { StepRow } from '@/components/recipe/StepRow';
 import {
   CheckMark,
   SheetCorners,
+  SheetEnd,
   ShrinkingTitle,
   useShrinkingTitleSize,
   SelectionControls,
@@ -135,7 +136,7 @@ import { addTags, tagSuggestions } from '@/lib/tags';
 import { suggestUnits } from '@/lib/units';
 import { formatPartQuantity } from '@/lib/ingredient';
 import type { Ingredient, StepIngredient } from '@/types/recipe';
-import { colors, motion, photoAspectRatio, radius, spacing, textStyles, type TextVariant } from '@/theme';
+import { colors, floating, motion, photoAspectRatio, radius, spacing, textStyles, type TextVariant } from '@/theme';
 
 import sampleDish from '../../../../../assets/samples/dish.jpg';
 
@@ -320,10 +321,14 @@ function Catalog() {
           <FloatingAction placement="inline" label={t('list.add')} onPress={noop} />
           <FloatingAction placement="inline" label={t('cookbooks.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row, floating with the stronger shadow a dark fill needs, Button floating)'>
+        <Specimen name='FloatingAction placement="inline" fullSize (on a phone, above the tab bar: across the row at the sheet&apos;s end, with the corners of an input, Button docked)'>
           <FloatingAction placement="inline" fullSize label={t('list.add')} onPress={noop} />
         </Specimen>
-        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom, floating over the page with the tab bar&apos;s fade behind it, a problem with saving above it)'>
+        <Specimen name="Button docked · secondary docked (what is docked at the sheet's end: the corners of an input)">
+          <Button docked label={t('justCook.next')} onPress={noop} />
+          <Button docked variant="secondary" label={t('common.back')} onPress={noop} />
+        </Specimen>
+        <Specimen name='PageSubmit placement="inline" compact (the one Save button of a form on a phone: docked at the bottom, floating over the page, which fades out behind it, a problem with saving above it)'>
           <PageSubmit placement="inline" compact label={t('form.save')} onPress={noop} />
           <PageSubmit placement="inline" compact label={t('form.save')} error={t('form.saveFailed')} onPress={noop} />
         </Specimen>
@@ -2152,8 +2157,9 @@ function IconButtonPlayground() {
   const [held, setHeld] = useState(false);
   const [on, setOn] = useState(false);
   const [inField, setInField] = useState(false);
+  const [docked, setDocked] = useState(false);
 
-  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', framed && 'framed', held && 'held', on && 'on', inField && 'inField']
+  const name = ['IconButton', tone === 'muted' && 'tone="muted"', size !== 'default' && `size="${size}"`, filled && 'filled', floating && 'floating', framed && 'framed', held && 'held', on && 'on', inField && 'inField', docked && 'docked']
     .filter(Boolean)
     .join(' ');
 
@@ -2163,7 +2169,7 @@ function IconButtonPlayground() {
         <Text variant="hint" style={styles.caption}>
           {name}
         </Text>
-        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} framed={framed} held={held} on={on} inField={inField} />
+        <IconButton icon={PlusIcon} label={t('list.add')} onPress={noop} tone={tone} size={size} filled={filled} floating={floating} framed={framed} held={held} on={on} inField={inField} docked={docked} />
       </Card>
       <ListGroup accessibilityRole="radiogroup">
         {iconTones.map((value) => (
@@ -2182,6 +2188,7 @@ function IconButtonPlayground() {
         <Toggle label="framed" value={framed} onChange={setFramed} />
         <Toggle label="on" value={on} onChange={setOn} />
         <Toggle label="inField" value={inField} onChange={setInField} />
+        <Toggle label="docked" value={docked} onChange={setDocked} />
       </Card>
     </Specimen>
   );
@@ -2264,6 +2271,11 @@ function ShrinkingTitleSpecimens() {
           <SheetCorners />
         </View>
       </Specimen>
+      <Specimen name="SheetEnd (the end of the page's sheet over the tabs, which TabBar draws over the page: the frame with the sheet's round bottom corners, SheetCorners end; here over the sheet's color)">
+        <View style={{ height: 160, justifyContent: 'flex-end', backgroundColor: colors.background }}>
+          <SheetEnd height={floating.gap + floating.barHeight + floating.bottom} />
+        </View>
+      </Specimen>
     </>
   );
 }
@@ -2272,6 +2284,7 @@ function ShrinkingTitleSpecimens() {
 const dishCrossSize = 96;
 
 const styles = StyleSheet.create({
+  onFrame: { backgroundColor: colors.frame, padding: spacing.l, borderRadius: radius.medium },
   opening: { height: 260, overflow: 'hidden' },
   dishCross: { width: dishCrossSize, height: dishCrossSize, alignItems: 'center', justifyContent: 'center' },
   dishCrossH: { position: 'absolute', left: 0, right: 0, top: dishCrossSize / 2, height: StyleSheet.hairlineWidth, backgroundColor: colors.borderStrong },
@@ -2523,7 +2536,7 @@ function ListWritingPlayground() {
           />
         </View>
       </Specimen>
-      <Specimen name="DockedLine action · DockedSearch (the line docked above the tab bar on the bar's paper, on every device, the page's add action as the round plus at its end, or with words the way on in a page's steps; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on a band in the page's color); on an on-screen keyboard it rides on it with chips over it and the band behind, the bar stepping aside; here it stays put, as no keyboard covers the window)">
+      <Specimen name="DockedLine action · DockedSearch (the line docked at the sheet's end over the tab bar, looking like a TextField, on every device, the page's add action as the plus beside it with the same corners, IconButton docked, or with words the way on in a page's steps; DockedSearch is a page's search docked the same way on a phone, the cross clearing it; with a bar over it while the page is read (here the grocery list's switch, on the page's color); on an on-screen keyboard it rides on it with chips over it, the bar stepping aside; here it stays put, as no keyboard covers the window)">
         <View style={{ flexDirection: 'row', gap: spacing.s, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="small" label={dock === 'off' ? t('catalog.showDockedLine') : t('catalog.hideDockedLine')} onPress={() => setDock((current) => (current === 'off' ? 'rest' : 'off'))} />
           {dock !== 'off' ? (
@@ -2540,8 +2553,7 @@ function ListWritingPlayground() {
           <DockedSearch
             value={searchText}
             onChangeText={setSearchText}
-            placeholder={t('list.searchShort')}
-            label={t('list.search')}
+            placeholder={t('list.search')}
             clearLabel={t('list.clearSearch')}
             action={{ label: t('list.add'), onPress: noop }}
             filter={{ label: t('filters.open'), on: Boolean(searchText), onPress: noop }}
@@ -2656,23 +2668,31 @@ function TabBarPlayground() {
   ];
   return (
     <>
-      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the page itself; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
-        <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
+      <Specimen name='TabBar placement="inline" (a flat row of icons, centered, on the frame; the selected tab filled on a soft eucalyptus pill; the badge counts, e.g. what is left to buy; from 640px each names itself in a tooltip on hover)'>
+        <View style={styles.onFrame}>
+          <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} />
+        </View>
       </Specimen>
       <Specimen name='TabBar placement="inline" (a count over 99 stays inside its tab as 99+; a tab without selectedIcon keeps its line icon while selected)'>
-        <TabBar
-          placement="inline"
-          compact={false}
-          tabs={tabs.map((tab) => (tab.key === 'groceries' ? { ...tab, badge: 120 } : tab.key === 'recipes' ? { ...tab, selectedIcon: undefined } : tab))}
-          selected={selected}
-          onSelect={setSelected}
-        />
+        <View style={styles.onFrame}>
+          <TabBar
+            placement="inline"
+            compact={false}
+            tabs={tabs.map((tab) => (tab.key === 'groceries' ? { ...tab, badge: 120 } : tab.key === 'recipes' ? { ...tab, selectedIcon: undefined } : tab))}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        </View>
       </Specimen>
       <Specimen name='TabBar placement="inline" compact actions (while selecting: the tabs make way for what can be done with the selection; a disabled one is faded)'>
-        <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
+        <View style={styles.onFrame}>
+          <TabBar placement="inline" compact tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
+        </View>
       </Specimen>
       <Specimen name='TabBar placement="inline" compact={false} actions'>
-        <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
+        <View style={styles.onFrame}>
+          <TabBar placement="inline" compact={false} tabs={tabs} selected={selected} onSelect={setSelected} actions={barActions} />
+        </View>
       </Specimen>
       <Specimen name='TooltipBubble (names an icon-only control; it appears at once above it on hover or keyboard focus, never on touch)'>
         <View style={{ height: 48, justifyContent: 'flex-end', alignItems: 'center' }}>

@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   columnBox: { width: '100%', alignSelf: 'center' },
   intro: { gap: spacing.m },
   // Edge to edge (a wide browser keeps the scrollbar's room on its sides outside the content), down to the content's end
-  sheet: { flexGrow: 1, backgroundColor: colors.background, borderTopLeftRadius: radius.large, borderTopRightRadius: radius.large },
+  sheet: { flexGrow: 1, backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   sheetBeyond: { position: 'absolute', left: 0, right: 0, bottom: -1000, height: 1000, backgroundColor: colors.background },
   column: { width: '100%', alignSelf: 'center', gap: spacing.m, paddingBottom: 48, flexGrow: 1 },
   // Over the page's top: what sits on the title's line from 640px is placed in the column there

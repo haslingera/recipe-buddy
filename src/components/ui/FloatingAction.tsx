@@ -18,15 +18,15 @@ type Props = {
   icon?: Icon;
   /** Where it sits. A page puts it in its view and it finds its place; the catalog shows it in place. */
   placement?: 'floating' | 'inline';
-  /** As a phone shows it above the tab bar: across the row and floating. */
+  /** As a phone shows it over the tabs: across the row, docked at the sheet's end. */
   fullSize?: boolean;
 };
 
 /**
  * A page's add action ("Add recipe", "Add cookbook", "Add item"). It is the kit's own `Button` (the default size, with
  * its plus and what it adds). From 640px it sits at the top of the page, on the title's line at the content's
- * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, across the row above the
- * tabs and floating, which is easier to reach, dropping into the tabs' place while they are away: the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
+ * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, across the row at the sheet's
+ * end over the tabs, which is easier to reach, going down with them as they step away: the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
  * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
  * button's row above it, so the last row never sits under it (`useFloatingLayout().room('action')`; `Screen floating` does).
  */
@@ -131,8 +131,8 @@ export function SelectionControls({ allSelected, onToggleAll, onCancel, selectAl
 }
 
 /**
- * The button itself, as the page and the tab bar draw it: a `Button`; `fullSize` (a phone, above the tab bar) spans the
- * row it is in and floats (`Button floating`).
+ * The button itself, as the page and the tab bar draw it: a `Button`; `fullSize` (a phone, over the tabs) spans the
+ * row it is in (`Button docked`).
  */
 export function ActionButton({
   label,
@@ -145,7 +145,7 @@ export function ActionButton({
   icon?: Icon;
   fullSize?: boolean;
 }) {
-  return <Button fit={!fullSize} floating={fullSize} label={label} icon={icon} onPress={onPress} />;
+  return <Button fit={!fullSize} docked={fullSize} label={label} icon={icon} onPress={onPress} />;
 }
 
 /** Whether a mouse is over the control or the keyboard is on it (React Native Web adds both to the state). */
