@@ -17,10 +17,9 @@ import { backLine, colors, contentWidth, controlHeight, pageSide, pageTopPadding
 
 import { useLayoutReduceMotion } from './Appear';
 import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
-import { Button } from './Button';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
-import { ActionButton, FloatingAction, LineCopy, SelectionControls, type SelectionProps } from './FloatingAction';
+import { ActionButton, FloatingAction, LineCopy, PhoneSelection, SelectionControls, type SelectionProps } from './FloatingAction';
 import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
@@ -263,8 +262,7 @@ export function Screen({
     compact ? (
       // On a phone the small text buttons the bar had, so the count keeps its room
       <View style={styles.phoneSelection}>
-        <Button variant="text" size="small" fit label={selection.allSelected ? selection.selectNoneLabel : selection.selectAllLabel} onPress={selection.onToggleAll} />
-        <Button variant="text" size="small" fit label={selection.cancelLabel} onPress={selection.onCancel} />
+        <PhoneSelection {...selection} />
       </View>
     ) : (
       <SelectionControls {...selection} placement="inline" />

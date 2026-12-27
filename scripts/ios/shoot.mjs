@@ -11,7 +11,8 @@
 // --device  default iPhone 17 Pro, on the newest iOS that has it
 //
 // Each state is a fresh start of the emptied app, told by launch arguments what to show (src/lib/atlas/frame.ios.ts).
-// Writes a PNG per state and page, and results.json with the errors the app logged. Fails only when a state couldn't be
+// Writes a PNG per state and page, and results.json with the errors the app logged and the pages longer than --pages
+// (`cut`). Fails only when a state couldn't be
 // shown or the app crashed; how it looks is for a person (or Claude) to judge.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';

@@ -2600,6 +2600,8 @@ function SelectionPlayground() {
             onCancel={() => setSelected(null)}
             selectAllLabel={t('select.all')}
             selectNoneLabel={t('select.none')}
+            selectAllShort={t('select.allShort')}
+            selectNoneShort={t('select.noneShort')}
             cancelLabel={t('common.cancel')}
           />
         </View>
