@@ -746,6 +746,15 @@ export default function GroceriesScreen() {
       </View>
     ),
   };
+  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
+  // dock (the line), so the list stands as far from it as from the window's sides. The page's room for the tab bar ends
+  // with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. Undo floats over the line and
+  // keeps no room
+  const overLine = writingOnScreen ? 0 : dock.chips;
+  const endRoom = dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom;
+  // The first row's box as far under the sheet's edge as the first photo on Recipes and Cookbooks (24) on a phone, and as
+  // the rows are from its sides from 640px: less the room the row keeps above its box
+  const listTop = (compact ? spacing.xl : pageSide(width)) - sheetTopRoom(width) - listMarkRoom;
   // Nothing on the list at all (once it is known): the card, which goes as the first item comes, its room closing as
   // that row's opens
   const emptyCard =
@@ -755,7 +764,7 @@ export default function GroceriesScreen() {
             key: 'empty',
             node: (
               // Centred on the sheet like the other tabs' empty states
-              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} raised={writingOnScreen} />
+              <EmptyState drawing={BasketDrawing} title={t('groceries.emptyTitle')} text={t('groceries.emptyText')} raised={writingOnScreen} under={listTop + Math.max(0, endRoom)} />
             ),
           },
         ]
@@ -776,11 +785,6 @@ export default function GroceriesScreen() {
           },
         ]
       : [];
-  // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pagePadding`) above the
-  // dock (the line), so the list stands as far from it as from the window's sides. The page's room for the tab bar ends
-  // with the air `useFloatingLayout().room` keeps (`spacing.xl`), which this takes back. Undo floats over the line and
-  // keeps no room
-  const overLine = writingOnScreen ? 0 : dock.chips;
   const list = (
     <>
       {/* Rows added and removed open and close their room (the one layout motion this page keeps) */}
@@ -788,7 +792,7 @@ export default function GroceriesScreen() {
       <Presence items={[...(rows.ticked.length ? [tickedSection] : []), ...tickedItems]} quick />
       {/* The docked line's room at the end (and the chips' over it while they show without an
           on-screen keyboard; on one, `Screen docked` keeps theirs) */}
-      <EndRoom height={dock.line + floating.gap + pagePadding + overLine - spacing.xl - listMarkRoom} known={dock.line > 0} />
+      <EndRoom height={endRoom} known={dock.line > 0} />
     </>
   );
 
@@ -812,9 +816,7 @@ export default function GroceriesScreen() {
             goes */}
         <View>
           <Presence items={emptyCard} />
-          {/* The first row's box as far under the sheet's edge as the first photo on Recipes and Cookbooks (24) on a
-              phone, and as the rows are from its sides from 640px: less the room the row keeps above its box */}
-          <View style={{ marginTop: (compact ? spacing.xl : pageSide(width)) - sheetTopRoom(width) - listMarkRoom }}>{list}</View>
+          <View style={{ marginTop: listTop }}>{list}</View>
         </View>
       </Screen>
       <DockedLine
