@@ -131,8 +131,8 @@ for (const timeline of [true, false]) {
     // All the way in, they stay
     expect(await under(40)).toBe(0);
     expect(await under(200)).toBe(0);
-    // Flicking up and down near the end they don't leave only to come back
-    for (const left of [100, 400, 250, 700, 300, 0]) expect(await under(left)).toBe(0);
+    // Up and down near the end they don't leave only to come back
+    for (const left of [100, 0, 60, 110, 0]) expect(await under(left)).toBe(0);
     // Turned round halfway in, a little up has them glide in from where they are
     await scrollBy(page, -9000);
     await scrollBy(page, 200);
@@ -155,48 +155,40 @@ test('a flick down sends the tabs away too, and the end of the page has them bac
   await expect(tab).toBeInViewport();
 });
 
-test('scrolled up and down quickly only the first move counts for the tabs', async ({ page }) => {
+test('back under a finger the tabs stay until it is lifted, and each new touch counts', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'A computer has no touch');
   await writeRecipe(page, longFor(page));
   const tab = page.getByRole('tab', { name: 'Recipes' });
   await expect(tab).toBeInViewport();
   await page.waitForTimeout(700);
-  // Scrolls by each distance over 130ms, one right after the other, and says how often the tabs went or came
-  const thumb = (moves: number[]) =>
-    page.evaluate(async (distances) => {
-      const scroller = Array.from(document.querySelectorAll<HTMLElement>('[data-page-scroll]')).find(
-        (element) => element.checkVisibility({ visibilityProperty: true }) && element.scrollHeight > element.clientHeight,
-      )!;
-      const isAway = () => document.documentElement.hasAttribute('data-tabs-away');
-      let away = isAway();
-      let changes = 0;
-      const began = performance.now();
-      const start = scroller.scrollTop;
-      while (performance.now() - began < distances.length * 130 + 600) {
-        const at = (performance.now() - began) / 130;
-        scroller.scrollTop = start + distances.reduce((sum, distance, index) => sum + distance * Math.min(1, Math.max(0, at - index)), 0);
-        await new Promise((next) => requestAnimationFrame(next));
-        if (isAway() !== away) changes += 1;
-        away = isAway();
+  // A real finger, from the browser's own input: scrolls by each distance without lifting, and says whether the tabs are away after each
+  const input = await page.context().newCDPSession(page);
+  const drag = async (distances: number[]) => {
+    let y = 420;
+    const away: boolean[] = [];
+    await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y }] });
+    for (const distance of distances) {
+      for (let step = 0; step < 10; step += 1) {
+        y -= distance / 10;
+        await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] });
+        await page.waitForTimeout(16);
       }
-      return changes;
-    }, moves);
-  // As the owner's thumb moved
-  const small = [37, -22, 28, -22, 36, -47, 37, -37];
-  // Down and back up a little first: from the very top the way down counts from there
-  await scrollBy(page, 300);
-  await expect(tab).not.toBeInViewport();
-  await scrollBy(page, -60);
+      // Stops for a moment, so lifting it is no flick
+      await page.waitForTimeout(120);
+      away.push(await page.evaluate(() => document.documentElement.hasAttribute('data-tabs-away')));
+    }
+    await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(100);
+    return away;
+  };
+  // Down they go, up they are back, and then up and down under the same finger changes nothing
+  expect(await drag([260, -80, 120, -120, 120])).toEqual([true, false, false, false, false]);
   await expect(tab).toBeInViewport();
-  await page.waitForTimeout(500);
-  expect(await thumb(small)).toBe(1);
-  await expect(tab).not.toBeInViewport();
-  // Far up and down, starting from away: back with the first move up, and there they stay
-  expect(await thumb([-120, 150, -150, 150, -150, 150, -120])).toBe(1);
-  await expect(tab).toBeInViewport();
-  // Scrolled down again after a rest they go
-  await page.waitForTimeout(500);
-  await scrollBy(page, 100);
-  await expect(tab).not.toBeInViewport();
+  // Lifted and scrolled again: each touch moves them right away
+  expect(await drag([60])).toEqual([true]);
+  expect(await drag([-60])).toEqual([false]);
+  expect(await drag([60])).toEqual([true]);
+  expect(await drag([-60, 80, -80])).toEqual([false, false, false]);
 });
 
 test('the tabs and the search move as one piece', async ({ page }) => {

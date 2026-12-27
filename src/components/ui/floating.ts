@@ -4,7 +4,7 @@ import { AccessibilityInfo, AppState, Easing, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { atEnd, followScroll, tabsThere, type TabsScroll } from '@/lib/tabsAway';
+import { atEnd, followFinger, followScroll, tabsThere, type TabsScroll } from '@/lib/tabsAway';
 import { controlHeight, floating, motion, pagePadding, spacing } from '@/theme';
 
 import { Animated } from './animated';
@@ -130,7 +130,7 @@ export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
   hiding = on;
   hidingStill = still;
   // Not allowed any more (a selection, the keyboard): back, and it stays until the page is scrolled down again
-  if (!on) tabsScroll = tabsThere;
+  if (!on) tabsScroll = { ...tabsThere, finger: tabsScroll.finger };
   moveTabs();
 }
 
@@ -172,11 +172,26 @@ export function trackFloatingScroll(offset: number, end: number, scroller: unkno
   // (at most `longestGlide`, so a person who scrolls on right after it isn't taken for it)
   if (now < glidingUntil) glidingUntil = Math.min(Math.max(glidingUntil, now + 120), glideStarted + longestGlide);
   const wasAway = tabsScroll.away;
-  tabsScroll = followScroll(tabsScroll, offset, end, now, now < settlingUntil || now < glidingUntil);
+  tabsScroll = followScroll(tabsScroll, offset, end, now < settlingUntil || now < glidingUntil);
   const left = Math.max(0, end - offset);
   // In a browser what is away is tied to the page's end as that comes near
   if (tabsAwayTarget === 1) tieTabsToEnd(scroller, left);
   moveTabs(wasAway && left <= atEnd && (Platform.OS === 'web' || pageLeft !== null));
+}
+
+/** A finger starts to scroll a page, or is lifted from it (`followFinger`). iOS and Android: from the page's scroll view. */
+export function floatingFinger(down: boolean) {
+  tabsScroll = followFinger(tabsScroll, down);
+}
+
+// In a browser the page's own scroll view doesn't say so dependably, but every touch passes the document
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const touches = { capture: true, passive: true };
+  // A second finger beside the first changes nothing
+  document.addEventListener('touchstart', (event) => event.touches.length === 1 && floatingFinger(true), touches);
+  const lifted = (event: TouchEvent) => event.touches.length === 0 && floatingFinger(false);
+  document.addEventListener('touchend', lifted, touches);
+  document.addEventListener('touchcancel', lifted, touches);
 }
 
 // Until then the scroll is the page moving by itself, not the person
@@ -202,7 +217,7 @@ export function floatingPageGlides(animated: boolean) {
 
 /** The tabs are back: another page or tab is in front, or the keyboard's focus has come to them. */
 export function showTabs() {
-  tabsScroll = tabsThere;
+  tabsScroll = { ...tabsThere, finger: tabsScroll.finger };
   moveTabs();
 }
 

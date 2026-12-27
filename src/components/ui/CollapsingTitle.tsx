@@ -28,7 +28,7 @@ import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
-import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
+import { floatingContentResized, floatingFinger, floatingPageGlides, trackFloatingScroll } from './floating';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
@@ -198,6 +198,9 @@ export function useCollapsingTitle({
         if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height, scroll.current);
       },
       scrollEventThrottle: 16,
+      // A browser's touches are heard on the document (`floatingFinger`)
+      onScrollBeginDrag: Platform.OS === 'web' ? undefined : () => floatingFinger(true),
+      onScrollEndDrag: Platform.OS === 'web' ? undefined : () => floatingFinger(false),
       onLayout: (event: LayoutChangeEvent) => {
         viewport.current = event.nativeEvent.layout.height;
       },
