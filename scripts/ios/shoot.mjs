@@ -158,7 +158,14 @@ async function photograph(item, home) {
   }
   await take();
   // The rest of a long page, unless the state is about where it is scrolled to, or a sheet or the like is over it
-  const still = state.scroll || Object.keys(state.knobs ?? {}).some((knob) => ['scroll', 'tabs', 'sheet', 'viewer', 'menu', 'tag', 'filter'].includes(knob.split('.').pop()));
+  const still =
+    state.scroll ||
+    Object.entries(state.knobs ?? {}).some(
+      ([knob, value]) =>
+        ['scroll', 'tabs', 'sheet', 'viewer', 'menu', 'tag', 'filter', 'openPage'].includes(knob.split('.').pop()) ||
+        value === 'writing' ||
+        (knob === 'swap' && !value.startsWith('swapped')),
+    );
   if (opened && !still && pages > 1) {
     const top = await scrollTo(home, 0);
     const count = top?.height ? Math.min(pages, Math.ceil((top.full - 24) / top.height)) : 1;

@@ -139,7 +139,7 @@ A change of the largest kind is done when all of this holds (the smaller kinds: 
 7. **More than one, in the expected order.** Try everything with more than one of it (many timers, a long list, long German text), and check things appear in the order a person expects (the steps' order, not whatever changes every second).
 8. **Nothing just switches.** A row, chip or hint that comes and goes opens and closes its room (`Presence`), never simply appears or disappears, and a scroll to something the person asked for glides.
 
-GitHub Actions runs 1 and the web flow tests on every pull request and every push to `main` (`.github/workflows/checks.yml`), and the web deploy with the two-people tests on each pull request's preview (`.github/workflows/web-deploy.yml`); a red check means not done. The screen atlas comparison runs only when the owner asks. There are no automated Android tests.
+GitHub Actions runs 1 and the web flow tests on every pull request and every push to `main` (`.github/workflows/checks.yml`), and the web deploy with the two-people tests on each pull request's preview (`.github/workflows/web-deploy.yml`); a red check means not done. The screen atlas comparison runs only when the owner asks. The iPhone check (`.github/workflows/ios-check.yml`) photographs the iOS app in a simulator, only when started by hand (`docs/how-to-test.md`). There are no automated Android tests.
 
 ## Workflow
 
