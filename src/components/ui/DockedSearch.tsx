@@ -52,7 +52,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
   // The keyboard put away without leaving the line (Android's back): the search lets go of the focus as the
-  // keyboard starts to go, so the add action is back before the line rides down to the tab bar. Once more when it is
+  // keyboard starts to go, so the add action comes back while the line rides down to the tab bar. Once more when it is
   // gone, as Android can leave out the first event
   useEffect(() => {
     if (!focused || Platform.OS === 'web') return;

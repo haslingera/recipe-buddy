@@ -55,8 +55,9 @@ type Props = {
   action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean };
   /**
    * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
-   * right and fades as the line widens into its room (`motion.dock`). It comes back at once and solid, as the keyboard
-   * starts to go, and rides down beside the line: fading in over the line's end looked like a flicker.
+   * right and fades as the line widens into its room (`motion.dock`). It comes back solid, sliding in from the
+   * window's edge as the line makes room for it (`motion.base`), never over the line: fading in over the line's end
+   * looked like a flicker, and simply being there looked abrupt.
    */
   actionAway?: boolean;
   /**
@@ -121,7 +122,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   // end follows it, so this one is not on the native driver
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
-  const shown = useToggleValue(!actionAway, motion.dock, !actionAway, false, !actionAway);
+  const shown = useToggleValue(!actionAway, actionAway ? motion.dock : motion.base, !actionAway);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -226,8 +227,9 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             style={[
               styles.action,
               {
-                opacity: shown,
-                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
+                opacity: actionAway ? shown : 1,
+                // Coming back it starts just outside the window, so it has further to go than the line's end and never touches it
+                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [actionAway ? spacing.xl : actionWidth + sides.right, 0] }) }],
               },
             ]}
           >

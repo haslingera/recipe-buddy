@@ -348,7 +348,7 @@ export const photoBannerHeight = 128;
 
 /** Durations of animations in milliseconds, so everything moves at the same pace. */
 export const motion = {
-  /** A docked line stepping aside and coming back, and its add action stepping aside (that one comes back at once): quick. */
+  /** A docked line stepping aside and coming back, and its add action stepping aside (that one comes back in `base`): quick. */
   dock: 140,
   /** Something going away, which nobody should wait for. */
   quick: 90,

@@ -321,7 +321,7 @@ test('a row\'s menu is simply there and simply gone: neither its dots nor its ca
   expect(errors).toEqual([]);
 });
 
-test('the add button beside the search is back at once and solid when the search is left', async ({ page }, info) => {
+test('the add button slides back in beside the search, solid and never over it, when the search is left', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'from 640px the search is at the top, without the add button beside it');
   const errors = collectErrors(page);
   await writeRecipe(page);
@@ -334,17 +334,18 @@ test('the add button beside the search is back at once and solid when the search
   // Aside: a screen reader doesn't find it, and the line has the whole width
   await expect(add).toHaveCount(0);
   await page.waitForTimeout(400);
-  // Every way it is drawn from leaving the search on: how visible, and where
+  // Every way it is drawn from leaving the search on: how visible, where, and where the line beside it ends
   const seen = page.evaluate(
     () =>
-      new Promise<{ opacity: number; x: number }[]>((resolve) => {
+      new Promise<{ opacity: number; x: number; lineEnd: number }[]>((resolve) => {
         const button = document.querySelector('[aria-label="Add recipe"]')!;
-        const all: { opacity: number; x: number }[] = [];
+        const line = document.activeElement!.closest('[data-field-frame]')!;
+        const all: { opacity: number; x: number; lineEnd: number }[] = [];
         const start = performance.now();
         const look = () => {
           let opacity = 1;
           for (let element: Element | null = button; element; element = element.parentElement) opacity *= Number(getComputedStyle(element).opacity);
-          all.push({ opacity, x: Math.round(button.getBoundingClientRect().x) });
+          all.push({ opacity, x: button.getBoundingClientRect().x, lineEnd: line.getBoundingClientRect().right });
           if (performance.now() - start < 1000) requestAnimationFrame(look);
           else resolve(all);
         };
@@ -353,9 +354,15 @@ test('the add button beside the search is back at once and solid when the search
   );
   await search.press('Escape');
   const frames = await seen;
-  // It was out of sight, then there: never half visible, never on its way
   expect([...new Set(frames.map((frame) => frame.opacity))]).toEqual([0, 1]);
-  expect([...new Set(frames.filter((frame) => frame.opacity > 0).map((frame) => frame.x))]).toEqual([Math.round(place.x)]);
+  const back = frames.filter((frame) => frame.opacity > 0);
+  // It is seen on its way, only ever moving in, beside the line all along, and ends where it was
+  expect(back.some((frame) => frame.x > place.x + 2 && frame.x < 390)).toBe(true);
+  back.forEach((frame, index) => {
+    if (index > 0) expect(frame.x).toBeLessThanOrEqual(back[index - 1].x + 0.5);
+    expect(frame.x).toBeGreaterThanOrEqual(frame.lineEnd);
+  });
+  expect(Math.abs(back[back.length - 1].x - place.x)).toBeLessThan(1);
   expect(errors).toEqual([]);
 });
 
