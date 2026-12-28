@@ -32,7 +32,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, motion, pagePadding, spacing } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -64,9 +64,12 @@ export default function CookbooksScreen() {
     const words = searchWords(query);
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
   }, [cookbooks, query]);
-  const [dock, setDock] = useState(0);
-  // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place
-  const docked = compact && !(cookbooks && !cookbooks.length);
+  // Its height from the start (one line), so the page's length doesn't change once it is measured
+  const [dock, setDock] = useState<number>(controlHeight);
+  // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place.
+  // Until they are read neither is there, or the one would be seen turning into the other
+  const loading = !cookbooks;
+  const docked = compact && Boolean(cookbooks?.length);
   const layout = useFloatingLayout();
 
   useEffect(() => {
@@ -157,7 +160,7 @@ export default function CookbooksScreen() {
         floating="bar"
         // From 640px the add button is on the title's line; on a phone it is the docked line's plus, or the full-width
         // button above the tab bar while there are no cookbooks
-        action={docked ? undefined : { label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
+        action={docked || (compact && loading) ? undefined : { label: t('cookbooks.add'), onPress: () => sheet.set('new') }}
         selection={selected ? selectAll : null}
         contentContainerStyle={docked ? { paddingBottom: layout.room('docked') + dock + pagePadding } : undefined}
         // The title shrinks into the bar as the list scrolls; while selecting it is the count

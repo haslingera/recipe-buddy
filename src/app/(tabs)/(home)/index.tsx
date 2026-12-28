@@ -45,7 +45,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, motion, pagePadding, spacing } from '@/theme';
+import { colors, controlHeight, motion, pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
@@ -210,7 +210,8 @@ export default function RecipeListScreen() {
 
   // On a phone the search is docked above the tab bar with the add button at its end; its height is kept free at the
   // list's end
-  const [dock, setDock] = useState(0);
+  // Its height from the start (one line), so the page's length doesn't change once it is measured
+  const [dock, setDock] = useState<number>(controlHeight);
   const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
   const filtering = anyFilter(filters);
@@ -233,7 +234,9 @@ export default function RecipeListScreen() {
   // No recipes at all: nothing to search, so on a phone the page's add button takes the docked search's place (the
   // empty state has none of its own)
   const empty = Boolean(recipes && !recipes.length && !queued.length);
-  const docked = compact && !empty;
+  // Until the list is read neither is there, or the one would be seen turning into the other
+  const loading = !recipes && !queued.length;
+  const docked = compact && !loading && !empty;
   // The atlas shows the timers' chips over the search: those of a recipe with times in its steps
   const timed = knobs.timer ? recipes?.find((recipe) => recipe.steps.length > 4 && recipe.steps.some((step) => stepTimes(step.text).length)) : undefined;
 
@@ -244,7 +247,7 @@ export default function RecipeListScreen() {
       <Screen
         // From 640px the add button is at the end of the title's line; on a phone the docked line's plus adds, or the
         // full-width button above the tab bar while there are no recipes
-        action={docked ? undefined : { label: t('list.add'), onPress: addRecipe }}
+        action={docked || (compact && loading) ? undefined : { label: t('list.add'), onPress: addRecipe }}
         floating="bar"
         selection={selected ? selectAll : null}
         // On a phone the docked line's room, its last photo as far above it as from the sheet's side

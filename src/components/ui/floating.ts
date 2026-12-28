@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
 import { KeyboardController, KeyboardEvents } from './keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -169,6 +169,14 @@ function setAddForced(next: boolean) {
  */
 export function useRegisterFloatingAction(spec: FloatingActionSpec, force = false) {
   const { label, onPress, icon } = spec;
+  const navigation = useNavigation();
+  // Handed over before the page's frame is painted, so the button is there with the rest of the page; the focus effect
+  // below comes after it, and is what takes the button away again
+  useLayoutEffect(() => {
+    if (!navigation.isFocused()) return;
+    setAction({ label, onPress, icon });
+    if (force) setAddForced(true);
+  }, [navigation, label, onPress, icon, force]);
   useFocusEffect(
     useCallback(() => {
       const mine = { label, onPress, icon };
