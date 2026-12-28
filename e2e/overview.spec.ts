@@ -321,6 +321,44 @@ test('a row\'s menu is simply there and simply gone: neither its dots nor its ca
   expect(errors).toEqual([]);
 });
 
+test('the add button beside the search is back at once and solid when the search is left', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'from 640px the search is at the top, without the add button beside it');
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search recipes' });
+  const add = page.getByRole('button', { name: 'Add recipe' });
+  await expect(add).toBeVisible();
+  const place = (await add.boundingBox())!;
+  await search.click();
+  // Aside: a screen reader doesn't find it, and the line has the whole width
+  await expect(add).toHaveCount(0);
+  await page.waitForTimeout(400);
+  // Every way it is drawn from leaving the search on: how visible, and where
+  const seen = page.evaluate(
+    () =>
+      new Promise<{ opacity: number; x: number }[]>((resolve) => {
+        const button = document.querySelector('[aria-label="Add recipe"]')!;
+        const all: { opacity: number; x: number }[] = [];
+        const start = performance.now();
+        const look = () => {
+          let opacity = 1;
+          for (let element: Element | null = button; element; element = element.parentElement) opacity *= Number(getComputedStyle(element).opacity);
+          all.push({ opacity, x: Math.round(button.getBoundingClientRect().x) });
+          if (performance.now() - start < 1000) requestAnimationFrame(look);
+          else resolve(all);
+        };
+        look();
+      }),
+  );
+  await search.press('Escape');
+  const frames = await seen;
+  // It was out of sight, then there: never half visible, never on its way
+  expect([...new Set(frames.map((frame) => frame.opacity))]).toEqual([0, 1]);
+  expect([...new Set(frames.filter((frame) => frame.opacity > 0).map((frame) => frame.x))]).toEqual([Math.round(place.x)]);
+  expect(errors).toEqual([]);
+});
+
 test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while selecting its place ticks the row', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);

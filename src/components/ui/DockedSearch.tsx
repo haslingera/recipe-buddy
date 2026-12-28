@@ -51,12 +51,18 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
-  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the add
-  // action comes back and the line goes back above the tab bar
+  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus as the
+  // keyboard starts to go, so the add action is back before the line rides down to the tab bar. Once more when it is
+  // gone, as Android can leave out the first event
   useEffect(() => {
     if (!focused || Platform.OS === 'web') return;
-    const hide = KeyboardEvents.addListener('keyboardDidHide', () => line.current?.blur());
-    return () => hide.remove();
+    const letGo = () => line.current?.blur();
+    const hide = KeyboardEvents.addListener('keyboardWillHide', letGo);
+    const hidden = KeyboardEvents.addListener('keyboardDidHide', letGo);
+    return () => {
+      hide.remove();
+      hidden.remove();
+    };
   }, [focused]);
   // Told only when a height changes (the dock reports again whenever this callback changes)
   const seen = useRef(0);
