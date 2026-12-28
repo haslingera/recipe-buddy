@@ -1,5 +1,5 @@
 // How often a visitor may have the language model read a recipe each day, so one stranger can't use up the model's
-// daily quota for everyone. Every import that asks the model counts; translations, nutrition, substitutes and dish ideas have limits of their own. Runs on the server only.
+// daily quota for everyone. Every import that asks the model counts; translations, nutrition, substitutes and Just cook have limits of their own. Runs on the server only.
 import { supabasePublishableKey, supabaseUrl } from '../supabaseConfig';
 
 /** Model imports a day without an account (per network address), and with one. */
@@ -16,8 +16,8 @@ const nutritionLimits = { anonymous: 60, account: 300 };
 const tidyLimits = { anonymous: 10, account: 30 };
 /** Ingredients looked up a day, counted apart too: one per ingredient, and an answer is kept on the device. */
 const substituteLimits = { anonymous: 30, account: 150 };
-/** Questions for dish ideas a day, six at once (Just cook), counted apart too. */
-const ideasLimits = { anonymous: 10, account: 40 };
+/** Answers in Just cook's conversation a day, counted apart too: one takes about five. */
+const ideasLimits = { anonymous: 20, account: 80 };
 /** Recipes written for them, one for each idea that is opened. */
 const ideaRecipeLimits = { anonymous: 15, account: 60 };
 /** Cover photos fetched a day (src/app/import-photo+api.ts), so the route can't be used to load other sites' images in bulk. */

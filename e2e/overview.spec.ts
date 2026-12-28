@@ -340,7 +340,7 @@ test('the add button beside the search is hidden while the search has the focus,
           const button = document.querySelector('[aria-label="Add recipe"]');
           let opacity = 1;
           for (let element = button; element; element = element.parentElement) opacity *= Number(getComputedStyle(element).opacity);
-          const now = button ? `${Math.round(button.getBoundingClientRect().x)} ${opacity}` : 'hidden';
+          const now = button && opacity > 0 ? `${Math.round(button.getBoundingClientRect().x)} ${opacity}` : 'hidden';
           if (all[all.length - 1] !== now) all.push(now);
           if (performance.now() - start < 2500) requestAnimationFrame(look);
           else resolve(all);

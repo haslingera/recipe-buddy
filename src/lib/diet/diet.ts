@@ -115,7 +115,7 @@ export function dietHint(entry: IngredientDiet, preferences: FoodPreferences): D
   return { reason, sure: true, instead: instead ? { de: instead.de, en: instead.en } : null, fine: !instead && Boolean(entry.fine) };
 }
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** The hint as it reads after the ingredient, in brackets. */
 export function dietHintText(hint: DietHint, language: 'de' | 'en', t: Translate): string {
@@ -141,14 +141,6 @@ export function dietHints(recipe: Pick<Recipe, 'ingredients'>, known: Known, pre
 /** Names as a sentence lists them: "tomatoes, eggs and feta". */
 export const listed = (names: string[], t: Translate) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t('foodPreferences.and')} ${names[names.length - 1]}` : (names[0] ?? '');
-
-/** What Just cook's suggestions leave out, in one line: "Suggestions are vegetarian and without nuts." Null when nothing is set. */
-export function suggestionsLine({ diet, without, dislikes }: FoodPreferences, t: Translate): string | null {
-  const names = [...(diet === 'pescetarian' ? [t('justCook.suggestions.meat')] : []), ...without.map((each) => t(`foodPreferences.without.${each}`))];
-  if (diet === 'vegetarian' || diet === 'vegan') return names.length ? t(`justCook.suggestions.dietWithout.${diet}`, { names: listed(names, t) }) : t(`justCook.suggestions.diet.${diet}`);
-  if (names.length) return t('justCook.suggestions.without', { names: listed(names, t) });
-  return dislikes.length ? t('justCook.suggestions.dislikes') : null;
-}
 
 const shownDislikes = 3;
 

@@ -19,8 +19,7 @@ import {
 } from '@/components/ui/icons';
 import { useLanguage } from '@/i18n';
 import { useJustCookOn } from '@/lib/beta';
-import { ideaOfRecipeId } from '@/lib/justCook/ideas';
-import { changeSession } from '@/lib/justCook/session';
+import { ideaOfRecipeId } from '@/lib/justCook/chat';
 import { setStepTarget } from '@/lib/stepTarget';
 import { onTimerAlertOpened } from '@/lib/timerAlerts';
 import { useTimerAlarm } from '@/lib/timerAlarm';
@@ -128,8 +127,6 @@ export function AppTabBar() {
     // The tab already shown goes back to its start
     if (now.tab === key) {
       if (now.depth > 1 && now.stackKey) navigation.dispatch({ ...StackActions.popToTop(), target: now.stackKey });
-      // Just cook's start is its first step, with what is chosen still there
-      else if (key === 'justCook') changeSession({ step: 'home' });
       return;
     }
     showTab(navigation, now, key as TabKey);
@@ -145,7 +142,7 @@ export function AppTabBar() {
       onSelect={choose}
       visible={visible}
       // Only once a tab page's title has done its shrinking, so the two never move together (`awayFrom` in tabsAway.ts)
-      // Not in a browser for now: there its own address bar goes, and the tabs stay (the owner)
+      // Not in a browser: there the tabs stay, as the browser's own address bar does (the owner)
       hideOnScroll={Platform.OS !== 'web'}
       actions={visible ? actions : null}
       // Always there, so the last chip can sink away instead of vanishing with the row

@@ -74,7 +74,7 @@ type Props = {
   /** The cookbooks it is in, each opening its page. */
   cookbooks?: { id: string; name: string; onPress: () => void }[];
   /** The grocery list, for "Add to grocery list" beside sharing the ingredients (the recipe page). */
-  groceries?: { items: GroceryItem[]; onAdd: (items: GroceryInput[]) => void };
+  groceries?: { items: GroceryItem[]; onAdd: (items: GroceryInput[]) => void; /** What starts ticked in its sheet; everything without it. */ only?: string[] };
   /** The page has the floating tab bar under it (the recipe page), so its end and the toast leave room for it. */
   tabBar?: boolean;
   /** A control right beside the title, like the recipe page's "⋯" menu. */
@@ -783,6 +783,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
                   unitSystem={unitSystem}
                   servings={recipe.servings ? shownServings : null}
                   onListNow={groceries.items}
+                  only={groceries.only}
                   onAdd={(items) => {
                     closeSheet();
                     addGroceries(items);

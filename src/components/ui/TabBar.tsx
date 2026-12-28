@@ -4,7 +4,6 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { colors, controlHeight, floating, fonts, motion, pagePadding, pageWidth, radius, spacing } from '@/theme';
 
 import { useReduceMotion } from './Appear';
-import { overWindow } from './browserBar';
 import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
 import {
@@ -225,7 +224,7 @@ export function TabBar({
   return (
     <>
       {/* The page's color behind what is docked over the tabs, going down with it */}
-      <TabsAwayView moves="drop" pointerEvents="none" style={styles.underPlace}>
+      <TabsAwayView moves="drop" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Animated.View style={[styles.under, { transform: [{ translateY: leaving }] }, gone && styles.hidden]}>
           <Animated.View style={[styles.underChips, { height: Animated.add(pushed, layout.bottom + chipsBottom + floating.chipHeight / 2), opacity: underChips }]} />
           {/* The toast in the add button's row has it as the button does */}
@@ -453,8 +452,8 @@ const styles = StyleSheet.create({
   barLayerStretch: { flex: 1 },
   // Reaches up to the window's top and holds the bar at its bottom: Android leaves what sticks out of a view out of the
   // accessibility tree (and so out of TalkBack and the flow tests), and the add button, the row above and the toast sit
-  // above the bar. In a browser it is only as tall as the bar (`overWindow`)
-  dock: { top: 0, ...overWindow, justifyContent: 'flex-end' },
+  // above the bar
+  dock: { position: 'absolute', top: 0, justifyContent: 'flex-end' },
   // From 640px: a column as wide as the page's content, with the bar centered in it
   dockWide: { left: 0, right: 0, alignItems: 'center' },
   rowWide: {
@@ -476,12 +475,11 @@ const styles = StyleSheet.create({
   aboveRow: { position: 'absolute', left: 0, right: 0, zIndex: 2 },
   // A toast in the add button's row, as wide as it
   toastRow: { position: 'absolute', left: 0, right: 0, zIndex: 3 },
-  // Behind and around what is docked, held at the window's bottom alone in a browser (`overWindow`)
-  underPlace: { ...StyleSheet.absoluteFill, ...overWindow },
+  // Behind and around what is docked
   under: { flex: 1 },
   underChips: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background },
   underAdd: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  end: { ...overWindow, left: 0, right: 0, bottom: 0 },
+  end: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hidden: { display: 'none' },
   tab: { width: floating.tabWidth, height: floating.barHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   pill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.pill },

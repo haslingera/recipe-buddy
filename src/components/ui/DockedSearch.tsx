@@ -79,6 +79,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
       onKeyboard={onKeyboard}
       action={action}
       actionAway={focused}
+      actionStill
       away={away}
       above={above}
       aboveShown={aboveShown}
