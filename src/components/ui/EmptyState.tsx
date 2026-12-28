@@ -56,6 +56,7 @@ export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, tit
         room !== null && { minHeight: Math.max(0, room.height - under) },
         // On a tab's own page the drawing is pinned (the same height on every tab) and the words hang under it
         room !== null && DrawingComponent && { justifyContent: 'flex-start', paddingTop: pinned },
+        room !== null && !room.known && styles.unplaced,
       ]}
     >
       {DrawingComponent ? (
@@ -103,6 +104,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.s,
     paddingHorizontal: 2,
   },
+  // Its place on the page isn't known yet (`PageRoom`)
+  unplaced: { opacity: 0 },
   // A little more room under the drawing than between the words
   drawing: { marginBottom: spacing.m },
   center: { textAlign: 'center' },

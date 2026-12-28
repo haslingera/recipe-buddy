@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Platform,
   ScrollView,
@@ -189,6 +189,15 @@ export function Screen({
   // The same without what a phone's keyboard takes in a browser, which makes the page shorter for it: an empty state's
   // place is counted from this, so it is known the moment the keyboard goes
   const [atRest, setAtRest] = useState({ width: 0, height: 0 });
+  // Both measured before the page's first frame is painted: `onLayout` comes only after it, and an empty state placed by
+  // the room would be seen jumping there. Where the page has no size yet (0), `onLayout` tells it
+  useLayoutEffect(() => {
+    const page = scope.current;
+    if (!shrinking || !page?.offsetHeight) return;
+    const { offsetWidth, offsetHeight } = page;
+    setViewport((known) => known || offsetHeight);
+    setAtRest((known) => (known.height ? known : { width: offsetWidth, height: offsetHeight }));
+  }, [shrinking]);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
   const topPadding = shrinking
@@ -207,11 +216,11 @@ export function Screen({
   const introduced = Boolean(above) && !shrinking;
   const sheetPadTop = shrinking ? sheetPad : introduced ? introPad : headed ? sheetPad : topPadding;
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
-  const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
+  const blocksHeight = shrinking ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
   const barRoom = layout.room('docked');
   const blocksRoom = useMemo(
-    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((atRest.height - topPadding - barRoom) * emptyDrawingAt) }),
+    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((atRest.height - topPadding - barRoom) * emptyDrawingAt), known: atRest.height > 0 }),
     [blocksHeight, atRest.height, topPadding, barRoom],
   );
   const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
