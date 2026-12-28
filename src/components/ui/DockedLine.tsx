@@ -264,7 +264,7 @@ const wideChips = 3;
 export const paperEnd = 14;
 
 /** The room the chips' row takes over the line, its gap included: a page keeps it on the keyboard even while there are none. */
-export const dockedChipsRoom = controlMetrics('small').height + floating.lineGap;
+export const dockedChipsRoom = controlMetrics('small').height + floating.chipsGap;
 
 const styles = StyleSheet.create({
   // Down past the window's bottom, or behind the keyboard (the column ends with the line)
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   above: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: floating.lineGap },
   // From behind the lower half of what rises to behind the line's upper half
   gapFill: { position: 'absolute', left: 0, right: 0, bottom: -controlHeight / 2, height: controlHeight + floating.lineGap, backgroundColor: colors.background },
-  chips: { paddingBottom: floating.lineGap },
+  chips: { paddingBottom: floating.chipsGap },
   chipsWide: { overflow: 'hidden' },
   noChips: { height: scrollChipHeight },
   // The line's paper: a text field's frame, its icon as far in as there

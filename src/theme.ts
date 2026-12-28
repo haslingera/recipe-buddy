@@ -224,10 +224,12 @@ export const floating = {
   gestureBar: 10,
   gestureBarIOS: 13,
   /**
-   * The one gap between the things docked above the tabs (`DockedLine`): the line, the chips over it, an Undo over those,
-   * and the page's last row (from its mark). Between the sheet's end and the line is `inset`.
+   * The gap between the things docked above the tabs (`DockedLine`): the line, an Undo over it or its chips,
+   * and the page's last row (from its mark). The chips keep more (`chipsGap`). Between the sheet's end and the line is `inset`.
    */
   lineGap: 6,
+  /** From the chips to the line under them: the line is written in then, and its focus ring takes 4 of it. */
+  chipsGap: 12,
   /** From the on-screen keyboard to what rides on it: as far as from the window's sides. */
   keyboardGap: pagePadding,
 };
