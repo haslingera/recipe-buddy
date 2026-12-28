@@ -54,10 +54,8 @@ type Props = {
    */
   action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean };
   /**
-   * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
-   * right and fades as the line widens into its room (`motion.dock`). It comes back solid, sliding in from the
-   * window's edge as the line makes room for it (`motion.base`), never over the line: fading in over the line's end
-   * looked like a flicker, and simply being there looked abrupt.
+   * The add action is hidden while the line is written in (the page's search, once tapped), the line taking its room, and
+   * shown again once it isn't. Neither is animated: fading and sliding were tried and distracted.
    */
   actionAway?: boolean;
   /**
@@ -118,11 +116,9 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   const beside = { left: -sides.left, right: -sides.right };
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
-  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
-  // end follows it, so this one is not on the native driver
+  // The add action's width beside the line, once known
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
-  const shown = useToggleValue(!actionAway, actionAway ? motion.dock : motion.base, !actionAway);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -192,7 +188,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         <View style={[styles.backdrop, beside]} pointerEvents="none">
           <DockOutline left={sides.left} right={sides.right} />
         </View>
-        <Animated.View style={[styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}>
+        <View style={[styles.line, action && !action.words && !actionAway && { marginEnd: actionWidth + floating.lineGap }]}>
         <FocusHalo visible={focused} />
         <Pressable
           accessible={false}
@@ -210,7 +206,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             <LineFocus.Provider value={setFocused}>{children}</LineFocus.Provider>
           </View>
         </Pressable>
-        </Animated.View>
+        </View>
         {action?.words ? (
           <View
             style={styles.words}
@@ -219,22 +215,10 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
           >
             <Button fit docked label={action.label} onPress={action.onPress} disabled={action.disabled} />
           </View>
-        ) : action ? (
-          <Animated.View
-            pointerEvents={actionAway ? 'none' : 'auto'}
-            aria-hidden={actionAway}
-            onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
-            style={[
-              styles.action,
-              {
-                opacity: actionAway ? shown : 1,
-                // Coming back it starts just outside the window, so it has further to go than the line's end and never touches it
-                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [actionAway ? spacing.xl : actionWidth + sides.right, 0] }) }],
-              },
-            ]}
-          >
+        ) : action && !actionAway ? (
+          <View onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)} style={styles.action}>
             <IconButton filled flush docked icon={PlusIcon} label={action.label} onPress={action.onPress} />
-          </Animated.View>
+          </View>
         ) : null}
         </View>
       </Animated.View>
