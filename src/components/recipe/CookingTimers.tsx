@@ -91,12 +91,16 @@ export function StepTimerRow({ timer }: { timer: CookingTimer }) {
 
   useEffect(() => {
     if (!page || !focused) return;
+    // Measuring takes a moment: an answer after the page was left, or the timer stopped, would count the timer as in
+    // view for good, and its chip would never show
+    let left = false;
     const check = () => {
       const node = ref.current;
       if (!node) return;
       page.frame().then((frame) => {
         if (!frame) return;
         node.measureInWindow((_x, top, _width, height) => {
+          if (left) return;
           // In view while most of it shows above the bottom of the page
           report(timer.id, top + height / 2 >= frame.top && top + height / 2 <= frame.top + frame.height);
         });
@@ -106,6 +110,7 @@ export function StepTimerRow({ timer }: { timer: CookingTimer }) {
     const later = setTimeout(check, 400);
     const stop = page.subscribe(check);
     return () => {
+      left = true;
       clearTimeout(later);
       stop();
       report(timer.id, null);

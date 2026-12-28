@@ -416,6 +416,26 @@ test('a timer of an idea leads back to it from another tab', async ({ page }) =>
   await expect(page).not.toHaveURL(/\/cook\//);
 });
 
+test('a page left while a running timer is being looked for on it still shows the timer in the other tab', async ({ page }) => {
+  await writesRecipes(page);
+  await toIdeas(page);
+  await page.getByRole('link', { name: /^Tomato soup/ }).click();
+  await page.getByRole('switch', { name: /Cooking mode/ }).click();
+  await page.getByRole('button', { name: /20 minutes/ }).first().click();
+  const stop = page.getByRole('button', { name: 'Stop timer' });
+  await expect(stop).toBeVisible();
+  await page.waitForTimeout(600);
+  // Scrolling looks for it again; the tab is pressed before there is an answer
+  await stop.evaluate((button) => {
+    let scroller = button.parentElement;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    scroller!.dispatchEvent(new Event('scroll', { bubbles: true }));
+    [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.getAttribute('aria-label') === 'Settings')!.click();
+  });
+  await expect(page).toHaveURL(/\/settings/);
+  await expect(page.getByRole('button', { name: /Tomato soup/ }).first()).toBeVisible();
+});
+
 test('a recipe that could not be written is tried again, and the limit of the day says so', async ({ page }) => {
   let now: 'offline' | 'works' | 'limit' = 'offline';
   await writesRecipes(page, () => (now === 'offline' ? 'offline' : now === 'limit' ? { status: 429, json: { error: 'limit' } } : { json: { draft: soupDraft } }));
