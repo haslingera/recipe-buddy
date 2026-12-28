@@ -15,6 +15,7 @@ import { TabsAwayView } from './TabsAwayView';
 import { DockOutline } from './DockOutline';
 import { IconButton } from './IconButton';
 import { PlusIcon, type Icon } from './icons';
+import { useKeyboardLeaving } from './keyboardKind';
 import { LineFocus } from './ListLine';
 import { controlMetrics, outlineWidth } from './size';
 import { useToggleValue } from './useToggleValue';
@@ -89,10 +90,19 @@ type Props = {
  * `floating.inset` above the sheet's edge and as wide as the page's content. While an on-screen keyboard is up it rides
  * on it, `floating.keyboardGap` above it, the chips' row above the line coming with it; the tab bar steps aside. With a real keyboard nothing moves, and any
  * chips open above the line where it is. On iOS it
- * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
+ * rides on the keyboard frame by frame; on Android and in a browser it is where the keyboard ends in one step, the chips
+ * with it, so nothing of the page moves while the keyboard does (`KeyboardLift`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false, bar, above, aboveShown = false, action, off = false, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
+export function DockedLine({ children, onKeyboard: writing, chips: givenChips, keepChipsRoom = false, bar, above, aboveShown = false, action, off = false, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
+  // In a browser the focus is gone a moment before the keyboard is (`useKeyboardLeaving`): until then the line stays on
+  // it with the chips it had, and all of it goes in one step
+  const leaving = useKeyboardLeaving();
+  const [held, setHeld] = useState<{ chips: Props['chips'] } | null>(null);
+  if (writing ? held === null || held.chips !== givenChips : held !== null && !leaving) setHeld(writing ? { chips: givenChips } : null);
+  const staying = !writing && leaving && held !== null;
+  const onKeyboard = writing || staying;
+  const chips = staying ? held.chips : givenChips;
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: inside the sheet's end
@@ -170,8 +180,8 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
                   {
                     key: 'chips',
                     // On the keyboard they come with the line as one piece, like a keyboard's own suggestions: their room is
-                    // there at once and they fade in as the line rises (a room of their own opening on the way would be a
-                    // second movement). Elsewhere their room opens above the line where it is
+                    // there at once (a room of their own opening on the way would be a second movement). Elsewhere their
+                    // room opens above the line where it is
                     still: onKeyboard,
                     node: (
                       <View

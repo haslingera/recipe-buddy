@@ -15,6 +15,15 @@ export type KeyboardKind = 'screen' | 'physical';
 // otherwise show the chips and send the tab bar away, and take it all back a moment later
 let screenKeyboardUp = false;
 const upListeners = new Set<() => void>();
+// The focus has left the field, but the window is still small for its keyboard: a browser that shrinks the window (Chrome
+// on Android) makes it tall again a moment later. Until then the keyboard counts as up, or what comes back as it goes
+// (the tab bar) would stand over its keys for that moment
+let leaving = false;
+let leavingTimer: ReturnType<typeof setTimeout> | undefined;
+// A window that stays small after that wasn't small for a keyboard
+const longestLeaving = 1000;
+// How tall the window is without a keyboard: some browsers shrink the whole page for one, not only what is visible
+let tallest = 0;
 // How much of the window a keyboard on the screen takes at least
 const shrunk = 120;
 
@@ -23,21 +32,35 @@ const typingIn = (element: EventTarget | null | undefined) => {
   return !!node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || !!node.isContentEditable);
 };
 
-function setUp(up: boolean) {
-  if (up === screenKeyboardUp) return;
+/** Web: whether a text field has the focus. Always false on iOS and Android. */
+export const fieldFocused = () => Platform.OS === 'web' && typeof document !== 'undefined' && typingIn(document.activeElement);
+
+function setUp(up: boolean, goes = false) {
+  clearTimeout(leavingTimer);
+  if (goes) leavingTimer = setTimeout(() => setUp(false), longestLeaving);
+  if (up === screenKeyboardUp && goes === leaving) return;
   screenKeyboardUp = up;
+  leaving = goes;
   upListeners.forEach((listener) => listener());
+}
+
+/** Web: how much shorter the window is for the keyboard on the screen (0 where the keyboard covers it instead). */
+export const windowShrunkBy = () => Math.max(0, tallest - window.innerHeight);
+
+/** The focus is gone: the keyboard with it, once the window is tall again if it was made small. */
+function fieldLeft() {
+  if (screenKeyboardUp && windowShrunkBy() >= shrunk) setUp(true, true);
+  else setUp(false);
 }
 
 /** A focused field was removed from the page (a browser says nothing then): the keyboard counts as gone. */
 export function recheckScreenKeyboard() {
-  if (typeof document !== 'undefined' && !typingIn(document.activeElement)) setUp(false);
+  if (typeof document !== 'undefined' && !typingIn(document.activeElement)) fieldLeft();
 }
 
 function watch() {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
-  // How tall the window is without a keyboard: some browsers shrink the whole page for one, not only what is visible
-  let tallest = window.innerHeight;
+  tallest = window.innerHeight;
   const typing = () => typingIn(document.activeElement);
   const covered = () => tallest - (window.visualViewport?.height ?? window.innerHeight) >= shrunk;
   window.addEventListener('resize', () => {
@@ -55,6 +78,7 @@ function watch() {
   window.visualViewport.addEventListener('resize', () => {
     if (!typing()) {
       seen = false;
+      if (!covered()) setUp(false);
       return;
     }
     if (covered()) {
@@ -71,11 +95,16 @@ function watch() {
     seen = covered();
     setUp(seen);
   });
-  window.addEventListener('focusout', (event) => {
-    if (typingIn(event.relatedTarget)) return;
-    seen = false;
-    setUp(false);
-  });
+  // Before the field's own blur, so what a page changes for that already knows the keyboard is on its way
+  window.addEventListener(
+    'focusout',
+    (event) => {
+      if (typingIn(event.relatedTarget)) return;
+      seen = false;
+      fieldLeft();
+    },
+    true,
+  );
 }
 watch();
 
@@ -91,6 +120,18 @@ export function useScreenKeyboardUp(): boolean {
   return useSyncExternalStore(
     subscribeUp,
     () => screenKeyboardUp,
+    () => false,
+  );
+}
+
+/**
+ * Web: whether the keyboard on the screen is on its way out with nothing being written any more, the window still small
+ * for it. What was on the keyboard stays as it is until this ends, and then changes in one step. Always false elsewhere.
+ */
+export function useKeyboardLeaving(): boolean {
+  return useSyncExternalStore(
+    subscribeUp,
+    () => leaving,
     () => false,
   );
 }
