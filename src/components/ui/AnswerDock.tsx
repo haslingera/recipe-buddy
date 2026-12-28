@@ -132,7 +132,7 @@ function StepsRow({ no, yes }: { no?: Answer; yes: Answer }) {
   );
 }
 
-/** Back and Next over the tab bar, on the page's color along their outline, following the tabs as they step away and riding on the on-screen keyboard. */
+/** Back and Next over the tab bar, on the page's color along their outline, going down with the tabs and riding on the on-screen keyboard. */
 function StepsDock({ no, yes }: { no?: Answer; yes: Answer }) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();

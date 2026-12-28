@@ -56,12 +56,13 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'links', options: ['waiting'] },
           { key: 'filter', options: ['open', 'chosen', 'typing', 'nothing', 'zero', 'filtered', 'noFit'] },
           { key: 'tag', options: ['held'] },
-          { key: 'tabs', options: ['away'] },
+          { key: 'tabs', options: ['half', 'away'] },
           { key: 'timer', options: ['several'] },
         ],
         states: [
           { key: 'list', label: 'list', path: '/' },
           { key: 'timerChips', label: 'timerChips', path: '/', knobs: { timer: 'several' }, data: 'many', needsRecipes: true },
+          { key: 'tabsHalf', label: 'tabsHalf', path: '/', knobs: { tabs: 'half' }, data: 'many', needsRecipes: true },
           { key: 'tabsAway', label: 'tabsAway', path: '/', knobs: { tabs: 'away' }, data: 'many', needsRecipes: true },
           { key: 'queued', label: 'queuedLinks', path: '/', knobs: { links: 'waiting' } },
           { key: 'unchecked', label: 'unchecked', path: '/', knobs: { 'recipeRow.unchecked': 'show' }, needsRecipes: true },
@@ -176,7 +177,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'menu', options: ['open'], group: 'overlays' },
           { key: 'viewer', options: ['viewing', 'zoomed'], group: 'overlays' },
           { key: 'scroll', options: ['scrolled'], group: 'overlays' },
-          { key: 'tabs', options: ['away'], group: 'overlays' },
+          { key: 'tabs', options: ['half', 'away'], group: 'overlays' },
           { key: 'page', options: ['gone'], group: 'overlays' },
         ],
         states: [
@@ -207,6 +208,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'swappedOut', label: 'swappedOut', path: '/recipe/{recipe:full}', knobs: { swap: 'swappedOut' }, needsRecipes: true },
           { key: 'swappedCooking', label: 'swappedCooking', path: '/recipe/{recipe:full}', knobs: { swap: 'swapped', cooking: 'on' }, needsRecipes: true },
           // As while the page scrolls down
+          { key: 'tabsHalf', label: 'tabsHalf', path: '/recipe/{recipe:full}', knobs: { scroll: 'scrolled', tabs: 'half' }, needsRecipes: true },
           { key: 'tabsAway', label: 'tabsAway', path: '/recipe/{recipe:full}', knobs: { scroll: 'scrolled', tabs: 'away' }, needsRecipes: true },
           // Where the tabs have come up with the page's last rows
           { key: 'tabsEnd', label: 'tabsEnd', path: '/recipe/{recipe:full}', scroll: 'end', needsRecipes: true },
@@ -273,7 +275,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'sheet', options: ['addRecipes'] },
           { key: 'added', options: ['one', 'several'] },
           { key: 'scroll', options: ['scrolled'] },
-          { key: 'tabs', options: ['away'] },
+          { key: 'tabs', options: ['half', 'away'] },
         ],
         states: [
           { key: 'some', label: 'cookbookSome', path: '/cookbook/{cookbook:weeknight}', needsRecipes: true },
@@ -282,6 +284,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'addRecipes', label: 'addRecipesSheet', path: '/cookbook/{cookbook:empty}', knobs: { sheet: 'addRecipes' }, needsRecipes: true },
           { key: 'selecting', label: 'selecting', path: '/cookbook/{cookbook:weeknight}', knobs: { selecting: 'several' }, needsRecipes: true },
           { key: 'scrolled', label: 'scrolledName', path: '/cookbook/{cookbook:weeknight}', knobs: { scroll: 'scrolled' }, data: 'many', needsRecipes: true },
+          { key: 'tabsHalf', label: 'tabsHalf', path: '/cookbook/{cookbook:weeknight}', knobs: { scroll: 'scrolled', tabs: 'half' }, data: 'many', needsRecipes: true },
           { key: 'tabsAway', label: 'tabsAway', path: '/cookbook/{cookbook:weeknight}', knobs: { scroll: 'scrolled', tabs: 'away' }, data: 'many', needsRecipes: true },
           { key: 'gone', label: 'cookbookGone', path: '/cookbook/gone' },
         ],
@@ -342,7 +345,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'line', options: ['typing', 'onList'] },
           { key: 'ticked', options: ['open'] },
           { key: 'row', options: ['crossedOff', 'removed', 'allTicked', 'editing', 'inserting', 'swipe', 'swipeReady'] },
-          { key: 'tabs', options: ['away'] },
+          { key: 'tabs', options: ['half', 'away'] },
         ],
         states: [
           // With no recipes the list is empty too
@@ -363,6 +366,7 @@ export const atlasGroups: AtlasGroup[] = [
           { key: 'swipe', label: 'groceriesSwipe', path: '/groceries', knobs: { row: 'swipe' } },
           { key: 'swipeReady', label: 'groceriesSwipeReady', path: '/groceries', knobs: { row: 'swipeReady' } },
           { key: 'undo', label: 'groceriesUndo', path: '/groceries', knobs: { row: 'removed' } },
+          { key: 'tabsHalf', label: 'tabsHalf', path: '/groceries', knobs: { tabs: 'half' }, data: 'many' },
           { key: 'tabsAway', label: 'tabsAway', path: '/groceries', knobs: { tabs: 'away' }, data: 'many' },
           { key: 'tabsEnd', label: 'tabsEnd', path: '/groceries', scroll: 'end', data: 'many' },
           { key: 'undoTabsAway', label: 'undoTabsAway', path: '/groceries', knobs: { row: 'removed', tabs: 'away' }, data: 'many' },

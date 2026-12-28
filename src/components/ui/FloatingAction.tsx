@@ -26,7 +26,7 @@ type Props = {
  * A page's add action ("Add recipe", "Add cookbook", "Add item"). It is the kit's own `Button` (the default size, with
  * its plus and what it adds). From 640px it sits at the top of the page, on the title's line at the content's
  * right edge, as part of the page (in its scroll view's content), scrolling away with the title; on a phone it sits at the bottom, across the row at the sheet's
- * end over the tabs, which is easier to reach, going down with them as they step away: the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
+ * end over the tabs, which is easier to reach, going down with them: the page hands it to the `TabBar` (`useRegisterFloatingAction`) while it is in front, and it steps aside
  * with it (keyboard, a docked `Composer`). The page's scroll view leaves room for the bar and, on a phone, the
  * button's row above it, so the last row never sits under it (`useFloatingLayout().room('action')`; `Screen floating` does).
  */

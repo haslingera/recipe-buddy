@@ -20,7 +20,8 @@ import { TitleFadeProvider, useCollapsingTitle } from './CollapsingTitle';
 import type { BackStep } from './BackLine';
 import { BackLineBand, useBackLineSize } from './BackLineBand';
 import { ActionButton, FloatingAction, LineCopy, PhoneSelection, SelectionControls, type SelectionProps } from './FloatingAction';
-import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
+import { useFloatingLayout, type FloatingKind } from './floating';
+import { setFloatingPageScroll } from './tabsFollow';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
 import { useHasTouch } from './interaction';
@@ -170,11 +171,15 @@ export function Screen({
   const scope = useRef<ComponentRef<typeof View>>(null);
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
-  // iOS and Android: what the page has left to scroll, for the tabs, which are part of its end (`tabsAwayMove`)
+  // The page's scroll and what it has left, for the tabs, which go along with it (`tabsFollow.ts`)
   const [scrollEnd] = useState(() => new Animated.Value(0));
-  const left = useMemo(() => Animated.subtract(scrollEnd, scrollY), [scrollEnd, scrollY]);
+  const scroller = collapsing.scrollProps.ref;
+  const scrolled = useMemo(
+    () => ({ offset: scrollY, left: Animated.subtract(scrollEnd, scrollY), scroller }),
+    [scrollEnd, scrollY, scroller],
+  );
   useFocusEffect(
-    useCallback(() => (tracked && Platform.OS !== 'web' ? setFloatingPageLeft(left) : undefined), [tracked, left]),
+    useCallback(() => (tracked ? setFloatingPageScroll(scrolled) : undefined), [tracked, scrolled]),
   );
   const heights = useRef({ window: 0, content: 0 });
   const measured = (next: { window?: number; content?: number }) => {
@@ -227,8 +232,16 @@ export function Screen({
 
   const onScrollJs = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     collapsing.scrollProps.onScroll(event);
-    if (tracked && !nativeShrink && !timeline) scrollY.setValue(event.nativeEvent.contentOffset.y);
+    if (tracked && !nativeShrink && !lifting && !timeline) scrollY.setValue(event.nativeEvent.contentOffset.y);
   };
+  // The page that lifts with the keyboard (iOS) isn't React Native's Animated scroll view: its scroll is tied to the
+  // native side here, the way Animated ties its own, so what follows it doesn't trail the page there either
+  useEffect(() => {
+    const view = scroller.current;
+    if (!tracked || !lifting || !view) return;
+    const tied = Animated.attachNativeEvent(view.getScrollableNode(), 'onScroll', [{ nativeEvent: { contentOffset: { y: scrollY } } }], undefined);
+    return () => tied.detach();
+  }, [tracked, lifting, scroller, scrollY]);
   // The newest handler, for the native scroll event made once
   const latest = useRef(onScrollJs);
   useEffect(() => {

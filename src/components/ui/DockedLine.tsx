@@ -81,7 +81,7 @@ type Props = {
    * the page to keep that room at its end.
    */
   onHeight?: (height: { line: number; chips: number; bar: number }) => void;
-  /** Off, it stays where it is while the tabs step away as the page scrolls (the catalog shows it in a page that scrolls). */
+  /** Off, it stays where it is while the tabs go along with the page's scroll (the catalog shows it in a page that scrolls). */
   followsTabs?: boolean;
 };
 
@@ -143,7 +143,7 @@ export function DockedLine({ children, onKeyboard: writing, chips: givenChips, k
   const [actionWidth, setActionWidth] = useState(controlHeight);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
-    // As the tabs step away while the page scrolls down, the line drops into their place
+    // The line goes down into the tabs' place with them, along with the page's scroll
     <TabsAwayView moves={followsTabs ? 'drop' : undefined} pointerEvents="box-none" style={{ width: lineWidth, alignSelf: 'center' }}>
       <Animated.View
         pointerEvents={away ? 'none' : 'box-none'}
@@ -210,7 +210,7 @@ export function DockedLine({ children, onKeyboard: writing, chips: givenChips, k
         <View style={styles.lineRow}>
         {/* The line's own backdrop in the page's color, solid along the outline of the line and its add action, from their
             middle across the page and down past the window's bottom (or behind the keyboard); the sheet's end is drawn over
-            it. As the tabs step away it goes down with the line */}
+            it. It goes down with the line and the tabs */}
         <View style={[styles.backdrop, beside]} pointerEvents="none">
           <DockOutline left={sides.left} right={sides.right} height={lineHeight || controlHeight} />
         </View>

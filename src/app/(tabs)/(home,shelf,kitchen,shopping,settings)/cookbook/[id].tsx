@@ -22,7 +22,7 @@ import {
   useRegisterBarActions,
   SheetPresence,
 } from '@/components/ui';
-import { useTabsHeldAway } from '@/components/ui/floating';
+import { useTabsHeld } from '@/components/ui/tabsFollow';
 import { usePageTrail } from '@/components/navigation/pageTrail';
 import { MagnifierIcon, PencilSimpleIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { EmptyPlateDrawing, OpenBookDrawing, SearchPlateDrawing } from '@/components/ui/drawings';
@@ -57,7 +57,7 @@ export default function CookbookScreen() {
   const recipes = useMemo(() => (translated ? translated.filter((recipe) => recipe.cookbookIds.includes(id)) : null), [translated, id]);
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts)
   const knobs = useKnobs('cookbook');
-  useTabsHeldAway(knobs.tabs === 'away');
+  useTabsHeld(knobs.tabs);
   // Which sheet is open, not state of the page: opening or closing one would render all of it again just as it should move
   const opened = useOpened<'adding' | 'editing' | 'deleting'>();
   const setSheet = opened.set;

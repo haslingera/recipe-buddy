@@ -8,12 +8,9 @@ import { DockOutline } from './DockOutline';
 import { ActionButton } from './FloatingAction';
 import {
   dockRise,
-  tabsAwayFurther,
   useFloatingAddState,
   useRowToast,
   useFloatingAside,
-  setTabsHiding,
-  showTabs,
   useScreenReader,
   useFloatingChipsShown,
   useFloatingLayout,
@@ -32,6 +29,8 @@ import { Text } from './Text';
 import { Toast } from './Toast';
 import { TooltipBubble } from './TooltipBubble';
 import { TabsAwayView } from './TabsAwayView';
+import { setTabsHiding, showTabs } from './tabsFollow';
+import { tabsAwayFurther } from './tabsPlace';
 import { useToggleValue } from './useToggleValue';
 import { useWindowWidth } from './useCompact';
 import { Animated } from './animated';
@@ -59,8 +58,8 @@ type Props = {
   /** The phone's look wherever it is shown, as in the catalog: the selection's actions span the row, each icon above its label. */
   compact?: boolean;
   /**
-   * Floating only: the tabs sink away while a page scrolls down and are back once it scrolls up a little, or
-   * is at its top (`trackFloatingScroll`). The sheet's end goes with them, and what is docked in it down to the window's bottom.
+   * Floating only: the tabs go along with the page's scroll, down out of the window and back up, and settle where a
+   * finger leaves them halfway (`trackFloatingScroll`). The sheet's end goes with them, and what is docked in it down to the window's bottom.
    * They stay while the bar holds a selection's actions, and with a screen reader on.
    */
   hideOnScroll?: boolean;
@@ -97,7 +96,7 @@ const dockReach = dockRise + controlHeight + floating.toastGap + floating.chipHe
  * What is docked over the tabs sits on the sheet, `floating.inset` above its end, the page's color along its outline: a page's docked line
  * (`DockedLine`), on a phone a cookbook's add button across the row, the timers' chips, a toast. A page without a bar
  * (adding a recipe) has them slide down out of the window, never fading. A page without an add button (Settings) has the button slide out
- * of sight off the right edge. With `hideOnScroll` the tabs step away while a page scrolls down. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
+ * of sight off the right edge. With `hideOnScroll` the tabs go along with the page's scroll. It steps aside while the on-screen keyboard is up, or a `Composer` is docked at the bottom.
  */
 export function TabBar({
   tabs,
@@ -169,7 +168,7 @@ export function TabBar({
   }, [visible]);
   const gone = instantAside || (!visible && slidAway);
 
-  // Stepping away while a page scrolls down. Not while it is aside: the line above it is on the keyboard then, and the
+  // Going along with the page's scroll. Not while it is aside: the line above it is on the keyboard then, and the
   // tabs are back once that closes. Another tab or page has them there at once
   const screenReader = useScreenReader();
   const reduceMotion = useReduceMotion();
@@ -251,7 +250,7 @@ export function TabBar({
         <View style={compact ? styles.rowCompact : styles.rowWide} pointerEvents="box-none">
           {barLayer}
         </View>
-        {/* What is docked over the tabs goes down with them as they step away. As tall as the dock, so it all stays inside its
+        {/* What is docked over the tabs goes down with them. As tall as the dock, so it all stays inside its
               parent, for TalkBack */}
         <TabsAwayView moves="drop" pointerEvents="box-none" style={styles.overTabs}>
           <View pointerEvents="box-none" style={styles.overTabsColumn}>
