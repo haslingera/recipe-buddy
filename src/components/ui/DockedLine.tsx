@@ -64,15 +64,10 @@ type Props = {
   /** Nothing can be written for now: the paper lies flat and grey. Give the `ListLine` in it `off` too. */
   off?: boolean;
   /**
-   * The add action steps aside (Just cook's send arrow while nothing is written): it slides out to the
-   * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
+   * The add action is hidden (the page's search while it is written in, Just cook's send arrow while nothing is written),
+   * the line taking its room, and shown again. Neither is animated: fading and sliding were tried and distracted.
    */
   actionAway?: boolean;
-  /**
-   * The add action is hidden and shown again without a motion (the page's search: fading and sliding beside the
-   * keyboard's own movement looked like a flicker).
-   */
-  actionStill?: boolean;
   /**
    * The line steps aside (while rows of the page are selected and the tab bar holds what can be done with them): it
    * slides down out of sight and fades (`motion.dock`), and comes back the same way.
@@ -97,7 +92,7 @@ type Props = {
  * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
-export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false, bar, above, aboveShown = false, action, off = false, actionAway = false, actionStill = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
+export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false, bar, above, aboveShown = false, action, off = false, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
   const layout = useFloatingLayout();
   const width = useWindowWidth();
   // Its bottom edge at rest: inside the sheet's end
@@ -133,11 +128,9 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
   const beside = { left: -sides.left, right: -sides.right };
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
-  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
-  // end follows it, so this one is not on the native driver
+  // The add action's width beside the line, once known
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
-  const shown = useToggleValue(!actionAway, motion.dock, !actionAway, false, actionStill);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -211,7 +204,7 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
         <View style={[styles.backdrop, beside]} pointerEvents="none">
           <DockOutline left={sides.left} right={sides.right} height={lineHeight || controlHeight} />
         </View>
-        <Animated.View style={[styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}>
+        <View style={[styles.line, action && !action.words && !actionAway && { marginEnd: actionWidth + floating.lineGap }]}>
         <FocusHalo visible={focused} />
         <Pressable
           accessible={false}
@@ -229,7 +222,7 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
             <LineFocus.Provider value={setFocused}>{children}</LineFocus.Provider>
           </View>
         </Pressable>
-        </Animated.View>
+        </View>
         {action?.words ? (
           <View
             style={styles.words}
@@ -238,21 +231,10 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
           >
             <Button fit docked label={action.label} onPress={action.onPress} disabled={action.disabled} />
           </View>
-        ) : action ? (
-          <Animated.View
-            pointerEvents={actionAway ? 'none' : 'auto'}
-            aria-hidden={actionAway}
-            onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
-            style={[
-              styles.action,
-              {
-                opacity: shown,
-                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
-              },
-            ]}
-          >
+        ) : action && !actionAway ? (
+          <View onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)} style={styles.action}>
             <IconButton filled flush docked icon={action.icon ?? PlusIcon} label={action.label} onPress={action.onPress} />
-          </Animated.View>
+          </View>
         ) : null}
         </View>
       </Animated.View>
