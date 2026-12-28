@@ -1,7 +1,6 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
-import { KeyboardEvents } from '@/components/ui/keyboard';
 
 import {
   Appear,
@@ -32,7 +31,7 @@ import {
   useWindowWidth,
   StillLayout,
 } from '@/components/ui';
-import { useFloatingChipsShown, useTabsHeldAway } from '@/components/ui/floating';
+import { useFloatingChipsShown, useLeaveWithKeyboard, useTabsHeldAway } from '@/components/ui/floating';
 import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
@@ -218,15 +217,11 @@ export default function GroceriesScreen() {
   };
 
   // The keyboard put away without leaving the line (Android's back): the writing ends, and the line is saved
-  useEffect(() => {
-    if (keyboard !== 'screen' || Platform.OS === 'web') return;
-    const hide = KeyboardEvents.addListener('keyboardDidHide', () => {
-      newLine.current?.blur();
-      rowLine.current?.blur();
-      insertLine.current?.blur();
-    });
-    return () => hide.remove();
-  }, [keyboard]);
+  useLeaveWithKeyboard(keyboard === 'screen', () => {
+    newLine.current?.blur();
+    rowLine.current?.blur();
+    insertLine.current?.blur();
+  });
 
   // Where the last line went, so the next goes before it even before its row is on the list
   const topEdge = useRef<string | null>(null);
