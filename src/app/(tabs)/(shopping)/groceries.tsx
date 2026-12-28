@@ -31,7 +31,8 @@ import {
   useWindowWidth,
   StillLayout,
 } from '@/components/ui';
-import { useFloatingChipsShown, useTabsHeldAway } from '@/components/ui/floating';
+import { useFloatingChipsShown } from '@/components/ui/floating';
+import { useTabsHeld } from '@/components/ui/tabsFollow';
 import { CheckCircleIcon, CheckIcon, ClockIcon, PencilSimpleIcon, PlusIcon, TrashIcon, XIcon } from '@/components/ui/icons';
 import { BasketDrawing } from '@/components/ui/drawings';
 import { hoverGroup, useHasTouch } from '@/components/ui/interaction';
@@ -134,7 +135,7 @@ export default function GroceriesScreen() {
   // What the page is switched to from the dev panel or the screen atlas (src/lib/knobs.ts): the docked line with a
   // few letters typed or a name already on the list, the ticked rows unfolded, and the row knob below
   const knobs = useKnobs('groceries');
-  useTabsHeldAway(knobs.tabs === 'away');
+  useTabsHeld(knobs.tabs);
   const rowKnob = knobs.row;
   useOnKnob(knobs.line, (value) => setLine(value === 'typing' ? (language === 'de' ? 'hafer' : 'oa') : value === 'onList' ? (language === 'de' ? 'Mil' : 'mil') : ''));
   useOnKnob(knobs.ticked, (value) => setTickedOpen(value === 'open'));

@@ -1,98 +1,107 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { followPace, followScroll } from '../src/lib/tabsAway.ts';
+import { downAt, followScroll, settlesAt, startWhenOut, staysIn } from '../src/lib/tabsAway.ts';
 
-const end = 1000;
-/** Scrolls through the positions, one after the other, and says after each whether the tabs are away. */
-function scroll(positions, start = { away: false, turn: null }, length = end) {
-  let tabs = start;
-  return positions.map((offset) => (tabs = followScroll(tabs, offset, length)).away);
+const travel = 86;
+const end = 2000;
+/** Scrolls through the positions, one after the other, and says after each how far down the tabs are. */
+function scroll(positions, start = staysIn, length = end) {
+  let from = start;
+  return positions.map((offset) => {
+    from = followScroll(from, offset, length, travel);
+    return Math.min(downAt(from, offset, travel), Math.max(0, length - offset));
+  });
 }
+/** As far as the page scrolls, in steps of a few px, as a finger does. */
+const drag = (...stops) => [stops[0], ...stops.slice(1).flatMap((to, index) => {
+  const from = stops[index];
+  const steps = Math.ceil(Math.abs(to - from) / 4);
+  return Array.from({ length: steps }, (_, step) => from + ((to - from) * (step + 1)) / steps);
+})];
+const last = (list) => list[list.length - 1];
 
-test('the tabs go after 80px down and are back after 48px up', () => {
-  assert.deepEqual(scroll([200, 279, 280, 400, 353, 352]), [false, false, true, true, true, false]);
+test('48px down they start to go, then 1px for each px, and stay out after 86', () => {
+  assert.deepEqual(scroll([300, 340, 348, 358, 400, 434, 500]), [0, 0, 0, 10, 52, 86, 86]);
 });
 
-test('counted from where the scroll last turned, so small steps add up and a resting thumb does nothing', () => {
-  assert.deepEqual(scroll([300, 330, 360, 380]), [false, false, false, true]);
-  assert.deepEqual(scroll([300, 310, 300, 310, 300, 310]), [false, false, false, false, false, false]);
-  assert.deepEqual(scroll([300, 400, 395, 400, 395, 400]), [false, true, true, true, true, true]);
+test('48px up they start to come back, then 1px for each px', () => {
+  assert.equal(last(scroll(drag(300, 700, 652))), 86);
+  assert.equal(last(scroll(drag(300, 700, 632))), 66);
+  assert.equal(last(scroll(drag(300, 700, 566))), 0);
 });
 
-test('small ups and downs of the thumb change nothing, whether they are there or away', () => {
-  const small = [500, 550, 520, 570, 530, 575, 540];
-  assert.deepEqual(scroll(small), small.map(() => false));
-  assert.deepEqual(scroll(small, { away: true, turn: 500 }), small.map(() => true));
+test('on their way they follow both ways, without waiting', () => {
+  assert.equal(last(scroll(drag(300, 388))), 40);
+  assert.equal(last(scroll(drag(300, 388, 378))), 30);
+  assert.equal(last(scroll(drag(300, 388, 378, 398))), 50);
 });
 
-test('from the top they go only once the title has finished shrinking, and a resting thumb there does nothing', () => {
-  assert.deepEqual(scroll([0, 40, 80, 119, 120]), [false, false, false, false, true]);
-  assert.deepEqual(scroll([0, 120, 115, 120, 115]), [false, true, true, true, true]);
-  // Back up there, the way down counts from where it turned
-  assert.deepEqual(scroll([0, 130, 90, 130, 90, 169, 170]), [false, true, false, false, false, false, true]);
+test('small ups and downs of the thumb change nothing, whether they are in or out', () => {
+  const small = drag(500, 540, 510, 545, 505, 540);
+  assert.deepEqual([...new Set(scroll(small))], [0]);
+  const out = scroll(drag(300, 700, 660, 690, 655, 700, 660));
+  assert.deepEqual([...new Set(out.slice(-60))], [86]);
 });
 
-test('back near the top, also bounced past it', () => {
-  assert.deepEqual(scroll([300, 400, 95]), [false, true, false]);
-  assert.deepEqual(scroll([0, -60, 0]), [false, false, false]);
+test('from the top the title goes first: nothing before 120px, and all the way in again by then', () => {
+  assert.deepEqual([...new Set(scroll(drag(0, 120)))], [0]);
+  assert.equal(last(scroll(drag(0, 163))), 43);
+  const up = drag(0, 220, 0);
+  scroll(up).forEach((down, index) => up[index] <= 120 && assert.equal(down, 0));
+  // Never further down than the page is past it
+  scroll(up).forEach((down, index) => assert.ok(down <= Math.max(0, up[index] - 120)));
 });
 
-test('there once the page has reached its end, and they stay as it scrolls back up', () => {
-  assert.deepEqual(scroll([300, 400, 995, 1000]), [false, true, true, false]);
-  assert.deepEqual(scroll([300, 400, 1000, 1060, 1030, 1000]), [false, true, false, false, false, false]);
-  assert.deepEqual(scroll([300, 400, 1000, 995, 950, 700]), [false, true, false, false, false, false]);
-  // Short of it they still come with 48px up
-  assert.deepEqual(scroll([300, 400, 960, 950, 912]), [false, true, true, true, false]);
-  // A page gliding to its end by itself brings them too
-  assert.deepEqual(followScroll({ away: true, turn: 500 }, 1000, end, true), { away: false, turn: 1000 });
+test('a flick, with few scroll events far apart, ends in the same place', () => {
+  assert.deepEqual(scroll([300, 320, 900]), [0, 0, 86]);
+  assert.deepEqual(scroll([300, 900, 400]), [0, 86, 0]);
+  assert.deepEqual(scroll([300, 900, 0]), [0, 86, 0]);
 });
 
-test('near the end, tabs that are there stay', () => {
-  assert.deepEqual(scroll([790, 879, 1000]), [false, true, false]);
-  assert.deepEqual(scroll([800, 850, 880, 960, 1000, 970, 1000]), [false, false, false, false, false, false, false]);
+test('with the page’s end they come up, and then stay as it scrolls back up', () => {
+  assert.equal(last(scroll(drag(1500, 1960))), 40);
+  assert.equal(last(scroll(drag(1500, 2000))), 0);
+  assert.deepEqual([...new Set(scroll(drag(1500, 2000, 1700)).slice(-60))], [0]);
+  // Bounced past it
+  assert.deepEqual(scroll([1500, 1700, 2000, 2060, 2030, 2000, 1990]), [0, 86, 0, 0, 0, 0, 0]);
 });
 
-test('a short page hides them on the way down, and has them back with its end', () => {
-  assert.deepEqual(scroll([0, 60, 130, 250, 500], undefined, 500), [false, false, true, true, false]);
-  // A list of eleven recipes on a phone
-  assert.deepEqual(scroll([0, 60, 120, 250, 300], undefined, 300), [false, false, true, true, false]);
+test('turned round before the end they go back down with the page, and come after 48px up', () => {
+  assert.equal(last(scroll(drag(1500, 1960, 1980 - 40))), 60);
+  assert.equal(last(scroll(drag(1500, 1960, 1960 - 60))), 74);
 });
 
-test('flicked towards the end they stay, as they would only come straight back, and go once it slows down', () => {
-  const there = { away: false, turn: 300 };
-  // 1500 left at 3.5px a millisecond: there in less time than it takes them to be gone
-  assert.equal(followScroll(there, 500, 2000, false, 3.5).away, false);
-  assert.equal(followScroll(there, 500, 2000, false, 0.5).away, true);
-  // A long page has them go at once
-  assert.equal(followScroll(there, 500, 9000, false, 3.5).away, true);
+test('without room to go all the way out and come back, tabs that are in stay', () => {
+  assert.deepEqual([...new Set(scroll(drag(1790, 2000)))], [0]);
+  assert.deepEqual([...new Set(scroll(drag(0, 280), staysIn, 280))], [0]);
+  assert.deepEqual([...new Set(scroll(drag(0, 20), staysIn, 20))], [0]);
+  // A list of eleven recipes on a phone has it
+  assert.ok(scroll(drag(0, 300), staysIn, 300).includes(86));
 });
 
-test('the speed counts once a scroll has gone one way for a moment, and falls gradually', () => {
-  const paces = (steps) => {
-    let pace = null;
-    return steps.map(([offset, time]) => (pace = followPace(pace, offset, time)).speed);
-  };
-  assert.deepEqual(paces([[0, 1000], [30, 1050], [230, 1100], [430, 1150]]), [Infinity, Infinity, 4, 4]);
-  // Turned round, or after a pause, it isn't known again
-  assert.deepEqual(paces([[0, 0], [200, 100 - 1], [400, 150], [300, 200], [310, 400]]).slice(2), [200 / 51, Infinity, Infinity]);
-  const slowing = paces([[0, 0], [200, 50], [400, 100], [401, 150], [402, 200]]);
-  assert.equal(slowing[2], 4);
-  assert.ok(slowing[3] > 3 && slowing[4] < slowing[3]);
+test('a page left scrolled down shows them until it is scrolled', () => {
+  assert.deepEqual(scroll([800, 790, 780]), [0, 0, 0]);
 });
 
-test('a page left scrolled down shows them until it is scrolled down again', () => {
-  assert.deepEqual(scroll([800, 790, 780]), [false, false, false]);
+test('let go on their way they settle to the nearer side', () => {
+  assert.equal(settlesAt(400, 443, end, travel), 0);
+  assert.equal(settlesAt(400, 444, end, travel), travel);
+  assert.equal(settlesAt(400, 400, end, travel), null);
+  assert.equal(settlesAt(400, 486, end, travel), null);
 });
 
-test('a page with hardly anything to scroll keeps them', () => {
-  assert.deepEqual(scroll([0, 10, 20], undefined, 20), [false, false, false]);
-  assert.deepEqual(scroll([0, 60, 119], undefined, 119), [false, false, false]);
-  assert.deepEqual(scroll([0, 130, 200], undefined, 240), [false, false, false]);
+test('let go near the top they come in, and at the end they stay with the page', () => {
+  assert.equal(settlesAt(120, 200, end, travel), 0);
+  assert.equal(settlesAt(1900, 1960, end, travel), null);
+  assert.equal(settlesAt(1500, 1980, end, travel), null);
 });
 
-test('a page moving by itself changes nothing, but its top still brings them back', () => {
-  assert.deepEqual(followScroll({ away: false, turn: 100 }, 500, end, true), { away: false, turn: 500 });
-  assert.deepEqual(followScroll({ away: true, turn: 500 }, 300, end, true), { away: true, turn: 300 });
-  assert.deepEqual(followScroll({ away: true, turn: 500 }, 0, end, true), { away: false, turn: 0 });
+test('settled out, they wait again before they come back', () => {
+  const start = startWhenOut(700, travel);
+  assert.equal(downAt(start, 700, travel), travel);
+  assert.equal(downAt(start, 652, travel), travel);
+  assert.equal(downAt(start, 642, travel), travel - 10);
+  // Right under the top there is less to wait
+  assert.equal(startWhenOut(210, travel), 120);
 });

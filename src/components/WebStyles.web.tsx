@@ -2,7 +2,7 @@ import { Asset } from 'expo-asset';
 import { useEffect } from 'react';
 
 import { breaths } from '@/components/ui/breaths';
-import { tabsAwayCurve, tabsAwayDrop } from '@/components/ui/floating';
+import { tabsAwayDrop } from '@/components/ui/tabsPlace';
 import { sheetTransitions } from '@/components/ui/Sheet';
 import { moreFontFiles, moreFontRange } from '@/fontFiles.web';
 import { colors, motion, radius } from '@/theme';
@@ -218,24 +218,12 @@ textarea[data-list-line="true"]:hover {
   border-style: solid !important;
   box-shadow: 0 0 0 4px ${colors.filled}33;
 }
-/* The tabs stepping away (TabsAwayView, floating.ts): transitions of transform alone, each on a
-   layer of its own, so the browser plays them beside the page's scripts */
-[data-tabs-move] {
-  will-change: transform;
-  transition: transform ${motion.slow}ms var(--tabs-back, cubic-bezier(${tabsAwayCurve.join(', ')}));
+/* The tabs away or halfway, for the screen atlas (useTabsHeld) */
+[data-tabs-held="away"] [data-tabs-move] {
+  transform: translateY(calc(${tabsAwayDrop}px + var(--tabs-further, 0px)));
 }
-[data-tabs-still] [data-tabs-move] {
-  transition: none;
-}
-[data-tabs-away] [data-tabs-move] {
-  transition-timing-function: var(--tabs-out, cubic-bezier(${tabsAwayCurve.join(', ')}));
-  transform: translateY(${tabsAwayDrop}px);
-}
-[data-tabs-away] [data-tabs-move="further"] {
-  transform: translateY(var(--tabs-further));
-}
-[data-tabs-away] [data-tabs-move="sink"] {
-  pointer-events: none !important;
+[data-tabs-held="half"] [data-tabs-move] {
+  transform: translateY(${tabsAwayDrop / 2}px);
 }
 /* What breathes for as long as it is there (Breathing.web.tsx): opacity alone, played by the browser */
 ${Object.entries(breaths)

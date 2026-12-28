@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -14,6 +15,7 @@ import {
   Platform,
   StyleSheet,
   View,
+  type GestureResponderEvent,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -30,7 +32,7 @@ import { StillLayout, useReduceMotionNow } from './Appear';
 import { BarTitle } from './BarTitle';
 import { IconButton } from './IconButton';
 import { CaretDownIcon } from './icons';
-import { floatingContentResized, floatingPageGlides, trackFloatingScroll } from './floating';
+import { floatingContentResized, floatingPageGlides, floatingPageTouched, trackFloatingScroll } from './tabsFollow';
 import { Tappable } from './Tappable';
 import { Text } from './Text';
 import { PageScrollContext, type PageScroll } from './scrollContext';
@@ -67,8 +69,8 @@ const afterBackButton = pagePadding - (IconButton.size - IconButton.iconSize) / 
 /**
  * For a page's scroll view: once its `LargeTitle` has scrolled out of view under the navigation bar, the bar shows
  * the title, small and on one line. Spread `scrollProps` onto the scroll view, pass the page's content through `wrap`
- * and render `bar` beside the scroll view. `Screen` does all of this itself. The tabs also step
- * away as it scrolls down (`trackFloatingScroll`).
+ * and render `bar` beside the scroll view. `Screen` does all of this itself. The tabs also go
+ * along with it (`trackFloatingScroll`).
  *
  * `back` says whether the web bar has a back button, which decides where its title starts.
  */
@@ -199,6 +201,25 @@ export function useCollapsingTitle({
     scroll.current?.scrollTo({ y: 0, animated: glides });
   }, [glideKey, still, reduceNow]);
 
+  // Whether a finger is on the page: the tabs hold where they are under it, and settle once it lets go. A drag says so
+  // itself, as the touch it began with is called back then (before or after it, depending on the platform)
+  const finger = useRef({ touches: false, drags: false });
+  const fingerProps = useMemo(() => {
+    const says = (next: Partial<typeof finger.current>) => {
+      const before = finger.current.touches || finger.current.drags;
+      Object.assign(finger.current, next);
+      const now = finger.current.touches || finger.current.drags;
+      if (now !== before && inFront.current) floatingPageTouched(now);
+    };
+    return {
+      onTouchStart: () => says({ touches: true }),
+      onTouchEnd: (event: GestureResponderEvent) => says({ touches: event.nativeEvent.touches.length > 0 }),
+      onTouchCancel: () => says({ touches: false }),
+      onScrollBeginDrag: () => says({ drags: true }),
+      onScrollEndDrag: () => says({ drags: false }),
+    };
+  }, []);
+
   return {
     /** The page's large title, while one is watched, and whether it has gone under the bar. */
     title: watched?.title ?? null,
@@ -209,11 +230,12 @@ export function useCollapsingTitle({
         offset.current = event.nativeEvent.contentOffset.y;
         listeners.current.forEach((listener) => listener());
         check();
-        // The tabs step away while the page scrolls down
+        // The tabs go along with the page
         const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height, scroll.current);
+        if (inFront.current) trackFloatingScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
       },
       scrollEventThrottle: 16,
+      ...fingerProps,
       onLayout: (event: LayoutChangeEvent) => {
         viewport.current = event.nativeEvent.layout.height;
       },
