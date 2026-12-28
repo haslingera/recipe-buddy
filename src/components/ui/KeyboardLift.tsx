@@ -5,7 +5,7 @@ import { floating } from '@/theme';
 
 import { thinKeyboard, useKeyboardHeight } from './floating';
 import { KeyboardEvents, KeyboardStickyView } from './keyboard';
-import { fieldFocused } from './keyboardKind';
+import { windowShrunkBy } from './keyboardKind';
 
 type Props = {
   /** How far its bottom edge is above the window's without a keyboard: over the tab bar. */
@@ -76,11 +76,8 @@ function WebLift({ rest, on, children }: Props) {
   useEffect(() => {
     const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
     if (!viewport) return;
-    let tallest = window.innerHeight;
     const measure = () => {
-      // Without a field in focus there is no keyboard: the window is as tall as it is (turned, resized)
-      tallest = fieldFocused() ? Math.max(tallest, window.innerHeight) : window.innerHeight;
-      const shrunk = tallest - window.innerHeight;
+      const shrunk = windowShrunkBy();
       const covered = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
       setKeyboard((now) => (now.covered === covered && now.shrunk === shrunk ? now : { covered, shrunk }));
     };

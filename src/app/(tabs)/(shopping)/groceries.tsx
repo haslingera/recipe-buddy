@@ -25,6 +25,7 @@ import {
   SwipeAway,
   Toast,
   useKeyboardKind,
+  useKeyboardLeaving,
   useKeyboardShown,
   useLayoutReduceMotion,
   useRegisterFloatingStill,
@@ -63,6 +64,7 @@ export default function GroceriesScreen() {
   const timerChips = useFloatingChipsShown();
   const keyboard = useKeyboardKind();
   const keyboardUp = useKeyboardShown();
+  const keyboardLeaving = useKeyboardLeaving();
   const width = useWindowWidth();
   const { t, language } = useLanguage();
   // Rows ticked during this visit stay where they were, crossed out, until the list is left
@@ -595,6 +597,8 @@ export default function GroceriesScreen() {
   // back, the line keeps its focus while the page goes back to reading: the tab bar returns, the chips go). A real
   // keyboard, on a tablet too, brings none up: nothing moves, and the line shows the faint rest of a name instead
   const writingOnScreen = active !== null && keyboardUp;
+  // The page's end keeps the keyboard's room until that is gone, as the docked line stays on it
+  const roomOnScreen = writingOnScreen || keyboardLeaving;
 
   const menu = (
     <Menu
@@ -748,7 +752,7 @@ export default function GroceriesScreen() {
   // The list's end keeps the dock's room: the last row's box ends the page's own side room (`pageSide`, which the page
   // keeps over the sheet's end anyway) above the dock (the line), so the list stands as far from it as from the sides.
   // Undo floats over the line and keeps no room
-  const overLine = writingOnScreen ? 0 : dock.chips;
+  const overLine = roomOnScreen ? 0 : dock.chips;
   const endRoom = dock.line + (timerChips ? floating.lineGap : floating.inset) + overLine - listMarkRoom;
   // The first row's box as far under the sheet's edge as the rows are from its sides, like the first photo on Recipes and
   // Cookbooks: less the room the row keeps above its box
@@ -803,7 +807,7 @@ export default function GroceriesScreen() {
         // On the keyboard the page's end clears the chips and the line, with a step of air: beyond the line's own room
         // (kept at the end anyway), the chips (their room also while there are none, so the list doesn't move as they come
         // and go), the keyboard's gap instead of the tab bar's, and what `Screen` takes back
-        docked={writingOnScreen ? dockedChipsRoom + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
+        docked={roomOnScreen ? dockedChipsRoom + floating.keyboardGap - floating.lineGap + spacing.xs + 2 * spacing.m : 0}
         floating="bar"
         // The title shrinks into the bar as the list scrolls; the "⋯" stays at the end of its line
         shrinkingTitle={{ title: t('groceries.title'), trailing: any ? menu : undefined }}

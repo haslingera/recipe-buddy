@@ -15,7 +15,8 @@ async function record(page: Page, things: Record<string, string>) {
     const frame = () => {
       for (const [name, selector] of Object.entries(wanted)) {
         const node = document.querySelector(selector);
-        if (!node) continue;
+        // What is hidden isn't anywhere
+        if (!node?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
         const { top, width } = node.getBoundingClientRect();
         seen[name].push({ top: Math.round(top), width: Math.round(width) });
       }
@@ -28,13 +29,13 @@ async function record(page: Page, things: Record<string, string>) {
 
 /** The places each thing has been in since the last time, one after the other. */
 async function places(page: Page) {
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(500);
   return page.evaluate(() => {
     const seen = (window as unknown as { seen: Record<string, Place[]> }).seen;
     return Object.fromEntries(
       Object.entries(seen).map(([name, all]) => {
         const steps = all.filter((place, index) => index === 0 || place.top !== all[index - 1].top || place.width !== all[index - 1].width);
-        all.splice(0, all.length - 1);
+        all.splice(0, Math.max(0, all.length - 1));
         return [name, steps];
       }),
     );
@@ -70,6 +71,36 @@ test('the grocery line jumps up with the keyboard, and back, in one step, and th
   expect(down.tab.at(-1)).toEqual(up.tab[0]);
   expect(down.tab.length).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
+});
+
+test('a tap outside the line leaves all as it is until the keyboard is gone: no tabs over the keys', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'phone', 'An on-screen keyboard');
+  await page.goto('/groceries');
+  const line = page.getByPlaceholder('What do you need?');
+  await expect(page.getByText('Nothing on the list')).toBeVisible();
+  const size = page.viewportSize()!;
+  await line.tap();
+  await page.setViewportSize({ width: size.width, height: size.height - keyboard });
+  // A few letters, so chips stand over the line
+  await page.keyboard.type('mil');
+  const chip = page.getByRole('button', { name: 'Milk', exact: true });
+  await expect(chip).toBeVisible();
+  await expect(page.getByRole('tab').first()).toBeHidden();
+  await record(page, { line: '[placeholder="What do you need?"]', tab: '[role=tab]' });
+
+  // The focus goes at once, the window is small for a moment longer
+  await page.touchscreen.tap(200, 150);
+  await expect(line).not.toBeFocused();
+  const still = await places(page);
+  expect(still.line).toHaveLength(1);
+  expect(still.tab).toHaveLength(0);
+  await expect(chip).toBeVisible();
+
+  await page.setViewportSize(size);
+  const down = await places(page);
+  expect(down.line).toHaveLength(2);
+  expect(down.tab).toHaveLength(1);
+  await expect(chip).toHaveCount(0);
 });
 
 test('the search jumps up with the keyboard, the plus making room for it in the same step', async ({ page }, testInfo) => {
