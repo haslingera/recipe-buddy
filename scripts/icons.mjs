@@ -87,6 +87,12 @@ const targets = [
   { file: 'assets/notification-icon.png', size: 96, share: 0.92, weight: 'icon' },
   // The browser tab: rounded, the hat larger in the square so it holds at 16 and 32px
   { file: 'assets/favicon.png', size: 48, share: 0.76, background: accent, radius: 0.25, withHoney: true, weight: 'icon' },
+  // The web app on a home screen (public/manifest.json, src/app/+html.tsx): rounded where the system shows it as it is;
+  // full bleed where the system cuts it to its own shape, which may leave only the middle 80%; and iOS's own
+  { file: 'public/icons/icon-192.png', size: 192, share: hatShare, background: accent, radius: 0.25, withHoney: true },
+  { file: 'public/icons/icon-512.png', size: 512, share: hatShare, background: accent, radius: 0.25, withHoney: true },
+  { file: 'public/icons/icon-maskable-512.png', size: 512, share: hatShare * 0.8, background: accent, withHoney: true },
+  { file: 'public/icons/apple-touch-icon.png', size: 180, share: hatShare, background: accent, withHoney: true },
 ];
 
 // The browser extension's icon (extension/icons): the favicon's drawing. In the toolbar it is the
@@ -100,7 +106,7 @@ targets.push(
   { ...extensionIcon, file: 'extension/icons/icon-128.png', size: 128, margin: 16 },
 );
 
-mkdirSync(join(root, 'extension/icons'), { recursive: true });
+for (const folder of ['extension/icons', 'public/icons']) mkdirSync(join(root, folder), { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });

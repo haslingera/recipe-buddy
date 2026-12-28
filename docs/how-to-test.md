@@ -95,6 +95,20 @@ the script (`src/lib/atlas/check.ios.ts`, `scripts/ios/shoot.mjs`). Timers don't
 layout, not feel: the camera, haptics, a timer ringing with the screen locked, gestures and how smoothly things move
 still need an iPhone.
 
+## On an iPhone, in Expo Go
+
+Every push to `main` publishes the app for iOS to the update branch `expo-go` (`.github/workflows/ios-update.yml`), a few
+minutes after the merge. No Apple account and no build are needed:
+
+1. Install Expo Go from the App Store and sign in with an Expo account that can open the project.
+2. Open `exp://u.expo.dev/124b033f-883f-48d7-97e4-a7ead509eea4?runtime-version=exposdk%3A58.0.0&channel-name=expo-go`.
+   The link stays the same for every update of SDK 58; a new SDK changes the number in it. For a newer version, close
+   Expo Go completely and open the link again.
+
+It uses the production server, so a signed-in account has its real recipes. Missing there, as they need a build of our
+own: the entry in the share menu, the app's icon, its own chime. A native library that Expo Go doesn't include breaks
+the app there, so say so in the pull request that adds one.
+
 ## What changed on other screens
 
 To see whether a change moved a screen it wasn't about, shoot the atlas on `main` and on the branch (`ui:shoot`) and

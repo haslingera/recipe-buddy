@@ -142,7 +142,7 @@ export function AppTabBar() {
       onSelect={choose}
       visible={visible}
       // Only once a tab page's title has done its shrinking, so the two never move together (`awayFrom` in tabsAway.ts)
-      // Not in a browser for now: there its own address bar goes, and the tabs stay (the owner)
+      // Not in a browser: there the tabs stay, as the browser's own address bar does (the owner)
       hideOnScroll={Platform.OS !== 'web'}
       actions={visible ? actions : null}
       // Always there, so the last chip can sink away instead of vanishing with the row
