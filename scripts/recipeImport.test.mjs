@@ -815,7 +815,7 @@ test('the screen atlas has every screen', async () => {
   const files = await readdir(appDir, { recursive: true });
   const routes = files
     .map((file) => file.replaceAll('\\', '/'))
-    .filter((file) => /\.tsx$/.test(file) && !file.includes('+api') && !file.split('/').pop().startsWith('_'))
+    .filter((file) => /\.tsx$/.test(file) && !file.includes('+api') && file !== '+html.tsx' && !file.split('/').pop().startsWith('_'))
     .map((file) => file.replace(/(\.web)?\.tsx$/, '').replace(/\([^/]*\)\//g, ''));
   const known = new Set([...atlasGroups.flatMap((group) => group.screens.map((screen) => screen.route)), ...atlasOwnRoutes]);
   const missing = routes.filter((route) => !known.has(route));

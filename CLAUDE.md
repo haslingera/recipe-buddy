@@ -54,6 +54,7 @@ This file holds the rules. How each part of the app works, down to the component
 | Sharing your recipes | `docs/features/sharing.md` |
 | Sending a recipe | `docs/features/send-recipe.md` |
 | Android app links | `docs/features/app-links.md` |
+| The web app on a home screen: the manifest, its icons, the status bar | `docs/features/installed-web-app.md` |
 | Account and sync | `docs/features/account-and-sync.md` |
 | Import and export of files | `docs/features/import-export.md` |
 | The keyboard | `docs/features/keyboard.md` |
