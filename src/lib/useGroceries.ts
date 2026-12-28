@@ -41,7 +41,7 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
       if (!inputs.length) return [];
       const added = await repository.addGroceries(inputs, collectionId, place);
       // Typed in or picked: offered again next time. A recipe's ingredients never are ("small carrots" isn't what one adds)
-      remember(inputs.filter((input) => !input.recipeId));
+      remember(inputs.filter((input) => !fromRecipe(input)));
       return added;
     },
     [repository, collectionId],
@@ -55,7 +55,7 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
         ticked,
         position,
       );
-      if (ticked && row.items.every((item) => !item.recipeId)) remember([row], { added: false });
+      if (ticked && !row.items.some(fromRecipe)) remember([row], { added: false });
     },
     [repository],
   );
@@ -88,6 +88,9 @@ export function useGroceries(options: Parameters<typeof groceryRows>[2] = {}) {
 
   return { items, rows, add, tick, edit, remove, restore, removeStale };
 }
+
+/** One of a recipe's ingredients, also of one that isn't saved (an idea of Just cook: it has only the title). */
+const fromRecipe = (item: Pick<GroceryInput, 'recipeId' | 'recipeTitle'>) => Boolean(item.recipeId ?? item.recipeTitle);
 
 /** How many things are still to buy, for the tab's badge. */
 export function useGroceryCount(): number {
