@@ -11,7 +11,6 @@ import {
   useFloatingAddState,
   useRowToast,
   useFloatingAside,
-  windowShrinksForKeyboard,
   useScreenReader,
   useFloatingChipsShown,
   useFloatingLayout,
@@ -148,15 +147,14 @@ export function TabBar({
     return () => clearTimeout(timer);
   }, [switching, lastTab]);
 
-  const shown = useToggleValue(visible, motion.base, visible, true, still);
-  // For the on-screen keyboard it goes at once (it would otherwise ride up on it as it fades); for a panel docked at the
-  // bottom without one it slides away. It stays mounted, so coming back is only a slide, not
-  // a new bar built while the keyboard goes down
+  // For the on-screen keyboard it goes at once and is back at once, behind the keys as they move, so nothing beside them
+  // does; for a panel docked at the bottom without one it slides. It stays mounted, so coming back builds nothing
   const keyboardUp = useKeyboardShown();
   const instantAside = aside && keyboardUp;
-  useEffect(() => {
-    if (instantAside) shown.setValue(0);
-  }, [instantAside, shown]);
+  // Whether it last stepped aside for the keyboard: kept as it comes back, until something else takes it away
+  const [forKeyboard, setForKeyboard] = useState(instantAside);
+  if (!visible && forKeyboard !== instantAside) setForKeyboard(instantAside);
+  const shown = useToggleValue(visible, motion.base, visible, true, still || instantAside || forKeyboard);
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
   const [slidAway, setSlidAway] = useState(!visible);
@@ -177,8 +175,8 @@ export function TabBar({
   const mayHide = hideOnScroll && !actions && !aside && !screenReader;
   const jumps = reduceMotion || switching;
   useEffect(() => {
-    // A browser that shrinks its window for the keyboard puts the line on it in one jump: the tabs' place goes with it
-    if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && windowShrinksForKeyboard()) });
+    // The line is on the keyboard in one step, so the tabs' place goes with it (on iOS it rides up frame by frame)
+    if (placed) setTabsHiding({ on: mayHide, still: jumps || (instantAside && Platform.OS !== 'ios') });
   }, [placed, mayHide, jumps, instantAside]);
 
   const addShown = compact && Boolean(add.spec) && add.present && !actions && !toasting;

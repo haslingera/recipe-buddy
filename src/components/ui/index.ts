@@ -42,7 +42,7 @@ export { Grid, GridCell } from './Grid';
 export { haptics } from './haptics';
 export { HeaderActions } from './HeaderActions';
 export { IconButton, rowButtonGap } from './IconButton';
-export { useKeyboardKind, type KeyboardKind } from './keyboardKind';
+export { useKeyboardKind, useKeyboardLeaving, type KeyboardKind } from './keyboardKind';
 export { useSubmitKey } from './useSubmitKey';
 export { usePastedImages, usePasteShortcut } from './usePastedImages';
 export { ListLine, lineCardStart, type ListLineRef } from './ListLine';
