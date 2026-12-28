@@ -1,0 +1,36 @@
+name: iOS update
+
+# On every push to main: publish the JavaScript for iOS to the update branch `expo-go`, which Expo Go on an iPhone opens
+# from one link that stays the same (docs/how-to-test.md). No Apple account, no build: this workflow never builds.
+# Runs on GitHub's runners, so it uses no Expo CI/CD minutes.
+# Needs the repository secret EXPO_TOKEN (an access token from expo.dev/settings/access-tokens).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Expo Go opens only updates labelled with its SDK. The fingerprint in app.json is for our own builds, so the
+      # label is changed here only, never in the repository
+      - name: Label the update for Expo Go
+        run: node scripts/expo-go-runtime.mjs
+      - name: Publish iOS update
+        run: npx eas-cli@latest update --branch expo-go --platform ios --environment preview --message "${{ github.sha }}" --non-interactive
