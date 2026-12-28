@@ -45,7 +45,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { useSelection } from '@/lib/useSelection';
 import { useUncheckedRecipes } from '@/lib/uncheckedRecipes';
 import { useShownRecipes } from '@/lib/useTranslations';
-import { colors, motion, pagePadding, spacing } from '@/theme';
+import { colors, controlHeight, motion, pagePadding, spacing } from '@/theme';
 import type { Recipe } from '@/types/recipe';
 
 /** What the atlas chooses in the filters, from the made-up recipes (src/lib/atlas/fixtures.ts). */
@@ -210,7 +210,8 @@ export default function RecipeListScreen() {
 
   // On a phone the search is docked above the tab bar with the add button at its end; its height is kept free at the
   // list's end
-  const [dock, setDock] = useState(0);
+  // Its height from the start (one line), so the page's length doesn't change once it is measured
+  const [dock, setDock] = useState<number>(controlHeight);
   const chosenNames = filters.ingredients.map((key) => ingredients.all.find((entry) => entry.key === key)?.name ?? key);
 
   const filtering = anyFilter(filters);

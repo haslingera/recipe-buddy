@@ -23,6 +23,8 @@ import { ActionButton, FloatingAction, LineCopy, PhoneSelection, SelectionContro
 import { setFloatingPageLeft, useFloatingLayout, type FloatingKind } from './floating';
 import { PageRoom } from './pageRoom';
 import { pageScroll } from './pageScroll';
+import { useHasTouch } from './interaction';
+import { fieldFocused } from './keyboardKind';
 import { roomCurve, roomTime } from './Presence';
 import { SheetCorners } from './SheetCorners';
 import { useReportPageShown } from './TabBackdrop';
@@ -121,6 +123,7 @@ export function Screen({
 }: Props) {
   const floating: FloatingKind | undefined = action ? 'action' : under;
   const width = useWindowWidth();
+  const hasTouch = useHasTouch();
   const layout = useFloatingLayout();
   const line = useBackLineSize();
   const headed = Boolean(header) && !shrinkingTitle;
@@ -183,10 +186,17 @@ export function Screen({
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
-  // Measured before the page's first frame is painted: `onLayout` comes only after it, and an empty state placed by the
-  // room would be seen jumping there. Where the page has no size yet (0), `onLayout` tells it
+  // The same without what a phone's keyboard takes in a browser, which makes the page shorter for it: an empty state's
+  // place is counted from this, so it is known the moment the keyboard goes
+  const [atRest, setAtRest] = useState({ width: 0, height: 0 });
+  // Both measured before the page's first frame is painted: `onLayout` comes only after it, and an empty state placed by
+  // the room would be seen jumping there. Where the page has no size yet (0), `onLayout` tells it
   useLayoutEffect(() => {
-    if (shrinking) setViewport((known) => known || (scope.current?.offsetHeight ?? 0));
+    const page = scope.current;
+    if (!shrinking || !page?.offsetHeight) return;
+    const { offsetWidth, offsetHeight } = page;
+    setViewport((known) => known || offsetHeight);
+    setAtRest((known) => (known.height ? known : { width: offsetWidth, height: offsetHeight }));
   }, [shrinking]);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
@@ -210,8 +220,8 @@ export function Screen({
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
   const barRoom = layout.room('docked');
   const blocksRoom = useMemo(
-    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt), known: viewport > 0 }),
-    [blocksHeight, viewport, topPadding, barRoom],
+    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((atRest.height - topPadding - barRoom) * emptyDrawingAt), known: atRest.height > 0 }),
+    [blocksHeight, atRest.height, topPadding, barRoom],
   );
   const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
 
@@ -237,7 +247,11 @@ export function Screen({
   const onLayout = (event: LayoutChangeEvent) => {
     collapsing.scrollProps.onLayout(event);
     measured({ window: event.nativeEvent.layout.height });
-    setViewport(event.nativeEvent.layout.height);
+    const { width: pageWide, height: pageTall } = event.nativeEvent.layout;
+    setViewport(pageTall);
+    // While a field has the focus on a touch screen it is the keyboard that changes the height, or the browser's own bar
+    // around it; a turned phone changes the width too
+    if (!hasTouch || !fieldFocused() || pageWide !== atRest.width) setAtRest((now) => (now.width === pageWide && now.height === pageTall ? now : { width: pageWide, height: pageTall }));
   };
   const onContentSizeChange = (scrollWidth: number, contentHeight: number) => {
     collapsing.scrollProps.onContentSizeChange(scrollWidth, contentHeight);

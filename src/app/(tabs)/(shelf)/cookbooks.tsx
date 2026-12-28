@@ -32,7 +32,7 @@ import { useOpened, WhenOpened } from '@/lib/useOpened';
 import { matchesCookbook, searchWords } from '@/lib/search';
 import { allShownSelected } from '@/lib/selection';
 import { useSelection } from '@/lib/useSelection';
-import { motion, pagePadding, spacing } from '@/theme';
+import { controlHeight, motion, pagePadding, spacing } from '@/theme';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
 /** Every cookbook (of the collection shown), alphabetical, each with a cover made from its recipes' photos. */
@@ -64,7 +64,8 @@ export default function CookbooksScreen() {
     const words = searchWords(query);
     return (cookbooks ?? []).filter((cookbook) => matchesCookbook(cookbook, words));
   }, [cookbooks, query]);
-  const [dock, setDock] = useState(0);
+  // Its height from the start (one line), so the page's length doesn't change once it is measured
+  const [dock, setDock] = useState<number>(controlHeight);
   // No cookbooks at all: nothing to search, so on a phone the add button takes the docked search's place.
   // Until they are read neither is there, or the one would be seen turning into the other
   const loading = !cookbooks;
