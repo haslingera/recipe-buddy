@@ -103,14 +103,14 @@ test('a tap outside the line leaves all as it is until the keyboard is gone: no 
   await expect(chip).toHaveCount(0);
 });
 
-test('the search jumps up with the keyboard, the plus making room for it in the same step', async ({ page }, testInfo) => {
+test('the search and its plus jump up with the keyboard, and back, in one step', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'An on-screen keyboard');
   await writeRecipe(page, { title: 'Lentil soup', ingredients: ['200 g lentils'], steps: ['Cook.'] });
   await page.goto('/');
   const line = page.getByPlaceholder('Search recipes');
   await expect(line).toBeVisible();
   await page.waitForTimeout(800);
-  await record(page, { line: '[placeholder="Search recipes"]' });
+  await record(page, { line: '[placeholder="Search recipes"]', plus: '[aria-label="Add recipe"]' });
   const size = page.viewportSize()!;
 
   await line.tap();
@@ -118,11 +118,12 @@ test('the search jumps up with the keyboard, the plus making room for it in the 
   const up = await places(page);
   expect(up.line).toHaveLength(2);
   expect(up.line[1].top).toBeLessThan(up.line[0].top);
-  expect(up.line[1].width).toBeGreaterThan(up.line[0].width);
-  await expect(page.getByRole('button', { name: 'Add recipe' })).toHaveCount(0);
+  // The plus stays beside it, so the line keeps its width
+  expect(up.line[1].width).toBe(up.line[0].width);
+  expect(up.plus).toHaveLength(2);
 
   await page.setViewportSize(size);
   const down = await places(page);
   expect(down.line).toEqual([up.line[1], up.line[0]]);
-  await expect(page.getByRole('button', { name: 'Add recipe' })).toBeVisible();
+  expect(down.plus).toEqual([up.plus[1], up.plus[0]]);
 });
