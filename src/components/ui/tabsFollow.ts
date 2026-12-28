@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
 
-import { atEnd, downAt, followScroll, settlesAt, startWhenOut, staysIn } from '@/lib/tabsAway';
+import { downAt, followScroll, settlesAt, startWhenOut, staysIn } from '@/lib/tabsAway';
 
 import type { Animated } from './animated';
 import { tabsMover } from './tabsMover';
@@ -68,8 +68,8 @@ export function setTabsHiding({ on, still }: { on: boolean; still: boolean }) {
   else if (still && plays === 'back') jumpTo(staysIn);
 }
 
-/** The scroll of the page in front: how far it is scrolled and what it has left, on the native side, and its scroll view. */
-export type FloatingPageScroll = { offset: Animated.Value; left: Animated.AnimatedInterpolation<number>; scroller: RefObject<unknown> };
+/** The scroll of the page in front: how far it is scrolled, on the native side, and its scroll view. */
+export type FloatingPageScroll = { offset: Animated.Value; scroller: RefObject<unknown> };
 let pageScroll: FloatingPageScroll | null = null;
 const pageScrollListeners = new Set<() => void>();
 
@@ -135,7 +135,7 @@ export function trackFloatingScroll(offset: number, end: number) {
 /** The page is about to move by itself: tabs that are in or out stay so (out only until the page is near its top); on their way they go along. */
 function holdTabs(at = pageAt) {
   const down = downAt(startsAt, at, tabsAwayDrop);
-  if (down <= 0 || pageEnd - pageAt <= atEnd) startsAt = staysIn;
+  if (down <= 0) startsAt = staysIn;
   else if (down >= tabsAwayDrop) startsAt = startWhenOut(0, tabsAwayDrop);
   tell();
 }

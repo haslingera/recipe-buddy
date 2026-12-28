@@ -29,22 +29,11 @@ function moved(down: number, further: number) {
   return outputRange[next - 1] + ((outputRange[next] - outputRange[next - 1]) * (part - from)) / (to - from);
 }
 
-/** The same with the page scrolled to `at`: at its end no further down than it has left. */
-const placeAt = (at: number, end: number, further: number) => Math.min(moved(at - start, further), Math.max(0, end - at));
-
 /** Every place along the scroll where a view's speed changes, as keyframes from the page's top to its end. */
 function keyframes(end: number, further: number): Keyframe[] {
   const bends = tabsAwayParts(further).inputRange.map((part) => start + part * tabsAwayDrop);
-  // Where the page's end begins to take it up
-  let low = 0;
-  let high = end;
-  while (high - low > 0.05) {
-    const middle = (low + high) / 2;
-    if (moved(middle - start, further) < end - middle) low = middle;
-    else high = middle;
-  }
-  const stops = [0, ...bends, low, end].filter((at) => at >= 0 && at <= end).sort((one, other) => one - other);
-  return stops.map((at) => ({ offset: at / end, transform: `translateY(${placeAt(at, end, further)}px)` }));
+  const stops = [0, ...bends, end].filter((at) => at >= 0 && at <= end).sort((one, other) => one - other);
+  return stops.map((at) => ({ offset: at / end, transform: `translateY(${moved(at - start, further)}px)` }));
 }
 
 /** Puts a view where it belongs along the page's scroll. */
@@ -60,7 +49,7 @@ function tie(view: Moving) {
     if (view.along) (view.along.effect as KeyframeEffect).setKeyframes(frames);
     else view.along = view.element.animate(frames, { timeline, fill: 'both' } as KeyframeAnimationOptions);
   } else {
-    view.element.style.transform = `translateY(${placeAt(scroller.scrollTop, end, view.further)}px)`;
+    view.element.style.transform = `translateY(${moved(scroller.scrollTop - start, view.further)}px)`;
   }
 }
 
@@ -128,8 +117,7 @@ export const tabsMover: TabsMover = {
   },
   settle(from, to, page, done) {
     settled = { from, to, page, done };
-    const left = pageEnd() - page;
-    const at = (view: Moving, part: number) => Math.min(left, moved(from + (to - from) * part, view.further));
+    const at = (view: Moving, part: number) => moved(from + (to - from) * part, view.further);
     play((view) => at(view, 0), (view) => at(view, 1), (view) => [1, 2, 3, 4, 5, 6, 7].map((step) => at(view, step / 8)), motion.base, () => {
       settled = null;
       done(true, page - to);

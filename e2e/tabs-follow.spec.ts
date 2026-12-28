@@ -65,14 +65,16 @@ test('the tabs go along with the page after 48px, and settle where they are left
   await scrollTo(page, 392);
   expect((await look(page)).down).toBe(26);
   await settled(page, 0);
-  // At the page's end they come up with it, and stay as it scrolls back up
+  // At the page's end they stay away, and come back after 48px up from there
   const { end } = await look(page);
   await scrollTo(page, end - 200);
   expect((await look(page)).down).toBe(out);
   await scrollTo(page, end - 30);
-  expect((await look(page)).down).toBe(30);
+  expect((await look(page)).down).toBe(out);
   await scrollTo(page, end);
-  await settled(page, 0);
+  await settled(page, out);
+  await scrollTo(page, end - 40);
+  await settled(page, out);
   await scrollTo(page, end - 150);
   await settled(page, 0);
   expect(errors).toEqual([]);

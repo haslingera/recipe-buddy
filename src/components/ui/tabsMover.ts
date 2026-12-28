@@ -52,23 +52,17 @@ export const tabsMover: TabsMover = {
   },
 };
 
-/** The scroll of the page in front, on the native side: how far it is scrolled, and what it has left to scroll. */
-type PageScroll = { offset: Animated.Value; left: Animated.AnimatedInterpolation<number> };
+/** The scroll of the page in front, on the native side: how far it is scrolled. */
+type PageScroll = { offset: Animated.Value };
 
 /**
- * How far a `TabsAwayView` has moved. The tabs and the sheet's end go `further` than what is docked (`tabsAwayAt`).
- * Over the page's last pixels they are part of its end: never further down than it has left to scroll, so they come up
- * from under the window with the page.
+ * How far a `TabsAwayView` has moved. The tabs and the sheet's end go `further` than what is docked
+ * (`tabsAwayParts`).
  */
-export function tabsAwayMove(further: number, { offset, left }: PageScroll) {
+export function tabsAwayMove(further: number, { offset }: PageScroll) {
   const down = Animated.subtract(offset, start).interpolate({ inputRange: [0, tabsAwayDrop], outputRange: [0, 1], extrapolate: 'clamp' });
-  const moved = Animated.multiply(down, part).interpolate(tabsAwayParts(further));
-  // The lesser of the two: less what it is over
-  const over = Animated.subtract(moved, left.interpolate(atLeastNone));
-  return Animated.subtract(moved, over.interpolate(atLeastNone));
+  return Animated.multiply(down, part).interpolate(tabsAwayParts(further));
 }
-
-const atLeastNone = { inputRange: [0, 1], outputRange: [0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' } as const;
 
 /** On the web only: the native driver moves the views here. */
 export function registerTabsView(_element: unknown, _further: number): (() => void) | undefined {

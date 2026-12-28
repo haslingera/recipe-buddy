@@ -10,7 +10,7 @@ function scroll(positions, start = staysIn, length = end) {
   let from = start;
   return positions.map((offset) => {
     from = followScroll(from, offset, length, travel);
-    return Math.min(downAt(from, offset, travel), Math.max(0, length - offset));
+    return downAt(from, offset, travel);
   });
 }
 /** As far as the page scrolls, in steps of a few px, as a finger does. */
@@ -59,22 +59,18 @@ test('a flick, with few scroll events far apart, ends in the same place', () => 
   assert.deepEqual(scroll([300, 900, 0]), [0, 86, 0]);
 });
 
-test('with the page’s end they come up, and then stay as it scrolls back up', () => {
-  assert.equal(last(scroll(drag(1500, 1960))), 40);
-  assert.equal(last(scroll(drag(1500, 2000))), 0);
-  assert.deepEqual([...new Set(scroll(drag(1500, 2000, 1700)).slice(-60))], [0]);
+test('at the page’s end they stay out, and come back after 48px up as anywhere', () => {
+  assert.deepEqual([...new Set(scroll(drag(1500, 2000)).slice(-60))], [86]);
+  assert.equal(last(scroll(drag(1500, 2000, 1952))), 86);
+  assert.equal(last(scroll(drag(1500, 2000, 1932))), 66);
+  assert.equal(last(scroll(drag(1500, 2000, 1866))), 0);
   // Bounced past it
-  assert.deepEqual(scroll([1500, 1700, 2000, 2060, 2030, 2000, 1990]), [0, 86, 0, 0, 0, 0, 0]);
+  assert.deepEqual(scroll([1500, 1700, 2000, 2060, 2030, 2000, 1990]), [0, 86, 86, 86, 86, 86, 86]);
 });
 
-test('turned round before the end they go back down with the page, and come after 48px up', () => {
-  assert.equal(last(scroll(drag(1500, 1960, 1980 - 40))), 60);
-  assert.equal(last(scroll(drag(1500, 1960, 1960 - 60))), 74);
-});
-
-test('without room to go all the way out and come back, tabs that are in stay', () => {
-  assert.deepEqual([...new Set(scroll(drag(1790, 2000)))], [0]);
-  assert.deepEqual([...new Set(scroll(drag(0, 280), staysIn, 280))], [0]);
+test('without room to go all the way out before the page ends, tabs that are in stay', () => {
+  assert.deepEqual([...new Set(scroll(drag(1870, 2000)))], [0]);
+  assert.deepEqual([...new Set(scroll(drag(0, 200), staysIn, 200))], [0]);
   assert.deepEqual([...new Set(scroll(drag(0, 20), staysIn, 20))], [0]);
   // A list of eleven recipes on a phone has it
   assert.ok(scroll(drag(0, 300), staysIn, 300).includes(86));
@@ -91,10 +87,10 @@ test('let go on their way they settle to the nearer side', () => {
   assert.equal(settlesAt(400, 486, end, travel), null);
 });
 
-test('let go near the top they come in, and at the end they stay with the page', () => {
+test('let go near the top they come in, and by the end to the nearer side', () => {
   assert.equal(settlesAt(120, 200, end, travel), 0);
-  assert.equal(settlesAt(1900, 1960, end, travel), null);
-  assert.equal(settlesAt(1500, 1980, end, travel), null);
+  assert.equal(settlesAt(1900, 1960, end, travel), travel);
+  assert.equal(settlesAt(1910, 1950, end, travel), 0);
 });
 
 test('settled out, they wait again before they come back', () => {

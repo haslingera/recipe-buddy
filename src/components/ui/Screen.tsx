@@ -171,21 +171,12 @@ export function Screen({
   const scope = useRef<ComponentRef<typeof View>>(null);
   const timeline = useScrollTimeline(scope, collapsing.scrollProps.ref);
   const [scrollY] = useState(() => new Animated.Value(0));
-  // The page's scroll and what it has left, for the tabs, which go along with it (`tabsFollow.ts`)
-  const [scrollEnd] = useState(() => new Animated.Value(0));
+  // The page's scroll, for the tabs, which go along with it (`tabsFollow.ts`)
   const scroller = collapsing.scrollProps.ref;
-  const scrolled = useMemo(
-    () => ({ offset: scrollY, left: Animated.subtract(scrollEnd, scrollY), scroller }),
-    [scrollEnd, scrollY, scroller],
-  );
+  const scrolled = useMemo(() => ({ offset: scrollY, scroller }), [scrollY, scroller]);
   useFocusEffect(
     useCallback(() => (tracked ? setFloatingPageScroll(scrolled) : undefined), [tracked, scrolled]),
   );
-  const heights = useRef({ window: 0, content: 0 });
-  const measured = (next: { window?: number; content?: number }) => {
-    heights.current = { ...heights.current, ...next };
-    scrollEnd.setValue(Math.max(0, heights.current.content - heights.current.window));
-  };
   // Under the back-to line the large title fades out as it reaches the line's bar (`LargeTitle`)
   const fade = useMemo(() => ({ scrollY, timeline, bar: line.safe + line.bar - raise }), [scrollY, timeline, line.safe, line.bar, raise]);
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
@@ -259,7 +250,6 @@ export function Screen({
   );
   const onLayout = (event: LayoutChangeEvent) => {
     collapsing.scrollProps.onLayout(event);
-    measured({ window: event.nativeEvent.layout.height });
     const { width: pageWide, height: pageTall } = event.nativeEvent.layout;
     setViewport(pageTall);
     // While a field has the focus on a touch screen it is the keyboard that changes the height, or the browser's own bar
@@ -268,7 +258,6 @@ export function Screen({
   };
   const onContentSizeChange = (scrollWidth: number, contentHeight: number) => {
     collapsing.scrollProps.onContentSizeChange(scrollWidth, contentHeight);
-    measured({ content: contentHeight });
     setColumn(scrollWidth);
   };
 

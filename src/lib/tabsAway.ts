@@ -12,10 +12,8 @@ export const waits = 48;
 export const awayFrom = 120;
 /** `start` for tabs that don't go, wherever the page scrolls. */
 export const staysIn = 1e6;
-/** Scrolled to the page's end they are all the way in, and count as there from then on. Positions are fractions. */
-export const atEnd = 1;
 
-/** How far down the tabs are (0 to `travel`), before the page's end takes them up with it. */
+/** How far down the tabs are (0 to `travel`). */
 export function downAt(start: number, offset: number, travel: number): number {
   return Math.min(travel, Math.max(0, offset - start));
 }
@@ -29,16 +27,15 @@ export function startWhenOut(offset: number, travel: number): number {
 export function followScroll(start: number, at: number, end: number, travel: number): number {
   // Bounced past its end (iOS) it is at its end, so bouncing back isn't scrolling up
   const offset = Math.min(at, Math.max(0, end));
-  if (end - offset <= atEnd) return staysIn;
   const down = downAt(start, offset, travel);
   // Out: they come back counted from the furthest the page has been since
   if (down >= travel) return Math.max(start, startWhenOut(offset, travel));
   // On their way they follow, both ways
   if (down > 0) return start;
-  // In: they go counted from the furthest up it has been since, and only with room to go all the way out and come back
-  // with the page's end
+  // In: they go counted from the furthest up it has been since, and only with room to go all the way out before
+  // the page ends: there they stay as they are, in or out
   const next = Math.max(awayFrom, Math.min(start, offset + waits));
-  return end - next < 2 * travel ? staysIn : next;
+  return end - next < travel ? staysIn : next;
 }
 
 /** Let go of the page: where tabs that are on their way settle (0 in, `travel` out), or null where they stay. */
@@ -46,8 +43,6 @@ export function settlesAt(start: number, at: number, end: number, travel: number
   const offset = Math.min(at, Math.max(0, end));
   const down = downAt(start, offset, travel);
   if (down <= 0 || down >= travel) return null;
-  // Up with the page's end: part of it, wherever it stops
-  if (end - offset <= down) return null;
   // Near the page's top there isn't enough scrolled for them to be out
   if (offset - awayFrom < travel) return 0;
   return down > travel / 2 ? travel : 0;
