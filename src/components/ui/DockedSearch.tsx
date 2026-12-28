@@ -21,8 +21,8 @@ type Props = {
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
   /**
-   * The page's add action beside the line, a plus ("Add recipe"). It steps aside while the line has the focus, so
-   * the search has the whole width.
+   * The page's add action beside the line, a plus ("Add recipe"). It is always there, also while one writes; the
+   * keyboard goes before what it opens.
    */
   action: { label: string; onPress: () => void };
   /**
@@ -51,8 +51,8 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
-  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the add
-  // action comes back and the line goes back above the tab bar
+  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the
+  // line goes back above the tab bar
   useEffect(() => {
     if (!focused || Platform.OS === 'web') return;
     const hide = KeyboardEvents.addListener('keyboardDidHide', () => line.current?.blur());
@@ -71,8 +71,13 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   return (
     <DockedLine
       onKeyboard={onKeyboard}
-      action={action}
-      actionAway={focused}
+      action={{
+        label: action.label,
+        onPress: () => {
+          line.current?.blur();
+          action.onPress();
+        },
+      }}
       away={away}
       above={above}
       aboveShown={aboveShown}

@@ -64,8 +64,8 @@ type Props = {
   /** Nothing can be written for now: the paper lies flat and grey. Give the `ListLine` in it `off` too. */
   off?: boolean;
   /**
-   * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
-   * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
+   * The action is hidden (Just cook's send arrow while nothing is written), the line taking its room, and shown again.
+   * Neither is animated.
    */
   actionAway?: boolean;
   /**
@@ -128,11 +128,9 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
   const beside = { left: -sides.left, right: -sides.right };
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
-  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
-  // end follows it, so this one is not on the native driver
+  // The add action's width beside the line, once known
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
-  const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // The line goes down into the tabs' place with them, along with the page's scroll
@@ -206,7 +204,7 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
         <View style={[styles.backdrop, beside]} pointerEvents="none">
           <DockOutline left={sides.left} right={sides.right} height={lineHeight || controlHeight} />
         </View>
-        <Animated.View style={[styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}>
+        <View style={[styles.line, action && !action.words && !actionAway && { marginEnd: actionWidth + floating.lineGap }]}>
         <FocusHalo visible={focused} />
         <Pressable
           accessible={false}
@@ -224,7 +222,7 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
             <LineFocus.Provider value={setFocused}>{children}</LineFocus.Provider>
           </View>
         </Pressable>
-        </Animated.View>
+        </View>
         {action?.words ? (
           <View
             style={styles.words}
@@ -233,21 +231,15 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
           >
             <Button fit docked label={action.label} onPress={action.onPress} disabled={action.disabled} />
           </View>
-        ) : action ? (
-          <Animated.View
-            pointerEvents={actionAway ? 'none' : 'auto'}
-            aria-hidden={actionAway}
+        ) : action && !actionAway ? (
+          <View
             onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
-            style={[
-              styles.action,
-              {
-                opacity: shown,
-                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
-              },
-            ]}
+            style={styles.action}
+            // As the words: a press never takes the focus from the line first, or it would drop from under the finger
+            {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
           >
             <IconButton filled flush docked icon={action.icon ?? PlusIcon} label={action.label} onPress={action.onPress} />
-          </Animated.View>
+          </View>
         ) : null}
         </View>
       </Animated.View>
