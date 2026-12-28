@@ -321,6 +321,29 @@ test('a row\'s menu is simply there and simply gone: neither its dots nor its ca
   expect(errors).toEqual([]);
 });
 
+test('the add button stays beside the search while one writes, and opens the choice from there', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'from 640px the search is at the top, without the add button beside it');
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'Search recipes' });
+  const add = page.getByRole('button', { name: 'Add recipe' });
+  await expect(add).toBeVisible();
+  const place = await add.boundingBox();
+  await search.tap();
+  await expect(search).toBeFocused();
+  // Longer than anything in the line would take to move
+  await page.waitForTimeout(300);
+  expect(await add.boundingBox()).toEqual(place);
+  // The keyboard takes the window's lower part, as a phone's browser does: the button rides on it with the line
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: size.height - 300 });
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await add.tap();
+  await expect(page).toHaveURL(/\/add/);
+  expect(errors).toEqual([]);
+});
+
 test('a row\'s ⋯ is a button of its own that isn\'t disabled, and while selecting its place ticks the row', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
