@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Platform,
   ScrollView,
@@ -183,6 +183,11 @@ export function Screen({
   // How tall the page is, and its content without the room it is given: a page that fits doesn't scroll; a longer one
   // can always scroll far enough for its title to shrink all the way
   const [viewport, setViewport] = useState(0);
+  // Measured before the page's first frame is painted: `onLayout` comes only after it, and an empty state placed by the
+  // room would be seen jumping there. Where the page has no size yet (0), `onLayout` tells it
+  useLayoutEffect(() => {
+    if (shrinking) setViewport((known) => known || (scope.current?.offsetHeight ?? 0));
+  }, [shrinking]);
   const [inner, setInner] = useState(0);
   const [column, setColumn] = useState(0);
   const topPadding = shrinking
@@ -201,11 +206,11 @@ export function Screen({
   const introduced = Boolean(above) && !shrinking;
   const sheetPadTop = shrinking ? sheetPad : introduced ? introPad : headed ? sheetPad : topPadding;
   // The room the blocks have without scrolling, for what fills it (`EmptyState`)
-  const blocksHeight = shrinking && viewport > 0 ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
+  const blocksHeight = shrinking ? Math.max(0, viewport - topPadding - (typeof endRoom === 'number' ? endRoom : 0)) : null;
   // An empty state's drawing a little above the middle of the room down to the tab bar's (the same on every tab)
   const barRoom = layout.room('docked');
   const blocksRoom = useMemo(
-    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt) }),
+    () => (blocksHeight === null ? null : { height: blocksHeight, drawing: Math.round((viewport - topPadding - barRoom) * emptyDrawingAt), known: viewport > 0 }),
     [blocksHeight, viewport, topPadding, barRoom],
   );
   const overflows = shrinking && viewport > 0 && topPadding + inner + (typeof endRoom === 'number' ? endRoom : 0) > viewport + 0.5;
