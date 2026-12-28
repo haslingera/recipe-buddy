@@ -10,9 +10,10 @@ import type { RecipeNutrition } from '@/types/recipe';
 import { sessionHeaders } from '../account';
 import { recipeFromDraft } from '../linkImport';
 import type { ImportedDraft } from '../recipeImport/jsonLd';
+import type { FoodPreferences } from '../diet/diet';
 
-import type { KeptIdea } from './ideas';
-import { changeIdea, ideaIn, ideaKept, useSession } from './session';
+import { eatsOf, type KeptIdea } from './chat';
+import { changeIdea, ideaIn, ideaKept, ideasOf, useSession } from './session';
 
 export type RecipeProblem = 'offline' | 'limit' | 'busy' | 'failed';
 
@@ -34,10 +35,10 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-async function post(id: string): Promise<ImportedDraft | RecipeProblem> {
+async function post(id: string, language: 'de' | 'en', preferences: FoodPreferences): Promise<ImportedDraft | RecipeProblem> {
   const kept = ideaKept(id);
   if (!kept) return 'failed';
-  const { title, minutes, note, kind } = kept.idea;
+  const { title, minutes, note, kind, buy, about } = kept;
   // Longer than the server gives the model
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 55_000);
@@ -45,7 +46,7 @@ async function post(id: string): Promise<ImportedDraft | RecipeProblem> {
     const response = await fetch('/idea-recipe', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(await sessionHeaders()) },
-      body: JSON.stringify({ ...kept.asked, seen: [], idea: { title, minutes, note, kind } }),
+      body: JSON.stringify({ ...eatsOf(preferences), language, known: about, idea: { title, minutes, note, kind, buy } }),
       signal: stop.signal,
     });
     try {
@@ -69,19 +70,18 @@ const forgetProblem = (id: string) => {
   if (writing[id] && !writing[id].busy) setWriting(id, null);
 };
 
-async function write(id: string) {
+async function write(id: string, language: 'de' | 'en', preferences: FoodPreferences) {
   if (writing[id]?.busy) return;
   setWriting(id, { busy: true, problem: writing[id]?.problem ?? null });
-  const answer = await post(id);
+  const answer = await post(id, language, preferences);
   if (typeof answer === 'string') return setWriting(id, { busy: false, problem: answer });
   changeIdea(id, { recipe: recipeFromDraft(answer, null) });
   setWriting(id, null);
 }
 
 /** An idea by its id, with its recipe once written; written if it isn't yet while `on` (its page is in front). */
-export function useIdeaRecipe(id: string, on: boolean): { idea: KeptIdea | null; problem: RecipeProblem | null; busy: boolean; retry: () => void } {
-  const { ideas } = useSession();
-  const idea = ideas ? (ideaIn(ideas, id) ?? null) : null;
+export function useIdeaRecipe(id: string, on: boolean, language: 'de' | 'en', preferences: FoodPreferences): { idea: KeptIdea | null; problem: RecipeProblem | null; busy: boolean; retry: () => void } {
+  const idea = ideaIn(useSession(), id) ?? null;
   const state = useSyncExternalStore(subscribe, () => writing[id], () => undefined);
   const needed = on && !!idea && !idea.recipe && !state;
   // Before the one that writes: forgotten on the way in and out
@@ -90,14 +90,16 @@ export function useIdeaRecipe(id: string, on: boolean): { idea: KeptIdea | null;
     return () => forgetProblem(id);
   }, [id]);
   useEffect(() => {
-    if (needed) void write(id);
+    if (needed) void write(id, language, preferences);
+    // Once per idea, with what holds as it is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needed, id]);
-  return { idea, problem: state?.problem ?? null, busy: state?.busy ?? false, retry: useCallback(() => void write(id), [id]) };
+  return { idea, problem: state?.problem ?? null, busy: state?.busy ?? false, retry: useCallback(() => void write(id, language, preferences), [id, language, preferences]) };
 }
 
 /** Keeps what was worked out of an idea's recipe with it, as the repository does for a saved one. */
 export async function keepIdeaNutrition(id: string, nutrition: RecipeNutrition | null): Promise<boolean> {
-  const recipe = ideaKept(id)?.idea.recipe;
+  const recipe = ideaKept(id)?.recipe;
   if (!recipe) return false;
   changeIdea(id, { recipe: { ...recipe, nutrition } });
   return true;
@@ -106,8 +108,8 @@ export async function keepIdeaNutrition(id: string, nutrition: RecipeNutrition |
 /** As the page comes in front: an idea whose saved recipe has been deleted since can be saved again. */
 export function useSavedIdeas() {
   const repository = useRecipeRepository();
-  const { ideas } = useSession();
-  const saved = (ideas?.list ?? []).flatMap(({ id, savedId }) => (savedId ? [`${id} ${savedId}`] : [])).join();
+  const saved = ideasOf(useSession())
+    .flatMap(({ id, savedId }) => (savedId ? [`${id} ${savedId}`] : [])).join();
   useFocusEffect(
     useCallback(() => {
       for (const each of saved ? saved.split(',') : []) {

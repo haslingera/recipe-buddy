@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, CheckRow, Divider, Sheet, Text } from '@/components/ui';
 import { localeFor, useLanguage } from '@/i18n';
-import { onList, recipeGroceries } from '@/lib/groceries';
+import { linesNamed, onList, recipeGroceries } from '@/lib/groceries';
 import { groceryQuantity } from '@/lib/ingredient';
 import { shownIngredientName } from '@/lib/ingredientName';
 import type { UnitSystem } from '@/lib/unitConversion';
@@ -20,18 +20,23 @@ type Props = {
   servings: number | null;
   /** What is on the list now: what is still to buy there starts unticked here. */
   onListNow: GroceryItem[];
+  /** Only these start ticked: what an idea of Just cook asks one to buy, the rest being at home. */
+  only?: string[];
   onAdd: (items: GroceryInput[]) => void;
   onClose: () => void;
 };
 
 /**
  * The recipe's ingredients to put on the grocery list, for the servings shown: all ticked but what is on the list
- * already, with "Select all" on top (a dash while only some are ticked) and "Add 6 items" at the bottom.
+ * already (or only what is named in `only`), with "Select all" on top (a dash while only some are ticked) and "Add 6 items" at the bottom.
  */
-export function GrocerySheet({ recipe, factor, unitSystem, servings, onListNow, onAdd, onClose }: Props) {
+export function GrocerySheet({ recipe, factor, unitSystem, servings, onListNow, only, onAdd, onClose }: Props) {
   const { t, language } = useLanguage();
   const [lines] = useState(() => recipeGroceries(recipe, factor, unitSystem, localeFor(language)));
-  const [ticked, setTicked] = useState(() => new Set(lines.filter((line) => !onList(line.name, onListNow)).map((line) => line.key)));
+  const [ticked, setTicked] = useState(() => {
+    const named = only && linesNamed(lines.map((line) => line.name), only);
+    return new Set(lines.filter((line, index) => !onList(line.name, onListNow) && (!named || named.has(index))).map((line) => line.key));
+  });
   const count = ticked.size;
   const all = count === lines.length;
 
