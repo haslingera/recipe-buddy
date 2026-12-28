@@ -23,6 +23,9 @@ const typingIn = (element: EventTarget | null | undefined) => {
   return !!node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || !!node.isContentEditable);
 };
 
+/** Web: whether a text field has the focus. Always false on iOS and Android. */
+export const fieldFocused = () => Platform.OS === 'web' && typeof document !== 'undefined' && typingIn(document.activeElement);
+
 function setUp(up: boolean) {
   if (up === screenKeyboardUp) return;
   screenKeyboardUp = up;

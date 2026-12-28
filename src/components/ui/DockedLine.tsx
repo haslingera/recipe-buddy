@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, contentEdge, controlHeight, floating, motion, radius, spacing } from '@/theme';
 
-import { Appear } from './Appear';
+import { Appear, StillLayout } from './Appear';
 import { Button } from './Button';
 import { ChoiceChips, scrollChipHeight, type ChoiceOption } from './ChoiceChips';
 import { dockRise, setFloatingDockRoom, useFloatingChipsShown, useFloatingLayout } from './floating';
@@ -15,6 +15,7 @@ import { TabsAwayView } from './TabsAwayView';
 import { DockOutline } from './DockOutline';
 import { IconButton } from './IconButton';
 import { PlusIcon } from './icons';
+import { useHasTouch } from './interaction';
 import { LineFocus } from './ListLine';
 import { controlMetrics, outlineWidth } from './size';
 import { useToggleValue } from './useToggleValue';
@@ -54,8 +55,9 @@ type Props = {
    */
   action?: { label: string; onPress: () => void; words?: boolean; disabled?: boolean };
   /**
-   * The add action steps aside while the line is written in (the page's search, once tapped): it slides out to the
-   * right and fades as the line widens into its room (`motion.dock`), and comes back the same way.
+   * The add action steps aside while the line is written in (the page's search): it is gone and the line has its room in
+   * one step, together with the line going up on the keyboard, and back the same way. A width that glides is laid out
+   * again in every frame, just as the keyboard moves.
    */
   actionAway?: boolean;
   /**
@@ -79,7 +81,8 @@ type Props = {
  * `floating.inset` above the sheet's edge and as wide as the page's content. While an on-screen keyboard is up it rides
  * on it, `floating.keyboardGap` above it, the chips' row above the line coming with it; the tab bar steps aside. With a real keyboard nothing moves, and any
  * chips open above the line where it is. On iOS it
- * rides on the keyboard frame by frame; on Android and in a browser it glides to where the keyboard ends (`motion.base`).
+ * rides on the keyboard frame by frame; on Android and in a browser it is where the keyboard ends in one step, the chips
+ * with it, so nothing of the page moves while the keyboard does (`KeyboardLift`).
  * Put it after the page's content, which keeps the line's room at its end (`onHeight`).
  */
 export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown = false, action, actionAway = false, away = false, onPressPaper, onHeight, followsTabs = true }: Props) {
@@ -114,13 +117,14 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
   // Across the sheet, to the window's sides
   const sides = layout.compact ? { left: layout.left, right: layout.right } : { left: contentEdge(width), right: contentEdge(width) };
   const beside = { left: -sides.left, right: -sides.right };
+  // On a touch screen the chips are only there on the keyboard: they come and go in the line's one step
+  const stillPage = useContext(StillLayout);
+  const still = useHasTouch() || stillPage;
   // Stepping aside: down by its own room and the tab bar's, fading as it goes
   const aside = useToggleValue(away, motion.dock, away, true);
-  // The add action beside the line: its width once known, and how far it is there (1) or stepped aside (0). The line's
-  // end follows it, so this one is not on the native driver
+  // The add action beside the line: its width once known, which the line leaves it
   // The plus is as wide as it is tall (the line's height) from the first frame, so the line never narrows after it
   const [actionWidth, setActionWidth] = useState(controlHeight);
-  const shown = useToggleValue(!actionAway, motion.dock, !actionAway);
   const filled = useToggleValue(aboveShown, motion.base, aboveShown, true);
   const column = (
     // As the tabs step away while the page scrolls down, the line drops into their place
@@ -153,15 +157,15 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             </View>
           ) : null}
         </View>
+        <StillLayout.Provider value={still}>
         <Presence
           items={
             chips
               ? [
                   {
                     key: 'chips',
-                    // On the keyboard they come with the line as one piece, like a keyboard's own suggestions: their room is
-                    // there at once and they fade in as the line rises (a room of their own opening on the way would be a
-                    // second movement). Elsewhere their room opens above the line where it is
+                    // On the keyboard they come with the line as one piece, like a keyboard's own suggestions (`still`).
+                    // Elsewhere their room opens above the line where it is
                     still: onKeyboard,
                     node: (
                       <View
@@ -182,6 +186,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
               : []
           }
         />
+        </StillLayout.Provider>
         {/* All of it is the line: a press anywhere on the paper writes in it, no hover */}
         <View style={styles.lineRow}>
         {/* The line's own backdrop in the page's color, solid along the outline of the line and its add action, from their
@@ -190,7 +195,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
         <View style={[styles.backdrop, beside]} pointerEvents="none">
           <DockOutline left={sides.left} right={sides.right} />
         </View>
-        <Animated.View style={[styles.line, action && !action.words && { marginEnd: shown.interpolate({ inputRange: [0, 1], outputRange: [0, actionWidth + floating.lineGap] }) }]}>
+        <View style={[styles.line, action && !action.words && !actionAway && { marginEnd: actionWidth + floating.lineGap }]}>
         <FocusHalo visible={focused} />
         <Pressable
           accessible={false}
@@ -208,7 +213,7 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
             <LineFocus.Provider value={setFocused}>{children}</LineFocus.Provider>
           </View>
         </Pressable>
-        </Animated.View>
+        </View>
         {action?.words ? (
           <View
             style={styles.words}
@@ -217,21 +222,10 @@ export function DockedLine({ children, onKeyboard, chips, bar, above, aboveShown
           >
             <Button fit docked label={action.label} onPress={action.onPress} disabled={action.disabled} />
           </View>
-        ) : action ? (
-          <Animated.View
-            pointerEvents={actionAway ? 'none' : 'auto'}
-            aria-hidden={actionAway}
-            onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
-            style={[
-              styles.action,
-              {
-                opacity: shown,
-                transform: [{ translateX: shown.interpolate({ inputRange: [0, 1], outputRange: [spacing.xl, 0] }) }],
-              },
-            ]}
-          >
+        ) : action && !actionAway ? (
+          <View onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)} style={styles.action}>
             <IconButton filled flush docked icon={PlusIcon} label={action.label} onPress={action.onPress} />
-          </Animated.View>
+          </View>
         ) : null}
         </View>
       </Animated.View>

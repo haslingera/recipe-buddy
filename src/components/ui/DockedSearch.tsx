@@ -8,6 +8,7 @@ import { useKeyboardShown } from './floating';
 import { IconButton } from './IconButton';
 import { FilterIcon, XIcon } from './icons';
 import { KeyboardEvents } from './keyboard';
+import { useKeyboardKind } from './keyboardKind';
 import { ListLine, type ListLineRef } from './ListLine';
 import { controlMetrics, outlineWidth } from './size';
 
@@ -21,8 +22,8 @@ type Props = {
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
   /**
-   * The page's add action beside the line, a plus ("Add recipe"). It steps aside while the line has the focus, so
-   * the search has the whole width.
+   * The page's add action beside the line, a plus ("Add recipe"). It steps aside while the line is written in, so the
+   * search has the whole width: on a touch screen while its keyboard is up, going and coming with it in one step.
    */
   action: { label: string; onPress: () => void };
   /**
@@ -51,6 +52,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
+  const touch = useKeyboardKind() === 'screen';
   // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the add
   // action comes back and the line goes back above the tab bar
   useEffect(() => {
@@ -72,7 +74,7 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
     <DockedLine
       onKeyboard={onKeyboard}
       action={action}
-      actionAway={focused}
+      actionAway={touch ? onKeyboard : focused}
       away={away}
       above={above}
       aboveShown={aboveShown}
