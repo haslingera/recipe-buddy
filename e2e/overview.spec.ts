@@ -321,7 +321,7 @@ test('a row\'s menu is simply there and simply gone: neither its dots nor its ca
   expect(errors).toEqual([]);
 });
 
-test('the add button beside the search is hidden while the search has the focus, and simply back when it is left', async ({ page }, info) => {
+test('the add button stays beside the search while one writes, and opens the choice from there', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'from 640px the search is at the top, without the add button beside it');
   const errors = collectErrors(page);
   await writeRecipe(page);
@@ -329,30 +329,18 @@ test('the add button beside the search is hidden while the search has the focus,
   const search = page.getByRole('searchbox', { name: 'Search recipes' });
   const add = page.getByRole('button', { name: 'Add recipe' });
   await expect(add).toBeVisible();
-  const place = Math.round((await add.boundingBox())!.x);
-  // Every way it is drawn while the search is tapped and left again: where, and how visible
-  const seen = page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const all: string[] = [];
-        const start = performance.now();
-        const look = () => {
-          const button = document.querySelector('[aria-label="Add recipe"]');
-          let opacity = 1;
-          for (let element = button; element; element = element.parentElement) opacity *= Number(getComputedStyle(element).opacity);
-          const now = button && opacity > 0 ? `${Math.round(button.getBoundingClientRect().x)} ${opacity}` : 'hidden';
-          if (all[all.length - 1] !== now) all.push(now);
-          if (performance.now() - start < 2500) requestAnimationFrame(look);
-          else resolve(all);
-        };
-        look();
-      }),
-  );
-  await search.click();
-  await expect(add).toHaveCount(0);
-  await search.press('Escape');
-  await expect(add).toBeVisible();
-  expect(await seen).toEqual([`${place} 1`, 'hidden', `${place} 1`]);
+  const place = await add.boundingBox();
+  await search.tap();
+  await expect(search).toBeFocused();
+  // Longer than anything in the line would take to move
+  await page.waitForTimeout(300);
+  expect(await add.boundingBox()).toEqual(place);
+  // The keyboard takes the window's lower part, as a phone's browser does: the button rides on it with the line
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: size.height - 300 });
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await add.tap();
+  await expect(page).toHaveURL(/\/add/);
   expect(errors).toEqual([]);
 });
 

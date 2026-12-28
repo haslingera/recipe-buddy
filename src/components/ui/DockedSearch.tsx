@@ -21,8 +21,8 @@ type Props = {
   /** The cross that empties the line, e.g. "Clear search". */
   clearLabel: string;
   /**
-   * The page's add action beside the line, a plus ("Add recipe"). It steps aside while the line has the focus, so
-   * the search has the whole width.
+   * The page's add action beside the line, a plus ("Add recipe"). It is always there, also while one writes; the
+   * keyboard goes before what it opens.
    */
   action: { label: string; onPress: () => void };
   /**
@@ -51,18 +51,12 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   const [focused, setFocused] = useState(false);
   const keyboardUp = useKeyboardShown();
   const onKeyboard = focused && keyboardUp;
-  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus as the
-  // keyboard starts to go, so the add action comes back while the line rides down to the tab bar. Once more when it is
-  // gone, as Android can leave out the first event
+  // The keyboard put away without leaving the line (Android's back): the search lets go of the focus, so the
+  // line goes back above the tab bar
   useEffect(() => {
     if (!focused || Platform.OS === 'web') return;
-    const letGo = () => line.current?.blur();
-    const hide = KeyboardEvents.addListener('keyboardWillHide', letGo);
-    const hidden = KeyboardEvents.addListener('keyboardDidHide', letGo);
-    return () => {
-      hide.remove();
-      hidden.remove();
-    };
+    const hide = KeyboardEvents.addListener('keyboardDidHide', () => line.current?.blur());
+    return () => hide.remove();
   }, [focused]);
   // Told only when a height changes (the dock reports again whenever this callback changes)
   const seen = useRef(0);
@@ -77,8 +71,13 @@ export function DockedSearch({ value, onChangeText, placeholder, label, clearLab
   return (
     <DockedLine
       onKeyboard={onKeyboard}
-      action={action}
-      actionAway={focused}
+      action={{
+        label: action.label,
+        onPress: () => {
+          line.current?.blur();
+          action.onPress();
+        },
+      }}
       away={away}
       above={above}
       aboveShown={aboveShown}

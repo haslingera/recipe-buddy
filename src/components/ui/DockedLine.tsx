@@ -64,8 +64,8 @@ type Props = {
   /** Nothing can be written for now: the paper lies flat and grey. Give the `ListLine` in it `off` too. */
   off?: boolean;
   /**
-   * The add action is hidden (the page's search while it is written in, Just cook's send arrow while nothing is written),
-   * the line taking its room, and shown again. Neither is animated: fading and sliding were tried and distracted.
+   * The action is hidden (Just cook's send arrow while nothing is written), the line taking its room, and shown again.
+   * Neither is animated.
    */
   actionAway?: boolean;
   /**
@@ -232,7 +232,12 @@ export function DockedLine({ children, onKeyboard, chips, keepChipsRoom = false,
             <Button fit docked label={action.label} onPress={action.onPress} disabled={action.disabled} />
           </View>
         ) : action && !actionAway ? (
-          <View onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)} style={styles.action}>
+          <View
+            onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
+            style={styles.action}
+            // As the words: a press never takes the focus from the line first, or it would drop from under the finger
+            {...(Platform.OS === 'web' ? ({ onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() } as object) : {})}
+          >
             <IconButton filled flush docked icon={action.icon ?? PlusIcon} label={action.label} onPress={action.onPress} />
           </View>
         ) : null}
