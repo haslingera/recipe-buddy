@@ -25,12 +25,6 @@ type Props = {
    * e.g. a grocery list with everything ticked off. Takes no text or action.
    */
   inline?: boolean;
-  /**
-   * On a tab's own page: up near the top of the room, while an on-screen keyboard and what is docked on it cover the
-   * place it has otherwise (the grocery list while one writes), so its words aren't cut through. It is there in one step,
-   * like the line that goes up with the keyboard, and at the same height whatever the window's.
-   */
-  raised?: boolean;
   /** On a tab's own page: how much of the room the page keeps for what comes under it, so a page that fits doesn't scroll. */
   under?: number;
 };
@@ -41,11 +35,10 @@ type Props = {
  * a tab's own page, whose blocks are measured, it is as tall as the room (`PageRoom`), and its drawing is pinned where the
  * room says, the same on every tab, the words under it.
  */
-export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false, raised = false, under = 0 }: Props) {
+export function EmptyState({ drawing: DrawingComponent, icon: IconComponent, title, titleWeight = 'semibold', text, action, inline = false, under = 0 }: Props) {
   // On a page whose blocks are measured it takes the room's height itself, as growing into it isn't possible there
   const room = usePageRoom();
-  const resting = room !== null && DrawingComponent ? Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) : 0;
-  const pinned = raised ? Math.min(resting, spacing.xxl) : resting;
+  const pinned = room !== null && DrawingComponent ? Math.max(styles.empty.paddingVertical, room.drawing - drawingSize / 2) : 0;
   if (inline) {
     return (
       <View style={styles.inline}>

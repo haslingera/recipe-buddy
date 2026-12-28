@@ -41,7 +41,7 @@ async function places(page: Page) {
   });
 }
 
-test('the empty grocery list and its line jump up with the keyboard, and back, in one step', async ({ page }, testInfo) => {
+test('the grocery line jumps up with the keyboard, and back, in one step, and the empty list stays where it is', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'An on-screen keyboard');
   const errors = collectErrors(page);
   await page.goto('/groceries');
@@ -60,14 +60,13 @@ test('the empty grocery list and its line jump up with the keyboard, and back, i
   await page.setViewportSize({ width: size.width, height: size.height - keyboard });
   const up = await places(page);
   expect(up.line).toHaveLength(2);
-  expect(up.title).toHaveLength(2);
-  expect(up.title[1].top).toBeLessThan(up.title[0].top);
+  expect(up.title).toHaveLength(1);
 
   // Android's back: the keyboard goes, the focus stays
   await page.setViewportSize(size);
   const down = await places(page);
   expect(down.line).toEqual([up.line[1], up.line[0]]);
-  expect(down.title).toEqual([up.title[1], up.title[0]]);
+  expect(down.title).toEqual(up.title);
   expect(down.tab.at(-1)).toEqual(up.tab[0]);
   expect(down.tab.length).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
