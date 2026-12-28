@@ -263,6 +263,30 @@ export function useKeyboardHeight(): number {
   return useSyncExternalStore(subscribeNativeKeyboard, () => nativeKeyboard, () => 0);
 }
 
+/**
+ * iOS and Android: `leave` runs when the keyboard is put away without leaving the field (Android's back only hides it),
+ * so a docked line lets go of the focus with it. On Android that is as the keyboard starts to go, the moment the line
+ * drops back to its place: waiting for its end left the ring and the cursor on a line already at rest. Its end is
+ * listened to as well, since a keyboard called back as it came can go without a "will hide". On iOS it is the end only,
+ * as the line rides down with the keyboard there. `on` is whether a field is being written in.
+ */
+export function useLeaveWithKeyboard(on: boolean, leave: () => void) {
+  const latest = useRef(leave);
+  useEffect(() => {
+    latest.current = leave;
+  });
+  useEffect(() => {
+    if (!on || Platform.OS === 'web') return;
+    const away = () => latest.current();
+    const willHide = Platform.OS === 'android' ? KeyboardEvents.addListener('keyboardWillHide', away) : undefined;
+    const didHide = KeyboardEvents.addListener('keyboardDidHide', away);
+    return () => {
+      willHide?.remove();
+      didHide.remove();
+    };
+  }, [on]);
+}
+
 // One answer for the whole app (iOS and Android), so a part mounted while the keyboard is up knows it too, and one missed
 // event can be put right in one place
 let nativeKeyboard = 0;
