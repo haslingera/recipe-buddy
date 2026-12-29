@@ -635,6 +635,27 @@ test('an ingredient listed twice in one group is one line, each step keeping its
   assert.equal(mergeDuplicates(single, []).ingredients, single);
 });
 
+test('imported ingredients in the order the steps use them', async () => {
+  const { inOrderOfUse } = await import('../src/lib/ingredientGroups.ts');
+  const list = (...items) => items.map(([id, group]) => ({ id, amount: null, unit: '', name: id, ...(group ? { group } : {}) }));
+  const steps = (...uses) => uses.map((ids) => ({ text: 'x', ingredients: ids.map((ingredientId) => ({ ingredientId })) }));
+  const order = (ingredients, uses) => inOrderOfUse(ingredients, steps(...uses)).map((item) => item.id);
+
+  // By first use; the same step keeps the source's order, whatever order the step names them in
+  assert.deepEqual(order(list(['pasta'], ['salt'], ['oil'], ['onion']), [['onion', 'oil'], ['pasta', 'salt'], ['oil']]), ['oil', 'onion', 'pasta', 'salt']);
+  // One no step uses goes with the one before it, or at the start with the one after it
+  assert.deepEqual(order(list(['a'], ['unused'], ['b']), [['b'], ['a']]), ['b', 'a', 'unused']);
+  assert.deepEqual(order(list(['unused'], ['a'], ['b']), [['b'], ['a']]), ['b', 'unused', 'a']);
+  // Groups stay where they are, each sorted on its own
+  assert.deepEqual(
+    order(list(['icing', 'Glaze'], ['lemon', 'Glaze'], ['sugar', 'Dough'], ['flour', 'Dough']), [['flour'], ['sugar'], ['lemon'], ['icing']]),
+    ['lemon', 'icing', 'flour', 'sugar'],
+  );
+  // No links: the same list back
+  const plain = list(['a'], ['b']);
+  assert.equal(inOrderOfUse(plain, [{ text: 'x' }]), plain);
+});
+
 test("the model's answer: ingredient groups", () => {
   const draft = draftFromModelAnswer(
     JSON.stringify({ found: true, title: 'Kuchen', ingredients: ['200 g Mehl', '', '100 g Zucker'], ingredientGroups: ['Für den Teig:', null, 'Glasur'], steps: ['Backen.'] }),

@@ -62,6 +62,33 @@ export function groupTitleKeys(
   return { keys, byIngredient };
 }
 
+/**
+ * An imported recipe's ingredients in the order its steps first use them, as cookbooks list them. Each group stays where
+ * it is and is sorted on its own; ingredients of the same step keep the source's order, and one no step uses stays
+ * behind the ingredient it followed (at a group's start: before the one it came before).
+ */
+export function inOrderOfUse(ingredients: Ingredient[], steps: Step[]): Ingredient[] {
+  const firstUse = new Map<string, number>();
+  steps.forEach((step, index) => {
+    for (const { ingredientId } of step.ingredients ?? []) if (!firstUse.has(ingredientId)) firstUse.set(ingredientId, index);
+  });
+  if (!firstUse.size) return ingredients;
+  const sorted: Ingredient[] = [];
+  for (let start = 0; start < ingredients.length; ) {
+    let end = start;
+    while (end < ingredients.length && ingredients[end].group === ingredients[start].group) end += 1;
+    const run = ingredients.slice(start, end);
+    let step = run.map((item) => firstUse.get(item.id)).find((use) => use !== undefined) ?? 0;
+    const placed = run.map((item) => {
+      step = firstUse.get(item.id) ?? step;
+      return { item, step };
+    });
+    sorted.push(...placed.sort((a, b) => a.step - b.step).map(({ item }) => item));
+    start = end;
+  }
+  return sorted;
+}
+
 const sameKey = (item: Ingredient) => `${item.group ?? ''}\n${item.name.trim().toLocaleLowerCase()}\n${item.unit}\n${item.amount === null ? 'none' : 'some'}`;
 
 /**
