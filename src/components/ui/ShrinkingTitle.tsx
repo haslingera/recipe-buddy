@@ -53,6 +53,15 @@ export const shrinkInBrowser =
   CSS.supports('animation-timeline', '--a') &&
   CSS.supports('timeline-scope', '--a');
 
+/**
+ * A tilt nobody sees (0.06px over a title 170px long) that keeps the shrinking title from jittering in a browser. Chrome
+ * draws the letters again at every size, and puts level text on whole pixels of the screen each time, so its top and
+ * its baseline jump up and down by a pixel as it shrinks. Text that isn't level it draws exactly where it is.
+ * It has to be on a view inside the one that shrinks: that one is a layer of its own, whose letters are drawn without
+ * its transform's tilt. `will-change` doesn't help: Chrome draws the letters again all the same.
+ */
+const tilted = Platform.OS === 'web' ? { transform: [{ rotate: '0.02deg' }] } : undefined;
+
 let timelines = 0;
 
 /**
@@ -147,7 +156,9 @@ export function ShrinkingTitle({
               {title}
             </Text>
           ) : (
-            <LargeTitle title={title} watch={false} menu={menu} oneLine />
+            <View style={tilted}>
+              <LargeTitle title={title} watch={false} menu={menu} oneLine />
+            </View>
           )}
         </Animated.View>
         {trailing ? (
