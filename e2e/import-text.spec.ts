@@ -72,3 +72,46 @@ test('a text without a recipe says so beside the field', async ({ page }) => {
   await expect(page).toHaveURL(/\/add/);
   expect(errors).toEqual([]);
 });
+
+test('the ingredients of an import are in the order the steps use them', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/import-text', (route) =>
+    route.fulfill({
+      json: {
+        draft: {
+          title: "Mum's lentil soup",
+          description: null,
+          servings: 4,
+          prepTime: null,
+          cookTime: 30,
+          ingredients: ['250 g brown lentils', '1 l vegetable stock', '1 onion', '2 tbsp olive oil'],
+          steps: ['Soften the onion in the oil.', 'Add the lentils and the stock and simmer for 30 minutes.'],
+          stepIngredients: [[2, 3], [0, 1]],
+          // The oil, which only a step named
+          filled: { ingredients: [3] },
+          imageUrl: null,
+          language: 'en',
+        },
+      },
+    }),
+  );
+  await page.goto('/add');
+  await page.getByRole('textbox', { name: 'From a link or text' }).fill(recipe);
+  await page.getByRole('button', { name: 'Read recipe' }).click();
+  await expect(page).toHaveURL(/\/recipe\/new\?from=import/);
+
+  const lines = page.getByRole('textbox', { name: 'Ingredient with amount and unit' });
+  const values = () => lines.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  const inOrder = [/onion/, /olive oil/, /lentils/, /stock/];
+  await expect(lines).toHaveCount(4);
+  for (const [index, name] of inOrder.entries()) expect((await values())[index]).toMatch(name);
+
+  // Taken out and put back, the filled-in one returns to its place
+  const fill = page.getByRole('switch', { name: "Fill in what's missing" });
+  await fill.click();
+  await expect(lines).toHaveCount(3);
+  await fill.click();
+  await expect(lines).toHaveCount(4);
+  for (const [index, name] of inOrder.entries()) expect((await values())[index]).toMatch(name);
+  expect(errors).toEqual([]);
+});

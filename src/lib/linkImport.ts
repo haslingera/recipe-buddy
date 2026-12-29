@@ -8,7 +8,7 @@ import { sessionHeaders } from './account';
 import { parseIngredientLine } from './ingredient';
 import { nameFromTranslatedLine } from './ingredientText';
 import { pageFromPhone } from './pageFromPhone';
-import { mergeDuplicates } from './ingredientGroups';
+import { inOrderOfUse, mergeDuplicates } from './ingredientGroups';
 import { pageStamp } from './nutrition/nutrition';
 import { clearlyMentioned, usedBefore, type StepLinks } from './stepIngredients';
 import type { ImportedDraft } from './recipeImport/jsonLd';
@@ -96,7 +96,10 @@ export function importedRecipe(draft: ImportedDraft, sourceUrl: string | null): 
     return { id: Crypto.randomUUID(), ...parseIngredientLine(line), ...(group ? { group } : {}) };
   });
   // An ingredient listed twice in the same group is one line, each step keeping its part of it
-  const { ingredients, steps } = mergeDuplicates(read, stepsWithIngredients(draft, read));
+  const { ingredients: merged, steps } = mergeDuplicates(read, stepsWithIngredients(draft, read));
+  // Only by the model's own reading: links guessed from the steps' words (a file from another app) are too unsure to
+  // move someone's lines by
+  const ingredients = draft.stepIngredients ? inOrderOfUse(merged, steps) : merged;
   const recipe: RecipeInput = {
     title: draft.title,
     description: draft.description,
