@@ -154,7 +154,10 @@ export function TabBar({
   // Whether it last stepped aside for the keyboard: kept as it comes back, until something else takes it away
   const [forKeyboard, setForKeyboard] = useState(instantAside);
   if (!visible && forKeyboard !== instantAside) setForKeyboard(instantAside);
-  const shown = useToggleValue(visible, motion.base, visible, true, still || instantAside || forKeyboard);
+  // For the keyboard it is only hidden (`gone`), not moved out as well: on iOS the sheet's end could come back still moved
+  // out, the tabs standing right on the page, until the next scroll ended
+  const inPlace = visible || (onPage && instantAside);
+  const shown = useToggleValue(inPlace, motion.base, inPlace, true, still || instantAside || forKeyboard);
 
   // Once it has slid away, nothing of it may be reached any more (keyboard, screen reader)
   const [slidAway, setSlidAway] = useState(!visible);

@@ -332,7 +332,11 @@ function watchNativeKeyboard() {
   let recheck: ReturnType<typeof setTimeout> | undefined;
   const askAgain = () => {
     clearTimeout(recheck);
-    recheck = setTimeout(() => setNativeKeyboard(keyboardNow()), sheetGoneSettle);
+    recheck = setTimeout(() => {
+      // Only whether one thought to be up has gone: the library counts a keyboard as up until it has come to rest at the
+      // bottom, on iOS later than this, and the tab bar went away again for one that had long said it was leaving
+      if (nativeKeyboard > 0) setNativeKeyboard(keyboardNow());
+    }, sheetGoneSettle);
   };
   // A keyboard up in a sheet (on Android a window of its own) can go with the sheet without ever saying it hid,
   // which left the tab bar away for good: once the last sheet has gone, ask the app's own window
