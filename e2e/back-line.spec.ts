@@ -216,8 +216,7 @@ async function heights(page: Page, title: string) {
       .filter((box) => box.width === window.innerWidth && box.height > 300);
     return edges[0]?.top;
   });
-  // To a tenth of a pixel: a tab's title is tilted by 0.02° (`ShrinkingTitle`), so its box starts 0.03px higher
-  return { title: Math.round(top * 10) / 10, sheet };
+  return { title: top, sheet };
 }
 
 test('the title and the sheet stay where they are between a tab and a page in it', async ({ page }) => {
