@@ -12,7 +12,7 @@ import { canEdit, fetchCollections, homeCollection, forgetCollections, knownColl
 import { removeSentPhotos } from './sendRecipe';
 import { forgetMyName } from './sharing';
 import { supabase } from './supabase';
-import { photoToUpload } from './uploadPhoto';
+import { accountPhotos, photoToUpload } from './uploadPhoto';
 
 // Sync between this device and the account (Supabase, see supabase/migrations). The device stays the source: every
 // change is stored here first, and sync uploads what changed and downloads what changed elsewhere. A recipe is the
@@ -31,7 +31,7 @@ export type SyncStatus = {
   waiting: number;
 };
 
-const bucket = 'photos';
+const bucket = accountPhotos;
 /** Downloads look this far back before the last one, so a change saved while that one ran is never missed. */
 const overlapMs = 60_000;
 const pageSize = 200;
