@@ -13,6 +13,11 @@ native library is tried on Android before the change is handed over: the owner t
   what is measured to learn how far a room has to open came back as 0 while a browser gave
   the full height. Rows then popped in half a second late. What is measured lies free of the closed parent
   (`position: 'absolute'` in `Presence`) or the parent has no height until it is known.
+- **A measured height changes by a pixel while things move.** iOS and Android round a view's top and bottom edge to the
+  screen's pixels, so `onLayout` gives a height a pixel more or less depending on where the view is. Taken as a new
+  height on each frame, it started a step's line of ingredients over and over, which then crept open for more than a
+  second, its letters cut in half. An animation that depends on a measured height ignores changes under 1
+  (`measureFooter` in `TextField`).
 - **`elevation` needs a background on the same view.** Without one Android draws the shadow inside the view too, as a
   grey frame over a white card. The view with the `elevation` is the one with the background.
 - **Nothing with an `elevation` fades.** Android draws the shadow under the whole view, and a parent's opacity goes to

@@ -315,3 +315,32 @@ test('turning cooking mode off at the end of the page leaves the page where it i
   await expect.poll(async () => (await tops()).length).toBe(40);
   expect(Math.max(...(await tops())) - Math.min(...(await tops()))).toBeLessThanOrEqual(1);
 });
+
+test("a step's line of ingredients opens in one go while typing goes on", async ({ page }) => {
+  await page.goto('/recipe/new');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.keyboard.type('1 onion');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  const step = page.getByRole('textbox', { name: 'Step 1' });
+  await expect(step).toBeFocused();
+  // Every height the field has, with when it got it
+  await step.evaluate((element) => {
+    const seen: [number, number][] = [];
+    (window as unknown as { heights: typeof seen }).heights = seen;
+    const look = () => {
+      const { height } = element.getBoundingClientRect();
+      if (seen.at(-1)?.[1] !== height) seen.push([performance.now(), height]);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // Well past the time the line takes to open (250ms): it used to start over with each letter, and crept open
+  await page.keyboard.type('mix it all very well', { delay: 70 });
+  await expect(page.getByText('Add ingredients', { exact: true })).toBeVisible();
+  await page.waitForTimeout(500);
+  const heights = await page.evaluate(() => (window as unknown as { heights: [number, number][] }).heights);
+  const [, ...moves] = heights;
+  expect(moves.length).toBeGreaterThan(0);
+  expect(heights.at(-1)![1]).toBeGreaterThan(heights[0][1] + 20);
+  expect(moves.at(-1)![0] - moves[0][0]).toBeLessThan(700);
+});
