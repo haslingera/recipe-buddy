@@ -53,6 +53,18 @@ export const shrinkInBrowser =
   CSS.supports('animation-timeline', '--a') &&
   CSS.supports('timeline-scope', '--a');
 
+/**
+ * A tilt nobody sees (0.06px over a title 170px long) that keeps the title from jittering in a browser while it shrinks.
+ * Chrome draws the letters again at every size, and puts level text on whole pixels of the screen each time, so its top
+ * and its baseline jump up and down by a pixel. Text that isn't level it draws exactly where it is. `will-change` doesn't
+ * help: Chrome draws the letters again all the same.
+ * Only between the two sizes: at rest and in the bar the words are level, as on whole pixels their edges are crisper.
+ * It has to be on a view inside the one that shrinks, and come from a variable: a view whose transform is animated is a
+ * layer of its own, whose letters are drawn without its tilt.
+ */
+const tilt = '0.02deg';
+const tiltKeyframes = `0%, 100% { --title-tilt: 0deg; } 1%, 99% { --title-tilt: ${tilt}; }`;
+
 let timelines = 0;
 
 /**
@@ -116,7 +128,16 @@ export function ShrinkingTitle({
   useAlongScroll(rowRef, timeline, `shrink-row-${lift}-${close}`, rising(close / 2), 0, fold);
   const s = Math.round(small * 1000);
   useAlongScroll(titleRef, alwaysSmall ? null : timeline, `shrink-title-${s}`, `to { transform: scale(${small}); }`, lift, fold);
+  const wordsRef = useRef<ComponentRef<typeof View>>(null);
+  useAlongScroll(wordsRef, alwaysSmall ? null : timeline, 'shrink-tilt', tiltKeyframes, lift, fold);
   const css = timeline !== null;
+  const tilted = css
+    ? { transform: [{ rotate: 'var(--title-tilt, 0deg)' }] }
+    : Platform.OS === 'web' && {
+        transform: [
+          { rotate: scrollY.interpolate({ inputRange: [lift, lift + 0.1, fold - 0.1, fold], outputRange: ['0deg', tilt, tilt, '0deg'], extrapolate: 'clamp' }) },
+        ],
+      };
 
   return (
     <View style={[styles.top, { height: safe + band }]} pointerEvents="box-none" onLayout={(event) => setOuter(event.nativeEvent.layout.width)}>
@@ -147,7 +168,9 @@ export function ShrinkingTitle({
               {title}
             </Text>
           ) : (
-            <LargeTitle title={title} watch={false} menu={menu} oneLine />
+            <Animated.View ref={wordsRef} style={tilted}>
+              <LargeTitle title={title} watch={false} menu={menu} oneLine />
+            </Animated.View>
           )}
         </Animated.View>
         {trailing ? (
