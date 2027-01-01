@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { collectErrors, curry, writeRecipe } from './helpers';
+import { collectErrors, curry, ratingStored, writeRecipe } from './helpers';
 
 const pasta = { title: 'Lemon pasta', ingredients: ['200 g spaghetti', '1 lemon', '2 onions'], steps: ['Cook the pasta.'], tags: ['quick'] };
 const openButton = 'Filters';
@@ -26,6 +26,7 @@ test('recipes are filtered by stars, an ingredient and a tag, the sentence says 
   await writeRecipe(page, pasta);
   await page.getByRole('radio', { name: '4 of 5 stars' }).click();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await ratingStored(page, pasta.title, 4);
   await page.goto('/');
   await expect(row(page, curry.title)).toBeVisible();
 

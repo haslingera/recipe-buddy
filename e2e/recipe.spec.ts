@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { collectErrors, curry, writeRecipe } from './helpers';
+import { collectErrors, curry, ratingStored, writeRecipe } from './helpers';
 
 test('write a recipe by hand, find it in the overview, still there after a reload', async ({ page }) => {
   const errors = collectErrors(page);
@@ -30,11 +30,61 @@ test('servings scale the amounts; ticks, servings and rating survive a reload', 
   await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
   await page.getByRole('radio', { name: '4 of 5 stars' }).click();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await ratingStored(page, curry.title, 4);
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '2 onion, sliced' })).not.toBeChecked();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('the stars answer a press at once, before the rating is stored', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  // Storage is kept busy: a transaction that stays open holds back every write and read after it
+  await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map((each) => each.name ?? '').find((each) => each.startsWith('recipebuddy'))!;
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open(name);
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    const held = window as unknown as { releaseStorage?: () => void };
+    let holding = true;
+    held.releaseStorage = () => {
+      holding = false;
+    };
+    const store = database.transaction('recipes', 'readwrite').objectStore('recipes');
+    await new Promise<void>((resolve) => {
+      const keep = () => {
+        store.count().onsuccess = () => {
+          resolve();
+          if (holding) keep();
+          else database.close();
+        };
+      };
+      keep();
+    });
+  });
+
+  const star = (count: number) => page.getByRole('radio', { name: `${count} of 5 stars` });
+  await star(3).click();
+  await expect(star(3)).toBeChecked();
+  await star(5).click();
+  await expect(star(5)).toBeChecked();
+  // Pressing the current star again clears it, and that too shows at once
+  await star(5).click();
+  await expect(star(5)).not.toBeChecked();
+  await star(4).click();
+  await expect(star(4)).toBeChecked();
+
+  await page.evaluate(() => (window as unknown as { releaseStorage: () => void }).releaseStorage());
+  // Every press was saved in turn; the last one is what stays
+  await ratingStored(page, curry.title, 4);
+  await page.reload();
+  await expect(star(4)).toBeChecked();
   expect(errors).toEqual([]);
 });
 
