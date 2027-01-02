@@ -59,6 +59,15 @@ test('the amounts in the steps are in the units chosen in the settings', async (
   await expect(page.getByText('Grease a 23-cm pan, then add 945 ml water and boil for 10 minutes.')).toBeVisible();
 });
 
+test('the ingredients counted in the steps follow the servings', async ({ page }) => {
+  await writeRecipe(page, { ...curry, steps: ['Cut 1 onion into 8 wedges and cook for 10 minutes.'] });
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByText('Cut 2 onions into 8 wedges and cook for 10 minutes.')).toBeVisible();
+  await page.getByRole('switch', { name: 'Cooking mode' }).click();
+  await expect(page.getByText(/Cut 2 onions into 8 wedges/)).toBeVisible();
+});
+
 test('the stars answer a press at once, before the rating is stored', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);

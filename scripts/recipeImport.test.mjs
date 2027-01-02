@@ -2481,3 +2481,51 @@ test('the amounts in a step are in the unit system chosen', async () => {
   ], 2);
   check('written', 'en', [['Add 1 cup (240 ml) stock to a 9-inch pan.', 'Add 1 cup (240 ml) stock to a 9-inch pan.']]);
 });
+
+test('counts of the ingredients in a step follow the servings', async () => {
+  const { shownStepText } = await import('../src/lib/stepAmounts.ts');
+  const check = (factor, language, ingredients, pairs) => {
+    for (const [text, wanted] of pairs) assert.equal(shownStepText(text, factor, language, 'written', ingredients), wanted ?? text);
+  };
+  const names = ['eggs', 'onion, sliced', 'large lemon', 'red bell peppers', 'garlic', 'tomatoes', 'chicken breasts', 'carrots, peeled'];
+  check(2, 'en', names, [
+    ['Add 2 eggs and 1 onion.', 'Add 4 eggs and 2 onions.'],
+    ['Juice 1 large lemon.', 'Juice 2 large lemons.'],
+    ['Slice 2 peppers and 3 garlic cloves.', 'Slice 4 peppers and 6 garlic cloves.'],
+    ['Crush 1 garlic clove with 1 tomato.', 'Crush 2 garlic cloves with 2 tomatoes.'],
+    ['Beat two eggs with 1 egg yolk.', 'Beat 4 eggs with 2 egg yolks.'],
+    ['Use 2 of the eggs plus 1 yolk.', 'Use 4 of the eggs plus 2 yolks.'],
+    ['Add 2 eggs, one at a time.', 'Add 4 eggs, one at a time.'],
+    ['Add 2 eggs one at a time.', 'Add 4 eggs one at a time.'],
+    ['Sear 2 chicken breasts with half an onion.', 'Sear 4 chicken breasts with 1 onion.'],
+    ['Add 1-2 carrots and 2 cups water.', 'Add 2-4 carrots and 4 cups water.'],
+    ['Cut the onion into 4 wedges.'],
+    ['Cut into 4 onion wedges.'],
+    ['Serve with 4 lemon wedges.'],
+    ['Make 4 wells and crack 1 egg into each.'],
+    ['After 5 minutes add eggs.'],
+    ['As in step 2 eggs go in last.'],
+    ['Add 2 potatoes.'],
+    ['Add the egg and an onion.'],
+  ]);
+  check(0.5, 'en', names, [
+    ['Add 2 eggs and 2 tomatoes.', 'Add 1 egg and 1 tomato.'],
+    ['Add 4 eggs and 1 onion.', 'Add 2 eggs and ½ onion.'],
+  ]);
+  const german = ['Eier', 'rote Zwiebel', 'Knoblauch', 'Äpfel', 'Karotten, geschält', 'Fenchel', 'Bio-Zitrone', 'Paprikaschoten'];
+  check(2, 'de', german, [
+    ['2 Eier und 1 Zwiebel zugeben.', '4 Eier und 2 Zwiebeln zugeben.'],
+    ['1 großes Ei mit 1 großen Apfel mischen.', '2 große Eier mit 2 große Äpfel mischen.'],
+    ['1 Knoblauchzehe pressen, 1 Eigelb dazu.', '2 Knoblauchzehen pressen, 2 Eigelb dazu.'],
+    ['Die Zwiebel in 4 Spalten schneiden.'],
+    ['1 Bio-Zitrone auspressen, 1 Zitrone reiben.', '2 Bio-Zitronen auspressen, 2 Zitronen reiben.'],
+    ['2 Paprika würfeln.', '4 Paprika würfeln.'],
+    ['1 Fenchel hobeln.', '2 Fenchel hobeln.'],
+    ['Je 1 Ei in die Mulden geben.'],
+  ]);
+  check(0.5, 'de', german, [
+    ['2 große Eier und 2 rote Zwiebeln.', '1 großes Ei und 1 rote Zwiebel.'],
+    ['Mit 2 Eiern verrühren.', 'Mit 1 Ei verrühren.'],
+  ]);
+  assert.equal(shownStepText('Add 2 eggs.', 1, 'en', 'metric', names), 'Add 2 eggs.');
+});
