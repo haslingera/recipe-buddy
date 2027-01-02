@@ -49,6 +49,16 @@ test('the amounts in the steps follow the servings', async ({ page }) => {
   await expect(page.getByText('10 minutes', { exact: true })).toBeVisible();
 });
 
+test('the amounts in the steps are in the units chosen in the settings', async ({ page }) => {
+  await writeRecipe(page, { ...curry, steps: ['Grease a 9-inch pan, then add 2 cups water and boil for 10 minutes.'] });
+  await page.evaluate(() => localStorage.setItem('unitSystem', 'metric'));
+  await page.reload();
+  await expect(page.getByText('Grease a 23-cm pan, then add 475 ml water and boil for 10 minutes.')).toBeVisible();
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByText('Grease a 23-cm pan, then add 945 ml water and boil for 10 minutes.')).toBeVisible();
+});
+
 test('the stars answer a press at once, before the rating is stored', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
