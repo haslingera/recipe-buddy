@@ -322,6 +322,49 @@ test('a row\'s menu is simply there and simply gone: neither its dots nor its ca
   expect(errors).toEqual([]);
 });
 
+test("a row's menu opens below its dots, or above them where it wouldn't fit below, whole in the window", async ({ page }) => {
+  const errors = collectErrors(page);
+  // The one written last is at the top
+  await writeRecipe(page);
+  for (const title of ['Lemon pasta', 'Lentil soup', 'Apple cake']) await writeRecipe(page, { title, ingredients: ['1 lemon'], steps: ['Cook.'] });
+  await page.goto('/');
+  const menu = page.getByRole('menu');
+  const open = async (title: string) => {
+    const button = page.getByRole('button', { name: `Actions for “${title}”` });
+    await button.hover();
+    const dots = (await button.boundingBox())!;
+    await button.click();
+    await expect(menu).toBeVisible();
+    return { dots, card: (await menu.boundingBox())! };
+  };
+
+  const first = await open('Apple cake');
+  expect(Math.round(first.card.y - first.dots.y - first.dots.height)).toBe(4);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  // The window ends a little below the last row (on a phone below its docked search and tabs)
+  const { width } = page.viewportSize()!;
+  const row = (await page.getByRole('button', { name: `Actions for “${curry.title}”` }).boundingBox())!;
+  await page.setViewportSize({ width, height: Math.round(row.y + row.height + (width < 640 ? 150 : 60)) });
+  const last = await open(curry.title);
+  expect(Math.round(last.dots.y - last.card.y - last.card.height)).toBe(4);
+  expect(last.card.y).toBeGreaterThanOrEqual(0);
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeInViewport({ ratio: 1 });
+
+  // Too short for the whole menu on either side: it stays inside the window and scrolls to its last entry
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.setViewportSize({ width, height: 320 });
+  const short = await open('Apple cake');
+  expect(short.card.y).toBeGreaterThanOrEqual(0);
+  expect(short.card.y + short.card.height).toBeLessThanOrEqual(320);
+  await page.getByRole('menuitem', { name: 'Delete' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeInViewport({ ratio: 0.99 });
+  expect(errors).toEqual([]);
+});
+
 test('the add button stays beside the search while one writes, and opens the choice from there', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'from 640px the search is at the top, without the add button beside it');
   const errors = collectErrors(page);
