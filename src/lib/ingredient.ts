@@ -110,7 +110,7 @@ export function scaleAmount(amount: number | null, unit: string, factor: number)
 const decimalUnits = new Set(['g', 'kg', 'ml', 'l']);
 
 /** A scaled amount as a person writes it: "1½", "¾", "12"; in g, kg, ml and l "1.25", "1.5". */
-function formatScaledAmount(amount: number, language: Language, unit = ''): string {
+export function formatScaledAmount(amount: number, language: Language, unit = ''): string {
   if (decimalUnits.has(unit)) return formatAmount(amount, language);
   const whole = Math.floor(amount);
   const part = quarters[Math.round((amount - whole) * 4)];

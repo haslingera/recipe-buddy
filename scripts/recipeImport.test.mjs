@@ -2345,3 +2345,51 @@ test('diet hints: the server checks what the app sends and reads the model', asy
   const diet = { a: { stamp: 's', contains: ['eggs'] } };
   assert.deepEqual(withLines({ ingredients: [egg], nutrition: { ingredients: {}, diet } }, { a: { stamp: lineStamp(egg), values: null } }).diet, diet);
 });
+
+test('the amounts in a step follow the servings', async () => {
+  const { scaledStepText } = await import('../src/lib/stepAmounts.ts');
+  const twice = (text, language = 'en') => scaledStepText(text, 2, language);
+  const scaled = [
+    ['Reserve 2 cups pasta water, then drain the noodles.', 'Reserve 4 cups pasta water, then drain the noodles.'],
+    ['Add 1 cup (240 ml) stock.', 'Add 2 cups (480 ml) stock.'],
+    ['Stir in 1 1/2 tbsp oil and ½ teaspoon salt.', 'Stir in 3 tbsp oil and 1 teaspoon salt.'],
+    ['Add 1-2 tablespoons of water.', 'Add 2-4 tablespoons of water.'],
+    ['Add 1 to 2 cups of water.', 'Add 2 to 4 cups of water.'],
+    ['Add two cups of water, or half a cup of milk.', 'Add 4 cups of water, or 1 cup of milk.'],
+    ['Pour in a cup of water.', 'Pour in 2 cups of water.'],
+    ['Whisk the egg into 200g flour.', 'Whisk the egg into 400g flour.'],
+    ['Add 1,000 g flour.', 'Add 2,000 g flour.'],
+    ['Cook for 2 minutes per side, then add 1 cup stock.', 'Cook for 2 minutes per side, then add 2 cups stock.'],
+    ['Add 1 tbsp each of cumin and paprika.', 'Add 2 tbsp each of cumin and paprika.'],
+    ['Pour 2 cups water in bowl.', 'Pour 4 cups water in bowl.'],
+    ['Boil 2 liters water.', 'Boil 4 liters water.'],
+  ];
+  for (const [text, wanted] of scaled) assert.equal(twice(text), wanted);
+  const german = [
+    ['2 Tassen Nudelwasser auffangen.', '4 Tassen Nudelwasser auffangen.'],
+    ['Eine Tasse Wasser und 1,5 l Brühe zugeben.', '2 Tassen Wasser und 3 l Brühe zugeben.'],
+    ['1 Liter Wasser mit 1 EL Salz aufkochen.', '2 Liter Wasser mit 2 EL Salz aufkochen.'],
+    ['2 bis 3 Esslöffel Öl und 1 Prise Salz.', '4 bis 6 Esslöffel Öl und 2 Prisen Salz.'],
+  ];
+  for (const [text, wanted] of german) assert.equal(twice(text, 'de'), wanted);
+  for (const text of [
+    'Bake at 180 °C for 20 minutes.',
+    'Cut into 2 cm pieces in a 20 cm pan.',
+    'Bring a 4 quart pot to the boil.',
+    'Open a 400 g can.',
+    'Add the 14-ounce can.',
+    'Use 1 tbsp batter per pancake.',
+    'For each pancake, pour 1/4 cup into the pan.',
+    'Add the flour ½ cup at a time.',
+    'The other 2 can be frozen.',
+    'Season the 300 g steak for 10 min.'.replace('the', 'a'),
+    'Je 1 EL Teig in die Pfanne geben.',
+    'Pro Pfannkuchen 50 ml Teig verwenden.',
+    'Fill a cup with water.',
+    'Scoop with a 1/4 cup measure.',
+    'A quarter of a cup of water.',
+  ]) assert.equal(twice(text), text);
+  assert.equal(twice('Add 1 can (400 g) tomatoes.'), 'Add 2 cans (400 g) tomatoes.');
+  assert.equal(scaledStepText('Add 2 cups water and 2 Esslöffeln oil.', 0.5, 'en'), 'Add 1 cup water and 1 Esslöffel oil.');
+  assert.equal(scaledStepText('Add 1 1/2 cup water.', 1, 'en'), 'Add 1 1/2 cup water.');
+});

@@ -39,6 +39,16 @@ test('servings scale the amounts; ticks, servings and rating survive a reload', 
   expect(errors).toEqual([]);
 });
 
+test('the amounts in the steps follow the servings', async ({ page }) => {
+  await writeRecipe(page, { ...curry, steps: ['Boil for 10 minutes and reserve 2 cups pasta water.'] });
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await page.getByRole('button', { name: 'One serving more' }).click();
+  await expect(page.getByText('Boil for 10 minutes and reserve 4 cups pasta water.')).toBeVisible();
+  await page.getByRole('switch', { name: 'Cooking mode' }).click();
+  await expect(page.getByText(/reserve 4 cups pasta water/)).toBeVisible();
+  await expect(page.getByText('10 minutes', { exact: true })).toBeVisible();
+});
+
 test('the stars answer a press at once, before the rating is stored', async ({ page }) => {
   const errors = collectErrors(page);
   await writeRecipe(page);
