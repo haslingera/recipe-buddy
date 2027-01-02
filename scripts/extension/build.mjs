@@ -81,11 +81,17 @@ try {
   // Only what the popup uses: the rules of its classes, the kit's focus ring and the fonts those name
   const markup = Object.values(popups).flatMap((byState) => Object.values(byState)).join('\n');
   const used = new Set([...markup.matchAll(/class="([^"]*)"/g)].flatMap((match) => match[1].split(/\s+/)));
-  const kept = [...rules].filter((rule) => {
+  const styles = [...rules].filter((rule) => {
     if (rule.startsWith(':focus-visible')) return true;
-    if (rule.startsWith('@keyframes')) return used.has(`r-animationKeyframes-${rule.match(/-(\w+) /)?.[1]}`) || markup.includes('r-animationKeyframes');
     return !rule.startsWith('@') && [...rule.slice(0, rule.indexOf('{')).matchAll(/\.([\w-]+)/g)].some((match) => used.has(match[1]));
   });
+  // And the animations those styles name: without its keyframes the busy button's spinner stands still
+  const animations = new Set(styles.flatMap((rule) => rule.match(/animation-name:\s*([^;}]+)/)?.[1].split(',').map((name) => name.trim()) ?? []));
+  const keyframes = [...rules].filter((rule) => animations.has(rule.match(/^@keyframes\s+([\w-]+)/)?.[1]));
+  for (const name of animations) {
+    if (name !== 'none' && !keyframes.some((rule) => rule.match(/^@keyframes\s+([\w-]+)/)[1] === name)) throw new Error(`The popup came without its animation ${name}`);
+  }
+  const kept = [...styles, ...keyframes];
   const fonts = [...fontFaces].filter(([, { family }]) => markup.includes(family) || kept.some((rule) => rule.includes(family)));
   if (!fonts.length || !kept.length) throw new Error('The popup came without its styles or fonts');
 

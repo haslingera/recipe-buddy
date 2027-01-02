@@ -109,6 +109,8 @@ test('Save keeps the recipe behind the page, and the list says it is not checked
   const popup = await openPopup('/shakshuka');
   await popup.getByRole('button', { name: 'Save to RecipeBuddy' }).click();
   await expect(popup.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  // The spinner turns: its keyframes came along with its styles
+  expect(await popup.evaluate(() => document.getAnimations().some((animation) => animation.playState === 'running' && animation.effect.target.closest('[role="progressbar"]')))).toBe(true);
   await expect(popup.getByTestId('popup:title')).toHaveText('Members-only shakshuka');
   // Nobody is signed in here
   await expect(popup.getByTestId('popup:outcome').getByText('Saved in this browser.')).toBeVisible({ timeout: 40_000 });
