@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { collectErrors, curry, writeRecipe } from './helpers';
+import { collectErrors, curry, ratingStored, writeRecipe } from './helpers';
 
 test('search finds recipes by title and ingredient, and says when nothing matches', async ({ page }) => {
   const errors = collectErrors(page);
@@ -34,6 +34,7 @@ test('a row says its rating on the picture, its time written out, and that it ha
   await page.getByText(curry.title).click();
   await page.getByRole('radio', { name: '4 of 5 stars' }).click();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await ratingStored(page, curry.title, 4);
   await page.goto(page.url().replace('/recipe/', '/recipe/edit/'));
   await page.getByRole('textbox', { name: /Cook/ }).fill('65');
   await page.getByRole('button', { name: 'Save' }).click();

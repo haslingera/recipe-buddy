@@ -6,6 +6,7 @@ import { GrocerySheet } from './GrocerySheet';
 import { IngredientSheet } from './IngredientSheet';
 import { MissingSheet } from './MissingSheet';
 import { NotesSheet } from './NotesSheet';
+import { OwnRating } from './OwnRating';
 import { ServingsControl } from './ServingsControl';
 import { CookingGuard, StepAnchor, StepTextWithTimes, StepTimerRow, useKnobTimer } from './CookingTimers';
 import { StepRow } from './StepRow';
@@ -51,7 +52,8 @@ const sideBySideFrom = 900;
 export type RecipeMine = {
   /** False in a collection the account may only view: then they are only shown. */
   editable: boolean;
-  onSave: (mine: { notes: string | null } | { rating: number | null }) => void;
+  /** Done once the recipe the page is given holds it. */
+  onSave: (mine: { notes: string | null } | { rating: number | null }) => Promise<void>;
 };
 
 /** The sheets over the page. "Swap it out" asks which ingredient (`missing`), then that one's opens (its place in the list). */
@@ -518,12 +520,7 @@ export function RecipeView({ recipe, photo, mine, top, addedBy, cookbooks, tryIt
   // Without notes the block says so; the button under them is the same quiet one for adding and editing,
   // as writing a note is not done all the time
   const rating = (
-    <StarRating
-      value={recipe.rating}
-      onChange={editable && mine ? (value) => mine.onSave({ rating: value }) : undefined}
-      label={t('detail.rating')}
-      starLabel={(count) => t('detail.ratingStar', { count })}
-    />
+    <OwnRating value={recipe.rating} onSave={editable && mine ? (value) => mine.onSave({ rating: value }) : undefined} />
   );
   const notes = (
     <View>
