@@ -271,10 +271,16 @@ function Item({ item, enters, leaving, time, moves, onGone }: ItemProps) {
       timing(room, time, roomCurve),
       timing(solid, Math.min(fadeTime, time), Easing.out(Easing.quad)),
     ]);
-    // Together with what arrives in the same update (see `afterArrivals`)
-    const cancel = afterArrivals(() => go.start(({ finished }) => finished && onGone()));
+    // Together with what arrives at the same moment (see `afterArrivals`). From the next frame on, as that can be an
+    // update later: leaving one field for the next is two events (blur, then focus), each rendered by itself, so the
+    // old field's hint goes before the new one's has come, and the rows below dipped and came back
+    let cancel: (() => void) | undefined;
+    const frame = requestAnimationFrame(() => {
+      cancel = afterArrivals(() => go.start(({ finished }) => finished && onGone()));
+    });
     return () => {
-      cancel();
+      cancelAnimationFrame(frame);
+      cancel?.();
       go.stop();
     };
     // onGone is new on every render; the item goes once

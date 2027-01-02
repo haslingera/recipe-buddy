@@ -139,8 +139,11 @@ function heightFor(lines: number) {
  * The height comes from rounded measurements (a 1.5px border is not a whole number of pixels on a phone's screen), so
  * it can be a fraction of a pixel short, which would show a scrollbar for nothing: overflow is hidden unless there is
  * something to scroll to.
+ * `footerRoom` is the room a footer has in the field's bottom padding right now. It is added to the text's own height
+ * rather than measured with it, so while it opens the field grows by exactly as much as the footer does. Returns the
+ * height without it.
  */
-export function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
+export function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number, footerRoom?: number) {
   const style = getComputedStyle(element);
   const copy = element.cloneNode(false) as HTMLTextAreaElement;
   copy.removeAttribute('id');
@@ -158,11 +161,17 @@ export function fitTextarea(element: HTMLTextAreaElement, maxHeight?: number) {
     width: `${element.offsetWidth}px`,
     overflowY: 'hidden',
     boxSizing: style.boxSizing,
+    ...(footerRoom === undefined ? null : { paddingBottom: `${verticalPadding}px` }),
   });
   document.body.appendChild(copy);
   // The border the screen really draws: a 1.5px border is 1px on a normal screen
   const natural = copy.scrollHeight + copy.offsetHeight - copy.clientHeight;
   document.body.removeChild(copy);
+  setTextareaHeight(element, natural + (footerRoom ?? 0), maxHeight);
+  return natural;
+}
+
+function setTextareaHeight(element: HTMLTextAreaElement, natural: number, maxHeight?: number) {
   const height = `${natural}px`;
   if (element.style.height !== height) element.style.height = height;
   const overflow = maxHeight !== undefined && natural > maxHeight + 2 ? 'auto' : 'hidden';
@@ -352,22 +361,28 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
     [ref],
   );
 
+  // The footer's room in this frame, and the web textarea's height without it
+  const roomNow = useRef(0);
+  const textHeight = useRef(0);
+
   // iOS and Android grow a multiline field with its text by themselves. A web textarea doesn't, so it is measured:
   // shrink it, then set it to the height of its content. The max height in the style makes it scroll beyond that.
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || !multiline) return;
     const element = input.current as unknown as HTMLTextAreaElement | null;
     if (!element?.style) return;
-    fitTextarea(element, maxLines ? heightFor(maxLines) : undefined);
+    textHeight.current = fitTextarea(element, maxLines ? heightFor(maxLines) : undefined, rest ?? roomNow.current);
   }, [multiline, maxLines, props.value, width, footerHeight, rest]);
 
-  // While the footer's room opens or closes, the web textarea is measured again on every frame
+  // While the footer's room opens or closes, the web textarea grows with it in the very same frame: a frame later, the
+  // footer, which hangs from the field's bottom, shook up and down. Its text doesn't change, so nothing is measured
   useEffect(() => {
     if (Platform.OS !== 'web' || !multiline) return;
-    const id = room.addListener(() => {
+    const id = room.addListener(({ value }) => {
+      roomNow.current = value;
       const element = input.current as unknown as HTMLTextAreaElement | null;
-      if (!element?.style) return;
-      requestAnimationFrame(() => fitTextarea(element, maxLines ? heightFor(maxLines) : undefined));
+      if (!element?.style || !textHeight.current) return;
+      setTextareaHeight(element, textHeight.current + value, maxLines ? heightFor(maxLines) : undefined);
     });
     return () => room.removeListener(id);
   }, [multiline, maxLines, room]);
