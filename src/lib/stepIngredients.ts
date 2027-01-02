@@ -5,19 +5,51 @@ export type StepLinks = (StepIngredient[] | undefined)[];
 
 // Plural endings, taken off a word of a name so "Zwiebel" finds "Zwiebeln" and "egg" finds "eggs"
 const endings = /(es|en|er|s|n|e)$/;
-// Words of a name that say nothing about which ingredient it is ("salt, to taste")
-const filler = new Set(['to', 'taste', 'and', 'of', 'nach', 'und', 'zum', 'zu']);
+const wordSet = (words: string) => new Set(words.split(/\s+/).filter(Boolean));
+
+// Words that are never an ingredient, in a name ("salt, to taste") or in a step ("ein" is no part of "Rotwein")
+const filler = wordSet(`
+  to taste and of or for with in the plus more as needed
+  nach geschmack und oder für mit zum zur zu ein eine einen einem einer der die das den dem etwas mehr bei bedarf
+`);
+
+// Words that say how an ingredient is, not what it is: a step with "a large pot" doesn't mention "1 large lemon". They
+// still help to tell two ingredients apart (fresh and dried tomatoes)
+const describing = wordSet(`
+  small medium large big extra thick thin long short whole half halved fresh freshly dry dried ripe raw cooked frozen
+  cold warm hot boiling light dark salted unsalted finely coarsely roughly thinly lightly chopped sliced diced minced
+  grated shredded crushed ground peeled pitted trimmed rinsed drained melted softened toasted roasted beaten packed
+  divided optional garnish garnishing serving combination room temperature
+`);
+// The German ones without their ending, as they take one from the noun they stand before (großer, große, großes)
+const describingGerman = wordSet(`
+  klein mittler mittelgroß groß dick dünn lang kurz ganz halb halbiert frisch trocken getrocknet reif roh gekocht
+  gefroren tiefgekühlt kalt warm heiß kochend hell dunkel gesalzen ungesalzen fein grob gehackt geschnitten gewürfelt
+  gerieben gehobelt zerdrückt gemahlen geschält entkernt geputzt gewaschen abgetropft geschmolzen weich geröstet
+  verquirlt optional garnieren garnitur servieren bestreuen zimmertemperatur raumtemperatur
+`);
+
+// The only words of two letters that end a compound (Olivenöl, Hühnerei): "al" from "al dente" is no part of "optional"
+const shortBases = new Set(['öl', 'ei']);
+
+const describes = (word: string) => describing.has(word) || describingGerman.has(word) || describingGerman.has(word.replace(/e[nrsm]?$/, ''));
 
 const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
 
-/** The words of an ingredient's name, without plural endings, to find it in a step's text. */
-function stems(name: string): string[] {
-  return wordsOf(name)
-    .filter((word) => word.length >= 2 && !filler.has(word))
-    .map((word) => {
-      const cut = word.replace(endings, '');
-      return cut.length >= 3 ? cut : word;
-    });
+function stemOf(word: string): string {
+  const cut = word.replace(endings, '');
+  return cut.length >= 3 ? cut : word;
+}
+
+/**
+ * The words of an ingredient's name, without plural endings, to find it in a step's text: `all` of them, and the
+ * `naming` ones that say what it is, which are those a step can mention it by. A name with nothing but describing words
+ * ("Gehacktes") is named by them.
+ */
+function stems(name: string): { all: string[]; naming: string[] } {
+  const words = wordsOf(name).filter((word) => word.length >= 2 && !filler.has(word));
+  const naming = words.filter((word) => !describes(word));
+  return { all: words.map(stemOf), naming: (naming.length ? naming : words).map(stemOf) };
 }
 
 /**
@@ -29,10 +61,10 @@ function stems(name: string): string[] {
  */
 function fit(stem: string, word: string): 0 | 1 | 2 {
   if (stem.length > 3 ? word.startsWith(stem) : word === stem || (word.startsWith(stem) && word.length - stem.length <= 2 && endings.test(word))) return 2;
-  const cut = word.replace(endings, '');
-  const base = cut.length >= 3 ? cut : word;
+  if (filler.has(word)) return 0;
+  const base = stemOf(word);
   // What the compound adds in front is a word of its own (three letters at least), so "rice" is no compound of "ice"
-  if (base.length >= 2 && stem.length - base.length >= 3 && stem.endsWith(base)) return 1;
+  if ((base.length >= 3 || shortBases.has(base)) && stem.length - base.length >= 3 && stem.endsWith(base)) return 1;
   // ...and what it adds behind as well, from a word long enough to be one (Knoblauch, not "Ei" in "Eis")
   if (base.length >= 5 && stem.length - base.length >= 3 && stem.startsWith(base)) return 1;
   return 0;
@@ -43,12 +75,13 @@ function fits(stem: string, word: string): boolean {
 }
 
 /**
- * Whether a step's text mentions an ingredient: a word of its name is a word of the text. For sorting the list it is
+ * Whether a step's text mentions an ingredient: a word of its name that says what it is
+ * ("lemon", not "large") is a word of the text. For sorting the list it is
  * picked from, so a word that fits two ingredients counts for both.
  */
 export function mentions(text: string, ingredient: Ingredient): boolean {
   const words = wordsOf(text);
-  return stems(ingredient.name).some((stem) => words.some((word) => fits(stem, word)));
+  return stems(ingredient.name).naming.some((stem) => words.some((word) => fits(stem, word)));
 }
 
 /**
@@ -60,11 +93,11 @@ export function mentions(text: string, ingredient: Ingredient): boolean {
 export function clearlyMentioned(text: string, ingredients: Ingredient[], usedBefore: ReadonlySet<string> = new Set()): Set<string> {
   const words = wordsOf(text);
   const named = ingredients
-    .map((item) => ({ id: item.id, stems: stems(item.name), same: wordsOf(item.name).join(' ') }))
-    .filter((item) => item.stems.length);
+    .map((item) => ({ id: item.id, ...stems(item.name), same: wordsOf(item.name).join(' ') }))
+    .filter((item) => item.naming.length);
   const found = new Set<string>();
   words.forEach((word, index) => {
-    const strength = named.map((item) => Math.max(...item.stems.map((stem) => fit(stem, word))));
+    const strength = named.map((item) => Math.max(...item.naming.map((stem) => fit(stem, word))));
     const best = Math.max(0, ...strength);
     if (!best) return;
     const fitting = named.filter((_, at) => strength[at] === best);
@@ -80,7 +113,7 @@ export function clearlyMentioned(text: string, ingredients: Ingredient[], usedBe
       return;
     }
     const near = words.slice(Math.max(0, index - 2), index + 3);
-    const settled = fitting.filter((item) => item.stems.length > 1 && item.stems.every((stem) => near.some((other) => fits(stem, other))));
+    const settled = fitting.filter((item) => item.all.length > 1 && item.all.every((stem) => near.some((other) => fits(stem, other))));
     if (settled.length === 1) found.add(settled[0].id);
   });
   return found;
