@@ -5,7 +5,7 @@ import type { RecipeRepository } from '@/db/repository';
 import type { Recipe, RecipeInput } from '@/types/recipe';
 
 import { supabase } from './supabase';
-import { photoToUpload } from './uploadPhoto';
+import { fetchMissingPhoto, photoToUpload } from './uploadPhoto';
 
 // Sending one recipe as a link (phase 7, part 3). The link opens a copy of the recipe as it was when sent, with its photo,
 // for anyone who has it, signed in or not, and they can save a copy of their own. Later changes to the recipe don't
@@ -49,6 +49,9 @@ export async function sendRecipe(
   try {
     // The photo gets a copy of its own, so the link keeps it when the recipe's photo changes or goes
     let imagePath: string | null = null;
+    // One this device is missing comes from the account first. If that fails, so does sending: never a link quietly
+    // without the photo
+    if (recipe.imagePath) await fetchMissingPhoto(repository.sync, recipe.imagePath);
     const bytes = recipe.imagePath ? await photoToUpload(repository.sync, recipe.imagePath) : null;
     if (bytes) {
       imagePath = `${Crypto.randomUUID()}.jpg`;
@@ -141,6 +144,24 @@ export async function readSentRecipe(token: string): Promise<SentAnswer> {
   }
 }
 
+/** How long to wait before each further try at a sent recipe's photo. */
+const photoRetries = [400, 1200];
+
+/** The photo of a sent recipe, asked for again when the connection stumbles; null if it can't be had. */
+async function sentPhotoBytes(url: string): Promise<Uint8Array | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return new Uint8Array(await response.arrayBuffer());
+      console.warn('The photo of a sent recipe could not be loaded', response.status);
+    } catch (error) {
+      console.warn('The photo of a sent recipe could not be loaded', error);
+    }
+    if (attempt >= photoRetries.length) return null;
+    await new Promise((resolve) => setTimeout(resolve, photoRetries[attempt]));
+  }
+}
+
 /**
  * Saves a copy of a sent recipe on this device, in a collection (null while signed out), with a copy of its photo.
  * A recipe with no source of its own says who sent it. Answers the new recipe's id.
@@ -152,17 +173,10 @@ export async function saveSentRecipe(
   fromSender: string | null,
 ): Promise<string> {
   let imagePath: string | null = null;
-  if (sent.photo) {
-    try {
-      const response = await fetch(sent.photo);
-      if (response.ok) {
-        const path = `${Crypto.randomUUID()}.jpg`;
-        await repository.sync.storePhoto(path, new Uint8Array(await response.arrayBuffer()));
-        imagePath = path;
-      }
-    } catch {
-      // Saved without its photo
-    }
+  const bytes = sent.photo ? await sentPhotoBytes(sent.photo) : null;
+  if (bytes) {
+    imagePath = `${Crypto.randomUUID()}.jpg`;
+    await repository.sync.storePhoto(imagePath, bytes);
   }
   const { id: _id, collectionId: _collection, addedBy: _addedBy, createdAt: _created, updatedAt: _updated, ...input } = sent.recipe;
   const hasSource = !!(input.sourceNote || input.sourceUrl);

@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AlarmSheet } from '@/components/recipe/AlarmSheet';
 import { RecipeView } from '@/components/recipe/RecipeView';
@@ -51,8 +51,10 @@ export default function RecipeDetailScreen() {
     },
   });
 
+  // The latest read, for whoever has to know when the page has it
+  const reading = useRef<Promise<void> | null>(null);
   const load = useCallback(() => {
-    repository.get(id).then(setRecipe);
+    reading.current = repository.get(id).then(setRecipe);
   }, [repository, id]);
 
   useFocusEffect(load);
@@ -103,6 +105,8 @@ export default function RecipeDetailScreen() {
   async function saveMine(mine: { notes: string | null } | { rating: number | null }) {
     if (!recipe) return;
     await repository.setMine(recipe.id, mine);
+    // Saving told this page to read the recipe again: done once it shows what was saved
+    await reading.current;
   }
 
   // The ticks, servings and cooking mode as this device keeps them for the recipe as written, and its timers, so its

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { collectErrors, curry, writeRecipe } from './helpers';
+import { collectErrors, curry, ratingStored, writeRecipe } from './helpers';
 
 test('write a recipe by hand, find it in the overview, still there after a reload', async ({ page }) => {
   const errors = collectErrors(page);
@@ -30,11 +30,61 @@ test('servings scale the amounts; ticks, servings and rating survive a reload', 
   await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
   await page.getByRole('radio', { name: '4 of 5 stars' }).click();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  await ratingStored(page, curry.title, 4);
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: '4 tbsp olive oil' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: '2 onion, sliced' })).not.toBeChecked();
   await expect(page.getByRole('radio', { name: '4 of 5 stars' })).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('the stars answer a press at once, before the rating is stored', async ({ page }) => {
+  const errors = collectErrors(page);
+  await writeRecipe(page);
+
+  // Storage is kept busy: a transaction that stays open holds back every write and read after it
+  await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map((each) => each.name ?? '').find((each) => each.startsWith('recipebuddy'))!;
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = indexedDB.open(name);
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    const held = window as unknown as { releaseStorage?: () => void };
+    let holding = true;
+    held.releaseStorage = () => {
+      holding = false;
+    };
+    const store = database.transaction('recipes', 'readwrite').objectStore('recipes');
+    await new Promise<void>((resolve) => {
+      const keep = () => {
+        store.count().onsuccess = () => {
+          resolve();
+          if (holding) keep();
+          else database.close();
+        };
+      };
+      keep();
+    });
+  });
+
+  const star = (count: number) => page.getByRole('radio', { name: `${count} of 5 stars` });
+  await star(3).click();
+  await expect(star(3)).toBeChecked();
+  await star(5).click();
+  await expect(star(5)).toBeChecked();
+  // Pressing the current star again clears it, and that too shows at once
+  await star(5).click();
+  await expect(star(5)).not.toBeChecked();
+  await star(4).click();
+  await expect(star(4)).toBeChecked();
+
+  await page.evaluate(() => (window as unknown as { releaseStorage: () => void }).releaseStorage());
+  // Every press was saved in turn; the last one is what stays
+  await ratingStored(page, curry.title, 4);
+  await page.reload();
+  await expect(star(4)).toBeChecked();
   expect(errors).toEqual([]);
 });
 
@@ -314,4 +364,33 @@ test('turning cooking mode off at the end of the page leaves the page where it i
   const tops = () => page.evaluate(() => (window as unknown as { tops: number[] }).tops);
   await expect.poll(async () => (await tops()).length).toBe(40);
   expect(Math.max(...(await tops())) - Math.min(...(await tops()))).toBeLessThanOrEqual(1);
+});
+
+test("a step's line of ingredients opens in one go while typing goes on", async ({ page }) => {
+  await page.goto('/recipe/new');
+  await page.getByRole('button', { name: 'Add ingredient' }).click();
+  await page.keyboard.type('1 onion');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  const step = page.getByRole('textbox', { name: 'Step 1' });
+  await expect(step).toBeFocused();
+  // Every height the field has, with when it got it
+  await step.evaluate((element) => {
+    const seen: [number, number][] = [];
+    (window as unknown as { heights: typeof seen }).heights = seen;
+    const look = () => {
+      const { height } = element.getBoundingClientRect();
+      if (seen.at(-1)?.[1] !== height) seen.push([performance.now(), height]);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // Well past the time the line takes to open (250ms): it used to start over with each letter, and crept open
+  await page.keyboard.type('mix it all very well', { delay: 70 });
+  await expect(page.getByText('Add ingredients', { exact: true })).toBeVisible();
+  await page.waitForTimeout(500);
+  const heights = await page.evaluate(() => (window as unknown as { heights: [number, number][] }).heights);
+  const [, ...moves] = heights;
+  expect(moves.length).toBeGreaterThan(0);
+  expect(heights.at(-1)![1]).toBeGreaterThan(heights[0][1] + 20);
+  expect(moves.at(-1)![0] - moves[0][0]).toBeLessThan(700);
 });

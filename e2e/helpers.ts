@@ -46,3 +46,26 @@ export async function writeRecipe(page: Page, recipe: TestRecipe = curry) {
   await expect(page).toHaveURL(/\/recipe\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: recipe.title, level: 1 })).toBeVisible();
 }
+
+/**
+ * Waits until the recipe's rating is in the browser's storage. The stars show a press before it is stored, and loading
+ * a page anew right then (`goto`, `reload`) would cut the write off.
+ */
+export async function ratingStored(page: Page, title: string, rating: number | null) {
+  await expect
+    .poll(() =>
+      page.evaluate(async (wanted) => {
+        const name = (await indexedDB.databases()).map((each) => each.name ?? '').find((each) => each.startsWith('recipebuddy'))!;
+        const done = <T>(request: IDBRequest<T>) =>
+          new Promise<T>((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await done(indexedDB.open(name));
+        const recipes: { title: string; rating?: number | null }[] = await done(database.transaction('recipes').objectStore('recipes').getAll());
+        database.close();
+        return recipes.find((recipe) => recipe.title === wanted)?.rating ?? null;
+      }, title),
+    )
+    .toBe(rating);
+}
