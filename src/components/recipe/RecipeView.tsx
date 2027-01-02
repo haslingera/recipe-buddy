@@ -978,7 +978,7 @@ const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle
   const shown: Shown = { t, language, factor, system: unitSystem };
   // The amounts in its sentences follow the servings and the unit system. What was swapped is looked for in the words as written, so they are
   // written anew after it
-  const amounts = (text: string) => shownStepText(text, factor, language, unitSystem);
+  const amounts = (text: string) => shownStepText(text, factor, language, unitSystem, ingredients.map(({ name }) => name));
   const parts = changes ? changedStep(step.text, changes.map((change) => (change.advice ? { ...change, advice: swapSentence(change.advice, shown) } : change))) : null;
   // While cooking, the times in it start a timer
   const words = (text: string) =>
