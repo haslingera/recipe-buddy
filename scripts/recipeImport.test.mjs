@@ -506,6 +506,41 @@ test('step ingredients: compound words, and an ingredient listed twice', async (
   assert.deepEqual(linked('Zucker darüberstreuen.', sugar, new Set(['a', 'c'])), []);
 });
 
+test('step ingredients: a word that only describes an ingredient does not mention it', async () => {
+  const { clearlyMentioned, mentions } = await import('../src/lib/stepIngredients.ts');
+  const item = (id, name) => ({ id, amount: null, unit: '', name });
+  const linked = (text, list) => [...clearlyMentioned(text, list)].sort();
+
+  // "a large pot" is no large lemon, and "al dente" is no part of "optional"
+  const linguine = [
+    item('linguine', 'linguine'),
+    item('lemon', 'large lemon'),
+    item('salt', 'salt'),
+    item('garnish', 'grated Parmesan, lemon zest, crushed red pepper, parsley or a combination, for garnish (optional)'),
+  ];
+  const boil = 'Bring a large pot of salted water to a boil. Add the linguine and cook until al dente. Reserve 2 cups pasta water, then drain the noodles.';
+  assert.deepEqual(linguine.filter((one) => mentions(boil, one)).map((one) => one.id), ['linguine', 'salt']);
+  assert.deepEqual(linked(boil, linguine), ['linguine', 'salt']);
+  // What it is still counts
+  assert.equal(mentions('Squeeze the lemon.', linguine[1]), true);
+  assert.equal(mentions('Top with Parmesan.', linguine[3]), true);
+  // Nor do the small words of a name
+  assert.equal(mentions('Cook for 5 minutes or until soft.', item('a', 'parsley or basil, for garnish')), false);
+
+  // German, whatever the ending
+  assert.deepEqual(linked('Einen großen Topf mit Wasser aufsetzen.', [item('a', 'große Zwiebel')]), []);
+  assert.deepEqual(linked('Bei mittlerer Hitze braten.', [item('a', 'mittlere Karotte')]), []);
+  assert.deepEqual(linked('In einen Topf geben, ein Blatt dazu.', [item('a', 'Rotwein')]), []);
+  assert.deepEqual(linked('Den Wein angießen.', [item('a', 'trockener Rotwein')]), ['a']);
+  // The two-letter words that do end a compound
+  assert.deepEqual(linked('Das Ei trennen.', [item('a', 'Hühnerei')]), ['a']);
+
+  // Describing words still tell two ingredients apart, and name one that has no other word
+  const tomatoes = [item('a', 'fresh tomatoes'), item('b', 'dried tomatoes')];
+  assert.deepEqual(linked('Add the dried tomatoes.', tomatoes), ['b']);
+  assert.deepEqual(linked('Das Gehackte anbraten.', [item('a', 'Gehacktes'), item('b', 'Zwiebel')]), ['a']);
+});
+
 test("the model's answer: casing and which ingredients each step uses", () => {
   const answer = (extra) =>
     JSON.stringify({ found: true, title: 'SPAGHETTI CARBONARA', ingredients: ['200 g spaghetti', '', '2 eggs'], steps: ['Cook.', 'Mix.'], ...extra });
