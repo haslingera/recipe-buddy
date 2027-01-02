@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Dimensions, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme';
 
 import { insetFocusRing } from './focusRing';
 import { IconButton } from './IconButton';
 import { DotsThreeIcon, type Icon } from './icons';
-import { menuCard } from './menuCard';
+import { menuCard, menuSide } from './menuCard';
 import { MenuPopup, type MenuPlace } from './MenuPopup';
 import { fillStyle } from './surface';
 import { withTap } from './haptics';
@@ -30,6 +31,10 @@ export type MenuAction = {
 
 function groupOf(action: MenuAction) {
   return action.group ?? (action.destructive ? 'destructive' : '');
+}
+
+function startsGroup(action: MenuAction, index: number, actions: MenuAction[]) {
+  return index > 0 && groupOf(action) !== groupOf(actions[index - 1]);
 }
 
 type Props = {
@@ -66,10 +71,11 @@ const hoverReturns = 50;
 /** The room a card needs before its trigger's end to open that way. */
 const rowEndRoom = 320;
 
-/** A "⋯" button that opens a small menu below itself, its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
+/** A "⋯" button that opens a small menu below itself (above where it doesn't fit below), its entries in groups (`MenuAction.group`). Works the same on iOS, Android and web. */
 export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false, besideTitle = false, startOpen }: Props) {
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const width = useWindowWidth();
+  const insets = useSafeAreaInsets();
   const [position, setPosition] = useState<MenuPlace | null>(null);
   const opened = useContext(MenuOpenContext);
   // Lit while the card is on screen, as its backdrop takes the mouse's hover from the trigger and its row
@@ -89,11 +95,18 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {
-      const top = y + h + 4;
+      const { place, room } = menuSide({
+        top: y,
+        height: h,
+        rows: actions.length,
+        groupLines: actions.filter(startsGroup).length,
+        // Read as it opens: watching it would render every row's menu again whenever a phone's keyboard comes up
+        window: Dimensions.get('window').height,
+        insets,
+      });
       // Open towards the side with room, so a trigger near the left edge doesn't push the menu off screen
-      setPosition(
-        x + w / 2 < width / 2 && !besideTitle && !(atRowEnd && x + w >= rowEndRoom) ? { top, left: Math.max(8, x) } : { top, right: Math.max(8, width - (x + w)) },
-      );
+      const fromLeft = x + w / 2 < width / 2 && !besideTitle && !(atRowEnd && x + w >= rowEndRoom);
+      setPosition({ ...place, room, ...(fromLeft ? { left: Math.max(8, x) } : { right: Math.max(8, width - (x + w)) }) });
     });
   }
 
@@ -124,7 +137,7 @@ export function Menu({ label, closeLabel, actions, size, tone, atRowEnd = false,
         {actions.map((action, index) => (
           <View key={action.label}>
             {/* A line where a new group starts, on its own so it never bends with a row's rounded fill or focus ring */}
-            {index > 0 && groupOf(action) !== groupOf(actions[index - 1]) ? <View style={menuCard.groupLine} /> : null}
+            {startsGroup(action, index, actions) ? <View style={menuCard.groupLine} /> : null}
             <MenuItem action={action} onPress={() => run(action)} />
           </View>
         ))}

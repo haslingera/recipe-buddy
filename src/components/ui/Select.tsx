@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, controlHeight, radius, spacing } from '@/theme';
 
@@ -7,7 +8,7 @@ import { insetFocusRing } from './focusRing';
 import { withTap } from './haptics';
 import { CaretDownIcon, CheckIcon } from './icons';
 import { instantPress, interaction } from './interaction';
-import { menuCard, menuCardHeight } from './menuCard';
+import { menuCard, menuSide } from './menuCard';
 import { MenuPopup, type MenuPlace } from './MenuPopup';
 import { controlMetrics, type ControlSize } from './size';
 import { fillStyle } from './surface';
@@ -32,10 +33,6 @@ type Props = {
   changed?: boolean;
 };
 
-/** Between the field and its list, and between the list and the window's edge. */
-const gap = 4;
-const edge = 8;
-
 /**
  * A dropdown for one choice out of a few (where the choices are not worth a row of chips each): the field shows the
  * choice, pressing it opens the options in a list below it with the chosen one checked.
@@ -46,21 +43,16 @@ export function Select({ label, closeLabel, options, selected, onSelect, size = 
   const trigger = useRef<ComponentRef<typeof View>>(null);
   const { height, width } = useWindowDimensions();
   const [place, setPlace] = useState<MenuPlace | null>(null);
-  // The most the options may take of the window; more of them scroll
-  const [room, setRoom] = useState(0);
+  const insets = useSafeAreaInsets();
   const current = options.find((option) => option.key === selected);
 
   function open() {
     trigger.current?.measureInWindow((x, y, w, h) => {
-      // Below the field, or above it when they don't fit below and there is more room above
-      const roomBelow = height - (y + h) - gap - edge;
-      const roomAbove = y - gap - edge;
-      const below = roomBelow >= menuCardHeight(options.length) || roomBelow >= roomAbove;
-      setRoom((below ? roomBelow : roomAbove) - menuCardHeight(0));
+      const { place: side, room } = menuSide({ top: y, height: h, rows: options.length, window: height, insets });
       // At least as wide as the field, wider where an option needs it: so it grows from the field's edge towards the
       // side with more room
-      const side = width - x >= x + w ? { left: x } : { right: width - (x + w) };
-      setPlace({ ...side, minWidth: Math.max(w, 160), ...(below ? { top: y + h + gap } : { bottom: height - y + gap }) });
+      const from = width - x >= x + w ? { left: x } : { right: width - (x + w) };
+      setPlace({ ...side, ...from, minWidth: Math.max(w, 160), room });
     });
   }
 
@@ -94,36 +86,33 @@ export function Select({ label, closeLabel, options, selected, onSelect, size = 
       </Pressable>
 
       <MenuPopup place={place} onClose={() => setPlace(null)} closeLabel={closeLabel}>
-        <ScrollView style={[styles.options, { maxHeight: room }]} bounces={false}>
-          {options.map((option) => (
-            <Pressable
-              key={option.key}
-              {...insetFocusRing}
-              {...instantPress}
-              accessibilityRole="menuitem"
-              aria-checked={option.key === selected}
-              onPress={withTap(() => {
-                setPlace(null);
-                onSelect(option.key);
-              })}
-              style={(state) => [menuCard.row, fillStyle(interaction(state))]}
-            >
-              <Text variant="body" numberOfLines={1} style={styles.value}>
-                {option.label}
-              </Text>
-              {/* The chosen one is ticked in blueberry, the colour of what is selected. The check fills less of its box than
-                  the menu's icons do theirs, so it takes the full 24 to look as large as they do at 16 */}
-              {option.key === selected ? <CheckIcon size={24} color={colors.green} /> : null}
-            </Pressable>
-          ))}
-        </ScrollView>
+        {options.map((option) => (
+          <Pressable
+            key={option.key}
+            {...insetFocusRing}
+            {...instantPress}
+            accessibilityRole="menuitem"
+            aria-checked={option.key === selected}
+            onPress={withTap(() => {
+              setPlace(null);
+              onSelect(option.key);
+            })}
+            style={(state) => [menuCard.row, fillStyle(interaction(state))]}
+          >
+            <Text variant="body" numberOfLines={1} style={styles.value}>
+              {option.label}
+            </Text>
+            {/* The chosen one is ticked in blueberry, the colour of what is selected. The check fills less of its box than
+                the menu's icons do theirs, so it takes the full 24 to look as large as they do at 16 */}
+            {option.key === selected ? <CheckIcon size={24} color={colors.green} /> : null}
+          </Pressable>
+        ))}
       </MenuPopup>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  options: { flexGrow: 0 },
   field: {
     minHeight: controlHeight,
     flexDirection: 'row',

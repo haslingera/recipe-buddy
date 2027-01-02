@@ -1,10 +1,13 @@
 import { useLayoutEffect, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { menuCard } from './menuCard';
 
-/** Where the card sits in the window: under its trigger (`top`) or above it (`bottom`), from its left or right edge. */
-export type MenuPlace = { top?: number; bottom?: number; left?: number; right?: number; minWidth?: number };
+/**
+ * Where the card sits in the window: from `top` down (under its trigger) or ending at `above` (over it), both measured
+ * from the window's top, and from its left or right edge. `room` is the most its rows may take; more of them scroll.
+ */
+export type MenuPlace = { top?: number; above?: number; left?: number; right?: number; minWidth?: number; room: number };
 
 type Props = {
   /** Where it opens; `null` closes it. */
@@ -38,15 +41,23 @@ export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, ch
   }, [open, onShownChange]);
 
   if (!place) return null;
-  const { minWidth, ...position } = place;
+  const { minWidth, above, room, ...position } = place;
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View accessibilityRole="menu" style={[styles.card, position]}>
-        <View style={menuCard.shape} />
-        <View style={menuCard.clip}>
-          <View style={[menuCard.content, minWidth !== undefined && { minWidth }, style]}>{children}</View>
+      {/* Ends where a card over its trigger does, so that card is placed from the window's top too: on Android the
+          window's bottom isn't where this layer's is when one of them leaves out the system's bar */}
+      <View style={[styles.layer, above === undefined ? styles.whole : { height: above }]}>
+        <View accessibilityRole="menu" style={[styles.card, position, above !== undefined && styles.atEnd]}>
+          <View style={menuCard.shape} />
+          <View style={menuCard.clip}>
+            <View style={[menuCard.content, minWidth !== undefined && { minWidth }, style]}>
+              <ScrollView style={[styles.rows, { maxHeight: room }]} bounces={false}>
+                {children}
+              </ScrollView>
+            </View>
+          </View>
         </View>
       </View>
     </Modal>
@@ -54,5 +65,9 @@ export function MenuPopup({ place, onClose, closeLabel, onShownChange, style, ch
 }
 
 const styles = StyleSheet.create({
+  layer: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'box-none' },
+  whole: { bottom: 0 },
   card: { position: 'absolute' },
+  atEnd: { bottom: 0 },
+  rows: { flexGrow: 0 },
 });
