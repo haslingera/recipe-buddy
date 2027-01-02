@@ -1,0 +1,87 @@
+name: Publish extension
+
+# On every push to main: build the browser extension (docs/features/browser-extension.md) and, if it came out different,
+# commit it to haslingera/recipe-buddy-extension, which is the folder Chrome loads. It builds from the exported app and
+# on every push, because the popup's look comes from the whole UI kit, not only from extension/.
+# Runs on GitHub's runners, so it uses no Expo CI/CD minutes.
+# Needs the repository secret EXTENSION_DEPLOY_KEY: the private half of a deploy key with write access on
+# recipe-buddy-extension.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the key is there
+        env:
+          KEY: ${{ secrets.EXTENSION_DEPLOY_KEY }}
+        run: '[ -n "$KEY" ] || { echo "::error::The secret EXTENSION_DEPLOY_KEY is missing, see docs/features/browser-extension.md"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The same browser cache as in checks.yml
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Browser from the cache
+        id: browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Browser
+        if: steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Browser's system libraries
+        if: steps.browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Build the extension
+        env:
+          BROWSER: none
+          EXPO_NO_TELEMETRY: "1"
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: |
+          npx expo export --platform web
+          npx expo serve --port 8090 &
+          curl --silent --fail --output /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8090
+          npm run extension:build -- --base http://localhost:8090
+      # Only now, so the key isn't on the machine while the packages install
+      - name: The published extension
+        uses: actions/checkout@v4
+        with:
+          repository: haslingera/recipe-buddy-extension
+          ssh-key: ${{ secrets.EXTENSION_DEPLOY_KEY }}
+          path: published
+      - name: Publish what changed
+        working-directory: published
+        run: |
+          # Its README and .gitignore are its own; everything else is the build
+          git rm -r --quiet -- . ':!README.md' ':!.gitignore'
+          cp -R ../extension/dist/. .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The extension is unchanged."
+            exit 0
+          fi
+          source=$(git -C .. rev-parse --short=7 HEAD)
+          sed --in-place --regexp-extended "s/(built from \`recipe-buddy\` at \`)[0-9a-f]+/\1$source/" README.md
+          git add README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message "Browser extension, built from recipe-buddy $source"
+          git push

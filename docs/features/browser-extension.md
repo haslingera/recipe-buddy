@@ -10,6 +10,12 @@ are reading. Approved mock: `docs/mocks/browser-extension.html` (popup A, Add pa
 turn on Developer mode, then "Load unpacked" with that folder (or drop the folder on the page). After a new build,
 press the reload arrow on its card there. `extension/package.json` has the version the stores show.
 
+**The published build.** `haslingera/recipe-buddy-extension` holds the finished extension, to load in Chrome and update with
+`git pull`. Every push to `main` builds it and commits it there when it came out different
+(`.github/workflows/extension-publish.yml`, also startable by hand), so nothing is edited there except its README. The
+workflow needs the repository secret `EXTENSION_DEPLOY_KEY`: the private half of an SSH key whose public half is a deploy key
+with write access on `recipe-buddy-extension`.
+
 ## The extension
 
 - **The popup is the app's own.** `src/components/extension/ExtensionPopup.tsx` builds its states (found, reading, none,
