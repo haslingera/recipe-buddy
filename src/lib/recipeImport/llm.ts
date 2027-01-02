@@ -43,8 +43,10 @@ export const answerShape = `Answer with one JSON object and nothing else, in exa
   ("Für den Teig", "For the dressing"), without a colon, or null when the recipe doesn't group its ingredients. A group's
   title is never an ingredient of its own.
 - "steps": one entry per preparation step, without numbering. Leave out what is not a step of the recipe: stories,
-  advertising, tips about the website, "jump to recipe", serving suggestions that are only a sales pitch. One long
-  paragraph that holds several steps becomes those steps, each a sentence or a few; keep every word that matters.
+  advertising, tips about the website, "jump to recipe", serving suggestions that are only a sales pitch. Where the
+  source already divides the preparation into steps, keep its division: never split one of its steps, however many
+  sentences it has, and never join two. Only a preparation written as one block of text is divided, into steps of a few
+  sentences that belong together, never one step per sentence. Keep every word that matters.
 - "stepIngredients": one entry per step, in the same order: the numbers of the ingredients that step uses, counting the
   entries of "ingredients" from 1, or [] for a step that uses none. Count an ingredient the step means without naming
   it exactly too ("the oil" for olive oil, "the vegetables" for the carrots and leeks). If an ingredient is listed
@@ -257,6 +259,33 @@ export async function recipeFromText(text: string, imageUrl: string | null, opti
 }
 
 /**
+ * The page's own steps in place of the model's when it split them after all, each with the ingredients of the parts it
+ * was split into. Without a place for every part the links are left out, and the steps' text says what they use. A
+ * page with a single step gave one block of text, which the model may divide; fewer steps are advertising left out.
+ */
+export function withPageSteps(reviewed: ImportedDraft, pageSteps: string[]): ImportedDraft {
+  if (pageSteps.length < 2 || reviewed.steps.length <= pageSteps.length) return reviewed;
+  const { stepIngredients, ...rest } = reviewed;
+  const kept = { ...rest, steps: pageSteps };
+  if (!stepIngredients) return kept;
+
+  const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const whole = pageSteps.map(letters);
+  const links = pageSteps.map(() => new Set<number>());
+  // The parts come in the page's order, so a sentence said in two steps is found in the right one
+  let step = 0;
+  let from = 0;
+  for (const [index, part] of reviewed.steps.map(letters).entries()) {
+    let at = whole[step].indexOf(part, from);
+    while (at < 0 && step < whole.length - 1) at = whole[++step].indexOf(part);
+    if (at < 0) return kept;
+    from = at + part.length;
+    for (const place of stepIngredients[index]) links[step].add(place);
+  }
+  return { ...kept, stepIngredients: links.map((places) => [...places]) };
+}
+
+/**
  * A page's own recipe data, tidied and completed by the model like any other import. Its photo stays the page's.
  * Throws if the service cannot be reached; null if the model's answer is no use.
  */
@@ -274,7 +303,7 @@ export async function reviewDraft(draft: ImportedDraft, options: Options, knownT
   // The model keeps what the page said; a time the page gave stays the page's
   if (!reviewed) return null;
   // The page's own nutrition stays as the page gave it
-  return { ...reviewed, title: reviewed.title || draft.title, ...(draft.nutrition ? { nutrition: draft.nutrition } : {}) };
+  return { ...withPageSteps(reviewed, draft.steps), title: reviewed.title || draft.title, ...(draft.nutrition ? { nutrition: draft.nutrition } : {}) };
 }
 
 /**

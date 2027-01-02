@@ -2345,3 +2345,37 @@ test('diet hints: the server checks what the app sends and reads the model', asy
   const diet = { a: { stamp: 's', contains: ['eggs'] } };
   assert.deepEqual(withLines({ ingredients: [egg], nutrition: { ingredients: {}, diet } }, { a: { stamp: lineStamp(egg), values: null } }).diet, diet);
 });
+
+test('a page that has its own steps keeps them when the model splits them', async () => {
+  const { withPageSteps } = await import('../src/lib/recipeImport/llm.ts');
+  const pageSteps = ['Boil the water. Add the linguine. Drain.', 'Melt the butter. Add the garlic. Drain.'];
+  const draft = (steps, stepIngredients) => ({ title: 'Linguine', steps, ...(stepIngredients ? { stepIngredients } : {}) });
+  const split = ['Boil the water.', 'Add the linguine.', 'Drain.', 'Melt the butter.', 'Add the garlic.', 'Drain.'];
+
+  // Each step gets the ingredients of its parts, once each
+  assert.deepEqual(withPageSteps(draft(split, [[0], [1, 0], [], [2], [3], [1]]), pageSteps), draft(pageSteps, [[0, 1], [2, 3, 1]]));
+  // A part that is in none of the steps: the links can't be trusted
+  assert.deepEqual(withPageSteps(draft(['Boil it.', ...split.slice(1)], [[0], [1], [], [2], [3], []]), pageSteps), draft(pageSteps));
+  assert.deepEqual(withPageSteps(draft(split), pageSteps), draft(pageSteps));
+  // One block of text may be divided, and a step that was none may be left out
+  const divided = draft(split, [[], [], [], [], [], []]);
+  assert.equal(withPageSteps(divided, [pageSteps.join(' ')]), divided);
+  const fewer = draft([pageSteps[0]], [[0]]);
+  assert.equal(withPageSteps(fewer, pageSteps), fewer);
+});
+
+test('an import through the model keeps the steps of the page', async () => {
+  const { reviewDraft } = await import('../src/lib/recipeImport/llm.ts');
+  const steps = ['Boil the water. Add the pasta.', 'Drain. Serve.'];
+  const draft = recipeFromJsonLd(page({ '@type': 'Recipe', name: 'Pasta', recipeIngredient: ['pasta'], recipeInstructions: steps.map((text) => ({ '@type': 'HowToStep', text })) }), url);
+  const answer = { title: 'Pasta', ingredients: ['pasta'], steps: ['Boil the water.', 'Add the pasta.', 'Drain.', 'Serve.'], stepIngredients: [[], [1], [], []] };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(answer) }] } }] });
+  try {
+    const reviewed = await reviewDraft(draft, { apiKey: 'test', model: 'test' });
+    assert.deepEqual(reviewed.steps, steps);
+    assert.deepEqual(reviewed.stepIngredients, [[0], []]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
