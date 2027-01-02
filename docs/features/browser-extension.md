@@ -14,7 +14,7 @@ press the reload arrow on its card there. `extension/package.json` has the versi
 
 - **The popup is the app's own.** `src/components/extension/ExtensionPopup.tsx` builds its states (found, reading, none,
   blocked, and after Save saving, saved, local, failed, offline, limit) out of the kit, and `/dev/extension` shows them. The build (`scripts/extension/build.mjs`) opens that page in
-  English and German and copies the markup, styles and fonts into `popup.html`, so a change to the kit reaches the
+  English and German and copies the markup, styles (with the animations they name) and fonts into `popup.html`, so a change to the kit reaches the
   extension with its next build. Its script (`extension/src/popup.ts`) fills in the recipe through the `popup:` test
   ids. What the app does with its own script is CSS at the end of the build: hover and pressed, the photo's fade.
 - **One surface:** the photo to the sheet's edges, then on the same light grey the title with its site, a divider, and what
