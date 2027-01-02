@@ -29,7 +29,7 @@ import { ingredientListText } from '@/lib/ingredientList';
 import type { ShownNutrition } from '@/lib/nutrition/nutrition';
 import { nutritionSentence } from '@/lib/nutrition/sentence';
 import { shareText } from '@/lib/shareText';
-import { scaledStepText } from '@/lib/stepAmounts';
+import { shownStepText } from '@/lib/stepAmounts';
 import { changedStep, changesByStep, requestKey, swappedIngredients, textKey, type StepChange, type Swap } from '@/lib/substitutes';
 import { swapItems, swapRow, swapSentence, type Shown } from '@/lib/swapText';
 import { substituteRequest } from '@/lib/useSubstitutes';
@@ -976,9 +976,9 @@ const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle
   const { t, language } = useLanguage();
   const unitSystem = useUnitSystem();
   const shown: Shown = { t, language, factor, system: unitSystem };
-  // The amounts in its sentences follow the servings. What was swapped is looked for in the words as written, so they are
-  // scaled after it
-  const scaled = (text: string) => scaledStepText(text, factor, language);
+  // The amounts in its sentences follow the servings and the unit system. What was swapped is looked for in the words as written, so they are
+  // written anew after it
+  const amounts = (text: string) => shownStepText(text, factor, language, unitSystem);
   const parts = changes ? changedStep(step.text, changes.map((change) => (change.advice ? { ...change, advice: swapSentence(change.advice, shown) } : change))) : null;
   // While cooking, the times in it start a timer
   const words = (text: string) =>
@@ -996,20 +996,20 @@ const RecipeStep = memo(function RecipeStep({ step, index, recipeId, recipeTitle
       <StepAnchor recipeId={recipeId} step={index}>
         <StepRow
           label={t('detail.step', { number: index + 1 })}
-          text={scaled(step.text)}
+          text={amounts(step.text)}
           content={
             // What was swapped is crossed out, with what to use written beside it like a correction in a cookbook
             parts
               ? parts.map((part, at) =>
                   part.mark ? (
                     <Text key={at} mark={part.mark}>
-                      {part.mark === 'crossed' ? scaled(part.text) : part.text}
+                      {part.mark === 'crossed' ? amounts(part.text) : part.text}
                     </Text>
                   ) : (
-                    <Fragment key={at}>{words(scaled(part.text))}</Fragment>
+                    <Fragment key={at}>{words(amounts(part.text))}</Fragment>
                   ),
                 )
-              : words(scaled(step.text))
+              : words(amounts(step.text))
           }
           cooking={cooking}
           wide={wide}

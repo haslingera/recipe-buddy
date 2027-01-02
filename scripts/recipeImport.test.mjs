@@ -1128,6 +1128,8 @@ test('sizes in ingredient names follow the unit system', () => {
   assert.equal(convertNameUnits('14 ounces canned tomatoes', 'metric'), '400 g canned tomatoes');
   assert.equal(convertNameUnits('(1-inch) piece ginger', 'metric'), '(2.5-cm) piece ginger');
   assert.equal(convertNameUnits('(1–2 inches) piece ginger', 'metric'), '(2.5–5 cm) piece ginger');
+  assert.equal(convertNameUnits('1 1/2-inch piece ginger', 'metric'), '4-cm piece ginger');
+  assert.equal(convertNameUnits('½ inch piece ginger', 'metric'), '1.5 cm piece ginger');
   assert.equal(convertNameUnits('2 pounds potatoes', 'metric'), '900 g potatoes');
   assert.equal(convertNameUnits('8 fl oz milk', 'metric'), '240 ml milk');
   assert.equal(convertNameUnits('2.5-cm piece ginger', 'us'), '1-inch piece ginger');
@@ -2347,7 +2349,8 @@ test('diet hints: the server checks what the app sends and reads the model', asy
 });
 
 test('the amounts in a step follow the servings', async () => {
-  const { scaledStepText } = await import('../src/lib/stepAmounts.ts');
+  const { shownStepText } = await import('../src/lib/stepAmounts.ts');
+  const scaledStepText = (text, factor, language) => shownStepText(text, factor, language, 'written');
   const twice = (text, language = 'en') => scaledStepText(text, 2, language);
   const scaled = [
     ['Reserve 2 cups pasta water, then drain the noodles.', 'Reserve 4 cups pasta water, then drain the noodles.'],
@@ -2363,6 +2366,7 @@ test('the amounts in a step follow the servings', async () => {
     ['Add 1 tbsp each of cumin and paprika.', 'Add 2 tbsp each of cumin and paprika.'],
     ['Pour 2 cups water in bowl.', 'Pour 4 cups water in bowl.'],
     ['Boil 2 liters water.', 'Boil 4 liters water.'],
+    ['Melt 1 stick (113 g) butter.', 'Melt 2 sticks (225 g) butter.'],
   ];
   for (const [text, wanted] of scaled) assert.equal(twice(text), wanted);
   const german = [
@@ -2377,6 +2381,7 @@ test('the amounts in a step follow the servings', async () => {
     'Cut into 2 cm pieces in a 20 cm pan.',
     'Bring a 4 quart pot to the boil.',
     'Open a 400 g can.',
+    'Form 50 g balls.',
     'Add the 14-ounce can.',
     'Use 1 tbsp batter per pancake.',
     'For each pancake, pour 1/4 cup into the pan.',
@@ -2426,4 +2431,53 @@ test('an import through the model keeps the steps of the page', async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('the amounts in a step are in the unit system chosen', async () => {
+  const { shownStepText } = await import('../src/lib/stepAmounts.ts');
+  const check = (system, language, pairs, factor = 1) => {
+    for (const [text, wanted] of pairs) assert.equal(shownStepText(text, factor, language, system), wanted);
+  };
+  check('metric', 'en', [
+    ['Reserve 2 cups pasta water, then drain.', 'Reserve 475 ml pasta water, then drain.'],
+    ['Whisk 1 cup of flour and 2 tbsp oil.', 'Whisk 125 g flour and 2 tbsp oil.'],
+    ['Fold in 1 cup all-purpose flour gradually.', 'Fold in 125 g all-purpose flour gradually.'],
+    ['Add 1 cup rice milk.', 'Add 235 ml rice milk.'],
+    ['Add 1-2 cups water.', 'Add 235–475 ml water.'],
+    ['Boil 2 quarts water.', 'Boil 2 l water.'],
+    ['Brown 1 pound beef.', 'Brown 455 g beef.'],
+    ['Add 1 cup (240 ml) stock.', 'Add 240 ml stock.'],
+    ['Add 1 cup/240 ml stock.', 'Add 240 ml stock.'],
+    ['Add 1 cup (130 g) flour.', 'Add 130 g flour.'],
+    ['Add 450 g (1 lb) beef.', 'Add 450 g beef.'],
+    ['Add 4 tbsp (60 ml) oil.', 'Add 4 tbsp (60 ml) oil.'],
+    ['Grease a 9-inch pan.', 'Grease a 23-cm pan.'],
+    ['Grease a 9-inch (23 cm) pan.', 'Grease a 23 cm pan.'],
+    ['Use a 9x13-inch dish.', 'Use a 23x33-cm dish.'],
+    ['Use a 9 x 13 inch (23 x 33 cm) dish.', 'Use a 23 x 33 cm dish.'],
+    ['Roll to 1/4-inch (6mm) thick.', 'Roll to 6mm thick.'],
+    ['Add 1 cup (8 ounces/240 ml) cream.', 'Add 240 ml cream.'],
+    ['Cut into 1 1/2-inch pieces.', 'Cut into 4-cm pieces.'],
+    ['Open a 14 oz can.', 'Open a 400 g can.'],
+    ['Pour 1/4 cup batter per pancake.', 'Pour 60 ml batter per pancake.'],
+    ['Bake at 350°F for 20 minutes.', 'Bake at 350°F for 20 minutes.'],
+    ['Fill a cup with water.', 'Fill a cup with water.'],
+  ]);
+  check('metric', 'de', [
+    ['1 Tasse Mehl unterrühren.', '125 g Mehl unterrühren.'],
+    ['2 Tassen Wasser aufkochen.', '475 ml Wasser aufkochen.'],
+  ]);
+  check('us', 'en', [
+    ['Add 500 ml water.', 'Add 2 cups water.'],
+    ['Add 200 g flour.', 'Add 7 oz flour.'],
+    ['Add 1 cup (240 ml) stock.', 'Add 1 cup stock.'],
+    ['Grease a 23 cm pan.', 'Grease a 9 inch pan.'],
+  ]);
+  // Both at once, and what each piece gets only converted
+  check('metric', 'en', [
+    ['Reserve 2 cups pasta water.', 'Reserve 945 ml pasta water.'],
+    ['Pour 1/4 cup batter per pancake.', 'Pour 60 ml batter per pancake.'],
+    ['Add 1 cup (240 ml) stock.', 'Add 480 ml stock.'],
+  ], 2);
+  check('written', 'en', [['Add 1 cup (240 ml) stock to a 9-inch pan.', 'Add 1 cup (240 ml) stock to a 9-inch pan.']]);
 });

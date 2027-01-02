@@ -8,8 +8,9 @@ const gramsPerPound = 453.59237;
 const cmPerInch = 2.54;
 const mlPerFluidOunce = 29.5735295625;
 
-// A number or a range ("14", "1.5", "1/2", "1-2", "1–2") then, with a hyphen or space or nothing between, the unit word
-const num = String.raw`\d+(?:[.,]\d+)?(?:\/\d+)?`;
+// A number or a range ("14", "1.5", "1/2", "1 1/2", "1½", "1-2", "1–2") then, with a hyphen or space or nothing between, the unit word
+const num = String.raw`\d+\s+\d+\/\d+|\d+\s?[½¼¾⅓⅔⅛]|[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?(?:\/\d+)?`;
+const glyphs: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
 const quantity = String.raw`(${num})(?:\s*[-–]\s*(${num}))?`;
 
 type Rule = { pattern: RegExp; toBase: (n: number) => number; out: (base: number) => { value: number; unit: string } };
@@ -21,16 +22,16 @@ const millilitres = (ml: number) => ({ value: round5(ml), unit: 'ml' });
 
 // Longer words first, so "fluid ounce" isn't read as "ounce"
 const toMetric: Rule[] = [
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:fl\.?\s?oz\.?|fluid\s+ounces?)(?![\p{L}])`, 'giu'), toBase: (n) => n * mlPerFluidOunce, out: millilitres },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:ounces?|oz\.?)(?![\p{L}])`, 'giu'), toBase: (n) => n * gramsPerOunce, out: grams },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:pounds?|lbs?\.?)(?![\p{L}])`, 'giu'), toBase: (n) => n * gramsPerPound, out: grams },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:inch(?:es)?|in\.|["”″])`, 'giu'), toBase: (n) => n * cmPerInch, out: centimetres },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:fl\.?\s?oz\.?|fluid\s+ounces?)(?![\p{L}])`, 'giu'), toBase: (n) => n * mlPerFluidOunce, out: millilitres },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:ounces?|oz\.?)(?![\p{L}])`, 'giu'), toBase: (n) => n * gramsPerOunce, out: grams },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:pounds?|lbs?\.?)(?![\p{L}])`, 'giu'), toBase: (n) => n * gramsPerPound, out: grams },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:inch(?:es)?|in\.|["”″])`, 'giu'), toBase: (n) => n * cmPerInch, out: centimetres },
 ];
 const toUs: Rule[] = [
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:kilograms?|kg)(?![\p{L}])`, 'giu'), toBase: (n) => n * 1000, out: (g) => ounces(g) },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:grams?|g)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (g) => ounces(g) },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:millilitres?|milliliters?|ml)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (ml) => ({ value: Math.round((ml / mlPerFluidOunce) * 2) / 2, unit: 'fl oz' }) },
-  { pattern: new RegExp(String.raw`\b${quantity}([-\s]?)(?:centimetres?|centimeters?|cm)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (cm) => ({ value: Math.max(0.5, Math.round((cm / cmPerInch) * 2) / 2), unit: 'inch' }) },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:kilograms?|kg)(?![\p{L}])`, 'giu'), toBase: (n) => n * 1000, out: (g) => ounces(g) },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:grams?|g)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (g) => ounces(g) },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:millilitres?|milliliters?|ml)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (ml) => ({ value: Math.round((ml / mlPerFluidOunce) * 2) / 2, unit: 'fl oz' }) },
+  { pattern: new RegExp(String.raw`(?:\b|(?=[½¼¾⅓⅔⅛]))${quantity}([-\s]?)(?:centimetres?|centimeters?|cm)(?![\p{L}])`, 'giu'), toBase: (n) => n, out: (cm) => ({ value: Math.max(0.5, Math.round((cm / cmPerInch) * 2) / 2), unit: 'inch' }) },
 ];
 
 function ounces(g: number) {
@@ -38,8 +39,10 @@ function ounces(g: number) {
 }
 
 function parse(text: string): number {
-  const fraction = text.match(/^(\d+)\/(\d+)$/);
-  return fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(text.replace(',', '.'));
+  const glyph = text.match(/^(\d*)\s?([½¼¾⅓⅔⅛])$/);
+  if (glyph) return Number(glyph[1] || 0) + glyphs[glyph[2]];
+  const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  return fraction ? Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3]) : Number(text.replace(',', '.'));
 }
 
 /**
