@@ -208,10 +208,15 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
   // The footer sits over the field's bottom padding, which grows to make room for it. That room opens and closes like a
   // Presence item: the footer's top stays under the text and what is below the field glides along
   const [footerHeight, setFooterHeight] = useState<number | null>(null);
+  // iOS and Android round both edges of a view to the screen's pixels, so its height comes back a pixel more or less
+  // depending on where it is. While the room moves that is on nearly every frame, and taken as a new height each would
+  // start the move over, which then crept along: only a real change (the line wraps) counts
+  const measureFooter = (height: number) => setFooterHeight((now) => (now !== null && Math.abs(height - now) < 1 ? now : height));
   const [room] = useState(() => new Animated.Value(0));
   const [shown] = useState(() => new Animated.Value(1));
   // The room the footer should have: its height, or none once it goes; unknown until it has been measured
-  const target = footerHeight === null ? null : footer ? footerHeight : 0;
+  const hasFooter = Boolean(footer);
+  const target = footerHeight === null ? null : hasFooter ? footerHeight : 0;
   // The room it has while nothing moves, as a plain number. On iOS and Android a value set on an Animated.Value without
   // an animation never reaches the layout, so a footer that is there from the start (an imported or saved recipe) lay
   // over the text. The animated value only leads while the room opens or closes. A footer that is there from the start
@@ -234,18 +239,20 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
       shown.setValue(1);
       return;
     }
-    if (footer && opened.current === 0) shown.setValue(0);
+    if (hasFooter && opened.current === 0) shown.setValue(0);
     opened.current = target;
     const timing = (value: Animated.Value, toValue: number) =>
       Animated.timing(value, { toValue, duration: roomTime, easing: roomCurve, useNativeDriver: false });
-    const animation = Animated.parallel([timing(room, target), timing(shown, footer ? 1 : 0)]);
+    const animation = Animated.parallel([timing(room, target), timing(shown, hasFooter ? 1 : 0)]);
     animation.start(({ finished }) => {
       if (!finished) return;
       setStill(target);
-      if (!footer) setKept(null);
+      if (!hasFooter) setKept(null);
     });
     return () => animation.stop();
-  }, [footer, target, still, room, shown]);
+    // Whether there is a footer, not the footer itself: that is a new one on every render, and each letter typed would
+    // start the move over from its slow beginning
+  }, [hasFooter, target, still, room, shown]);
 
   // A browser says nothing when a focused field is removed (the sign-in code field once signed in), so the floating
   // tab bar would keep thinking the keyboard is up: tell it to look again
@@ -498,7 +505,7 @@ export function TextField({ label, hint, error, marked = false, mark, note, lead
               pointerEvents="box-none"
               style={[styles.footer, leading ? styles.footerWithLeading : null, trailing ? footerEnd : null, rest === null ? { height: room, opacity: shown } : { height: rest, opacity: 1 }]}
             >
-              <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={styles.footerContent}>
+              <View onLayout={(event) => measureFooter(event.nativeEvent.layout.height)} style={styles.footerContent}>
                 <Divider tight />
                 {kept}
               </View>
